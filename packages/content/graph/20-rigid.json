@@ -1,0 +1,3677 @@
+{
+ "concepts": [
+  {
+   "id": "rigid.rigid-body",
+   "title": "Rigid body",
+   "layer": "rigid",
+   "prereqs": [
+    "geometry.congruence",
+    "vectors.length"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      20
+     ]
+    }
+   ],
+   "gist": "A rigid body is a set of particles whose pairwise distances never change, however the body moves or is pushed.",
+   "probes": [
+    "Two dots on a body are 3 apart; the body moves and one dot is shown. Paint where the other can be.",
+    "Pick which of four after-pictures of a triangle-shaped body could come from a rigid move.",
+    "A body's dots are drawn before and after; set the one distance that a rigid move would have kept."
+   ]
+  },
+  {
+   "id": "rigid.rigid-motion",
+   "title": "Rigid motion and displacement",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rigid-body",
+    "algebra.maps",
+    "geometry.space"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      20,
+      21
+     ]
+    }
+   ],
+   "gist": "A rigid motion is a continuous family of maps g(t) sending each body point's start coordinates to its coordinates at time t; the net start-to-end map is a rigid displacement.",
+   "probes": [
+    "A body glides along a path; scrub to t = 0.5 and place where the marked point is.",
+    "Only the start and end poses are shown; pick which of three in-between movies are rigid motions.",
+    "Sketch the trajectory p(t) of a corner while the body turns and slides."
+   ]
+  },
+  {
+   "id": "rigid.points-vs-vectors",
+   "title": "Points vs free vectors",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rigid-body"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      21
+     ]
+    }
+   ],
+   "gist": "A point is a location, while a vector is a difference of two points that may be slid anywhere: many point pairs share the same vector.",
+   "probes": [
+    "The arrow from p to q is given; drag s so the arrow from r to s is the same vector.",
+    "Pick which of four point pairs are joined by the same free vector.",
+    "Draw q − p for the two shown points, starting at the origin."
+   ]
+  },
+  {
+   "id": "rigid.induced-vector-map",
+   "title": "How a motion moves vectors",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.points-vs-vectors",
+    "rigid.rigid-motion"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      21
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3",
+     "pages": [
+      36
+     ]
+    }
+   ],
+   "gist": "A map on points also moves vectors: the image of the arrow from p to q is the arrow from g(p) to g(q).",
+   "probes": [
+    "A body moves; p and q go to g(p) and g(q). Draw the moved vector at the origin.",
+    "The same vector joins two different point pairs; pick whether their images still agree after a rigid move.",
+    "Translate a body by (2, 1); draw where the vector (1, 0) goes."
+   ]
+  },
+  {
+   "id": "rigid.reflection-not-rigid",
+   "title": "Mirror maps are not rigid",
+   "layer": "rigid",
+   "prereqs": [
+    "geometry.reflections",
+    "vectors.right-hand",
+    "geometry.congruence"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      21
+     ]
+    }
+   ],
+   "gist": "Flipping z to −z keeps every distance but turns a right-handed set of arrows into a left-handed one, so it cannot be a physical motion.",
+   "probes": [
+    "Apply (x, y, z) ↦ (x, y, −z) to a frame; place the image frame.",
+    "Pick which of four maps preserve both distances and handedness.",
+    "v and w are mirrored; draw the image of v × w and the cross product of the images."
+   ]
+  },
+  {
+   "id": "rigid.rigid-transformation",
+   "title": "Rigid body transformation",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.induced-vector-map",
+    "rigid.reflection-not-rigid"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1 Def 2.1",
+     "pages": [
+      21,
+      22
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3",
+     "pages": [
+      34
+     ]
+    }
+   ],
+   "gist": "A rigid body transformation is a map that keeps all point-to-point distances and also carries cross products of vectors to cross products of their images.",
+   "probes": [
+    "Pick which of four transformed shapes come from a rigid body transformation.",
+    "g moves v and w; draw g∗(v × w) without computing the cross product of the images.",
+    "A length-keeping map is applied to a frame; pick the cases that are not rigid body transformations."
+   ]
+  },
+  {
+   "id": "rigid.preserves-dot",
+   "title": "Rigid maps keep dot products",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rigid-transformation"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      21,
+      22
+     ]
+    }
+   ],
+   "gist": "Because a dot product can be written using only lengths of sums and differences, a length-keeping map also keeps dot products, angles and perpendicularity.",
+   "probes": [
+    "Lengths ‖v1 + v2‖ = 5 and ‖v1 − v2‖ = 3 are shown; set v1 · v2.",
+    "Two perpendicular arrows are moved rigidly; drag the second image arrow into place.",
+    "Set the angle between the images of two arrows that started 60° apart."
+   ]
+  },
+  {
+   "id": "rigid.frames-to-frames",
+   "title": "Frames map to frames",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.preserves-dot",
+    "vectors.frames"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      22
+     ]
+    }
+   ],
+   "gist": "A rigid transformation carries a right-handed orthonormal frame to another right-handed orthonormal frame, so a body's whole state is captured by one attached frame.",
+   "probes": [
+    "A frame's x and y images are shown; drag the z image into place.",
+    "Pick which of four image triples a rigid map could produce from a right-handed frame.",
+    "Rotate the body; place where the attached frame ends up."
+   ]
+  },
+  {
+   "id": "rigid.body-frame",
+   "title": "Body frame vs fixed frame",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.frames-to-frames",
+    "vectors.coords-in-frame"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.1",
+     "pages": [
+      22
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.2",
+     "pages": [
+      23
+     ]
+    }
+   ],
+   "gist": "To track a rigid body we attach a frame to it and record that frame's origin and axes relative to a fixed (inertial) frame; every particle then follows from it.",
+   "probes": [
+    "A body frame moves; place where a body point at body coords (1, 0, 0) lies in the fixed frame.",
+    "Pick which frame stays put while the body moves.",
+    "The body frame turns by 90°; place the body point that was at fixed coords (0, 2)."
+   ]
+  },
+  {
+   "id": "rigid.rotation-matrix",
+   "title": "Rotation matrix",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.body-frame",
+    "linalg.matrices"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2",
+     "pages": [
+      23
+     ]
+    }
+   ],
+   "gist": "R_ab stacks the axes of frame B, written in frame A coordinates, as its three columns.",
+   "probes": [
+    "Frame B is turned 90° about z; drag-rotate the ghost frame to where B's axes land as seen from A.",
+    "Given the three columns of R_ab, place B's x, y and z arrows.",
+    "B's axes are shown; set the nine entries of R_ab with dials."
+   ]
+  },
+  {
+   "id": "rigid.orthonormal-columns",
+   "title": "R Rᵀ = I",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotation-matrix",
+    "linalg.orthogonal-matrices"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1 Eq 2.1",
+     "pages": [
+      23
+     ]
+    }
+   ],
+   "gist": "Because a rotation's columns are unit length and mutually perpendicular, RᵀR = RRᵀ = I and the inverse of a rotation is its transpose.",
+   "probes": [
+    "Two columns of R are drawn; place the third so the columns are orthonormal.",
+    "Place where Rᵀ sends the point that R moved.",
+    "Pick which of four matrices satisfy RᵀR = I."
+   ]
+  },
+  {
+   "id": "rigid.det-plus-one",
+   "title": "Right-handed means det R = +1",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.orthonormal-columns",
+    "vectors.triple-product",
+    "linalg.determinant"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1",
+     "pages": [
+      23,
+      24
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 3c",
+     "pages": [
+      73
+     ]
+    }
+   ],
+   "gist": "The determinant of R equals r1 · (r2 × r3); for a right-handed frame r2 × r3 = r1, so det R = +1, while a mirrored frame gives −1.",
+   "probes": [
+    "Frame columns are drawn; set det R to +1 or −1.",
+    "Flip one axis of a frame; set the new determinant.",
+    "Pick which of four frames have det R = +1."
+   ]
+  },
+  {
+   "id": "rigid.so3",
+   "title": "The set SO(3)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.det-plus-one"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1 Eq 2.2",
+     "pages": [
+      24
+     ]
+    }
+   ],
+   "gist": "SO(n) collects every n×n matrix with orthonormal columns and determinant +1; SO(3) is exactly the set of 3D rotation matrices.",
+   "probes": [
+    "Pick which of four matrices belong to SO(3).",
+    "A matrix is orthogonal but a mirror; drag one column to make it a member of SO(3).",
+    "Set n so that SO(n) describes turning a flat card in its own plane."
+   ]
+  },
+  {
+   "id": "rigid.so3-group",
+   "title": "SO(3) is a group",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.so3",
+    "groups.matrix-groups",
+    "linalg.det-product",
+    "linalg.transpose-product"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1",
+     "pages": [
+      24
+     ]
+    }
+   ],
+   "gist": "Rotations compose into rotations, the identity does nothing, each rotation is undone by its transpose, and grouping does not matter: SO(3) is a group.",
+   "probes": [
+    "Two rotations are applied in turn; drag-rotate a frame to the single rotation that does both.",
+    "Place the frame that undoes the shown rotation.",
+    "Pick which group rule fails for the set of mirror matrices alone (det = −1)."
+   ]
+  },
+  {
+   "id": "rigid.configuration-space",
+   "title": "Configuration space",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.so3"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1",
+     "pages": [
+      24,
+      25
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3",
+     "pages": [
+      35
+     ]
+    }
+   ],
+   "gist": "A configuration space is a set whose elements match the system's possible configurations one-to-one; for a spinning body it is SO(3), and a motion is a curve in it.",
+   "probes": [
+    "A top spins; scrub time and drag-rotate the ghost frame to R(t) at the marked instant.",
+    "Pick which set is the configuration space of a body that can only turn about a fixed point.",
+    "Sketch the curve θ(t) traced in the configuration space of a hinged door as it swings."
+   ]
+  },
+  {
+   "id": "rigid.rotate-coordinates",
+   "title": "Rotation changes coordinates",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotation-matrix",
+    "linalg.change-of-basis"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1",
+     "pages": [
+      25
+     ]
+    }
+   ],
+   "gist": "If q has coordinates q_b in B, its coordinates in A are q_a = R_ab q_b: each B-coordinate weights the matching B axis drawn in A.",
+   "probes": [
+    "q has B-coordinates (1, 2, 0) and B is turned 30° about z; place q as seen from A.",
+    "Given q_a, place the point's coordinates in B.",
+    "B's axes are drawn in A; drag the weights on each axis to reach q."
+   ]
+  },
+  {
+   "id": "rigid.rotate-vectors",
+   "title": "Rotation acts on vectors",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotate-coordinates"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1",
+     "pages": [
+      25
+     ]
+    }
+   ],
+   "gist": "A rotation turns a vector by turning both its endpoints, and the answer does not depend on which pair of points the vector was drawn between.",
+   "probes": [
+    "A free vector v_b is drawn in B; draw v_a.",
+    "The same vector joins two point pairs; place both rotated pairs and compare the arrows.",
+    "Pick whether rotating a vector depends on where it is attached."
+   ]
+  },
+  {
+   "id": "rigid.compose-rotations",
+   "title": "Composing rotations",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotate-coordinates"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1 Eq 2.3",
+     "pages": [
+      25
+     ]
+    }
+   ],
+   "gist": "If C sits at R_bc inside B and B sits at R_ab inside A, then C sits at R_ac = R_ab R_bc inside A: first convert C to B, then B to A.",
+   "probes": [
+    "Frames B (in A) and C (in B) are shown; drag-rotate the ghost to C's axes as seen from A.",
+    "Order the tiles R_ab and R_bc to build R_ac.",
+    "A point is given in C; place it in B, then in A."
+   ]
+  },
+  {
+   "id": "rigid.hat-map",
+   "title": "Hat map: cross product as matrix",
+   "layer": "rigid",
+   "prereqs": [
+    "linalg.skew-symmetric"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1 Eq 2.4–2.5",
+     "pages": [
+      26
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.2.2",
+     "pages": [
+      27,
+      28
+     ]
+    }
+   ],
+   "gist": "Crossing with a fixed vector a is linear, so it is the skew matrix â built from a's three entries; â b = a × b, and the hat map is linear in a.",
+   "probes": [
+    "a is fixed; drag b and place â b.",
+    "Set the empty entries of â for a = (1, 2, 3).",
+    "A skew matrix is shown; draw the arrow a it came from."
+   ]
+  },
+  {
+   "id": "rigid.rotation-cross-product",
+   "title": "Rotation commutes with ×",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.so3",
+    "rigid.rotate-vectors"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1 Lemma 2.1 Eq 2.6",
+     "pages": [
+      26
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 4b",
+     "pages": [
+      73
+     ]
+    }
+   ],
+   "gist": "Rotating two vectors and then crossing them gives the same arrow as crossing first and rotating afterward: R(v × w) = Rv × Rw.",
+   "probes": [
+    "v and w are rotated by R; draw Rv × Rw without crossing the originals.",
+    "Pick whether a mirror would also commute with the cross product.",
+    "Set the length of R(v × w) for the shown v and w."
+   ]
+  },
+  {
+   "id": "rigid.rotated-hat",
+   "title": "R ŵ Rᵀ = (Rw)^",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hat-map",
+    "rigid.rotation-cross-product",
+    "linalg.similarity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1 Lemma 2.1 Eq 2.7",
+     "pages": [
+      26
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 4a",
+     "pages": [
+      73
+     ]
+    }
+   ],
+   "gist": "Seeing a spin axis w from a rotated viewpoint gives the spin axis Rw: conjugating ŵ by R just rotates the axis.",
+   "probes": [
+    "A spin about w is shown; the scene is turned by R. Draw the new spin axis.",
+    "Pick which matrix equals R ŵ Rᵀ for the shown R and w.",
+    "Place where a point goes under R ŵ Rᵀ, given its image under (Rw)^."
+   ]
+  },
+  {
+   "id": "rigid.rotations-are-rigid",
+   "title": "Rotations are rigid",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotation-cross-product"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1 Prop 2.2",
+     "pages": [
+      26
+     ]
+    }
+   ],
+   "gist": "Every R in SO(3) keeps distances, because RᵀR = I, and keeps cross products, so it is a rigid body transformation.",
+   "probes": [
+    "Two points are 4 apart; R turns them. Set their new distance.",
+    "Pick which of four transformed frames could come from an R in SO(3).",
+    "Drag the image of q so that it matches distance and handedness after rotating p and r."
+   ]
+  },
+  {
+   "id": "rigid.rotation-velocity-ode",
+   "title": "Spinning point: q̇ = ω × q",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hat-map",
+    "ode.linear-systems",
+    "physics.angular-velocity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Eq 2.8",
+     "pages": [
+      27
+     ]
+    }
+   ],
+   "gist": "A point on a body spinning at unit rate about a unit axis ω through the origin moves with velocity ω × q, a linear equation q̇ = ω̂ q.",
+   "probes": [
+    "A body spins about ω; draw the velocity arrow of the marked point.",
+    "Place the point on the body that has zero velocity.",
+    "Sketch the path the marked point traces in the next half second."
+   ]
+  },
+  {
+   "id": "rigid.exp-rotation",
+   "title": "Rotation as e^(ω̂θ)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotation-velocity-ode"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Eq 2.9",
+     "pages": [
+      27,
+      28
+     ]
+    }
+   ],
+   "gist": "Spinning at unit rate about unit axis ω for time θ turns the body by e^(ω̂θ), the matrix exponential of the hat matrix.",
+   "probes": [
+    "ω = z and θ = π/2; place where the point (1, 0, 0) lands under e^(ω̂θ).",
+    "Drag-rotate the ghost frame to e^(ω̂θ) for the shown axis and angle.",
+    "Set θ so that e^(ω̂θ) brings the frame back to the start."
+   ]
+  },
+  {
+   "id": "rigid.so3-algebra",
+   "title": "so(3): skew matrices",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hat-map",
+    "linalg.vector-spaces",
+    "vectors.basis"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Eq 2.10",
+     "pages": [
+      28
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 4c",
+     "pages": [
+      73
+     ]
+    }
+   ],
+   "gist": "The 3×3 skew-symmetric matrices form a 3-dimensional vector space so(3), matched one-to-one with arrows in space by the hat map.",
+   "probes": [
+    "Two skew matrices are added; draw the arrow of their sum.",
+    "Set the dimension of so(3).",
+    "Pick the three skew matrices that form a basis and match them to x, y, z."
+   ]
+  },
+  {
+   "id": "rigid.hat-powers",
+   "title": "Powers of a hat matrix",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hat-map",
+    "linalg.outer-product"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Lemma 2.3 Eq 2.12–2.13",
+     "pages": [
+      28
+     ]
+    }
+   ],
+   "gist": "Squaring â gives aaᵀ − ‖a‖²I, and cubing gives −‖a‖² â, so every higher power repeats one of these two shapes.",
+   "probes": [
+    "For unit a, place where â² sends a point lying off the a axis.",
+    "Pick which earlier power â⁵ is a multiple of, and set the factor.",
+    "For unit a, place where â³x lands relative to âx."
+   ]
+  },
+  {
+   "id": "rigid.rodrigues",
+   "title": "Rodrigues' formula",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-rotation",
+    "rigid.hat-powers",
+    "calculus.sin-cos-series"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Eq 2.14",
+     "pages": [
+      28
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.2.2 Eq 2.16",
+     "pages": [
+      30
+     ]
+    }
+   ],
+   "gist": "For unit ω, e^(ω̂θ) = I + ω̂ sin θ + ω̂²(1 − cos θ): the infinite series folds into a sine part and a cosine part.",
+   "probes": [
+    "Show I, ω̂x and ω̂²x for a point x; place where e^(ω̂θ)x lands for θ = 60°.",
+    "Set the weights on ω̂ and ω̂² for θ = π.",
+    "Sketch the path of a point as θ sweeps from 0 to 2π using the formula."
+   ]
+  },
+  {
+   "id": "rigid.rodrigues-nonunit",
+   "title": "Rodrigues for non-unit ω",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rodrigues",
+    "vectors.unit"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2",
+     "pages": [
+      28
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 12",
+     "pages": [
+      76
+     ]
+    }
+   ],
+   "gist": "If ω is not unit length, the turn is about ω/‖ω‖ by angle ‖ω‖θ, and the formula divides ω̂ by ‖ω‖ and ω̂² by ‖ω‖².",
+   "probes": [
+    "ω = (0, 0, 2) and θ = π/4; drag-rotate the frame to e^(ω̂θ).",
+    "Set the actual turning angle for ‖ω‖ = 3 and θ = 0.5.",
+    "Pick which arrow is the true rotation axis for ω = (0, 3, 4)."
+   ]
+  },
+  {
+   "id": "rigid.exp-is-rotation",
+   "title": "e^(ω̂θ) lies in SO(3)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rodrigues",
+    "rigid.so3",
+    "calculus.continuity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Prop 2.4",
+     "pages": [
+      29
+     ]
+    }
+   ],
+   "gist": "The exponential of a skew matrix is a rotation: its inverse is its transpose, and its determinant starts at +1 for θ = 0 and cannot jump to −1.",
+   "probes": [
+    "Sketch det e^(ω̂θ) as θ goes from 0 to 2π.",
+    "Place where e^(−ω̂θ) sends the point that e^(ω̂θ) just moved.",
+    "Pick which of four frames can never be reached by e^(ω̂θ)."
+   ]
+  },
+  {
+   "id": "rigid.exp-onto-so3",
+   "title": "Every rotation is an exponential",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-is-rotation",
+    "algebra.onto-one-to-one"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Prop 2.5",
+     "pages": [
+      29,
+      30
+     ]
+    }
+   ],
+   "gist": "For every rotation matrix there is a unit axis ω and angle θ with R = e^(ω̂θ): the exponential map covers all of SO(3).",
+   "probes": [
+    "A target frame is shown; drag an axis arrow and set an angle so the spin lands on it.",
+    "Pick whether any frame orientation is out of reach for e^(ω̂θ).",
+    "A rotated frame is shown; paint the axis it was spun about."
+   ]
+  },
+  {
+   "id": "rigid.rotation-angle-from-trace",
+   "title": "Angle from the trace",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rodrigues",
+    "linalg.trace",
+    "trig.inverse-trig"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Eq 2.17",
+     "pages": [
+      30
+     ]
+    }
+   ],
+   "gist": "The diagonal of a rotation adds up to 1 + 2 cos θ, so the turning angle can be read off the trace alone.",
+   "probes": [
+    "A rotation matrix is shown; set its turning angle θ.",
+    "Sketch trace R as θ runs from 0 to 2π.",
+    "Set the trace of a half-turn."
+   ]
+  },
+  {
+   "id": "rigid.log-rotation",
+   "title": "Axis and angle from a matrix",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotation-angle-from-trace",
+    "rigid.exp-onto-so3"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2 Eq 2.18",
+     "pages": [
+      30
+     ]
+    }
+   ],
+   "gist": "Once θ is known, the axis comes from the off-diagonal differences of R divided by 2 sin θ; this undoes the exponential.",
+   "probes": [
+    "A frame turned about an unknown axis is shown; drag the axis arrow into place.",
+    "R is given numerically; set ω's three entries.",
+    "Slide θ toward 0; sketch the size of the off-diagonal differences the axis is read from."
+   ]
+  },
+  {
+   "id": "rigid.rotation-eigen",
+   "title": "Eigenvalues of a rotation",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-rotation",
+    "linalg.complex-eigen"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2",
+     "pages": [
+      30
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 3a–b",
+     "pages": [
+      73
+     ]
+    }
+   ],
+   "gist": "A rotation by θ about ω has eigenvalues 1, e^(iθ), e^(−iθ); the eigenvalue 1 belongs to the axis, and ω̂ itself has eigenvalues 0 and ±i.",
+   "probes": [
+    "Draw the only real direction a rotation leaves unchanged.",
+    "Place the three eigenvalues of R on the complex plane for θ = 60°.",
+    "Mark the range trace R can take."
+   ]
+  },
+  {
+   "id": "rigid.exp-coords-rotation",
+   "title": "Exponential coordinates ωθ",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.log-rotation"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2",
+     "pages": [
+      30
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      31
+     ]
+    }
+   ],
+   "gist": "The single arrow ωθ, pointing along the axis with length equal to the angle, records a rotation in three numbers.",
+   "probes": [
+    "A rotated frame is shown; draw the arrow ωθ.",
+    "An arrow ωθ is drawn; drag-rotate the ghost frame to the rotation it encodes.",
+    "Double the arrow's length; place where the point (1, 0, 0) now lands."
+   ]
+  },
+  {
+   "id": "rigid.exp-many-to-one",
+   "title": "Axis-angle is not unique",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-coords-rotation"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.2",
+     "pages": [
+      30
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      31
+     ]
+    }
+   ],
+   "gist": "Many axis-angle pairs give one rotation: adding 2π, or flipping the axis and using 2π − θ, changes nothing, and at the identity any axis works.",
+   "probes": [
+    "Turn by θ about ω; draw a second arrow ωθ that gives the same final frame.",
+    "Pick every pair (ω, θ) that yields the identity.",
+    "Sketch the length of the shortest ωθ as the angle grows past π."
+   ]
+  },
+  {
+   "id": "rigid.euler-theorem",
+   "title": "Euler: one axis, one angle",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-coords-rotation"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3 Thm 2.6",
+     "pages": [
+      31
+     ]
+    }
+   ],
+   "gist": "Any orientation, however reached, equals a single turn about one fixed axis through some angle.",
+   "probes": [
+    "A frame is turned about x and then about y; drag the single axis that does both at once.",
+    "Set the one-turn angle equivalent to the two shown turns.",
+    "Pick which of four motions cannot be replaced by a single turn."
+   ]
+  },
+  {
+   "id": "rigid.elementary-rotations",
+   "title": "Rotations about x, y, z",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-rotation",
+    "trig.sin-cos"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      31
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.1 Ex 2.1",
+     "pages": [
+      39
+     ]
+    }
+   ],
+   "gist": "Turning about a single coordinate axis by an angle leaves that axis fixed and mixes the other two by cosine and sine.",
+   "probes": [
+    "R_x(30°) is applied; place where the point (0, 1, 0) lands.",
+    "Pick which of R_x, R_y, R_z is shown by its pattern of zeros and ones.",
+    "Set the angle φ so R_x(φ) sends y to z."
+   ]
+  },
+  {
+   "id": "rigid.moving-vs-fixed-axes",
+   "title": "Turns about moving vs fixed axes",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.compose-rotations",
+    "rigid.elementary-rotations",
+    "linalg.non-commuting"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      31,
+      32
+     ]
+    }
+   ],
+   "gist": "Turns about the body's own current axes pile up on the right of the product; the same turns about fixed axes pile up on the left.",
+   "probes": [
+    "Turn about z by 90°, then about the new y by 90°; drag-rotate the frame to the final pose.",
+    "Same two turns but about the fixed axes; place the final frame and compare.",
+    "Order the tiles R_z(α), R_y(β) for turns about moving axes."
+   ]
+  },
+  {
+   "id": "rigid.euler-angles-zyz",
+   "title": "ZYZ Euler angles",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.moving-vs-fixed-axes"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3 Eq 2.19",
+     "pages": [
+      31,
+      32
+     ]
+    }
+   ],
+   "gist": "Three successive turns, about z, then the new y, then the new z, reach any orientation: R = R_z(α) R_y(β) R_z(γ).",
+   "probes": [
+    "Sliders α, β, γ are set; drag-rotate the frame to the result.",
+    "A target frame is shown; set β, the tilt of its z axis.",
+    "Put the three elementary turns in the order that builds the ZYZ product."
+   ]
+  },
+  {
+   "id": "rigid.euler-inverse",
+   "title": "Euler angles from a matrix",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.euler-angles-zyz",
+    "trig.atan2"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3 Eq 2.20",
+     "pages": [
+      32
+     ]
+    }
+   ],
+   "gist": "Given a rotation with sin β ≠ 0, the ZYZ angles are read from its last row and column using atan2, which knows the quadrant.",
+   "probes": [
+    "A target frame is shown; set α, β and γ so the ZYZ product hits it.",
+    "(x, y) = (−1, −1): place the angle ray atan2 gives, then the ray a plain arctan(y/x) gives.",
+    "The third column of R is drawn; set α and β."
+   ]
+  },
+  {
+   "id": "rigid.zyz-singularity",
+   "title": "ZYZ singular at the identity",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.euler-inverse"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      32
+     ]
+    }
+   ],
+   "gist": "When β = 0 the two z turns line up, so only α + γ matters and the identity has infinitely many ZYZ angle triples.",
+   "probes": [
+    "β = 0; slide α and γ and paint every (α, γ) pair that gives the identity.",
+    "Pick which angle combinations stay meaningful near β = 0.",
+    "Sketch α against γ for all triples that equal one fixed turn about z."
+   ]
+  },
+  {
+   "id": "rigid.euler-angles-zyx",
+   "title": "Roll, pitch, yaw (ZYX)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.moving-vs-fixed-axes"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      32,
+      33
+     ]
+    }
+   ],
+   "gist": "Yaw ψ about z, pitch θ about the new y and roll φ about the new x give R = R_z(ψ) R_y(θ) R_x(φ); other axis orders (such as YZX) work too.",
+   "probes": [
+    "Yaw, pitch and roll sliders are set; drag-rotate the aircraft frame to its pose.",
+    "An aircraft is shown nose-up; set the pitch.",
+    "Pick which axis order matches a Helmholtz (YZX) sequence."
+   ]
+  },
+  {
+   "id": "rigid.gimbal-singularity",
+   "title": "Gimbal lock",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.euler-angles-zyx",
+    "rigid.euler-inverse"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      33
+     ]
+    }
+   ],
+   "gist": "At pitch ±π/2 the yaw and roll axes line up, one degree of freedom vanishes, and the angles can no longer be recovered smoothly.",
+   "probes": [
+    "Pitch = −90°: slide yaw and roll and pick whether they now turn about the same axis.",
+    "Paint the pitch values where ZYX angles break down.",
+    "Near lock, a tiny turn needs a huge yaw change; sketch yaw against pitch as pitch nears −90°."
+   ]
+  },
+  {
+   "id": "rigid.no-global-chart",
+   "title": "No 3-number chart avoids singularities",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.gimbal-singularity",
+    "rigid.zyz-singularity",
+    "rigid.exp-many-to-one",
+    "geometry.spheres"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      20
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      33
+     ]
+    }
+   ],
+   "gist": "Every way of describing all rotations with three numbers breaks somewhere, much like any flat map of a globe must tear or pinch.",
+   "probes": [
+    "Pick which of four rotation descriptions has no singular orientation.",
+    "A world map is wrapped onto a globe; mark where it must break.",
+    "Paint the orientations where ZYZ, ZYX or axis-angle each fail."
+   ]
+  },
+  {
+   "id": "rigid.quaternion",
+   "title": "Quaternions",
+   "layer": "rigid",
+   "prereqs": [
+    "algebra.complex-numbers",
+    "vectors.space"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      33
+     ]
+    }
+   ],
+   "gist": "A quaternion q0 + q1 i + q2 j + q3 k extends complex numbers with three imaginary units obeying i² = j² = k² = ijk = −1; it has a conjugate, a length and an inverse.",
+   "probes": [
+    "Fill the multiplication table: drag i·j, j·k, k·i to their results.",
+    "Set the length of (1, 1, 1, 1).",
+    "Place the conjugate and the inverse of a shown quaternion."
+   ]
+  },
+  {
+   "id": "rigid.quaternion-product",
+   "title": "Quaternion product",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.quaternion",
+    "vectors.cross"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      33,
+      34
+     ]
+    }
+   ],
+   "gist": "Multiplying (q0, q) by (p0, p) gives scalar q0p0 − q·p and vector q0p + p0q + q × p; the cross term makes order matter.",
+   "probes": [
+    "Given two quaternions with vector parts drawn, draw the vector part of their product.",
+    "Swap the factors; draw how the product's vector part changes.",
+    "Set the scalar part of the product of two pure quaternions at right angles."
+   ]
+  },
+  {
+   "id": "rigid.unit-quaternion",
+   "title": "Unit quaternion of a rotation",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.quaternion-product",
+    "rigid.exp-coords-rotation",
+    "groups.group"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      34
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 6a",
+     "pages": [
+      74
+     ]
+    }
+   ],
+   "gist": "A turn by θ about unit ω is the unit quaternion (cos θ/2, ω sin θ/2); unit quaternions form a group, and θ and ω can be read back from it.",
+   "probes": [
+    "Turn 90° about z; set the four entries of its unit quaternion.",
+    "A unit quaternion is given; drag-rotate the frame to the rotation it stands for.",
+    "Sketch q0 as θ runs from 0 to 4π."
+   ]
+  },
+  {
+   "id": "rigid.quaternion-compose",
+   "title": "Composing with quaternions",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.unit-quaternion",
+    "rigid.compose-rotations"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      34
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 6d",
+     "pages": [
+      74
+     ]
+    }
+   ],
+   "gist": "Chaining rotations is multiplying their unit quaternions in the same order, Q_ac = Q_ab · Q_bc, which takes fewer operations than multiplying matrices.",
+   "probes": [
+    "Q_ab and Q_bc are given; drag-rotate the ghost to C's frame seen from A.",
+    "Order the tiles Q_ab and Q_bc to build Q_ac.",
+    "Set how many multiplications a quaternion product needs versus a 3×3 matrix product."
+   ]
+  },
+  {
+   "id": "rigid.quaternion-rotate-point",
+   "title": "Rotating a point with Q x Q*",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.unit-quaternion"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 6b",
+     "pages": [
+      74
+     ]
+    }
+   ],
+   "gist": "Wrapping a point as a pure quaternion X and forming Q X Q* returns another pure quaternion whose vector part is the rotated point.",
+   "probes": [
+    "Q encodes 90° about z; place where Q X Q* moves the point (1, 0, 0).",
+    "Pick the scalar part of Q X Q* for a pure X.",
+    "Slide θ in Q; sketch the path of the rotated point."
+   ]
+  },
+  {
+   "id": "rigid.quaternion-double-cover",
+   "title": "Q and −Q: same rotation",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.unit-quaternion"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 6c",
+     "pages": [
+      74
+     ]
+    }
+   ],
+   "gist": "Each rotation has exactly two unit quaternions, Q and −Q, because θ/2 and (θ + 2π)/2 differ by π.",
+   "probes": [
+    "Q is drawn on the 4D unit sphere (shown as a slice); place the other quaternion for the same rotation.",
+    "Turn a frame by 360°; pick whether the quaternion is back where it started.",
+    "Mark every quaternion that represents the identity."
+   ]
+  },
+  {
+   "id": "rigid.quaternion-rate",
+   "title": "Quaternion rate equation",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.quaternion-compose",
+    "calculus.vector-derivative"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 6e",
+     "pages": [
+      74
+     ]
+    }
+   ],
+   "gist": "For a body spinning at unit rate about ω, the quaternion obeys Q̇ · Q* = (0, ω/2): its rate is half the spin, applied by quaternion product.",
+   "probes": [
+    "A body spins about z at 1 rad/s; sketch q0(t) and q3(t).",
+    "Draw the vector part of Q̇ Q* for the shown spin axis.",
+    "Set the spin rate that makes q0 return to 1 after one second."
+   ]
+  },
+  {
+   "id": "rigid.cayley",
+   "title": "Cayley parameters",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hat-map",
+    "rigid.so3"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 5",
+     "pages": [
+      73
+     ]
+    }
+   ],
+   "gist": "A rotation can also be made without sines or cosines as (I − â)⁻¹(I + â); the vector a points along the axis with length tan(θ/2).",
+   "probes": [
+    "a = (0, 0, 1); drag-rotate the frame to (I − â)⁻¹(I + â).",
+    "Sketch the turning angle as ‖a‖ grows from 0 to 10.",
+    "A rotation is shown; draw its Cayley vector a."
+   ]
+  },
+  {
+   "id": "rigid.pose",
+   "title": "Pose: position plus orientation",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotation-matrix"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.3",
+     "pages": [
+      34
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3",
+     "pages": [
+      35
+     ]
+    }
+   ],
+   "gist": "A body frame B is fixed by the arrow p_ab from A's origin to B's origin together with the rotation R_ab of B's axes.",
+   "probes": [
+    "Given p_ab and R_ab, place frame B as seen from A.",
+    "Frame B is drawn; drag the arrow p_ab and set the turn of R_ab.",
+    "Pick which numbers change when B only slides."
+   ]
+  },
+  {
+   "id": "rigid.se3",
+   "title": "The set SE(3)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.pose",
+    "rigid.configuration-space"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3 Eq 2.21",
+     "pages": [
+      35
+     ]
+    }
+   ],
+   "gist": "SE(3) pairs every position p in space with every rotation R in SO(3); it is the configuration space of a free rigid body (SE(n) in n dimensions).",
+   "probes": [
+    "Set how many numbers are needed to pin down a free body in space.",
+    "Pick which pairs (p, R) belong to SE(3).",
+    "Set the dimension of SE(2) for a card sliding on a table."
+   ]
+  },
+  {
+   "id": "rigid.transform-point",
+   "title": "Point coordinates from B to A",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.pose",
+    "rigid.rotate-coordinates"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3 Eq 2.22",
+     "pages": [
+      35,
+      36
+     ]
+    }
+   ],
+   "gist": "A point with B-coordinates q_b has A-coordinates q_a = p_ab + R_ab q_b: rotate into A's directions, then add the offset of B's origin.",
+   "probes": [
+    "Tool frame T sits at (p, R) in base S; a dot has T-coords (1, 0, 0). Place it in S.",
+    "Given q_a and the pose of B, place q in B's coordinates.",
+    "Order the steps rotate and shift that convert B-coordinates to A."
+   ]
+  },
+  {
+   "id": "rigid.transform-vector",
+   "title": "Vectors ignore translation",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.transform-point"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3",
+     "pages": [
+      36
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.1",
+     "pages": [
+      37
+     ]
+    }
+   ],
+   "gist": "A rigid transformation moves a vector only by its rotation part, since the shift cancels in the difference of two points.",
+   "probes": [
+    "g = (p, R) with p = (3, 0, 0); draw where the vector (0, 1, 0) goes.",
+    "Pick which of the point or the vector moves when g is a pure shift.",
+    "Draw g∗(v) for the shown pose and vector."
+   ]
+  },
+  {
+   "id": "rigid.homogeneous-coordinates",
+   "title": "Homogeneous coordinates",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.points-vs-vectors",
+    "vectors.space"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.1",
+     "pages": [
+      36
+     ]
+    }
+   ],
+   "gist": "Appending a 1 to points and a 0 to vectors makes the bookkeeping automatic: point minus point is a vector, point plus vector is a point, point plus point is meaningless.",
+   "probes": [
+    "Pick the fourth entry of p − q, of p + v and of v + w.",
+    "Two points are added; pick whether the result is a point, a vector or meaningless.",
+    "Set the 4-vector for the origin and for the unit x arrow."
+   ]
+  },
+  {
+   "id": "rigid.homogeneous-matrix",
+   "title": "4×4 homogeneous transform",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.homogeneous-coordinates",
+    "rigid.transform-point",
+    "linalg.block-matrices",
+    "linalg.affine-maps"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.1 Eq 2.23",
+     "pages": [
+      36,
+      37
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.1",
+     "pages": [
+      38
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      70
+     ]
+    }
+   ],
+   "gist": "Stacking R and p into the 4×4 matrix [R p; 0 1] turns the shift-plus-rotate map into a single matrix product; changing the bottom row gives non-rigid (scaling or perspective) maps.",
+   "probes": [
+    "Given ḡ, place where the point (1, 0, 0, 1) lands.",
+    "Same ḡ: draw where the vector (1, 0, 0, 0) goes.",
+    "The bottom-right 1 is changed to 2; pick whether the map is still rigid."
+   ]
+  },
+  {
+   "id": "rigid.compose-transforms",
+   "title": "Composing rigid transforms",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.homogeneous-matrix",
+    "rigid.compose-rotations"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.1 Eq 2.24",
+     "pages": [
+      37
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Ex 2.3",
+     "pages": [
+      50
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 16a",
+     "pages": [
+      77
+     ]
+    }
+   ],
+   "gist": "If C sits at g_bc in B and B sits at g_ab in A, then C sits at g_ac = g_ab g_bc in A, with rotation R_ab R_bc and origin R_ab p_bc + p_ab.",
+   "probes": [
+    "Frames B in A and C in B are drawn; place frame C as seen from A.",
+    "Order the tiles g_ab and g_bc to build g_ac.",
+    "A two-link arm is shown; place the tip frame by chaining the link transforms."
+   ]
+  },
+  {
+   "id": "rigid.base-tool-object",
+   "title": "Base, tool and object frames",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.compose-transforms"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.1 Eq 2.24",
+     "pages": [
+      37
+     ]
+    }
+   ],
+   "gist": "With base frame S, tool frame T at g_st and object frame O at g_to seen from T, the object as seen from the base is g_so = g_st · g_to; object points convert O → T → S.",
+   "probes": [
+    "The tool frame T is given in S and the object frame O in T; place frame O as seen from S.",
+    "A dot on the object has O-coords (1, 0, 0); place it in T coords, then in S coords.",
+    "Pick the correct product for g_so: g_st·g_to, g_to·g_st or g_st⁻¹·g_to."
+   ]
+  },
+  {
+   "id": "rigid.inverse-transform",
+   "title": "Inverting a rigid transform",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.homogeneous-matrix",
+    "rigid.so3-group"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.1",
+     "pages": [
+      37
+     ]
+    }
+   ],
+   "gist": "The inverse of g = (p, R) is (−Rᵀp, Rᵀ): undo the rotation, and the origin offset gets rotated back and negated.",
+   "probes": [
+    "B is placed in A; place frame A as seen from B.",
+    "Set the translation part of g⁻¹ for g = (p, R) with R a 90° turn.",
+    "Pick which matrix is g⁻¹: one with −p, or one with −Rᵀp."
+   ]
+  },
+  {
+   "id": "rigid.se3-group",
+   "title": "SE(3) is a group",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.compose-transforms",
+    "rigid.inverse-transform"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.1",
+     "pages": [
+      37
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 2",
+     "pages": [
+      73
+     ]
+    }
+   ],
+   "gist": "Rigid transforms compose into rigid transforms, the identity does nothing, each has a rigid inverse, and grouping does not matter: SE(3) is a group.",
+   "probes": [
+    "g1 and g2 are applied in turn; place the single frame that does both.",
+    "Place the frame that undoes the shown pose.",
+    "Pick whether g1 g2 and g2 g1 usually agree."
+   ]
+  },
+  {
+   "id": "rigid.se3-is-rigid",
+   "title": "Elements of SE(3) are rigid",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotations-are-rigid",
+    "rigid.transform-vector",
+    "rigid.homogeneous-matrix"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.1 Prop 2.7",
+     "pages": [
+      38
+     ]
+    }
+   ],
+   "gist": "Every g in SE(3) keeps distances between points and cross products between vectors, because the shift cancels and the rotation part is rigid.",
+   "probes": [
+    "Two points 5 apart are moved by g; set their new distance.",
+    "Pick which of four images of a frame could come from some g in SE(3).",
+    "Draw g∗(v × w) given g∗v and g∗w."
+   ]
+  },
+  {
+   "id": "rigid.rotation-about-line-pose",
+   "title": "Pose after turning about an offset line",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.homogeneous-matrix",
+    "rigid.elementary-rotations"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.1 Ex 2.1",
+     "pages": [
+      38,
+      39
+     ]
+    }
+   ],
+   "gist": "A body turned by θ about a vertical line through (0, l1, 0), with its frame's origin on that line, has rotation R_z(θ) and an origin that stays at (0, l1, 0).",
+   "probes": [
+    "Slide θ; drag-rotate frame B to its pose about the offset axis.",
+    "Set the entries of p_ab for θ = 0 and for θ = 90°.",
+    "Sketch the path of B's origin, then of a point 1 unit off the axis, as θ runs from 0 to 2π."
+   ]
+  },
+  {
+   "id": "rigid.revolute-velocity",
+   "title": "Velocity on a revolute joint",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotation-velocity-ode",
+    "vectors.line-3d"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Eq 2.25",
+     "pages": [
+      39,
+      40
+     ]
+    }
+   ],
+   "gist": "A link spinning at unit rate about an axis with direction ω through point q moves its tip with velocity ω × (p − q).",
+   "probes": [
+    "The joint axis is offset from the origin; draw the tip's velocity arrow.",
+    "Slide the axis point q along the axis; pick whether the tip velocity changes.",
+    "Place the point of the link that has zero velocity."
+   ]
+  },
+  {
+   "id": "rigid.prismatic-velocity",
+   "title": "Velocity on a prismatic joint",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.homogeneous-coordinates",
+    "physics.velocity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Eq 2.27",
+     "pages": [
+      40
+     ]
+    }
+   ],
+   "gist": "A body sliding at unit rate along direction v gives every point the same velocity v.",
+   "probes": [
+    "A slider moves along v; draw the velocity of two different body points.",
+    "Place the point after the slider has moved t = 2 units.",
+    "Pick the 4×4 generator that produces this sliding."
+   ]
+  },
+  {
+   "id": "rigid.twist",
+   "title": "Twist: generator ξ̂ in se(3)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.revolute-velocity",
+    "rigid.prismatic-velocity",
+    "rigid.so3-algebra",
+    "rigid.homogeneous-matrix"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.2 Eq 2.26, 2.28–2.29",
+     "pages": [
+      39,
+      40,
+      41
+     ]
+    }
+   ],
+   "gist": "A twist is a 4×4 matrix [ω̂ v; 0 0] that turns a point's homogeneous coordinates into its velocity; turning about an axis through q uses v = −ω × q.",
+   "probes": [
+    "A twist matrix is given; draw the velocity of the marked point.",
+    "An axis through q is drawn; set v so the twist spins points about it.",
+    "Pick which matrix generates pure sliding and which pure turning."
+   ]
+  },
+  {
+   "id": "rigid.twist-coordinates",
+   "title": "Twist coordinates (v, ω)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Eq 2.30–2.31",
+     "pages": [
+      41
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      70
+     ]
+    }
+   ],
+   "gist": "The vee map pulls the six numbers (v, ω) out of a twist matrix and the wedge map puts them back, just as hat does for ω.",
+   "probes": [
+    "A 4×4 twist is shown; set its six coordinates.",
+    "Given (v, ω), drag entries into the 4×4 matrix.",
+    "Pick which coordinate block is zero for a pure slide."
+   ]
+  },
+  {
+   "id": "rigid.conjugate-twist-trick",
+   "title": "Simplify a twist by a frame change",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.twist",
+    "rigid.inverse-transform",
+    "linalg.exp-similarity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Eq 2.33–2.35",
+     "pages": [
+      41,
+      42
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 8b",
+     "pages": [
+      75
+     ]
+    }
+   ],
+   "gist": "Shifting the frame by ω × v moves the twist's axis through the origin so that v becomes parallel to ω (v = hω); exponentiate there, then shift back.",
+   "probes": [
+    "A twist's axis is offset; drag the frame origin onto the axis.",
+    "After the shift, draw the new v (it must lie along ω).",
+    "Order tiles g, e^(ξ̂′θ), g⁻¹ to rebuild e^(ξ̂θ)."
+   ]
+  },
+  {
+   "id": "rigid.exp-translation-twist",
+   "title": "Exponential of a pure slide",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.twist-coordinates"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Eq 2.32",
+     "pages": [
+      41
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Eq 2.41",
+     "pages": [
+      47
+     ]
+    }
+   ],
+   "gist": "When ω = 0 every power of the twist past the first vanishes, so e^(ξ̂θ) is just a shift by vθ.",
+   "probes": [
+    "ξ = (v, 0) with v = (1, 2, 0) and θ = 1.5; place where the marked point lands.",
+    "Pick how many terms of the series survive for a pure slide.",
+    "Drag-place the body after the slide."
+   ]
+  },
+  {
+   "id": "rigid.exp-twist",
+   "title": "Exponential of a twist",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-translation-twist",
+    "rigid.conjugate-twist-trick",
+    "rigid.rodrigues"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Prop 2.8 Eq 2.36",
+     "pages": [
+      40,
+      41,
+      42
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      70
+     ]
+    }
+   ],
+   "gist": "For unit ω, e^(ξ̂θ) has rotation e^(ω̂θ) and translation (I − e^(ω̂θ))(ω × v) + ωωᵀvθ; it always lands in SE(3).",
+   "probes": [
+    "Given ξ and θ, place the frame that e^(ξ̂θ) moves the identity frame to.",
+    "Slide θ from 0 to 2π; sketch the path of the marked point.",
+    "Pick whether e^(ξ̂θ) can ever be a mirror or a stretch."
+   ]
+  },
+  {
+   "id": "rigid.exp-twist-acts",
+   "title": "Twist motion: start to finish",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-twist",
+    "rigid.compose-transforms"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Eq 2.37",
+     "pages": [
+      42
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Eq 2.45",
+     "pages": [
+      49
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Ex 2.3",
+     "pages": [
+      49,
+      50
+     ]
+    }
+   ],
+   "gist": "e^(ξ̂θ) moves points from where they start to where they end, both in one fixed frame, so a body frame's pose evolves as g_ab(θ) = e^(ξ̂θ) g_ab(0).",
+   "probes": [
+    "g_ab(0) is drawn; place frame B after the twist acts for θ = 90°.",
+    "Pick the correct order: e^(ξ̂θ) g_ab(0) or g_ab(0) e^(ξ̂θ).",
+    "A body point starts at p(0) in A; place p(θ), still in A."
+   ]
+  },
+  {
+   "id": "rigid.log-se3",
+   "title": "Finding the twist of a transform",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-twist",
+    "rigid.log-rotation",
+    "linalg.linear-systems"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Prop 2.9 Eq 2.38",
+     "pages": [
+      42,
+      43
+     ]
+    }
+   ],
+   "gist": "Every rigid transform is the exponential of some twist: if R = I slide along p, otherwise get ω, θ from R and solve a 3×3 linear system for v. The six numbers ξθ are its exponential coordinates.",
+   "probes": [
+    "A start and end frame are shown; drag the screw axis that carries one to the other.",
+    "R = I and p = (0, 3, 4); set θ and draw v.",
+    "Replace the found θ by 2π − θ; drag the axis direction that still reaches the same end frame."
+   ]
+  },
+  {
+   "id": "rigid.log-se3-invertible",
+   "title": "Why the twist equation is solvable",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.log-se3",
+    "linalg.projection-matrix"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2",
+     "pages": [
+      43
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 9",
+     "pages": [
+      75
+     ]
+    }
+   ],
+   "gist": "The matrix (I − e^(ω̂θ))ω̂ + ωωᵀθ is invertible for 0 < θ < 2π: the first part acts only on the plane across ω, the second only along ω.",
+   "probes": [
+    "Paint the vectors that ω̂ sends to zero, and those it can reach.",
+    "Draw where (I − e^(ω̂θ)) sends a vector lying in the plane across ω.",
+    "Set θ in (0, 2π) where the matrix would fail; pick that none exist."
+   ]
+  },
+  {
+   "id": "rigid.twist-absolute-relative",
+   "title": "Absolute vs relative twist",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.log-se3",
+    "rigid.exp-twist-acts"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.2 Ex 2.2",
+     "pages": [
+      43,
+      44,
+      45
+     ]
+    }
+   ],
+   "gist": "The twist that generates a body's absolute pose g_ab(α) is messy, but the twist of the relative motion g_ab(α) g_ab(0)⁻¹ is simply the joint's own axis.",
+   "probes": [
+    "A link turns by α about a fixed axis; drag the screw axis of the relative motion.",
+    "Pick which twist has the simpler coordinates: absolute or relative.",
+    "Set v for the relative motion about a z axis through (l1, 0, 0)."
+   ]
+  },
+  {
+   "id": "rigid.screw-motion",
+   "title": "Screw motion",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.transform-point",
+    "rigid.exp-rotation",
+    "vectors.line-3d"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Def 2.2",
+     "pages": [
+      45,
+      46
+     ]
+    }
+   ],
+   "gist": "A screw motion turns a body by θ about an axis line and slides it by d along that same line; a screw is described by its axis, pitch and magnitude.",
+   "probes": [
+    "Turn 90° about the drawn axis and slide 1 unit along it; place the body frame.",
+    "Pick which of four motions is a screw about the shown axis.",
+    "Sketch the path of a point 1 unit from the axis during the screw."
+   ]
+  },
+  {
+   "id": "rigid.screw-pitch",
+   "title": "Screw pitch",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.screw-motion",
+    "arith.ratio"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.3",
+     "pages": [
+      45,
+      46
+     ]
+    }
+   ],
+   "gist": "Pitch h = d/θ is slide per radian of turn; a pure turn has pitch 0 and a pure slide has infinite pitch.",
+   "probes": [
+    "A bolt turns 2π and advances 0.5; set its pitch.",
+    "Pitch 0.2 and θ = 3π; place the body after the screw.",
+    "Pick the pitch of a drawer sliding out."
+   ]
+  },
+  {
+   "id": "rigid.screw-transform",
+   "title": "Screw as a 4×4 matrix",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.screw-pitch",
+    "rigid.homogeneous-matrix",
+    "rigid.rodrigues"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.3 Eq 2.40",
+     "pages": [
+      46,
+      47
+     ]
+    }
+   ],
+   "gist": "A point p ends at q + e^(ω̂θ)(p − q) + hθω: measure from the axis, turn, put back, then slide along the axis.",
+   "probes": [
+    "Axis through q along ω, pitch 0.5, θ = 90°; place where p lands.",
+    "Order the steps: subtract q, turn, add q, slide hθ along ω.",
+    "Place where a point on the axis itself lands."
+   ]
+  },
+  {
+   "id": "rigid.screw-to-twist",
+   "title": "Twist of a given screw",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.screw-transform",
+    "rigid.exp-twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.3 Prop 2.10",
+     "pages": [
+      47,
+      48
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Ex 2.3",
+     "pages": [
+      50
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      70
+     ]
+    }
+   ],
+   "gist": "A screw with axis through q along unit ω and pitch h is generated by ξ = (−ω × q + hω, ω) times its magnitude; a pure slide uses ξ = (v, 0).",
+   "probes": [
+    "An axis and pitch are drawn; set the six twist coordinates.",
+    "Pitch 0 about an axis through (0, l1, 0) along z: draw v.",
+    "Pick the twist for a pure slide along x."
+   ]
+  },
+  {
+   "id": "rigid.twist-to-screw",
+   "title": "Screw of a given twist",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.screw-to-twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.3 Eq 2.42–2.44",
+     "pages": [
+      47,
+      48
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      70
+     ]
+    }
+   ],
+   "gist": "From ξ = (v, ω): pitch ωᵀv/‖ω‖², axis through ω × v/‖ω‖² along ω, magnitude ‖ω‖ (or along v with magnitude ‖v‖ when ω = 0).",
+   "probes": [
+    "Given (v, ω), drag the screw axis line into place.",
+    "Set the pitch of ξ = ((1, 0, 2), (0, 0, 1)).",
+    "ω = 0: pick the axis and magnitude of the screw."
+   ]
+  },
+  {
+   "id": "rigid.joint-screws",
+   "title": "Joint screws and unit twists",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.screw-to-twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.3",
+     "pages": [
+      48,
+      49
+     ]
+    }
+   ],
+   "gist": "A revolute joint is a zero-pitch screw and a prismatic joint an infinite-pitch screw; scaling the twist to unit size makes θ the joint angle or slide.",
+   "probes": [
+    "Pick the pitch for a hinge and for a slider.",
+    "A twist with ‖ω‖ = 2 is drawn; set the scale that makes it a unit twist.",
+    "A unit revolute twist is applied with θ = 1; drag-rotate the link by the matching angle."
+   ]
+  },
+  {
+   "id": "rigid.axis-point-choice",
+   "title": "Any point on the axis works",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.screw-transform"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.3.3",
+     "pages": [
+      49
+     ]
+    }
+   ],
+   "gist": "Moving the reference point q along the screw axis leaves the screw's motion unchanged, and points on the axis just slide by hθ.",
+   "probes": [
+    "Drag q along the axis; pick whether the final pose changes.",
+    "Place where an on-axis point lands for pitch 0.3 and θ = π.",
+    "Drag q off the axis; place the now-different final frame."
+   ]
+  },
+  {
+   "id": "rigid.chasles",
+   "title": "Chasles: every move is a screw",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.twist-to-screw",
+    "rigid.log-se3"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Thm 2.11",
+     "pages": [
+      49
+     ]
+    }
+   ],
+   "gist": "Any rigid displacement equals a turn about some axis combined with a slide along that same axis.",
+   "probes": [
+    "Start and end frames are shown; drag the screw axis that connects them.",
+    "Set the slide distance along the found axis.",
+    "Pick which displacement needs infinite pitch."
+   ]
+  },
+  {
+   "id": "rigid.rotating-point-velocity",
+   "title": "Velocity of a point on a turning body",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotate-coordinates",
+    "calculus.matrix-derivative"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.1 Eq 2.46",
+     "pages": [
+      51
+     ]
+    }
+   ],
+   "gist": "If a point has fixed body coordinates q_b, its spatial velocity is Ṙ_ab q_b, so Ṙ maps body coordinates to spatial velocities (nine numbers, more than needed).",
+   "probes": [
+    "R(t) turns about z at 1 rad/s; draw the velocity of the body point (1, 0, 0) at t = 0.",
+    "Set how many numbers truly describe the spin, versus the nine entries of Ṙ.",
+    "Sketch the speed of the point over one turn."
+   ]
+  },
+  {
+   "id": "rigid.rdot-rinv-skew",
+   "title": "ṘRᵀ is skew",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rotating-point-velocity",
+    "rigid.orthonormal-columns",
+    "calculus.product-rule",
+    "linalg.skew-symmetric"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.1 Lemma 2.12",
+     "pages": [
+      51,
+      52
+     ]
+    }
+   ],
+   "gist": "Differentiating RRᵀ = I shows ṘRᵀ (and RᵀṘ) equal minus their own transposes, so each is the hat of some angular velocity vector.",
+   "probes": [
+    "Given Ṙ and R numerically, set the missing entries of ṘRᵀ.",
+    "Pick which entries of ṘRᵀ must be zero.",
+    "Draw the arrow whose hat is the shown ṘRᵀ."
+   ]
+  },
+  {
+   "id": "rigid.spatial-angular-velocity",
+   "title": "Spatial angular velocity ω^s",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rdot-rinv-skew",
+    "rigid.hat-map",
+    "physics.angular-velocity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.1 Eq 2.48, 2.51",
+     "pages": [
+      52,
+      53
+     ]
+    }
+   ],
+   "gist": "ω^s, the vee of ṘRᵀ, is the spin vector seen from the fixed frame; any body point moves with velocity ω^s × q_a.",
+   "probes": [
+    "A body spins; draw ω^s in the fixed frame.",
+    "Given ω^s, draw the velocity of the marked point.",
+    "Paint the points of the body that are momentarily still."
+   ]
+  },
+  {
+   "id": "rigid.body-angular-velocity",
+   "title": "Body angular velocity ω^b",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.rdot-rinv-skew",
+    "rigid.hat-map"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.1 Eq 2.49, 2.52",
+     "pages": [
+      52,
+      53
+     ]
+    }
+   ],
+   "gist": "ω^b, the vee of RᵀṘ, is the same spin written in the body's own current axes; body-coordinate velocities are ω^b × q_b.",
+   "probes": [
+    "A turning aircraft is shown; draw ω^b in its own axes.",
+    "Given ω^b, draw the marked point's velocity in body coordinates.",
+    "Pick whether ω^b changes when the fixed frame is turned."
+   ]
+  },
+  {
+   "id": "rigid.angular-velocity-relation",
+   "title": "ω^s = R ω^b",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.spatial-angular-velocity",
+    "rigid.body-angular-velocity",
+    "rigid.rotated-hat"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.1 Eq 2.50",
+     "pages": [
+      52
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.4.1 Ex 2.4",
+     "pages": [
+      53
+     ]
+    }
+   ],
+   "gist": "Spatial and body angular velocities are one spin seen from two frames: ω^s = R ω^b. For a single hinge about z both equal (0, 0, θ̇).",
+   "probes": [
+    "Body frame is turned 90° about z; given ω^b = (1, 0, 0), draw ω^s.",
+    "A one-joint arm turns about z at θ̇ = 2; set both ω^s and ω^b.",
+    "Pick the order: R ω^b or Rᵀ ω^b to get ω^s."
+   ]
+  },
+  {
+   "id": "rigid.spatial-velocity",
+   "title": "Spatial velocity V^s",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.spatial-angular-velocity",
+    "rigid.twist-coordinates",
+    "rigid.inverse-transform"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4",
+     "pages": [
+      51
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.4.1",
+     "pages": [
+      53
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.4.2 Eq 2.53, 2.59",
+     "pages": [
+      54,
+      56
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      70
+     ]
+    }
+   ],
+   "gist": "ġ itself is not a twist, but ġg⁻¹ is: the spatial velocity V^s = (v^s, ω^s) with v^s = −ω^s × p + ṗ.",
+   "probes": [
+    "A body moves along a path; set the six numbers of V^s at the marked instant.",
+    "Pick which of ġ, ġg⁻¹ and g⁻¹ġ has the twist shape.",
+    "ω^s = 0 and ṗ = (1, 0, 0); draw v^s."
+   ]
+  },
+  {
+   "id": "rigid.spatial-velocity-meaning",
+   "title": "v^s: velocity at the fixed origin",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.spatial-velocity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.2 Eq 2.54",
+     "pages": [
+      54
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.4.2 Ex 2.5",
+     "pages": [
+      57
+     ]
+    }
+   ],
+   "gist": "v^s is not the body origin's velocity: it is the velocity of the (possibly imaginary) body point passing through the fixed frame's origin, and any point moves at ω^s × q_a + v^s.",
+   "probes": [
+    "A link turns about an axis away from A's origin; draw v^s at A's origin.",
+    "Extend the body to cover A's origin; draw that point's velocity.",
+    "Drag the body origin; pick whether v^s changes."
+   ]
+  },
+  {
+   "id": "rigid.instantaneous-screw",
+   "title": "Instantaneous screw of a motion",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.spatial-velocity",
+    "rigid.twist-to-screw"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.2",
+     "pages": [
+      54
+     ]
+    }
+   ],
+   "gist": "Reading V^s as a twist gives the body's instantaneous screw axis, pitch and magnitude, relative to the fixed frame.",
+   "probes": [
+    "A body moves; drag the instantaneous screw axis into place.",
+    "Set the instantaneous pitch from the shown V^s.",
+    "A wheel rolls on the ground; paint the instantaneous axis."
+   ]
+  },
+  {
+   "id": "rigid.body-velocity",
+   "title": "Body velocity V^b",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.body-angular-velocity",
+    "rigid.twist-coordinates",
+    "rigid.inverse-transform"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.2 Eq 2.55–2.56, 2.60",
+     "pages": [
+      55,
+      56
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.4.2 Ex 2.5",
+     "pages": [
+      57
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "V^b = g⁻¹ġ = (Rᵀṗ, ω^b): the velocity of the body origin and the spin, both written in the body's current axes.",
+   "probes": [
+    "A link turns about a joint; draw v^b in the link's own frame.",
+    "Pick whether V^b is the body's velocity relative to itself (zero) or not.",
+    "Set the length of v^b for a link of length l2 turning at θ̇ = 3."
+   ]
+  },
+  {
+   "id": "rigid.adjoint",
+   "title": "Adjoint map Ad_g",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.spatial-velocity",
+    "rigid.body-velocity",
+    "rigid.angular-velocity-relation"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.2 Eq 2.57–2.58, 2.61",
+     "pages": [
+      55,
+      56
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "The 6×6 matrix Ad_g = [R p̂R; 0 R] converts body velocity to spatial velocity, V^s = Ad_g V^b: rotate both parts and add the lever term p × (Rω).",
+   "probes": [
+    "Given V^b and the pose g, draw v^s and ω^s.",
+    "Set the empty blocks of Ad_g for the shown g.",
+    "p = 0: pick what Ad_g does to a twist."
+   ]
+  },
+  {
+   "id": "rigid.adjoint-inverse",
+   "title": "Adjoint of an inverse and a product",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.adjoint",
+    "rigid.compose-transforms"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.2",
+     "pages": [
+      56
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 14",
+     "pages": [
+      77
+     ]
+    }
+   ],
+   "gist": "Undoing the adjoint is the adjoint of the inverse pose, (Ad_g)⁻¹ = Ad_(g⁻¹), and adjoints chain like poses, Ad_(g1g2) = Ad_g1 Ad_g2.",
+   "probes": [
+    "Given V^s and g, draw V^b.",
+    "Order tiles Ad_g1 and Ad_g2 to build Ad_(g1g2).",
+    "Set the top-right block of Ad_(g⁻¹) for the shown g."
+   ]
+  },
+  {
+   "id": "rigid.adjoint-twist-conjugation",
+   "title": "g ξ̂ g⁻¹ has coordinates Ad_g ξ",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.adjoint"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.2 Lemma 2.13",
+     "pages": [
+      56
+     ]
+    }
+   ],
+   "gist": "Conjugating a twist matrix by a pose gives another twist, and its coordinates are exactly Ad_g applied to the old coordinates.",
+   "probes": [
+    "A twist axis is drawn; g moves it. Drag the new axis.",
+    "Set the coordinates of g ξ̂ g⁻¹ for the shown g and ξ.",
+    "Pick whether the pitch changes under conjugation."
+   ]
+  },
+  {
+   "id": "rigid.screw-motion-velocity",
+   "title": "Velocity along a screw",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.exp-twist-acts",
+    "rigid.adjoint-twist-conjugation",
+    "calculus.matrix-exp-derivative"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.3",
+     "pages": [
+      57,
+      58
+     ]
+    }
+   ],
+   "gist": "For g(θ) = e^(ξ̂θ) g(0), the spatial velocity is just ξθ̇, while the body velocity is Ad of g(0)⁻¹ applied to ξθ̇; they agree when g(0) = I.",
+   "probes": [
+    "A screw motion runs at θ̇ = 2; set V^s.",
+    "g(0) is offset from A; draw the axis of V^b in the body frame.",
+    "Pick when V^s and V^b coincide."
+   ]
+  },
+  {
+   "id": "rigid.spatial-velocity-chain",
+   "title": "Chaining spatial velocities",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.adjoint",
+    "rigid.compose-transforms"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.4 Prop 2.14",
+     "pages": [
+      58,
+      59
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "For frames A, B, C: V^s_ac = V^s_ab + Ad_(g_ab) V^s_bc; the inner motion's velocity is carried out to A before adding.",
+   "probes": [
+    "Two joints move; draw the screw axis of each contribution in A, then the total.",
+    "Set the six numbers of V^s_ac for the shown chain.",
+    "Pick which term vanishes when B is fixed in A."
+   ]
+  },
+  {
+   "id": "rigid.body-velocity-chain",
+   "title": "Chaining body velocities",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.adjoint-inverse"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.4 Prop 2.15",
+     "pages": [
+      59
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 15",
+     "pages": [
+      77
+     ]
+    }
+   ],
+   "gist": "For frames A, B, C: V^b_ac = Ad_(g_bc⁻¹) V^b_ab + V^b_bc; the outer motion's velocity is carried in to C before adding.",
+   "probes": [
+    "Two joints move; draw V^b_ac in C's axes.",
+    "Order the tiles Ad_(g_bc⁻¹), V^b_ab and V^b_bc.",
+    "Pick which term vanishes when C is fixed to B."
+   ]
+  },
+  {
+   "id": "rigid.fixed-frames-velocity",
+   "title": "Velocity from two fixed frames",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.spatial-velocity-chain",
+    "rigid.body-velocity-chain"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.4 Eq 2.62–2.63",
+     "pages": [
+      59
+     ]
+    }
+   ],
+   "gist": "If A and B are both fixed, a frame's spatial velocity changes by Ad_(g_ab) between them, but its body velocity is the same from either.",
+   "probes": [
+    "The observer moves from A to B (both fixed); pick which of V^s and V^b changes.",
+    "Draw V^s_ac given V^s_bc and the fixed g_ab.",
+    "Set V^b_ac given V^b_bc."
+   ]
+  },
+  {
+   "id": "rigid.moving-a-twist",
+   "title": "Moving a screw axis: Ad_g ξ",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.adjoint-twist-conjugation",
+    "rigid.spatial-velocity-chain",
+    "rigid.screw-to-twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.4 Eq 2.64",
+     "pages": [
+      59,
+      60
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 13b",
+     "pages": [
+      77
+     ]
+    }
+   ],
+   "gist": "Carrying a joint's screw axis along by a rigid motion g turns its twist ξ into Ad_g ξ, still written in the same frame.",
+   "probes": [
+    "A hinge axis is moved by g; drag the new axis.",
+    "Set the new twist coordinates after the move.",
+    "Pick whether the pitch changes when a screw is moved."
+   ]
+  },
+  {
+   "id": "rigid.twist-change-frame",
+   "title": "Same twist, another frame",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.adjoint-inverse",
+    "rigid.screw-to-twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 13a",
+     "pages": [
+      77
+     ]
+    }
+   ],
+   "gist": "Writing an unchanged screw in frame B instead of A uses Ad_(g_ab)⁻¹ = Ad_(g_ba); this is the opposite of moving the screw.",
+   "probes": [
+    "The axis stays put; frame B is drawn. Set the twist's coordinates in B.",
+    "Pick which picture shows the screw moved and which shows it re-described.",
+    "Order the tiles to convert ξ_a into ξ_b."
+   ]
+  },
+  {
+   "id": "rigid.two-link-velocity",
+   "title": "Velocities of a two-link arm",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.moving-a-twist",
+    "rigid.screw-motion-velocity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.4 Ex 2.6",
+     "pages": [
+      60
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 16",
+     "pages": [
+      77,
+      78
+     ]
+    }
+   ],
+   "gist": "In a two-joint arm each joint adds its own twist times its rate: V^s = ξ1 θ̇1 + ξ2′ θ̇2, with the second axis carried along by the first joint.",
+   "probes": [
+    "θ̇1 = 1, θ̇2 = 0: draw the tip frame's spatial velocity.",
+    "The first joint turns 90°; drag the second joint's axis to its new place.",
+    "Set V^s for both joints moving at once."
+   ]
+  },
+  {
+   "id": "rigid.velocity-identities",
+   "title": "Velocity of A seen from B",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.spatial-velocity-chain",
+    "rigid.adjoint-inverse"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.4 Lemma 2.16",
+     "pages": [
+      61
+     ]
+    }
+   ],
+   "gist": "Swapping the roles of two frames negates velocity: V^b_ab = −V^s_ba and V^b_ab = −Ad_(g_ba) V^b_ba.",
+   "probes": [
+    "V^s_ba is drawn; draw V^b_ab.",
+    "Pick the sign relating the two frames' velocities.",
+    "Set V^b_ab from the shown V^b_ba and g_ba."
+   ]
+  },
+  {
+   "id": "rigid.wrench",
+   "title": "Wrench: force plus moment",
+   "layer": "rigid",
+   "prereqs": [
+    "physics.torque",
+    "rigid.body-frame"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.5.1",
+     "pages": [
+      61
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "A wrench F = (f, τ) bundles a force and a moment acting at a chosen point; its numbers depend on the frame it is written in.",
+   "probes": [
+    "A force is pushed at a body point off B's origin; draw the moment it makes about B's origin.",
+    "Pick which of four arrow pairs is the same push written at a different point.",
+    "Set the six numbers of a wrench given by the drawn force and twisting moment."
+   ]
+  },
+  {
+   "id": "rigid.wrench-work",
+   "title": "Work of a wrench on a twist",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.wrench",
+    "rigid.body-velocity",
+    "physics.power"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.1",
+     "pages": [
+      61
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.5.1 Eq 2.67",
+     "pages": [
+      63
+     ]
+    }
+   ],
+   "gist": "Power is the dot product of a body velocity and a wrench in the same frame, v·f + ω·τ; integrating it over time gives the work done.",
+   "probes": [
+    "A body slides and spins while a wrench acts; set the instantaneous power.",
+    "Sketch the accumulated work over time for the shown motion.",
+    "Rotate the push until it does no work; place it there."
+   ]
+  },
+  {
+   "id": "rigid.equivalent-wrench",
+   "title": "Moving a wrench to another point",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.wrench-work",
+    "rigid.adjoint"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.1 Eq 2.65–2.66",
+     "pages": [
+      62,
+      63
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "Wrenches that do the same work in every motion are equivalent; moving F_b to C uses the transpose adjoint F_c = Adᵀ(g_bc) F_b, which rotates both parts and adds the lever moment −p_bc × f_b.",
+   "probes": [
+    "A force acts at contact frame B; draw the equivalent force and moment at object frame C.",
+    "Pick the picture of F written at A's origin: the same arrows slid to A, or the arrows plus an extra moment.",
+    "Slide C farther from the line of force; sketch the size of the extra moment."
+   ]
+  },
+  {
+   "id": "rigid.adding-wrenches",
+   "title": "Adding wrenches at one point",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.equivalent-wrench"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.1",
+     "pages": [
+      63
+     ]
+    }
+   ],
+   "gist": "Several wrenches on one body add only after each is moved to the same point and frame; then the six-vectors simply add.",
+   "probes": [
+    "Two forces act at different points; draw the net force and moment at the marked point.",
+    "Order the steps: move each wrench, then add.",
+    "Two equal and opposite forces are offset; set the net moment."
+   ]
+  },
+  {
+   "id": "rigid.spatial-body-wrench",
+   "title": "Spatial and body wrench",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.equivalent-wrench"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.1 Eq 2.67",
+     "pages": [
+      63
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "The body wrench F^b acts at the body origin in body axes and the spatial wrench F^s at the fixed origin in fixed axes; F^b = Adᵀ_g F^s, and V^b·F^b = V^s·F^s.",
+   "probes": [
+    "F^s is drawn at A's origin; draw F^b at the body origin.",
+    "Set the power using V^s·F^s, then using V^b·F^b.",
+    "Pick which of F^s or F^b changes when the body moves but the push stays fixed in space."
+   ]
+  },
+  {
+   "id": "rigid.grasp-wrench-preview",
+   "title": "Net wrench from fingers",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.adding-wrenches"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.1 Ex 2.7",
+     "pages": [
+      63,
+      64
+     ]
+    }
+   ],
+   "gist": "In a grasp, each finger's wrench is written in its contact frame, moved to the object frame O with a transpose adjoint, and the results are summed.",
+   "probes": [
+    "Two fingers push on a box; draw the net force and moment at the box's frame O.",
+    "Drag one contact point; sketch how the net moment changes.",
+    "Pick the finger forces that leave zero net wrench on O."
+   ]
+  },
+  {
+   "id": "rigid.wrench-along-screw",
+   "title": "Wrench along a screw",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.wrench",
+    "rigid.screw-pitch"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.2 Eq 2.68",
+     "pages": [
+      64,
+      65
+     ]
+    }
+   ],
+   "gist": "A screw with axis through q, unit direction ω, pitch h and magnitude M gives the wrench M(ω, −ω × q + hω): a force M along the line plus a moment hM about it.",
+   "probes": [
+    "An axis, pitch 0.5 and M = 2 are given; set the wrench's six numbers.",
+    "Pitch is infinite; draw the resulting pure moment.",
+    "Slide q along the axis; pick whether the wrench changes."
+   ]
+  },
+  {
+   "id": "rigid.poinsot",
+   "title": "Poinsot: every wrench is a screw",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.wrench-along-screw",
+    "rigid.adding-wrenches"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.5.2 Thm 2.17",
+     "pages": [
+      64,
+      65
+     ]
+    }
+   ],
+   "gist": "Any system of forces on a body equals one force along some line plus a moment about that same line; the line passes through f × τ/‖f‖².",
+   "probes": [
+    "Several pushes act on a plate; drag the single line of action of their net wrench.",
+    "Given f and τ, place the point f × τ/‖f‖² on the axis.",
+    "Pick the case where only a pure moment remains."
+   ]
+  },
+  {
+   "id": "rigid.wrench-screw-coords",
+   "title": "Screw coordinates of a wrench",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.poinsot"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.2 Eq 2.69–2.71",
+     "pages": [
+      65,
+      66
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "A wrench (f, τ) has pitch fᵀτ/‖f‖², axis along f through f × τ/‖f‖², and magnitude ‖f‖ (or along τ with magnitude ‖τ‖ when f = 0).",
+   "probes": [
+    "Set the pitch of F = ((0, 0, 2), (0, 0, 1)).",
+    "Drag the wrench's axis into place for the shown (f, τ).",
+    "f = 0: pick the axis and magnitude."
+   ]
+  },
+  {
+   "id": "rigid.twist-wrench-duality",
+   "title": "Twist–wrench duality",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.wrench-screw-coords",
+    "rigid.twist-to-screw"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2 intro",
+     "pages": [
+      19
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.5.2",
+     "pages": [
+      66
+     ]
+    }
+   ],
+   "gist": "Twists and wrenches mirror each other: zero pitch means pure turning for a twist but pure force for a wrench, and infinite pitch means pure slide versus pure moment.",
+   "probes": [
+    "Match each picture (hinge, slider, push, twist of a key) to twist or wrench and its pitch.",
+    "Pick the wrench that is the dual of a pure turn.",
+    "A screw is drawn; draw it once as a motion and once as a push."
+   ]
+  },
+  {
+   "id": "rigid.reciprocal-twist-wrench",
+   "title": "Reciprocal twist and wrench",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.wrench-work"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.3",
+     "pages": [
+      66
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71
+     ]
+    }
+   ],
+   "gist": "A wrench is reciprocal to a twist when the power F·V is zero: moving along the twist does no work against the wrench.",
+   "probes": [
+    "A body turns about a hinge; drag a force line that does no work on it.",
+    "Set the power for the shown twist and wrench, then pick whether they are reciprocal.",
+    "Paint the force directions through a point that are reciprocal to a pure slide along x."
+   ]
+  },
+  {
+   "id": "rigid.reciprocal-screws",
+   "title": "Reciprocal screws",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-twist-wrench",
+    "rigid.wrench-along-screw",
+    "rigid.screw-to-twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.3 Def 2.3",
+     "pages": [
+      66
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      71,
+      72
+     ]
+    }
+   ],
+   "gist": "Two screws are reciprocal when a twist about the first and a wrench along the second do zero work on each other.",
+   "probes": [
+    "Screw S1 is a hinge; drag a second zero-pitch line that is reciprocal to it.",
+    "Pick which pairs of screws are reciprocal.",
+    "Set the pitch of S2 that makes the shown pair reciprocal."
+   ]
+  },
+  {
+   "id": "rigid.reciprocal-product",
+   "title": "Reciprocal product by geometry",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-screws",
+    "vectors.skew-lines",
+    "vectors.angle-between",
+    "trig.atan2"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.3 Eq 2.72 Prop 2.18",
+     "pages": [
+      66,
+      67
+     ]
+    }
+   ],
+   "gist": "For two screws at distance d and angle α, the reciprocal product is M1M2((h1 + h2)cos α − d sin α); it is zero exactly when they are reciprocal.",
+   "probes": [
+    "Two skew screw axes are shown; set d and α.",
+    "Slide α; sketch the reciprocal product for fixed d and pitches.",
+    "Pick which of four pairs of zero-pitch lines (crossing, parallel, skew, skew at right angles) are reciprocal."
+   ]
+  },
+  {
+   "id": "rigid.reciprocal-product-coords",
+   "title": "Reciprocal product in coordinates",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-product"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.3",
+     "pages": [
+      67
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      72
+     ]
+    }
+   ],
+   "gist": "In twist coordinates the reciprocal product is v1·ω2 + v2·ω1: swap the halves of one twist and take the dot product.",
+   "probes": [
+    "Given two twists' six numbers, set their reciprocal product.",
+    "Pick which halves get paired in the product.",
+    "Drag the second twist's axis until the product hits zero."
+   ]
+  },
+  {
+   "id": "rigid.screw-system",
+   "title": "System of screws",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-product-coords"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.3",
+     "pages": [
+      68
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      72
+     ]
+    }
+   ],
+   "gist": "Treating screws as twists, a set of screws spans a linear space; any screw reciprocal to each member is reciprocal to every combination of them.",
+   "probes": [
+    "Two twists are drawn; drag a combination that matches the target twist.",
+    "S is reciprocal to S1 and S2; pick whether it is reciprocal to S1 + 2S2.",
+    "Set the dimension spanned by three hinges whose axes all pass through one point."
+   ]
+  },
+  {
+   "id": "rigid.reciprocal-system",
+   "title": "Reciprocal screw system",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.screw-system",
+    "linalg.null-space"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.3",
+     "pages": [
+      67,
+      68,
+      69
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      72
+     ]
+    }
+   ],
+   "gist": "All screws reciprocal to a given system form a subspace: if the system is the wrenches applied, it holds the motions those wrenches cannot resist.",
+   "probes": [
+    "Normal pushes act at three contacts; drag a twist the object can still make without doing work against them.",
+    "Pick which set describes the motions free under the shown constraints.",
+    "Add a fourth push; pick whether the free motion survives."
+   ]
+  },
+  {
+   "id": "rigid.reciprocal-dimension",
+   "title": "Screw system dimensions sum to 6",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-system",
+    "linalg.rank-nullity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.5.3 Prop 2.19",
+     "pages": [
+      69
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      72
+     ]
+    }
+   ],
+   "gist": "A screw system of dimension r and its reciprocal system of dimension n always satisfy r + n = 6, because twists form a 6-dimensional space.",
+   "probes": [
+    "Three independent normal forces hold a body; set the dimension of motions they cannot resist.",
+    "Slide r from 0 to 6; sketch n.",
+    "Two of the three forces are made identical; set the new free dimension."
+   ]
+  },
+  {
+   "id": "rigid.dof-count",
+   "title": "Degrees of freedom in n dimensions",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.se3",
+    "rigid.so3-algebra"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 7",
+     "pages": [
+      74
+     ]
+    }
+   ],
+   "gist": "A rigid body in n-dimensional space has n translational and n(n − 1)/2 rotational freedoms, (n + n²)/2 in all: 3 in the plane, 6 in space.",
+   "probes": [
+    "Set the number of rotational freedoms in 4D.",
+    "Sketch total freedoms against n from 1 to 6.",
+    "Match plane and space to their translational and rotational counts."
+   ]
+  },
+  {
+   "id": "rigid.so2",
+   "title": "Planar rotations SO(2)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.so3",
+    "trig.unit-circle",
+    "linalg.matrix-exponential"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.2.1",
+     "pages": [
+      24
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.2.2",
+     "pages": [
+      28
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 10",
+     "pages": [
+      75,
+      76
+     ]
+    }
+   ],
+   "gist": "2×2 rotations match points on the unit circle; e^(ω̂θ) of a 2×2 skew matrix is turning by ωθ, which reaches every rotation but repeats every 2π, and any planar rotation commutes with ω̂.",
+   "probes": [
+    "Slide ωθ; place the column (cos ωθ, sin ωθ) on the unit circle.",
+    "Mark every θ in [0, 6π] that gives the same rotation as θ = π/3.",
+    "Turn the view by R; pick whether the planar spin ω̂ changes."
+   ]
+  },
+  {
+   "id": "rigid.se2",
+   "title": "Planar rigid motions SE(2)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.so2",
+    "rigid.exp-twist"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.6",
+     "pages": [
+      72
+     ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 11a–b",
+     "pages": [
+      76
+     ]
+    }
+   ],
+   "gist": "A planar pose is a 3×3 matrix [R p; 0 1]; a planar twist (v, ω) has three numbers, and pure turning about q is (q_y, −q_x, 1).",
+   "probes": [
+    "A planar twist turns about q = (2, 1); set its three coordinates.",
+    "Given ξ = (1, 0, 0) and θ = 2, place the card after the motion.",
+    "Given ξ with ω ≠ 0 and θ, place the card's final pose."
+   ]
+  },
+  {
+   "id": "rigid.planar-pole",
+   "title": "Pole of a planar motion",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.se2",
+    "rigid.chasles"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 11c",
+     "pages": [
+      76
+     ]
+    }
+   ],
+   "gist": "Every planar displacement is either a pure turn about one fixed point, its pole, or a pure slide.",
+   "probes": [
+    "A card's start and end poses are shown; place the pole.",
+    "Pick the displacement that has no pole.",
+    "Drag the end pose; sketch how the pole moves."
+   ]
+  },
+  {
+   "id": "rigid.planar-velocity-adjoint",
+   "title": "Planar velocities and adjoint",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.se2",
+    "rigid.adjoint"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 11d–e",
+     "pages": [
+      76
+     ]
+    }
+   ],
+   "gist": "In the plane, V^s = ġg⁻¹ and V^b = g⁻¹ġ are 3-vector twists, related by a 3×3 adjoint [R (p_y, −p_x); 0 1].",
+   "probes": [
+    "A card turns about a pin; draw v^s at the origin.",
+    "Given V^b and the pose, set V^s.",
+    "Set the last column of the planar adjoint for p = (2, 3)."
+   ]
+  },
+  {
+   "id": "rigid.frame-invariance",
+   "title": "Frame-invariant quantities",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-product-coords",
+    "rigid.twist-change-frame"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 17a–b",
+     "pages": [
+      78
+     ]
+    }
+   ],
+   "gist": "The reciprocal product of two screws gives the same number in every frame, while the plain dot product of two twists does not.",
+   "probes": [
+    "Move the observer frame; sketch the reciprocal product and the twist dot product as it moves.",
+    "Pick which quantity stays fixed when the frame changes.",
+    "Set the twist dot product in a second frame for the shown pair."
+   ]
+  },
+  {
+   "id": "rigid.reciprocal-basis-examples",
+   "title": "Screws reciprocal to a joint",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-dimension",
+    "rigid.frame-invariance"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 17c–d",
+     "pages": [
+      78
+     ]
+    }
+   ],
+   "gist": "Five independent screws are reciprocal to a hinge axis (for instance zero-pitch lines meeting it or parallel to it); for a slider they include every infinite-pitch screw and every screw whose axis is perpendicular to the slide.",
+   "probes": [
+    "A hinge axis is drawn; drag five zero-pitch lines that are reciprocal to it.",
+    "A force's line crosses the hinge axis; pick whether it can resist turning about the hinge.",
+    "A slider is drawn; paint the force directions reciprocal to it."
+   ]
+  },
+  {
+   "id": "rigid.coplanar-parallel-dependent",
+   "title": "Parallel coplanar hinges are dependent",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.reciprocal-basis-examples"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 17e",
+     "pages": [
+      78
+     ]
+    }
+   ],
+   "gist": "Three parallel hinge axes in one plane share four independent reciprocal screws, so together they span only a 2-dimensional space of twists.",
+   "probes": [
+    "Three parallel hinges lie in a plane; set the dimension of their twist span.",
+    "Drag a fourth screw that is reciprocal to all three.",
+    "Tilt one hinge out of the plane; pick whether the span grows."
+   ]
+  },
+  {
+   "id": "rigid.hybrid-velocity",
+   "title": "Hybrid velocity (ṗ, ω^s)",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.body-velocity",
+    "rigid.spatial-angular-velocity"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 18a",
+     "pages": [
+      78,
+      79
+     ]
+    }
+   ],
+   "gist": "The hybrid velocity pairs the body origin's velocity ṗ with the spatial spin ω^s; it equals the body velocity rotated by diag(R, R), seen from a frame at the body origin with fixed-space axes.",
+   "probes": [
+    "A link turns about a joint; draw ṗ and ω^s at the link origin.",
+    "Given V^b and R, set V^h.",
+    "Pick the frame in which V^h is measured."
+   ]
+  },
+  {
+   "id": "rigid.hybrid-frame-dependence",
+   "title": "What hybrid velocity depends on",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hybrid-velocity",
+    "rigid.spatial-velocity-chain",
+    "rigid.equivalent-wrench"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 18b–e",
+     "pages": [
+      79
+     ]
+    }
+   ],
+   "gist": "Hybrid velocity ignores where the fixed frame is placed but not how it is turned, and ignores how the body frame is turned but not where it sits; it chains with pure-shift and pure-turn adjoints.",
+   "probes": [
+    "Slide the fixed frame; pick whether V^h changes. Then turn it.",
+    "Move the body frame's origin; draw the new V^h.",
+    "Order the pure-shift and pure-turn adjoints that chain V^h_ab and V^h_bc."
+   ]
+  }
+ ]
+}

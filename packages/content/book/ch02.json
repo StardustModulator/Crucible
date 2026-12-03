@@ -1,0 +1,1080 @@
+{
+ "range": [
+  37,
+  98
+ ],
+ "pages": [
+  {
+   "pdf": 37,
+   "book": 19,
+   "ch": 2,
+   "sec": "2 intro",
+   "kind": "content",
+   "concepts": [
+    "rigid.rigid-motion",
+    "rigid.homogeneous-coordinates",
+    "rigid.twist",
+    "rigid.screw-motion",
+    "rigid.chasles",
+    "rigid.wrench",
+    "rigid.poinsot",
+    "rigid.twist-wrench-duality",
+    "linalg.matrix-exponential",
+    "geometry.distance",
+    "vectors.line-3d",
+    "physics.torque"
+   ]
+  },
+  {
+   "pdf": 38,
+   "book": 20,
+   "ch": 2,
+   "sec": "2 intro–2.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.rigid-body",
+    "rigid.rigid-motion",
+    "rigid.no-global-chart",
+    "rigid.euler-angles-zyz",
+    "vectors.frames",
+    "vectors.orthonormal",
+    "vectors.projection",
+    "geometry.space",
+    "vectors.length",
+    "algebra.maps"
+   ]
+  },
+  {
+   "pdf": 39,
+   "book": 21,
+   "ch": 2,
+   "sec": "2.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.rigid-motion",
+    "rigid.points-vs-vectors",
+    "rigid.induced-vector-map",
+    "rigid.reflection-not-rigid",
+    "rigid.rigid-transformation",
+    "rigid.preserves-dot",
+    "vectors.length",
+    "vectors.cross",
+    "vectors.dot",
+    "geometry.reflections",
+    "geometry.distance",
+    "algebra.maps"
+   ]
+  },
+  {
+   "pdf": 40,
+   "book": 22,
+   "ch": 2,
+   "sec": "2.1–2.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.rigid-transformation",
+    "rigid.preserves-dot",
+    "rigid.frames-to-frames",
+    "rigid.body-frame",
+    "vectors.orthogonal",
+    "vectors.frames",
+    "vectors.right-hand",
+    "vectors.orthonormal"
+   ]
+  },
+  {
+   "pdf": 41,
+   "book": 23,
+   "ch": 2,
+   "sec": "2.2–2.2.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.body-frame",
+    "rigid.rotation-matrix",
+    "rigid.orthonormal-columns",
+    "rigid.det-plus-one",
+    "vectors.orthonormal",
+    "vectors.dot",
+    "linalg.transpose",
+    "linalg.identity",
+    "linalg.determinant",
+    "vectors.triple-product",
+    "vectors.coords-in-frame"
+   ]
+  },
+  {
+   "pdf": 42,
+   "book": 24,
+   "ch": 2,
+   "sec": "2.2.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.det-plus-one",
+    "rigid.so3",
+    "rigid.so3-group",
+    "rigid.configuration-space",
+    "rigid.so2",
+    "groups.group",
+    "groups.matrix-groups",
+    "linalg.det-product",
+    "linalg.transpose-product",
+    "linalg.identity",
+    "linalg.inverse",
+    "algebra.sets"
+   ]
+  },
+  {
+   "pdf": 43,
+   "book": 25,
+   "ch": 2,
+   "sec": "2.2.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.configuration-space",
+    "rigid.rotate-coordinates",
+    "rigid.rotate-vectors",
+    "rigid.compose-rotations",
+    "linalg.matrix-vector",
+    "vectors.linear-combination",
+    "linalg.matrix-multiply",
+    "vectors.projection",
+    "rigid.points-vs-vectors"
+   ]
+  },
+  {
+   "pdf": 44,
+   "book": 26,
+   "ch": 2,
+   "sec": "2.2.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.hat-map",
+    "rigid.rotation-cross-product",
+    "rigid.rotated-hat",
+    "rigid.rotations-are-rigid",
+    "vectors.cross",
+    "linalg.skew-symmetric",
+    "linalg.transpose-product",
+    "rigid.so3",
+    "vectors.length"
+   ]
+  },
+  {
+   "pdf": 45,
+   "book": 27,
+   "ch": 2,
+   "sec": "2.2.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.hat-map",
+    "rigid.rotation-velocity-ode",
+    "rigid.exp-rotation",
+    "ode.linear-systems",
+    "linalg.matrix-exponential",
+    "linalg.skew-symmetric",
+    "physics.angular-velocity",
+    "vectors.unit"
+   ]
+  },
+  {
+   "pdf": 46,
+   "book": 28,
+   "ch": 2,
+   "sec": "2.2.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.hat-map",
+    "rigid.exp-rotation",
+    "rigid.so3-algebra",
+    "rigid.hat-powers",
+    "rigid.rodrigues",
+    "rigid.rodrigues-nonunit",
+    "rigid.so2",
+    "linalg.outer-product",
+    "calculus.sin-cos-series",
+    "linalg.vector-spaces",
+    "linalg.matrix-exponential",
+    "linalg.skew-symmetric"
+   ]
+  },
+  {
+   "pdf": 47,
+   "book": 29,
+   "ch": 2,
+   "sec": "2.2.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.exp-is-rotation",
+    "rigid.exp-onto-so3",
+    "calculus.continuity",
+    "algebra.onto-one-to-one",
+    "linalg.inverse",
+    "linalg.determinant",
+    "rigid.so3",
+    "rigid.hat-map"
+   ]
+  },
+  {
+   "pdf": 48,
+   "book": 30,
+   "ch": 2,
+   "sec": "2.2.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.rodrigues",
+    "rigid.exp-onto-so3",
+    "rigid.rotation-angle-from-trace",
+    "rigid.log-rotation",
+    "rigid.rotation-eigen",
+    "rigid.exp-coords-rotation",
+    "rigid.exp-many-to-one",
+    "linalg.trace",
+    "linalg.complex-eigen",
+    "trig.inverse-trig",
+    "rigid.hat-map",
+    "algebra.onto-one-to-one"
+   ]
+  },
+  {
+   "pdf": 49,
+   "book": 31,
+   "ch": 2,
+   "sec": "2.2.2–2.2.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.exp-coords-rotation",
+    "rigid.exp-many-to-one",
+    "rigid.euler-theorem",
+    "rigid.elementary-rotations",
+    "rigid.moving-vs-fixed-axes",
+    "rigid.euler-angles-zyz",
+    "trig.sin-cos",
+    "rigid.exp-rotation",
+    "rigid.rotation-matrix"
+   ]
+  },
+  {
+   "pdf": 50,
+   "book": 32,
+   "ch": 2,
+   "sec": "2.2.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.moving-vs-fixed-axes",
+    "rigid.euler-angles-zyz",
+    "rigid.euler-inverse",
+    "rigid.zyz-singularity",
+    "rigid.euler-angles-zyx",
+    "trig.atan2",
+    "linalg.inverse",
+    "rigid.compose-rotations",
+    "linalg.non-commuting"
+   ]
+  },
+  {
+   "pdf": 51,
+   "book": 33,
+   "ch": 2,
+   "sec": "2.2.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.euler-angles-zyx",
+    "rigid.gimbal-singularity",
+    "rigid.no-global-chart",
+    "rigid.quaternion",
+    "rigid.quaternion-product",
+    "algebra.complex-numbers",
+    "geometry.spheres",
+    "vectors.dot",
+    "vectors.cross",
+    "linalg.vector-spaces",
+    "groups.group",
+    "trig.unit-circle"
+   ]
+  },
+  {
+   "pdf": 52,
+   "book": 34,
+   "ch": 2,
+   "sec": "2.2.3–2.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.rigid-transformation",
+    "rigid.quaternion-product",
+    "rigid.unit-quaternion",
+    "rigid.quaternion-compose",
+    "rigid.pose",
+    "groups.group",
+    "rigid.exp-coords-rotation",
+    "rigid.compose-rotations",
+    "trig.inverse-trig"
+   ]
+  },
+  {
+   "pdf": 53,
+   "book": 35,
+   "ch": 2,
+   "sec": "2.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.configuration-space",
+    "rigid.pose",
+    "rigid.se3",
+    "rigid.transform-point",
+    "rigid.so3",
+    "vectors.add"
+   ]
+  },
+  {
+   "pdf": 54,
+   "book": 36,
+   "ch": 2,
+   "sec": "2.3–2.3.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.induced-vector-map",
+    "rigid.transform-point",
+    "rigid.transform-vector",
+    "rigid.homogeneous-coordinates",
+    "rigid.homogeneous-matrix",
+    "linalg.affine-maps",
+    "linalg.block-matrices",
+    "rigid.points-vs-vectors"
+   ]
+  },
+  {
+   "pdf": 55,
+   "book": 37,
+   "ch": 2,
+   "sec": "2.3.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.transform-vector",
+    "rigid.homogeneous-matrix",
+    "rigid.compose-transforms",
+    "rigid.base-tool-object",
+    "rigid.inverse-transform",
+    "rigid.se3-group",
+    "groups.matrix-groups",
+    "groups.group",
+    "linalg.block-matrices",
+    "linalg.inverse"
+   ]
+  },
+  {
+   "pdf": 56,
+   "book": 38,
+   "ch": 2,
+   "sec": "2.3.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.homogeneous-matrix",
+    "rigid.se3-is-rigid",
+    "rigid.rotation-about-line-pose",
+    "rigid.rotations-are-rigid",
+    "rigid.transform-vector",
+    "vectors.cross"
+   ]
+  },
+  {
+   "pdf": 57,
+   "book": 39,
+   "ch": 2,
+   "sec": "2.3.1–2.3.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.elementary-rotations",
+    "rigid.rotation-about-line-pose",
+    "rigid.revolute-velocity",
+    "rigid.twist",
+    "rigid.homogeneous-matrix",
+    "vectors.line-3d",
+    "ode.linear-systems",
+    "rigid.hat-map"
+   ]
+  },
+  {
+   "pdf": 58,
+   "book": 40,
+   "ch": 2,
+   "sec": "2.3.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.revolute-velocity",
+    "rigid.prismatic-velocity",
+    "rigid.twist",
+    "rigid.exp-twist",
+    "linalg.matrix-exponential",
+    "rigid.so3-algebra",
+    "rigid.homogeneous-coordinates",
+    "ode.linear-systems"
+   ]
+  },
+  {
+   "pdf": 59,
+   "book": 41,
+   "ch": 2,
+   "sec": "2.3.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.twist",
+    "rigid.twist-coordinates",
+    "rigid.conjugate-twist-trick",
+    "rigid.exp-translation-twist",
+    "rigid.exp-twist",
+    "rigid.hat-powers",
+    "rigid.inverse-transform",
+    "linalg.matrix-exponential"
+   ]
+  },
+  {
+   "pdf": 60,
+   "book": 42,
+   "ch": 2,
+   "sec": "2.3.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.conjugate-twist-trick",
+    "rigid.exp-twist",
+    "rigid.exp-twist-acts",
+    "rigid.log-se3",
+    "linalg.exp-similarity",
+    "rigid.exp-rotation",
+    "rigid.compose-transforms"
+   ]
+  },
+  {
+   "pdf": 61,
+   "book": 43,
+   "ch": 2,
+   "sec": "2.3.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.log-se3",
+    "rigid.log-se3-invertible",
+    "rigid.twist-absolute-relative",
+    "linalg.null-space",
+    "linalg.linear-systems",
+    "rigid.log-rotation",
+    "rigid.exp-many-to-one",
+    "rigid.exp-onto-so3"
+   ]
+  },
+  {
+   "pdf": 62,
+   "book": 44,
+   "ch": 2,
+   "sec": "2.3.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.twist-absolute-relative",
+    "linalg.linear-systems",
+    "rigid.log-rotation",
+    "rigid.elementary-rotations"
+   ]
+  },
+  {
+   "pdf": 63,
+   "book": 45,
+   "ch": 2,
+   "sec": "2.3.2–2.3.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.twist-absolute-relative",
+    "rigid.screw-motion",
+    "rigid.screw-pitch",
+    "rigid.log-se3",
+    "rigid.inverse-transform",
+    "vectors.line-3d",
+    "arith.ratio"
+   ]
+  },
+  {
+   "pdf": 64,
+   "book": 46,
+   "ch": 2,
+   "sec": "2.3.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.screw-motion",
+    "rigid.screw-pitch",
+    "rigid.screw-transform",
+    "vectors.line-3d",
+    "rigid.exp-rotation",
+    "rigid.homogeneous-coordinates"
+   ]
+  },
+  {
+   "pdf": 65,
+   "book": 47,
+   "ch": 2,
+   "sec": "2.3.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.exp-translation-twist",
+    "rigid.screw-transform",
+    "rigid.screw-to-twist",
+    "rigid.twist-to-screw",
+    "rigid.exp-twist",
+    "rigid.twist-coordinates",
+    "vectors.cross",
+    "vectors.length"
+   ]
+  },
+  {
+   "pdf": 66,
+   "book": 48,
+   "ch": 2,
+   "sec": "2.3.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.screw-to-twist",
+    "rigid.twist-to-screw",
+    "rigid.joint-screws",
+    "rigid.screw-pitch",
+    "rigid.exp-twist",
+    "rigid.exp-translation-twist"
+   ]
+  },
+  {
+   "pdf": 67,
+   "book": 49,
+   "ch": 2,
+   "sec": "2.3.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.exp-twist-acts",
+    "rigid.joint-screws",
+    "rigid.axis-point-choice",
+    "rigid.chasles",
+    "rigid.screw-transform",
+    "rigid.twist-to-screw",
+    "rigid.compose-transforms"
+   ]
+  },
+  {
+   "pdf": 68,
+   "book": 50,
+   "ch": 2,
+   "sec": "2.3.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.compose-transforms",
+    "rigid.exp-twist-acts",
+    "rigid.screw-to-twist",
+    "rigid.homogeneous-matrix",
+    "rigid.elementary-rotations"
+   ]
+  },
+  {
+   "pdf": 69,
+   "book": 51,
+   "ch": 2,
+   "sec": "2.4–2.4.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.rotating-point-velocity",
+    "rigid.rdot-rinv-skew",
+    "rigid.spatial-velocity",
+    "calculus.matrix-derivative",
+    "physics.velocity",
+    "calculus.vector-derivative",
+    "rigid.se3",
+    "rigid.twist"
+   ]
+  },
+  {
+   "pdf": 70,
+   "book": 52,
+   "ch": 2,
+   "sec": "2.4.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.rdot-rinv-skew",
+    "rigid.spatial-angular-velocity",
+    "rigid.body-angular-velocity",
+    "rigid.angular-velocity-relation",
+    "calculus.product-rule",
+    "linalg.skew-symmetric",
+    "rigid.hat-map",
+    "rigid.rotated-hat"
+   ]
+  },
+  {
+   "pdf": 71,
+   "book": 53,
+   "ch": 2,
+   "sec": "2.4.1–2.4.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.spatial-angular-velocity",
+    "rigid.body-angular-velocity",
+    "rigid.angular-velocity-relation",
+    "rigid.spatial-velocity",
+    "rigid.elementary-rotations",
+    "calculus.trig-derivatives",
+    "rigid.hat-map"
+   ]
+  },
+  {
+   "pdf": 72,
+   "book": 54,
+   "ch": 2,
+   "sec": "2.4.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.spatial-velocity",
+    "rigid.spatial-velocity-meaning",
+    "rigid.instantaneous-screw",
+    "rigid.inverse-transform",
+    "rigid.twist",
+    "rigid.twist-to-screw",
+    "calculus.matrix-derivative"
+   ]
+  },
+  {
+   "pdf": 73,
+   "book": 55,
+   "ch": 2,
+   "sec": "2.4.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.body-velocity",
+    "rigid.adjoint",
+    "linalg.similarity",
+    "linalg.block-matrices",
+    "rigid.hat-map",
+    "rigid.angular-velocity-relation"
+   ]
+  },
+  {
+   "pdf": 74,
+   "book": 56,
+   "ch": 2,
+   "sec": "2.4.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.spatial-velocity",
+    "rigid.body-velocity",
+    "rigid.adjoint",
+    "rigid.adjoint-inverse",
+    "rigid.adjoint-twist-conjugation",
+    "rigid.inverse-transform",
+    "rigid.twist",
+    "rigid.twist-coordinates"
+   ]
+  },
+  {
+   "pdf": 75,
+   "book": 57,
+   "ch": 2,
+   "sec": "2.4.2–2.4.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.spatial-velocity-meaning",
+    "rigid.body-velocity",
+    "rigid.screw-motion-velocity",
+    "rigid.exp-twist-acts",
+    "rigid.elementary-rotations"
+   ]
+  },
+  {
+   "pdf": 76,
+   "book": 58,
+   "ch": 2,
+   "sec": "2.4.3–2.4.4",
+   "kind": "content",
+   "concepts": [
+    "rigid.screw-motion-velocity",
+    "rigid.spatial-velocity-chain",
+    "calculus.matrix-exp-derivative",
+    "rigid.exp-twist-acts",
+    "rigid.adjoint",
+    "rigid.compose-transforms"
+   ]
+  },
+  {
+   "pdf": 77,
+   "book": 59,
+   "ch": 2,
+   "sec": "2.4.4",
+   "kind": "content",
+   "concepts": [
+    "rigid.spatial-velocity-chain",
+    "rigid.body-velocity-chain",
+    "rigid.fixed-frames-velocity",
+    "rigid.moving-a-twist",
+    "calculus.chain-rule",
+    "calculus.product-rule",
+    "rigid.compose-transforms",
+    "rigid.adjoint",
+    "rigid.joint-screws"
+   ]
+  },
+  {
+   "pdf": 78,
+   "book": 60,
+   "ch": 2,
+   "sec": "2.4.4",
+   "kind": "content",
+   "concepts": [
+    "rigid.moving-a-twist",
+    "rigid.two-link-velocity",
+    "rigid.adjoint",
+    "rigid.joint-screws",
+    "rigid.hat-map",
+    "rigid.spatial-velocity-chain"
+   ]
+  },
+  {
+   "pdf": 79,
+   "book": 61,
+   "ch": 2,
+   "sec": "2.4.4–2.5.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.velocity-identities",
+    "rigid.wrench",
+    "rigid.wrench-work",
+    "physics.work",
+    "physics.power",
+    "physics.torque",
+    "calculus.integral",
+    "vectors.dot",
+    "rigid.body-velocity",
+    "rigid.spatial-velocity"
+   ]
+  },
+  {
+   "pdf": 80,
+   "book": 62,
+   "ch": 2,
+   "sec": "2.5.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.equivalent-wrench",
+    "physics.torque",
+    "linalg.transpose",
+    "rigid.adjoint",
+    "rigid.body-velocity",
+    "vectors.cross"
+   ]
+  },
+  {
+   "pdf": 81,
+   "book": 63,
+   "ch": 2,
+   "sec": "2.5.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.wrench-work",
+    "rigid.equivalent-wrench",
+    "rigid.adding-wrenches",
+    "rigid.spatial-body-wrench",
+    "rigid.grasp-wrench-preview",
+    "rigid.adjoint",
+    "physics.center-of-mass",
+    "rigid.body-velocity",
+    "rigid.spatial-velocity",
+    "vectors.add"
+   ]
+  },
+  {
+   "pdf": 82,
+   "book": 64,
+   "ch": 2,
+   "sec": "2.5.1–2.5.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.grasp-wrench-preview",
+    "rigid.wrench-along-screw",
+    "rigid.poinsot",
+    "rigid.adjoint",
+    "rigid.screw-pitch",
+    "vectors.line-3d",
+    "rigid.screw-motion"
+   ]
+  },
+  {
+   "pdf": 83,
+   "book": 65,
+   "ch": 2,
+   "sec": "2.5.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.wrench-along-screw",
+    "rigid.poinsot",
+    "rigid.wrench-screw-coords",
+    "vectors.cross",
+    "vectors.dot",
+    "vectors.line-3d"
+   ]
+  },
+  {
+   "pdf": 84,
+   "book": 66,
+   "ch": 2,
+   "sec": "2.5.2–2.5.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.wrench-screw-coords",
+    "rigid.twist-wrench-duality",
+    "rigid.reciprocal-twist-wrench",
+    "rigid.reciprocal-screws",
+    "rigid.reciprocal-product",
+    "vectors.skew-lines",
+    "trig.atan2",
+    "rigid.twist-to-screw",
+    "physics.power",
+    "vectors.angle-between"
+   ]
+  },
+  {
+   "pdf": 85,
+   "book": 67,
+   "ch": 2,
+   "sec": "2.5.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.reciprocal-product",
+    "rigid.reciprocal-product-coords",
+    "rigid.reciprocal-system",
+    "vectors.cross",
+    "vectors.dot",
+    "rigid.wrench-along-screw",
+    "rigid.twist-coordinates"
+   ]
+  },
+  {
+   "pdf": 86,
+   "book": 68,
+   "ch": 2,
+   "sec": "2.5.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.screw-system",
+    "rigid.reciprocal-system",
+    "vectors.linear-combination",
+    "vectors.span",
+    "linalg.vector-spaces",
+    "rigid.reciprocal-product"
+   ]
+  },
+  {
+   "pdf": 87,
+   "book": 69,
+   "ch": 2,
+   "sec": "2.5.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.reciprocal-system",
+    "rigid.reciprocal-dimension",
+    "linalg.rank-nullity",
+    "linalg.vector-spaces",
+    "vectors.independence"
+   ]
+  },
+  {
+   "pdf": 88,
+   "book": 70,
+   "ch": 2,
+   "sec": "2.6 Summary",
+   "kind": "summary",
+   "concepts": [
+    "rigid.homogeneous-matrix",
+    "rigid.twist-coordinates",
+    "rigid.exp-twist",
+    "rigid.screw-to-twist",
+    "rigid.twist-to-screw",
+    "rigid.spatial-velocity",
+    "rigid.so3",
+    "rigid.so3-algebra",
+    "rigid.rigid-transformation",
+    "rigid.screw-motion",
+    "rigid.body-velocity"
+   ]
+  },
+  {
+   "pdf": 89,
+   "book": 71,
+   "ch": 2,
+   "sec": "2.6 Summary",
+   "kind": "summary",
+   "concepts": [
+    "rigid.body-velocity",
+    "rigid.adjoint",
+    "rigid.spatial-velocity-chain",
+    "rigid.body-velocity-chain",
+    "rigid.wrench",
+    "rigid.equivalent-wrench",
+    "rigid.spatial-body-wrench",
+    "rigid.wrench-screw-coords",
+    "rigid.reciprocal-twist-wrench",
+    "rigid.reciprocal-screws",
+    "linalg.transpose"
+   ]
+  },
+  {
+   "pdf": 90,
+   "book": 72,
+   "ch": 2,
+   "sec": "2.6 Summary–2.7 Bibliography",
+   "kind": "summary",
+   "concepts": [
+    "rigid.reciprocal-screws",
+    "rigid.reciprocal-product-coords",
+    "rigid.screw-system",
+    "rigid.reciprocal-system",
+    "rigid.reciprocal-dimension",
+    "rigid.se2",
+    "rigid.exp-twist",
+    "rigid.twist-coordinates"
+   ]
+  },
+  {
+   "pdf": 91,
+   "book": 73,
+   "ch": 2,
+   "sec": "2.8 Ex 1–5",
+   "kind": "exercises",
+   "concepts": [
+    "rigid.det-plus-one",
+    "rigid.rotation-cross-product",
+    "rigid.rotated-hat",
+    "rigid.so3-algebra",
+    "rigid.rotation-eigen",
+    "rigid.cayley",
+    "rigid.se3-group",
+    "vectors.triple-product",
+    "vectors.triple-cross",
+    "linalg.complex-eigen",
+    "rigid.exp-rotation",
+    "linalg.vector-spaces",
+    "vectors.basis",
+    "linalg.inverse"
+   ]
+  },
+  {
+   "pdf": 92,
+   "book": 74,
+   "ch": 2,
+   "sec": "2.8 Ex 6–8",
+   "kind": "exercises",
+   "concepts": [
+    "rigid.unit-quaternion",
+    "rigid.quaternion-compose",
+    "rigid.quaternion-rotate-point",
+    "rigid.quaternion-double-cover",
+    "rigid.quaternion-rate",
+    "rigid.dof-count",
+    "rigid.quaternion",
+    "rigid.quaternion-product",
+    "groups.group",
+    "linalg.matrix-exponential",
+    "rigid.se3",
+    "arith.multiply",
+    "arith.add"
+   ]
+  },
+  {
+   "pdf": 93,
+   "book": 75,
+   "ch": 2,
+   "sec": "2.8 Ex 8–10",
+   "kind": "exercises",
+   "concepts": [
+    "rigid.conjugate-twist-trick",
+    "rigid.log-se3-invertible",
+    "rigid.so2",
+    "linalg.matrix-norm",
+    "linalg.matrix-exponential",
+    "linalg.exp-similarity",
+    "calculus.matrix-exp-derivative",
+    "linalg.projection-matrix",
+    "linalg.null-space",
+    "linalg.range",
+    "algebra.onto-one-to-one",
+    "trig.unit-circle"
+   ]
+  },
+  {
+   "pdf": 94,
+   "book": 76,
+   "ch": 2,
+   "sec": "2.8 Ex 10–12",
+   "kind": "exercises",
+   "concepts": [
+    "rigid.rodrigues-nonunit",
+    "rigid.so2",
+    "rigid.se2",
+    "rigid.planar-pole",
+    "rigid.planar-velocity-adjoint",
+    "rigid.homogeneous-matrix",
+    "rigid.spatial-velocity",
+    "rigid.body-velocity",
+    "rigid.adjoint",
+    "rigid.twist"
+   ]
+  },
+  {
+   "pdf": 95,
+   "book": 77,
+   "ch": 2,
+   "sec": "2.8 Ex 13–16",
+   "kind": "exercises",
+   "concepts": [
+    "rigid.compose-transforms",
+    "rigid.adjoint-inverse",
+    "rigid.body-velocity-chain",
+    "rigid.moving-a-twist",
+    "rigid.twist-change-frame",
+    "rigid.two-link-velocity",
+    "rigid.adjoint",
+    "rigid.screw-to-twist",
+    "rigid.homogeneous-matrix",
+    "rigid.spatial-velocity-chain"
+   ]
+  },
+  {
+   "pdf": 96,
+   "book": 78,
+   "ch": 2,
+   "sec": "2.8 Ex 16–18",
+   "kind": "exercises",
+   "concepts": [
+    "rigid.two-link-velocity",
+    "rigid.frame-invariance",
+    "rigid.reciprocal-basis-examples",
+    "rigid.coplanar-parallel-dependent",
+    "rigid.hybrid-velocity",
+    "rigid.spatial-velocity",
+    "rigid.body-velocity",
+    "rigid.reciprocal-product-coords",
+    "rigid.reciprocal-system",
+    "rigid.screw-pitch"
+   ]
+  },
+  {
+   "pdf": 97,
+   "book": 79,
+   "ch": 2,
+   "sec": "2.8 Ex 18",
+   "kind": "exercises",
+   "concepts": [
+    "rigid.hybrid-velocity",
+    "rigid.hybrid-frame-dependence",
+    "rigid.adjoint",
+    "rigid.wrench",
+    "rigid.spatial-velocity-chain"
+   ]
+  },
+  {
+   "pdf": 98,
+   "book": 80,
+   "ch": 2,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}

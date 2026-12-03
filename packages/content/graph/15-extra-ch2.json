@@ -1,0 +1,257 @@
+{
+ "concepts": [
+  {
+   "id": "algebra.onto-one-to-one",
+   "title": "Onto and one-to-one",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.maps"
+   ],
+   "book": [],
+   "gist": "A map is onto when every target gets hit, one-to-one when no two inputs share an output; a many-to-one map hits some targets several times.",
+   "probes": [
+    "Arrows run from a left set to a right set; pick the picture of a map that is onto but not one-to-one.",
+    "f(x) = x² on all reals: drop markers on every input that lands on the output 4.",
+    "Angles θ on a line map to points on a circle; mark every θ in [−4π, 4π] that lands on the top point."
+   ]
+  },
+  {
+   "id": "vectors.triple-cross",
+   "title": "Vector triple product",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.cross"
+   ],
+   "book": [],
+   "gist": "Crossing a with (b × c) gives a vector that lies back in the plane of b and c, namely (a·c)b − (a·b)c.",
+   "probes": [
+    "Vectors a, b, c are shown in 3D; draw the arrow a × (b × c).",
+    "The plane of b and c is shaded; pick which picture shows where a × (b × c) can point.",
+    "Set the two weights x, y so that a × (b × c) = x·b + y·c for the shown arrows."
+   ]
+  },
+  {
+   "id": "vectors.line-3d",
+   "title": "Lines in space",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.space",
+    "geometry.points-lines"
+   ],
+   "book": [],
+   "gist": "A line in space is a base point plus all multiples of a direction, q + λω; any point of the line can serve as the base point.",
+   "probes": [
+    "Given q and ω, set λ = 2 and place the point q + λω.",
+    "Two (point, direction) pairs are drawn; pick whether they describe the same line.",
+    "Drag a new base point q′ so that q′ + λω traces the very same line."
+   ]
+  },
+  {
+   "id": "vectors.skew-lines",
+   "title": "Distance between two lines",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.line-3d",
+    "vectors.point-line-distance"
+   ],
+   "book": [],
+   "gist": "Two non-parallel lines in space have one shortest connecting segment, perpendicular to both; its length is the distance between the lines.",
+   "probes": [
+    "Two skew lines are drawn; drag the two ends of the shortest connector onto them.",
+    "Set the distance between the two shown lines with a slider.",
+    "One line is lifted parallel to itself; sketch how the gap changes with the lift."
+   ]
+  },
+  {
+   "id": "linalg.transpose-product",
+   "title": "Transpose of a product",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.transpose",
+    "linalg.matrix-multiply"
+   ],
+   "book": [],
+   "gist": "Transposing a product flips the order of the factors: (AB)ᵀ = BᵀAᵀ.",
+   "probes": [
+    "Tiles A, B and ᵀ: put them in order to build a product equal to (AB)ᵀ.",
+    "Given 2×2 grids A and B, set the four entries of (AB)ᵀ on dials, then compare with AᵀBᵀ."
+   ]
+  },
+  {
+   "id": "linalg.det-product",
+   "title": "Determinant of a product",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.determinant",
+    "linalg.matrix-multiply"
+   ],
+   "book": [],
+   "gist": "Area or volume scale factors multiply when maps are chained, so det(AB) = det A · det B; two flips make no flip.",
+   "probes": [
+    "A scales the unit square's area by 2 and B by −3; set the signed area after applying B then A.",
+    "Two mirror maps are applied in a row; pick whether the final square is flipped.",
+    "det A = 1 and det B = 1: set det(AB)."
+   ]
+  },
+  {
+   "id": "linalg.outer-product",
+   "title": "Outer product",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-vector",
+    "linalg.transpose"
+   ],
+   "book": [],
+   "gist": "The matrix aaᵀ sends any x to a scaled by (a·x), so every output lies on the line of a.",
+   "probes": [
+    "a is fixed; for the shown x, place where aaᵀx lands.",
+    "Paint the region of space that aaᵀ can reach.",
+    "Rotate x until aaᵀx becomes zero; place x there."
+   ]
+  },
+  {
+   "id": "linalg.projection-matrix",
+   "title": "Projection matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.outer-product",
+    "vectors.projection",
+    "linalg.null-space",
+    "linalg.range"
+   ],
+   "book": [],
+   "gist": "For a unit ω, ωωᵀ drops vectors onto the ω line and I − ωωᵀ drops them onto the perpendicular plane; projecting twice changes nothing more.",
+   "probes": [
+    "Place where (I − ωωᵀ)x lands for the shown x and unit ω.",
+    "x has already been projected once onto the plane; place where a second projection sends it.",
+    "Paint all vectors that ωωᵀ sends to zero."
+   ]
+  },
+  {
+   "id": "linalg.rank-nullity",
+   "title": "Rank + nullity = n",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.null-space"
+   ],
+   "book": [],
+   "gist": "For a linear map out of n-dimensional space, the dimension that survives plus the dimension crushed to zero always equals n.",
+   "probes": [
+    "A 3D map squashes space onto a plane; set the dimension of its null space.",
+    "A map from 6D has rank 4; set the dimension of what it sends to zero.",
+    "Sketch nullity against rank for maps out of 6D."
+   ]
+  },
+  {
+   "id": "linalg.similarity",
+   "title": "Similar matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.change-of-basis"
+   ],
+   "book": [],
+   "gist": "PAP⁻¹ performs the same action as A, but described in another basis: convert in, act, convert back.",
+   "probes": [
+    "A stretches along x by 2; P turns the plane by 45°. Place where PAP⁻¹ sends (1, 0).",
+    "Order the tiles P, A, P⁻¹ so the product applies A along the turned axes.",
+    "Pick which property PAP⁻¹ always shares with A: trace, entries, or column lengths."
+   ]
+  },
+  {
+   "id": "linalg.exp-similarity",
+   "title": "Exponential of PAP⁻¹",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.similarity",
+    "linalg.matrix-exponential"
+   ],
+   "book": [],
+   "gist": "Changing basis commutes with exponentiating: e^(PAP⁻¹) = P e^A P⁻¹, because each power (PAP⁻¹)ᵏ collapses to P Aᵏ P⁻¹.",
+   "probes": [
+    "e^A turns points about the origin; P shifts the picture. Place where e^(PAP⁻¹) sends the dot.",
+    "Pick which product equals (PAP⁻¹)³.",
+    "Order tiles P, e^A, P⁻¹ to build e^(PAP⁻¹)."
+   ]
+  },
+  {
+   "id": "linalg.affine-maps",
+   "title": "Affine maps",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.linear-maps"
+   ],
+   "book": [],
+   "gist": "An affine map applies a linear map and then shifts everything by a fixed vector, x ↦ Ax + b, so the origin can move.",
+   "probes": [
+    "A turns by 90° and b = (2, 0); place where the point (1, 0) lands.",
+    "Place where the origin lands under x ↦ Ax + b.",
+    "Pick whether the midpoint of two points maps to the midpoint of their images."
+   ]
+  },
+  {
+   "id": "linalg.matrix-norm",
+   "title": "Matrix norm",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.linear-maps",
+    "vectors.length",
+    "algebra.series"
+   ],
+   "book": [],
+   "gist": "A matrix norm measures the largest factor by which A can stretch a vector; it bounds the powers Aᵏ and so makes series like e^A converge.",
+   "probes": [
+    "The unit circle is mapped by A to an ellipse; set ‖A‖ as the largest stretch.",
+    "For ‖A‖ = 3, sketch the bound 3ᵏ/k! on the k-th term of e^A as k grows.",
+    "‖A‖ = 2 and ‖B‖ = 3; set the largest value ‖AB‖ could have."
+   ]
+  },
+  {
+   "id": "calculus.continuity",
+   "title": "Continuity",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.limits"
+   ],
+   "book": [],
+   "gist": "A continuous function has no jumps, so if it can only take the values −1 or +1 along a connected path, it keeps one value throughout.",
+   "probes": [
+    "f is +1 at t = 0 and may only be ±1; sketch it as t runs from 0 to 1.",
+    "Pick which of four graphs is continuous.",
+    "Mark where a continuous f from −2 to 3 must cross 0."
+   ]
+  },
+  {
+   "id": "calculus.sin-cos-series",
+   "title": "Series for sin and cos",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.taylor",
+    "calculus.trig-derivatives"
+   ],
+   "book": [],
+   "gist": "sin θ is the alternating sum of odd powers θ − θ³/3! + …, and cos θ the alternating sum of even powers 1 − θ²/2! + ….",
+   "probes": [
+    "Sketch the three-term partial sum of sin θ over [0, 2π] against the true curve.",
+    "Set how many terms the cos series needs before it matches cos π to within 0.01.",
+    "Pick which partial sums contain only odd powers."
+   ]
+  },
+  {
+   "id": "calculus.matrix-exp-derivative",
+   "title": "Derivative of e^(Aθ(t))",
+   "layer": "calculus",
+   "prereqs": [
+    "linalg.matrix-exponential",
+    "calculus.chain-rule",
+    "calculus.matrix-derivative"
+   ],
+   "book": [],
+   "gist": "When θ varies in time, e^(Aθ) changes at rate Aθ̇ e^(Aθ), which also equals e^(Aθ) Aθ̇ because A commutes with its own exponential.",
+   "probes": [
+    "A point moves as e^(Aθ(t))p with θ̇ = 2; draw its velocity arrow.",
+    "Pick whether A e^(Aθ) and e^(Aθ) A give the same velocity for the shown point.",
+    "θ̇ doubles; drag the velocity arrow to its new length."
+   ]
+  }
+ ]
+}
