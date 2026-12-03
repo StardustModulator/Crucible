@@ -7,7 +7,8 @@
    "prereqs": [
     "physics.force-mass",
     "ode.second-order",
-    "kinematics.joint-space"
+    "kinematics.joint-space",
+    "physics.angular-momentum"
    ],
    "book": [
     {
@@ -153,9 +154,7 @@
    "prereqs": [
     "dynamics.lagrangian",
     "dynamics.generalized-forces",
-    "calculus.partial",
-    "calculus.chain-rule",
-    "calculus.variations"
+    "physics.stationary-action"
    ],
    "book": [
     {
@@ -188,6 +187,13 @@
      "sec": "4.2.1",
      "pages": [
       159
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 1a",
+     "pages": [
+      208
      ]
     }
    ],
@@ -230,7 +236,8 @@
    "prereqs": [
     "dynamics.lagrange-equations",
     "physics.pendulum",
-    "physics.momentum"
+    "physics.momentum",
+    "dynamics.generalized-momentum"
    ],
    "book": [
     {
@@ -353,7 +360,8 @@
    "layer": "dynamics",
    "prereqs": [
     "dynamics.inertia-tensor",
-    "linalg.eigen"
+    "linalg.eigen",
+    "linalg.spectral-theorem"
    ],
    "book": [
     {
@@ -894,7 +902,8 @@
    "prereqs": [
     "dynamics.robot-lagrangian",
     "dynamics.lagrange-equations",
-    "calculus.quadratic-form-gradient"
+    "calculus.quadratic-form-gradient",
+    "calculus.path-chain-rule"
    ],
    "book": [
     {
@@ -1109,7 +1118,8 @@
    "prereqs": [
     "dynamics.coriolis-matrix",
     "calculus.matrix-derivative",
-    "linalg.skew-symmetric"
+    "linalg.skew-symmetric",
+    "calculus.path-chain-rule"
    ],
    "book": [
     {
@@ -1156,6 +1166,13 @@
      "sec": "4.9 Ex 8",
      "pages": [
       209
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.3 Prop 4.9",
+     "pages": [
+      193
      ]
     }
    ],
@@ -1279,7 +1296,8 @@
    "prereqs": [
     "dynamics.poe-inertia-formula",
     "rigid.twist-bracket",
-    "dynamics.christoffel"
+    "dynamics.christoffel",
+    "calculus.matrix-exp-derivative"
    ],
    "book": [
     {

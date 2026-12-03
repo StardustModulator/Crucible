@@ -154,7 +154,8 @@
     "control.computed-torque",
     "stability.exponential",
     "ode.eigenvalue-decay",
-    "linalg.positive-definite"
+    "linalg.positive-definite",
+    "stability.oscillator-poles"
    ],
    "book": [
     {
@@ -169,7 +170,8 @@
    "gist": "With symmetric positive definite Kp and Kv every eigenvalue of [[0, I], [−Kp, −Kv]] has negative real part, so the tracking error decays exponentially.",
    "probes": [
     "Given scalar Kp, Kv, drag the two eigenvalues onto the complex plane.",
-    "Pick which gain pairs (with a negative entry or not) guarantee convergence."
+    "Pick which gain pairs (with a negative entry or not) guarantee convergence.",
+    "A unit complex eigenvector part v₁ is given; set α = v₁*Kp v₁ and β = v₁*Kv v₁, then drag λ to a root of λ² + βλ + α and pick its half-plane."
    ]
   },
   {
@@ -280,7 +282,9 @@
     "control.pd-control",
     "dynamics.skew-property",
     "stability.lasalle",
-    "stability.global"
+    "stability.global",
+    "dynamics.passivity",
+    "stability.energy-lyapunov"
    ],
    "book": [
     {
@@ -470,7 +474,8 @@
    "prereqs": [
     "kinematics.forward-kinematics",
     "kinematics.inverse-kinematics",
-    "calculus.jacobian-matrix"
+    "calculus.jacobian-matrix",
+    "calculus.path-chain-rule"
    ],
    "book": [
     {
@@ -502,7 +507,8 @@
    "prereqs": [
     "control.workspace-coordinates",
     "dynamics.manipulator-equation",
-    "jacobian.end-effector-forces"
+    "jacobian.end-effector-forces",
+    "calculus.product-rule"
    ],
    "book": [
     {
@@ -668,7 +674,8 @@
    "prereqs": [
     "control.constraint-surface",
     "dynamics.constraint-forces",
-    "physics.power"
+    "physics.power",
+    "calculus.path-chain-rule"
    ],
    "book": [
     {
@@ -706,7 +713,8 @@
    "prereqs": [
     "control.constraint-surface",
     "dynamics.manipulator-equation",
-    "calculus.chain-rule"
+    "calculus.path-chain-rule",
+    "calculus.product-rule"
    ],
    "book": [
     {
@@ -760,7 +768,8 @@
    "gist": "Add a computed-torque term τφ that moves along the surface without pressing on it, plus τN = Σλᵢ∇hᵢ for the desired contact force; the force part is open loop and model dependent.",
    "probes": [
     "The tip slides along a wall while pressing; sketch position along the wall and contact force over time.",
-    "Remove the wall during the motion; pick what the arm's path does."
+    "Remove the wall during the motion; pick what the arm's path does.",
+    "The tip presses on a wall (not a slot) and the commanded λ turns into a pull; pick what happens to contact and to the position error."
    ]
   },
   {
@@ -797,7 +806,8 @@
    "prereqs": [
     "control.slot-constraint",
     "control.hybrid-position-force",
-    "dynamics.two-link-equations"
+    "dynamics.two-link-equations",
+    "kinematics.planar-two-link-ik"
    ],
    "book": [
     {

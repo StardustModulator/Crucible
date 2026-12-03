@@ -7,7 +7,7 @@
    "prereqs": [
     "ode.equilibrium",
     "ode.time-varying",
-    "ode.existence"
+    "ode.lipschitz"
    ],
    "book": [
     {
@@ -57,7 +57,9 @@
     "stability.equilibrium-at-origin",
     "vectors.length",
     "algebra.inequalities",
-    "geometry.circles"
+    "geometry.circles",
+    "calculus.epsilon-delta",
+    "ode.phase-portraits"
    ],
    "book": [
     {
@@ -117,7 +119,8 @@
    "title": "Instability",
    "layer": "stability",
    "prereqs": [
-    "stability.lyapunov-stability"
+    "stability.lyapunov-stability",
+    "calculus.epsilon-delta"
    ],
    "book": [
     {
@@ -153,10 +156,11 @@
      ]
     }
    ],
-   "gist": "For time-varying systems, uniform stability asks that one δ work for every starting time t₀; for time-invariant systems it comes for free.",
+   "gist": "For time-varying systems, uniform stability asks that one δ work for every starting time t₀; uniform asymptotic stability also asks the same attraction radius and convergence speed for every t₀. Time-invariant systems get it free.",
    "probes": [
     "δ(t₀) is plotted shrinking with t₀; pick whether the equilibrium is uniformly stable.",
-    "Pick which of two systems (time-varying or not) can need a t₀-dependent δ."
+    "Pick which of two systems (time-varying or not) can need a t₀-dependent δ.",
+    "Basins drawn for starts at t₀ = 0, 5, 10 keep shrinking; pick whether attraction is uniform."
    ]
   },
   {
@@ -214,7 +218,9 @@
    "prereqs": [
     "linalg.positive-definite",
     "calculus.continuity",
-    "algebra.inequalities"
+    "algebra.inequalities",
+    "vectors.length",
+    "calculus.multivariable"
    ],
    "book": [
     {
@@ -281,8 +287,9 @@
    "layer": "stability",
    "prereqs": [
     "calculus.gradient",
-    "calculus.chain-rule",
-    "ode.vector-fields"
+    "ode.vector-fields",
+    "calculus.path-chain-rule",
+    "ode.flows"
    ],
    "book": [
     {
@@ -308,7 +315,8 @@
     "stability.derivative-along-flow",
     "stability.lpdf",
     "stability.decrescent",
-    "stability.uniform"
+    "stability.uniform",
+    "stability.sublevel-trap"
    ],
    "book": [
     {
@@ -434,7 +442,8 @@
    "layer": "stability",
    "prereqs": [
     "stability.exponential-lyapunov",
-    "arith.square-root"
+    "arith.square-root",
+    "ode.decay-comparison"
    ],
    "book": [
     {
@@ -512,7 +521,8 @@
    "layer": "stability",
    "prereqs": [
     "stability.indirect-method",
-    "calculus.level-sets"
+    "calculus.level-sets",
+    "stability.sublevel-trap"
    ],
    "book": [
     {
@@ -547,6 +557,13 @@
       185,
       186
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.2 Prop 4.8",
+     "pages": [
+      192
+     ]
     }
    ],
    "gist": "Mq̈ + Bq̇ + Kq = 0 with positive M, B, K has poles (−B ± √(B² − 4KM))/2M, always in the left half-plane, so it is globally exponentially stable.",
@@ -572,6 +589,14 @@
      "sec": "4.4.4 Ex 4.5",
      "pages": [
       186
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.3 Prop 4.9–4.10",
+     "pages": [
+      193,
+      194
      ]
     }
    ],
@@ -614,7 +639,9 @@
    "prereqs": [
     "stability.lyapunov-direct",
     "calculus.integral",
-    "ode.second-order"
+    "ode.second-order",
+    "calculus.ftc",
+    "physics.springs-dampers"
    ],
    "book": [
     {
@@ -640,7 +667,8 @@
    "prereqs": [
     "ode.flows",
     "algebra.sequences",
-    "calculus.limits"
+    "calculus.limits",
+    "ode.phase-portraits"
    ],
    "book": [
     {
@@ -687,7 +715,8 @@
    "prereqs": [
     "stability.omega-limit-set",
     "stability.invariant-set",
-    "stability.lyapunov-direct"
+    "stability.lyapunov-direct",
+    "stability.sublevel-trap"
    ],
    "book": [
     {
@@ -733,6 +762,62 @@
    "probes": [
     "On the line x₂ = 0, draw the velocity arrow at a few points and pick what can stay there.",
     "A spring with a flat zero-force stretch; paint the largest invariant set in V̇ = 0."
+   ]
+  },
+  {
+   "id": "stability.sublevel-trap",
+   "title": "Sublevel sets trap the state",
+   "layer": "stability",
+   "prereqs": [
+    "stability.derivative-along-flow",
+    "calculus.level-sets",
+    "stability.invariant-set"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.5 Thm 4.7",
+     "pages": [
+      188
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.5 Ex 4.7",
+     "pages": [
+      189
+     ]
+    }
+   ],
+   "gist": "Where V̇ ≤ 0 the state can never climb to a higher level of V, so a closed, bounded region {V ≤ c} on which V̇ ≤ 0 holds is a trap; fitting such a region inside an ε-ball is the heart of Lyapunov's method.",
+   "probes": [
+    "Level curves of V and a start on V = 2; paint where the trajectory may go if V̇ ≤ 0.",
+    "V̇ ≤ 0 only inside a disk; set the largest c whose region {V ≤ c} fits inside it.",
+    "An ε-circle is drawn; drag a level set inside it, then set the δ-ball that fits inside that level set."
+   ]
+  },
+  {
+   "id": "stability.linearization-inconclusive",
+   "title": "When linearization is silent",
+   "layer": "stability",
+   "prereqs": [
+    "stability.indirect-method",
+    "stability.derivative-along-flow"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.3",
+     "pages": [
+      185
+     ]
+    }
+   ],
+   "gist": "If the linearization is not asymptotically stable, for instance with eigenvalues on the imaginary axis, it settles nothing: ẋ = −x³ and ẋ = x³ share the linearization ẋ = 0 but one rest is stable and one is not.",
+   "probes": [
+    "ẋ = −x³ and ẋ = x³ from x(0) = 0.5; sketch both solutions on one plot.",
+    "Given the Jacobian eigenvalues at a rest point, pick whether linearization decides stability.",
+    "An undamped pendulum gets a tiny nonlinear damping term; sketch the swing amplitude over time."
    ]
   }
  ]

@@ -200,6 +200,197 @@
     "Two twists are drawn as screw axes; place the screw axis of their bracket.",
     "Swap the order of a bracket; draw the resulting twist arrow."
    ]
+  },
+  {
+   "id": "calculus.ftc",
+   "title": "Rate of a running total",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.integral",
+    "calculus.chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.6",
+     "pages": [
+      188
+     ]
+    }
+   ],
+   "gist": "The area accumulated under g from 0 to x grows, as x moves, at a rate equal to the current height g(x); if x itself moves with speed ẋ, the area grows at g(x)ẋ.",
+   "probes": [
+    "A curve g and a sliding right edge x; sketch the running area A(x) as the edge sweeps right.",
+    "The edge moves at speed 2 where g = 3; set how fast the shaded area grows.",
+    "Mark where the running area has a peak (where g crosses from positive to negative)."
+   ]
+  },
+  {
+   "id": "calculus.epsilon-delta",
+   "title": "The ε–δ challenge",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.limits",
+    "algebra.inequalities",
+    "arith.absolute-value"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1 Def 4.1–4.2",
+     "pages": [
+      179,
+      180
+     ]
+    }
+   ],
+   "gist": "\"For every ε there is a δ\" is a game: a challenger names a tolerance ε, and you must answer with a δ that works. Negating it flips the quantifiers: some ε exists that no δ, however small, can meet.",
+   "probes": [
+    "An ε band is drawn around a target; set the widest δ window of starts that keeps the output inside it.",
+    "Shrink ε; drag δ so the promise still holds, and sketch δ against ε.",
+    "Order the tiles to negate \"for every ε there is a δ such that every start within δ stays within ε\"."
+   ]
+  },
+  {
+   "id": "calculus.stationary-path",
+   "title": "Wiggling a path",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.variations",
+    "calculus.chain-rule"
+   ],
+   "book": [],
+   "gist": "Add a bump εη(t) that vanishes at both ends to a path; the total cost becomes an ordinary function J(ε). A best path must have dJ/dε = 0 at ε = 0 for every such bump: no wiggle helps to first order.",
+   "probes": [
+    "A straight path and a bump of size ε; sketch the path length J(ε) for ε from −1 to 1.",
+    "Same bump added to a curved path between the same ends; pick whether J(ε) has zero slope at 0.",
+    "Pick which bumps are allowed (ends pinned or ends moved)."
+   ]
+  },
+  {
+   "id": "calculus.euler-lagrange",
+   "title": "Euler–Lagrange equation",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.stationary-path",
+    "calculus.path-chain-rule"
+   ],
+   "book": [],
+   "gist": "For a cost ∫F(x, ẋ, t)dt, the stationary-path test turns into an equation that must hold at each instant: d/dt(∂F/∂ẋ) = ∂F/∂x. It trades a search over all paths for an ODE.",
+   "probes": [
+    "F = ẋ²: pick the stationary path between two fixed points (line, arc, zigzag).",
+    "Given F, pick its Euler–Lagrange equation from four cards.",
+    "F = ẋ² + x²: sketch the stationary path from x(0) = 1 to x(2) = 0."
+   ]
+  },
+  {
+   "id": "physics.energy-partials",
+   "title": "Energy over position and speed",
+   "layer": "physics",
+   "prereqs": [
+    "physics.kinetic-energy",
+    "physics.potential-force",
+    "physics.momentum",
+    "calculus.partial",
+    "ode.phase-portraits"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1",
+     "pages": [
+      159
+     ]
+    }
+   ],
+   "gist": "Treat position q and speed q̇ as two separate inputs, a point on the phase plane. Then ∂(½mq̇²)/∂q̇ = mq̇ is the momentum and −∂V/∂q is the force, each slope taken with the other input held still.",
+   "probes": [
+    "T − V is drawn as a surface over the (q, q̇) plane; set its slope in the q̇ direction at the marked point.",
+    "Move the point straight up in q̇ only; pick which of T and V changes.",
+    "Match ∂T/∂q̇ and −∂V/∂q to momentum and force for a mass on a spring."
+   ]
+  },
+  {
+   "id": "physics.stationary-action",
+   "title": "Least action gives F = ma",
+   "layer": "physics",
+   "prereqs": [
+    "calculus.euler-lagrange",
+    "physics.energy-partials"
+   ],
+   "book": [],
+   "gist": "Among all paths a particle could take between two positions in a given time, the real one makes ∫(T − V)dt stationary; with L = ½mẋ² − V(x) the Euler–Lagrange equation is exactly mẍ = −V′(x).",
+   "probes": [
+    "A ball thrown up and caught 2 s later; pick which candidate height curve (line, parabola, sharper arc) has stationary T − V total.",
+    "Given V(x), pick the equation of motion that Euler–Lagrange gives for L = ½mẋ² − V.",
+    "Bump the true path by ε; sketch the action against ε."
+   ]
+  },
+  {
+   "id": "ode.lipschitz",
+   "title": "Bounded slope, one future",
+   "layer": "ode",
+   "prereqs": [
+    "ode.existence",
+    "calculus.continuity",
+    "arith.absolute-value"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1 Eq 4.31",
+     "pages": [
+      179
+     ]
+    }
+   ],
+   "gist": "If f changes no faster than L·|x − y| between any two states (bounded steepness), each start has exactly one solution. Without it, as in ẋ = √|x| from 0, a solution may rest for a while and then leave.",
+   "probes": [
+    "Draw a double cone of slope ±L at a point; pick whether the graph of f stays inside it.",
+    "ẋ = √|x| from x(0) = 0: sketch two different solutions.",
+    "Pick which right-hand sides (x², |x|, √|x|, sin x) are Lipschitz near 0."
+   ]
+  },
+  {
+   "id": "ode.decay-comparison",
+   "title": "Decaying at least exponentially",
+   "layer": "ode",
+   "prereqs": [
+    "ode.exponential",
+    "algebra.inequalities"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Thm 4.5",
+     "pages": [
+      184
+     ]
+    }
+   ],
+   "gist": "If a positive quantity always shrinks at least at c times its own size (v̇ ≤ −cv), it stays under the curve v(0)e^(−ct); a square-root of it, like a distance, then decays at rate c/2.",
+   "probes": [
+    "v̇ ≤ −2v from v(0) = 3; sketch the exponential envelope and one allowed v(t) under it.",
+    "V ≈ ‖x‖² decays at rate 4; set the decay rate of ‖x‖.",
+    "Pick which curve could not satisfy v̇ ≤ −v (one that rises for a moment)."
+   ]
+  },
+  {
+   "id": "linalg.spectral-theorem",
+   "title": "Perpendicular eigen-axes",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.symmetric",
+    "linalg.eigen",
+    "linalg.orthogonal-matrices"
+   ],
+   "book": [],
+   "gist": "A symmetric matrix has real eigenvalues and mutually perpendicular eigenvector axes, so turning the frame onto those axes makes it diagonal: A = RΛRᵀ with R a rotation.",
+   "probes": [
+    "A symmetric map stretches the unit circle into an ellipse; drag the frame onto the two eigen-axes.",
+    "Pick which of two matrices (symmetric or not) has perpendicular eigenvectors.",
+    "Given the eigen-axes and eigenvalues, place where (1, 0) lands."
+   ]
   }
  ]
 }
