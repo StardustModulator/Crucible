@@ -1,0 +1,187 @@
+{
+ "concepts": [
+  {
+   "id": "trig.radians",
+   "title": "Radians",
+   "layer": "trig",
+   "prereqs": [
+    "geometry.pi",
+    "geometry.angles"
+   ],
+   "book": [],
+   "gist": "Measuring turn by arc length on a unit circle.",
+   "probes": [
+    "Walk 1 unit along a unit circle; predict the angle swept."
+   ]
+  },
+  {
+   "id": "trig.unit-circle",
+   "title": "Unit circle",
+   "layer": "trig",
+   "prereqs": [
+    "trig.radians",
+    "geometry.circles"
+   ],
+   "book": [],
+   "gist": "A point at angle θ on a circle of radius 1.",
+   "probes": [
+    "Given θ, place the point on the unit circle."
+   ]
+  },
+  {
+   "id": "trig.sin-cos",
+   "title": "Sine and cosine",
+   "layer": "trig",
+   "prereqs": [
+    "trig.unit-circle",
+    "geometry.similar-triangles"
+   ],
+   "book": [],
+   "gist": "cos θ and sin θ are the x and y of the unit-circle point.",
+   "probes": [
+    "θ moves; predict the x-shadow length (cos θ).",
+    "Predict the sign of sin θ in each quadrant."
+   ]
+  },
+  {
+   "id": "trig.identity",
+   "title": "sin² + cos² = 1",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos",
+    "geometry.pythagoras"
+   ],
+   "book": [],
+   "gist": "The unit-circle point always sits at distance 1.",
+   "probes": [
+    "Shadows shown for one θ; predict the hypotenuse."
+   ]
+  },
+  {
+   "id": "trig.tan",
+   "title": "Tangent",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos",
+    "algebra.slope"
+   ],
+   "book": [],
+   "gist": "tan θ is the slope of the angle's ray.",
+   "probes": [
+    "A ray at θ; predict its rise over run."
+   ]
+  },
+  {
+   "id": "trig.inverse-trig",
+   "title": "Angle from a ratio",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos",
+    "algebra.inverse-functions"
+   ],
+   "book": [],
+   "gist": "arcsin, arccos recover an angle (within a range).",
+   "probes": [
+    "Given a height on the unit circle, mark both angles that produce it."
+   ]
+  },
+  {
+   "id": "trig.atan2",
+   "title": "Angle from x, y",
+   "layer": "trig",
+   "prereqs": [
+    "trig.tan",
+    "trig.inverse-trig"
+   ],
+   "book": [],
+   "gist": "atan2(y, x) gives the full-circle angle of a point.",
+   "probes": [
+    "Point in any quadrant; set the angle dial to its direction."
+   ]
+  },
+  {
+   "id": "trig.angle-sum",
+   "title": "Angle sums",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos"
+   ],
+   "book": [],
+   "gist": "Turning by a then b is turning by a + b; cos and sin of sums.",
+   "probes": [
+    "Two successive turns; predict the final position on the unit circle."
+   ]
+  },
+  {
+   "id": "trig.law-of-cosines",
+   "title": "Law of cosines",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos",
+    "geometry.pythagoras",
+    "geometry.triangles"
+   ],
+   "book": [],
+   "gist": "c² = a² + b² − 2ab cos C: Pythagoras for any triangle.",
+   "probes": [
+    "Two arm lengths and the elbow angle; predict the shoulder-to-hand distance."
+   ]
+  },
+  {
+   "id": "trig.waves",
+   "title": "Sine waves",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos",
+    "algebra.graphs"
+   ],
+   "book": [],
+   "gist": "sin and cos over time are waves with period 2π.",
+   "probes": [
+    "A point circles; sketch the trace of its height over time."
+   ]
+  },
+  {
+   "id": "trig.small-angle",
+   "title": "Small angles",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos"
+   ],
+   "book": [],
+   "gist": "For small θ, sin θ ≈ θ and cos θ ≈ 1.",
+   "probes": [
+    "Zoom in near θ = 0; predict how sin θ compares to θ."
+   ]
+  },
+  {
+   "id": "trig.polar",
+   "title": "Polar coordinates",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos",
+    "geometry.distance"
+   ],
+   "book": [],
+   "gist": "Locating a point by radius and angle.",
+   "probes": [
+    "Given (r, θ), place the point."
+   ]
+  },
+  {
+   "id": "trig.euler-formula",
+   "title": "e^(iθ)",
+   "layer": "trig",
+   "prereqs": [
+    "algebra.complex-numbers",
+    "trig.sin-cos",
+    "algebra.euler-e"
+   ],
+   "book": [],
+   "gist": "e^(iθ) = cos θ + i sin θ: exponentials of imaginary numbers rotate.",
+   "probes": [
+    "Grow θ; predict where e^(iθ) sits in the complex plane."
+   ]
+  }
+ ]
+}

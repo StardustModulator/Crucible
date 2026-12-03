@@ -1,0 +1,411 @@
+{
+ "concepts": [
+  {
+   "id": "linalg.matrices",
+   "title": "Matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "vectors.components"
+   ],
+   "book": [],
+   "gist": "A rectangular grid of numbers; columns as arrows.",
+   "probes": [
+    "Read a 2×2 matrix as two column arrows; place them."
+   ]
+  },
+  {
+   "id": "linalg.matrix-vector",
+   "title": "Matrix × vector",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrices",
+    "vectors.linear-combination",
+    "vectors.dot"
+   ],
+   "book": [],
+   "gist": "Av mixes A's columns with v's entries as weights.",
+   "probes": [
+    "Given A's columns and v, place the tip of Av."
+   ]
+  },
+  {
+   "id": "linalg.linear-maps",
+   "title": "Linear maps",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-vector",
+    "algebra.maps"
+   ],
+   "book": [],
+   "gist": "A matrix moves every point: grid lines stay straight and evenly spaced.",
+   "probes": [
+    "A grid is about to be transformed by A; place where the corner (1,1) goes."
+   ]
+  },
+  {
+   "id": "linalg.matrix-multiply",
+   "title": "Matrix × matrix",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.linear-maps",
+    "algebra.composition"
+   ],
+   "book": [],
+   "gist": "AB means: apply B, then A.",
+   "probes": [
+    "Apply B then A to a square; place the final shape's corners."
+   ]
+  },
+  {
+   "id": "linalg.non-commuting",
+   "title": "Order matters",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-multiply"
+   ],
+   "book": [],
+   "gist": "AB and BA usually differ.",
+   "probes": [
+    "Shear-then-rotate vs rotate-then-shear; predict both results."
+   ]
+  },
+  {
+   "id": "linalg.identity",
+   "title": "Identity matrix",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-multiply"
+   ],
+   "book": [],
+   "gist": "The map that changes nothing.",
+   "probes": [
+    "Which matrix leaves the grid unchanged? Pick it."
+   ]
+  },
+  {
+   "id": "linalg.transpose",
+   "title": "Transpose",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrices"
+   ],
+   "book": [],
+   "gist": "Flip rows and columns.",
+   "probes": [
+    "Mirror the grid of numbers across the diagonal; predict the result."
+   ]
+  },
+  {
+   "id": "linalg.inverse",
+   "title": "Matrix inverse",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.identity",
+    "algebra.inverse-functions"
+   ],
+   "book": [],
+   "gist": "The map that undoes A.",
+   "probes": [
+    "A grid was warped by A; drag the corners to undo it."
+   ]
+  },
+  {
+   "id": "linalg.determinant",
+   "title": "Determinant",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.linear-maps",
+    "geometry.area",
+    "geometry.volume"
+   ],
+   "book": [],
+   "gist": "How much A scales area (volume); negative if it flips.",
+   "probes": [
+    "A unit square is mapped; predict its new area and sign."
+   ]
+  },
+  {
+   "id": "linalg.linear-systems",
+   "title": "Linear systems",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-vector",
+    "algebra.systems",
+    "linalg.inverse"
+   ],
+   "book": [],
+   "gist": "Solving Ax = b: which input lands on b.",
+   "probes": [
+    "Drag x until Ax hits the target b; predict first."
+   ]
+  },
+  {
+   "id": "linalg.rank",
+   "title": "Rank",
+   "layer": "linalg",
+   "prereqs": [
+    "vectors.span",
+    "linalg.linear-maps"
+   ],
+   "book": [],
+   "gist": "How many dimensions survive the map.",
+   "probes": [
+    "A map squashes space; predict whether the image is a plane, a line or a point."
+   ]
+  },
+  {
+   "id": "linalg.null-space",
+   "title": "Null space",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.rank",
+    "linalg.linear-systems"
+   ],
+   "book": [],
+   "gist": "All inputs the map sends to zero.",
+   "probes": [
+    "Paint every input that lands on the origin."
+   ]
+  },
+  {
+   "id": "linalg.range",
+   "title": "Column space",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.rank"
+   ],
+   "book": [],
+   "gist": "All outputs the map can reach.",
+   "probes": [
+    "Paint every point A can reach."
+   ]
+  },
+  {
+   "id": "linalg.orthogonal-matrices",
+   "title": "Orthogonal matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.transpose",
+    "linalg.inverse",
+    "vectors.orthonormal"
+   ],
+   "book": [],
+   "gist": "QᵀQ = I: columns are orthonormal; lengths and angles are kept.",
+   "probes": [
+    "A shape is mapped by Q; predict its image (same size and shape)."
+   ]
+  },
+  {
+   "id": "linalg.symmetric",
+   "title": "Symmetric matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.transpose"
+   ],
+   "book": [],
+   "gist": "A = Aᵀ: mirror-symmetric numbers.",
+   "probes": [
+    "Fill in the missing entries so the matrix is symmetric."
+   ]
+  },
+  {
+   "id": "linalg.skew-symmetric",
+   "title": "Skew-symmetric matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.transpose",
+    "vectors.cross"
+   ],
+   "book": [],
+   "gist": "Aᵀ = −A; in 3D, [ω]v = ω × v.",
+   "probes": [
+    "Given ω, predict where [ω] sends a vector (as ω × v)."
+   ]
+  },
+  {
+   "id": "linalg.eigen",
+   "title": "Eigenvectors",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.linear-maps",
+    "linalg.determinant",
+    "algebra.quadratic-formula"
+   ],
+   "book": [],
+   "gist": "Directions the map only stretches; the stretch is the eigenvalue.",
+   "probes": [
+    "A map acts on a fan of arrows; mark the arrows that do not turn."
+   ]
+  },
+  {
+   "id": "linalg.complex-eigen",
+   "title": "Complex eigenvalues",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.eigen",
+    "trig.euler-formula"
+   ],
+   "book": [],
+   "gist": "Maps that rotate have no real fixed directions; eigenvalues e^(±iθ).",
+   "probes": [
+    "A rotation map: predict whether any arrow keeps its direction."
+   ]
+  },
+  {
+   "id": "linalg.trace",
+   "title": "Trace",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrices",
+    "linalg.eigen"
+   ],
+   "book": [],
+   "gist": "Sum of the diagonal = sum of eigenvalues.",
+   "probes": [
+    "Predict the trace of a rotation by θ from the picture of the turn."
+   ]
+  },
+  {
+   "id": "linalg.quadratic-forms",
+   "title": "Quadratic forms",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.symmetric",
+    "vectors.dot"
+   ],
+   "book": [],
+   "gist": "xᵀAx: a bowl-, saddle- or ridge-shaped surface.",
+   "probes": [
+    "Given A, pick the matching surface picture."
+   ]
+  },
+  {
+   "id": "linalg.positive-definite",
+   "title": "Positive definite",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.quadratic-forms",
+    "linalg.eigen"
+   ],
+   "book": [],
+   "gist": "xᵀAx > 0 for all x ≠ 0: a bowl; all eigenvalues positive.",
+   "probes": [
+    "Slide an entry of A; predict when the bowl turns into a saddle."
+   ]
+  },
+  {
+   "id": "linalg.ellipsoids",
+   "title": "Ellipsoids",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.positive-definite",
+    "geometry.spheres"
+   ],
+   "book": [],
+   "gist": "A positive definite matrix shapes a stretched sphere.",
+   "probes": [
+    "Given A, sketch the ellipse xᵀAx = 1."
+   ]
+  },
+  {
+   "id": "linalg.change-of-basis",
+   "title": "Change of basis",
+   "layer": "linalg",
+   "prereqs": [
+    "vectors.coords-in-frame",
+    "linalg.matrix-vector",
+    "linalg.inverse"
+   ],
+   "book": [],
+   "gist": "Converting coordinates between frames is a matrix multiply.",
+   "probes": [
+    "Given coordinates in frame B and B's axes, place the point in frame A."
+   ]
+  },
+  {
+   "id": "linalg.block-matrices",
+   "title": "Block matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-multiply"
+   ],
+   "book": [],
+   "gist": "Matrices built from smaller matrices multiply block by block.",
+   "probes": [
+    "Two block matrices; predict which block of the product holds R₁p₂ + p₁."
+   ]
+  },
+  {
+   "id": "linalg.vector-spaces",
+   "title": "Vector spaces",
+   "layer": "linalg",
+   "prereqs": [
+    "vectors.span",
+    "linalg.matrices"
+   ],
+   "book": [],
+   "gist": "Anything you can add and scale: arrows, matrices, functions.",
+   "probes": [
+    "Which of these sets is closed under adding and scaling? Pick."
+   ]
+  },
+  {
+   "id": "linalg.matrix-exponential",
+   "title": "Matrix exponential",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-multiply",
+    "algebra.series",
+    "algebra.exponentials"
+   ],
+   "book": [],
+   "gist": "e^A = I + A + A²/2! + …: many tiny steps of A.",
+   "probes": [
+    "Apply (I + A/n) n times to a point; predict where it lands as n grows."
+   ]
+  },
+  {
+   "id": "linalg.commutator",
+   "title": "Commutator",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.non-commuting"
+   ],
+   "book": [],
+   "gist": "[A, B] = AB − BA measures how much order matters.",
+   "probes": [
+    "Apply A,B then B,A to a point; predict the gap between results."
+   ]
+  },
+  {
+   "id": "linalg.svd",
+   "title": "Singular values",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.eigen",
+    "linalg.orthogonal-matrices",
+    "linalg.positive-definite"
+   ],
+   "book": [],
+   "gist": "Every map = rotate, stretch along axes, rotate; stretches are singular values.",
+   "probes": [
+    "A circle is mapped to an ellipse; predict the long and short half-axes."
+   ]
+  },
+  {
+   "id": "linalg.pseudo-inverse",
+   "title": "Pseudo-inverse",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.svd",
+    "linalg.null-space",
+    "linalg.linear-systems"
+   ],
+   "book": [],
+   "gist": "The best-fit, smallest-size answer when Ax = b has none or many.",
+   "probes": [
+    "Many inputs reach b; place the shortest one."
+   ]
+  }
+ ]
+}

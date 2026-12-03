@@ -1,0 +1,237 @@
+{
+ "concepts": [
+  {
+   "id": "geometry.pythagoras",
+   "title": "Pythagoras",
+   "layer": "geometry",
+   "prereqs": [
+    "arith.square-root",
+    "arith.powers"
+   ],
+   "book": [],
+   "gist": "For a right triangle, a² + b² = c².",
+   "probes": [
+    "Given legs 3 and 4, predict the hypotenuse length with a slider."
+   ]
+  },
+  {
+   "id": "geometry.points-lines",
+   "title": "Points and lines",
+   "layer": "geometry",
+   "prereqs": [
+    "algebra.coordinates"
+   ],
+   "book": [],
+   "gist": "Points, segments, rays and lines in the plane.",
+   "probes": [
+    "Extend a segment through two points; predict where it hits the edge."
+   ]
+  },
+  {
+   "id": "geometry.distance",
+   "title": "Distance",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.pythagoras",
+    "algebra.coordinates"
+   ],
+   "book": [],
+   "gist": "Distance between points from coordinate differences.",
+   "probes": [
+    "Two points on a grid; predict their distance."
+   ]
+  },
+  {
+   "id": "geometry.angles",
+   "title": "Angles",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.points-lines"
+   ],
+   "book": [],
+   "gist": "The amount of turn between two rays.",
+   "probes": [
+    "A ray turns; predict where it points after a quarter turn."
+   ]
+  },
+  {
+   "id": "geometry.triangles",
+   "title": "Triangles",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.angles"
+   ],
+   "book": [],
+   "gist": "Three sides, three angles summing to a half turn.",
+   "probes": [
+    "Two angles are shown; predict the third as a wedge."
+   ]
+  },
+  {
+   "id": "geometry.similar-triangles",
+   "title": "Similar triangles",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.triangles",
+    "arith.ratio"
+   ],
+   "book": [],
+   "gist": "Same shape, scaled: side ratios match.",
+   "probes": [
+    "A triangle is scaled by 2; predict where the new corner lands."
+   ]
+  },
+  {
+   "id": "geometry.perpendicular",
+   "title": "Perpendicular lines",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.angles",
+    "algebra.slope"
+   ],
+   "book": [],
+   "gist": "Lines meeting at a right angle; slopes multiply to −1.",
+   "probes": [
+    "Draw the line through a point perpendicular to a given line."
+   ]
+  },
+  {
+   "id": "geometry.circles",
+   "title": "Circles",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.distance"
+   ],
+   "book": [],
+   "gist": "All points at one distance from a center.",
+   "probes": [
+    "Given a center and one point, sketch the whole circle."
+   ]
+  },
+  {
+   "id": "geometry.pi",
+   "title": "π and arc length",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.circles",
+    "arith.multiply"
+   ],
+   "book": [],
+   "gist": "Circumference = 2πr; an arc is a share of it.",
+   "probes": [
+    "Unroll a circle of radius 1; predict how far it rolls in one turn."
+   ]
+  },
+  {
+   "id": "geometry.area",
+   "title": "Area",
+   "layer": "geometry",
+   "prereqs": [
+    "arith.multiply",
+    "geometry.triangles"
+   ],
+   "book": [],
+   "gist": "How much flat space a shape covers.",
+   "probes": [
+    "A parallelogram is sheared from a rectangle; predict its area."
+   ]
+  },
+  {
+   "id": "geometry.volume",
+   "title": "Volume",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.area",
+    "geometry.space"
+   ],
+   "book": [],
+   "gist": "How much space a solid fills.",
+   "probes": [
+    "A box is slanted (sheared); predict whether its volume changes."
+   ]
+  },
+  {
+   "id": "geometry.space",
+   "title": "3D coordinates",
+   "layer": "geometry",
+   "prereqs": [
+    "algebra.coordinates"
+   ],
+   "book": [],
+   "gist": "Three axes locate a point (x, y, z).",
+   "probes": [
+    "Place the point (1, 2, 3) in an orbitable 3D view."
+   ]
+  },
+  {
+   "id": "geometry.planes",
+   "title": "Planes",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.space",
+    "geometry.points-lines"
+   ],
+   "book": [],
+   "gist": "A flat sheet in space through a point with a normal direction.",
+   "probes": [
+    "A normal arrow is given; tilt a sheet to match its plane."
+   ]
+  },
+  {
+   "id": "geometry.spheres",
+   "title": "Spheres",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.space",
+    "geometry.circles"
+   ],
+   "book": [],
+   "gist": "All points at one distance from a center in 3D.",
+   "probes": [
+    "A sphere and a line; predict the intersection points (0, 1 or 2)."
+   ]
+  },
+  {
+   "id": "geometry.reflections",
+   "title": "Reflections",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.points-lines",
+    "algebra.coordinates"
+   ],
+   "book": [],
+   "gist": "Mirroring flips handedness.",
+   "probes": [
+    "A shape is mirrored in a line; place its image."
+   ]
+  },
+  {
+   "id": "geometry.congruence",
+   "title": "Rigid shapes",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.distance",
+    "geometry.angles"
+   ],
+   "book": [],
+   "gist": "Moving a shape without stretching keeps all distances and angles.",
+   "probes": [
+    "A shape is moved; predict which of four images is the same shape."
+   ]
+  },
+  {
+   "id": "geometry.circle-intersections",
+   "title": "Circle meets circle",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.circles",
+    "algebra.systems"
+   ],
+   "book": [],
+   "gist": "Two circles meet in 0, 1 or 2 points.",
+   "probes": [
+    "Drag one circle; predict the number and place of meeting points."
+   ]
+  }
+ ]
+}

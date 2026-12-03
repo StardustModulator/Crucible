@@ -1,0 +1,312 @@
+{
+ "concepts": [
+  {
+   "id": "vectors.arrows",
+   "title": "Vectors",
+   "layer": "vectors",
+   "prereqs": [
+    "algebra.coordinates",
+    "geometry.distance"
+   ],
+   "book": [],
+   "gist": "An arrow with length and direction, free to slide.",
+   "probes": [
+    "An arrow is moved; predict which of four arrows is the same vector."
+   ]
+  },
+  {
+   "id": "vectors.add",
+   "title": "Adding vectors",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.arrows",
+    "arith.add"
+   ],
+   "book": [],
+   "gist": "Tip-to-tail: walk one arrow then the other.",
+   "probes": [
+    "Given a and b, place the tip of a + b."
+   ]
+  },
+  {
+   "id": "vectors.scale",
+   "title": "Scaling vectors",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.arrows",
+    "arith.signed-multiply"
+   ],
+   "book": [],
+   "gist": "Multiplying stretches, shrinks or flips an arrow.",
+   "probes": [
+    "Scale v by −1.5; place the new tip."
+   ]
+  },
+  {
+   "id": "vectors.length",
+   "title": "Vector length",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.arrows",
+    "geometry.distance"
+   ],
+   "book": [],
+   "gist": "‖v‖ from the components by Pythagoras.",
+   "probes": [
+    "Predict the length of (3, 4) with a slider."
+   ]
+  },
+  {
+   "id": "vectors.unit",
+   "title": "Unit vectors",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.length",
+    "vectors.scale"
+   ],
+   "book": [],
+   "gist": "An arrow of length 1 that only carries direction.",
+   "probes": [
+    "Shrink v to length 1; place its tip."
+   ]
+  },
+  {
+   "id": "vectors.components",
+   "title": "Components",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.add",
+    "vectors.scale"
+   ],
+   "book": [],
+   "gist": "v = x·x̂ + y·ŷ: steps along the axes.",
+   "probes": [
+    "Given v, set the x and y step sliders that rebuild it."
+   ]
+  },
+  {
+   "id": "vectors.space",
+   "title": "3D vectors",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.components",
+    "geometry.space"
+   ],
+   "book": [],
+   "gist": "Arrows in space with three components.",
+   "probes": [
+    "Place the tip of (2, −1, 1) in the 3D view."
+   ]
+  },
+  {
+   "id": "vectors.linear-combination",
+   "title": "Linear combinations",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.add",
+    "vectors.scale"
+   ],
+   "book": [],
+   "gist": "a·u + b·v: mixing arrows with weights.",
+   "probes": [
+    "Given u, v and weights, place the tip of a·u + b·v."
+   ]
+  },
+  {
+   "id": "vectors.span",
+   "title": "Span",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.linear-combination"
+   ],
+   "book": [],
+   "gist": "Everything reachable by mixing a set of arrows.",
+   "probes": [
+    "Two arrows in 3D; paint the region they can reach."
+   ]
+  },
+  {
+   "id": "vectors.independence",
+   "title": "Independence",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.span"
+   ],
+   "book": [],
+   "gist": "No arrow in the set is a mix of the others.",
+   "probes": [
+    "Which of these sets lose a direction? Pick the picture."
+   ]
+  },
+  {
+   "id": "vectors.dot",
+   "title": "Dot product",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.components",
+    "algebra.sum-notation"
+   ],
+   "book": [],
+   "gist": "u·v = Σ uᵢvᵢ = ‖u‖‖v‖cos θ.",
+   "probes": [
+    "Turn v around u; sketch how u·v changes with the angle."
+   ]
+  },
+  {
+   "id": "vectors.angle-between",
+   "title": "Angle between vectors",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.dot",
+    "trig.inverse-trig"
+   ],
+   "book": [],
+   "gist": "cos θ = u·v / (‖u‖‖v‖).",
+   "probes": [
+    "Given two arrows, set the angle wedge between them."
+   ]
+  },
+  {
+   "id": "vectors.projection",
+   "title": "Projection",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.dot",
+    "vectors.unit"
+   ],
+   "book": [],
+   "gist": "The shadow of one vector on another direction.",
+   "probes": [
+    "A light shines perpendicular to u; place v's shadow on u."
+   ]
+  },
+  {
+   "id": "vectors.orthogonal",
+   "title": "Perpendicular vectors",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.dot",
+    "geometry.perpendicular"
+   ],
+   "book": [],
+   "gist": "u·v = 0 exactly when they meet at a right angle.",
+   "probes": [
+    "Rotate v until u·v hits 0; predict the angle first."
+   ]
+  },
+  {
+   "id": "vectors.cross",
+   "title": "Cross product",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.space",
+    "vectors.orthogonal",
+    "geometry.area"
+   ],
+   "book": [],
+   "gist": "u × v is perpendicular to both, with length = parallelogram area.",
+   "probes": [
+    "Given u and v, place the tip of u × v in 3D."
+   ]
+  },
+  {
+   "id": "vectors.right-hand",
+   "title": "Right-hand rule",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.cross"
+   ],
+   "book": [],
+   "gist": "Curl fingers from u to v; the thumb points along u × v.",
+   "probes": [
+    "Swap the order; predict which way v × u points."
+   ]
+  },
+  {
+   "id": "vectors.triple-product",
+   "title": "Triple product",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.cross",
+    "geometry.volume"
+   ],
+   "book": [],
+   "gist": "u · (v × w) is the signed volume of the box they span.",
+   "probes": [
+    "Tilt w toward the u-v plane; predict when the volume hits 0."
+   ]
+  },
+  {
+   "id": "vectors.basis",
+   "title": "Basis",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.independence",
+    "vectors.components"
+   ],
+   "book": [],
+   "gist": "A set of independent arrows that reaches everything; coordinates relative to it.",
+   "probes": [
+    "Given a skewed basis, place the point with coordinates (2, 1)."
+   ]
+  },
+  {
+   "id": "vectors.orthonormal",
+   "title": "Orthonormal basis",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.basis",
+    "vectors.orthogonal",
+    "vectors.unit"
+   ],
+   "book": [],
+   "gist": "Basis arrows of length 1 at right angles: coordinates are dot products.",
+   "probes": [
+    "Given a tilted orthonormal basis, predict a point's coordinates as shadows."
+   ]
+  },
+  {
+   "id": "vectors.frames",
+   "title": "Coordinate frames",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.orthonormal",
+    "vectors.right-hand",
+    "vectors.space"
+   ],
+   "book": [],
+   "gist": "An origin plus three right-handed unit axes: a viewpoint.",
+   "probes": [
+    "Predict which of four frames is right-handed."
+   ]
+  },
+  {
+   "id": "vectors.coords-in-frame",
+   "title": "Coordinates in a frame",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.frames",
+    "vectors.projection"
+   ],
+   "book": [],
+   "gist": "The same point has different coordinates seen from different frames.",
+   "probes": [
+    "A point and two frames; predict its coordinates as seen from the second frame."
+   ]
+  },
+  {
+   "id": "vectors.point-line-distance",
+   "title": "Point to line distance",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.cross",
+    "vectors.projection"
+   ],
+   "book": [],
+   "gist": "The shortest gap from a point to a line in space.",
+   "probes": [
+    "A line and a point in 3D; place the closest point on the line."
+   ]
+  }
+ ]
+}

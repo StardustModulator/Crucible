@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+# The textbook PDF is copyrighted: it stays on your machine, never in git.
+.local/

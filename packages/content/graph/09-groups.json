@@ -1,0 +1,75 @@
+{
+ "concepts": [
+  {
+   "id": "groups.group",
+   "title": "Groups",
+   "layer": "groups",
+   "prereqs": [
+    "algebra.composition",
+    "algebra.inverse-functions",
+    "algebra.sets"
+   ],
+   "book": [],
+   "gist": "A set of moves you can combine and undo, with a do-nothing move.",
+   "probes": [
+    "Rotations of a square: predict the result of combining two moves."
+   ]
+  },
+  {
+   "id": "groups.matrix-groups",
+   "title": "Matrix groups",
+   "layer": "groups",
+   "prereqs": [
+    "groups.group",
+    "linalg.matrix-multiply",
+    "linalg.inverse"
+   ],
+   "book": [],
+   "gist": "Groups whose moves are matrices under multiplication.",
+   "probes": [
+    "Which of these sets of matrices is closed under multiplication? Pick."
+   ]
+  },
+  {
+   "id": "groups.commutative",
+   "title": "Commuting moves",
+   "layer": "groups",
+   "prereqs": [
+    "groups.group",
+    "linalg.non-commuting"
+   ],
+   "book": [],
+   "gist": "Some groups let you swap order; most motion groups do not.",
+   "probes": [
+    "Two moves applied in both orders; predict whether the results match."
+   ]
+  },
+  {
+   "id": "groups.actions",
+   "title": "Group actions",
+   "layer": "groups",
+   "prereqs": [
+    "groups.group",
+    "algebra.maps"
+   ],
+   "book": [],
+   "gist": "A group moving the points of a space.",
+   "probes": [
+    "A move acts on a point; place the image, then the image of a second move."
+   ]
+  },
+  {
+   "id": "groups.subgroups",
+   "title": "Subgroups",
+   "layer": "groups",
+   "prereqs": [
+    "groups.group"
+   ],
+   "book": [],
+   "gist": "A smaller group living inside a bigger one.",
+   "probes": [
+    "Pick which subset of moves forms a group on its own."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,311 @@
+{
+ "concepts": [
+  {
+   "id": "calculus.rate",
+   "title": "Rate of change",
+   "layer": "calculus",
+   "prereqs": [
+    "algebra.slope",
+    "algebra.functions"
+   ],
+   "book": [],
+   "gist": "How fast an output changes as the input changes.",
+   "probes": [
+    "A car's position graph; predict its speed at the marked time."
+   ]
+  },
+  {
+   "id": "calculus.limits",
+   "title": "Limits",
+   "layer": "calculus",
+   "prereqs": [
+    "algebra.sequences",
+    "calculus.rate"
+   ],
+   "book": [],
+   "gist": "The value an expression approaches as the input approaches a point.",
+   "probes": [
+    "Shrink h; predict where the secant slope settles."
+   ]
+  },
+  {
+   "id": "calculus.derivative",
+   "title": "Derivative",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.limits"
+   ],
+   "book": [],
+   "gist": "The slope of the curve at a point: instantaneous rate.",
+   "probes": [
+    "Drag the tangent line to touch the curve correctly at the marked point."
+   ]
+  },
+  {
+   "id": "calculus.derivative-rules",
+   "title": "Derivative rules",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "algebra.polynomials"
+   ],
+   "book": [],
+   "gist": "Power, sum and product rules build derivatives from parts.",
+   "probes": [
+    "Sketch the derivative of x² before it is drawn."
+   ]
+  },
+  {
+   "id": "calculus.chain-rule",
+   "title": "Chain rule",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "algebra.composition"
+   ],
+   "book": [],
+   "gist": "Rates multiply through a chain of functions.",
+   "probes": [
+    "Three gears linked; predict how fast the last one spins."
+   ]
+  },
+  {
+   "id": "calculus.trig-derivatives",
+   "title": "Derivatives of sin, cos",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "trig.waves"
+   ],
+   "book": [],
+   "gist": "d/dt sin = cos, d/dt cos = −sin: velocity on a circle.",
+   "probes": [
+    "A point circles; place its velocity arrow."
+   ]
+  },
+  {
+   "id": "calculus.exp-derivative",
+   "title": "Derivative of eᵗ",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "algebra.euler-e"
+   ],
+   "book": [],
+   "gist": "eᵗ grows at a rate equal to itself.",
+   "probes": [
+    "Predict the slope of eᵗ at the marked point from its height."
+   ]
+  },
+  {
+   "id": "calculus.second-derivative",
+   "title": "Second derivative",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative"
+   ],
+   "book": [],
+   "gist": "The rate of change of the rate: curvature, acceleration.",
+   "probes": [
+    "Sketch where the curve bends up vs down."
+   ]
+  },
+  {
+   "id": "calculus.multivariable",
+   "title": "Functions of many inputs",
+   "layer": "calculus",
+   "prereqs": [
+    "algebra.functions",
+    "geometry.space"
+   ],
+   "book": [],
+   "gist": "f(x, y) as a surface or a colored map.",
+   "probes": [
+    "Given f(x, y) = x + y as colors, predict the color at a new point."
+   ]
+  },
+  {
+   "id": "calculus.partial",
+   "title": "Partial derivatives",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "calculus.multivariable"
+   ],
+   "book": [],
+   "gist": "The slope when moving in one input direction only.",
+   "probes": [
+    "On a surface, predict the slope walking east only."
+   ]
+  },
+  {
+   "id": "calculus.gradient",
+   "title": "Gradient",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.partial",
+    "vectors.arrows"
+   ],
+   "book": [],
+   "gist": "The arrow of steepest ascent; its length is the steepness.",
+   "probes": [
+    "On a hill map, place the steepest-uphill arrow at a point."
+   ]
+  },
+  {
+   "id": "calculus.jacobian-matrix",
+   "title": "Jacobian matrix",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.partial",
+    "linalg.matrices"
+   ],
+   "book": [],
+   "gist": "All partial derivatives of a vector function: its best local linear map.",
+   "probes": [
+    "A warping map; predict where a tiny square near a point goes (a parallelogram)."
+   ]
+  },
+  {
+   "id": "calculus.vector-derivative",
+   "title": "Derivative of a vector",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "vectors.components"
+   ],
+   "book": [],
+   "gist": "Differentiate each component: velocity of a moving point.",
+   "probes": [
+    "A point moves on a path; place its velocity arrow."
+   ]
+  },
+  {
+   "id": "calculus.matrix-derivative",
+   "title": "Derivative of a matrix",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.vector-derivative",
+    "linalg.matrices"
+   ],
+   "book": [],
+   "gist": "Differentiate entry by entry: how a frame's axes move.",
+   "probes": [
+    "A frame turns; place the velocity arrows of its axis tips."
+   ]
+  },
+  {
+   "id": "calculus.product-rule",
+   "title": "Product rule",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative-rules"
+   ],
+   "book": [],
+   "gist": "d(fg) = f′g + fg′, including for matrices (order kept).",
+   "probes": [
+    "A rectangle with growing sides; predict how fast its area grows."
+   ]
+  },
+  {
+   "id": "calculus.integral",
+   "title": "Integral",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "geometry.area",
+    "algebra.sum-notation"
+   ],
+   "book": [],
+   "gist": "Accumulated total: area under a rate curve.",
+   "probes": [
+    "A speed graph; predict how far the car has gone."
+   ]
+  },
+  {
+   "id": "calculus.taylor",
+   "title": "Taylor approximation",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative-rules",
+    "algebra.series"
+   ],
+   "book": [],
+   "gist": "Approximating a curve near a point by a line, then a parabola, …",
+   "probes": [
+    "Place the line that best matches the curve near the point."
+   ]
+  },
+  {
+   "id": "calculus.linearization",
+   "title": "Linearization",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.taylor",
+    "calculus.jacobian-matrix"
+   ],
+   "book": [],
+   "gist": "Near a point, a nonlinear map acts like its Jacobian.",
+   "probes": [
+    "Zoom into a warped grid; predict the straight grid it looks like."
+   ]
+  },
+  {
+   "id": "calculus.extrema",
+   "title": "Minima and maxima",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.derivative",
+    "calculus.gradient"
+   ],
+   "book": [],
+   "gist": "Where the slope is zero: valleys, peaks, saddles.",
+   "probes": [
+    "Mark the lowest point of a surface by dropping a ball."
+   ]
+  },
+  {
+   "id": "calculus.level-sets",
+   "title": "Level sets",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.multivariable",
+    "algebra.graphs"
+   ],
+   "book": [],
+   "gist": "Curves where f has one value: contour lines.",
+   "probes": [
+    "Sketch the contour line f(x, y) = 2 on a hill map."
+   ]
+  },
+  {
+   "id": "calculus.lagrange-multipliers",
+   "title": "Constrained optimum",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.gradient",
+    "calculus.level-sets",
+    "calculus.extrema"
+   ],
+   "book": [],
+   "gist": "At a constrained best point the gradient is perpendicular to the constraint.",
+   "probes": [
+    "Slide along a constraint curve; predict where f is largest."
+   ]
+  },
+  {
+   "id": "calculus.variations",
+   "title": "Best paths",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.integral",
+    "calculus.extrema"
+   ],
+   "book": [],
+   "gist": "Choosing a whole path to make an integral smallest (calculus of variations).",
+   "probes": [
+    "Several paths between two points; predict which has the least total cost."
+   ]
+  }
+ ]
+}

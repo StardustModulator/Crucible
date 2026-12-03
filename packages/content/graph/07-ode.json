@@ -1,0 +1,184 @@
+{
+ "concepts": [
+  {
+   "id": "ode.equations",
+   "title": "Differential equations",
+   "layer": "ode",
+   "prereqs": [
+    "calculus.derivative",
+    "algebra.functions"
+   ],
+   "book": [],
+   "gist": "A rule for how something changes, from which its future follows.",
+   "probes": [
+    "Given ẋ = −x and a start, sketch x(t)."
+   ]
+  },
+  {
+   "id": "ode.euler-steps",
+   "title": "Stepping forward",
+   "layer": "ode",
+   "prereqs": [
+    "ode.equations",
+    "arith.multiply"
+   ],
+   "book": [],
+   "gist": "Approximate the future by many small steps along the rate.",
+   "probes": [
+    "Take three steps by hand; place each new point."
+   ]
+  },
+  {
+   "id": "ode.exponential",
+   "title": "Growth and decay",
+   "layer": "ode",
+   "prereqs": [
+    "ode.equations",
+    "calculus.exp-derivative"
+   ],
+   "book": [],
+   "gist": "Solutions grow or decay exponentially depending on the sign of a.",
+   "probes": [
+    "Slide a; predict whether x(t) blows up, stays or dies out."
+   ]
+  },
+  {
+   "id": "ode.vector-fields",
+   "title": "Vector fields",
+   "layer": "ode",
+   "prereqs": [
+    "vectors.arrows",
+    "calculus.multivariable"
+   ],
+   "book": [],
+   "gist": "An arrow at every point: a velocity map.",
+   "probes": [
+    "Drop a leaf in a wind map; sketch its path."
+   ]
+  },
+  {
+   "id": "ode.flows",
+   "title": "Flows",
+   "layer": "ode",
+   "prereqs": [
+    "ode.vector-fields",
+    "ode.euler-steps"
+   ],
+   "book": [],
+   "gist": "Following the arrows for time t moves every point: a map of the plane.",
+   "probes": [
+    "A blob is carried by the flow; predict its shape after time t."
+   ]
+  },
+  {
+   "id": "ode.linear-systems",
+   "title": "Linear ODEs ẋ = Ax",
+   "layer": "ode",
+   "prereqs": [
+    "ode.flows",
+    "linalg.matrix-exponential",
+    "linalg.eigen"
+   ],
+   "book": [],
+   "gist": "Linear systems are solved by x(t) = e^(At) x(0).",
+   "probes": [
+    "Given A, predict which of four phase pictures it makes."
+   ]
+  },
+  {
+   "id": "ode.equilibrium",
+   "title": "Equilibrium points",
+   "layer": "ode",
+   "prereqs": [
+    "ode.vector-fields"
+   ],
+   "book": [],
+   "gist": "Points where the velocity is zero: the system rests there.",
+   "probes": [
+    "Mark every resting point in a vector field."
+   ]
+  },
+  {
+   "id": "ode.phase-portraits",
+   "title": "Phase portraits",
+   "layer": "ode",
+   "prereqs": [
+    "ode.flows",
+    "ode.equilibrium"
+   ],
+   "book": [],
+   "gist": "Position vs velocity plane: whole motions as curves.",
+   "probes": [
+    "A pendulum swings; sketch its curve in the position–velocity plane."
+   ]
+  },
+  {
+   "id": "ode.second-order",
+   "title": "Second-order systems",
+   "layer": "ode",
+   "prereqs": [
+    "ode.linear-systems",
+    "calculus.second-derivative"
+   ],
+   "book": [],
+   "gist": "ẍ = f(x, ẋ): rewrite as a first-order system of position and velocity.",
+   "probes": [
+    "A mass on a spring; predict its position-velocity loop."
+   ]
+  },
+  {
+   "id": "ode.oscillation",
+   "title": "Oscillation",
+   "layer": "ode",
+   "prereqs": [
+    "ode.second-order",
+    "trig.waves"
+   ],
+   "book": [],
+   "gist": "ẍ = −k x: a sine wave whose speed depends on k.",
+   "probes": [
+    "Stiffen the spring; predict the new period."
+   ]
+  },
+  {
+   "id": "ode.damping",
+   "title": "Damping",
+   "layer": "ode",
+   "prereqs": [
+    "ode.oscillation",
+    "ode.exponential"
+   ],
+   "book": [],
+   "gist": "Friction makes oscillations shrink exponentially.",
+   "probes": [
+    "Add damping; sketch the decaying wave."
+   ]
+  },
+  {
+   "id": "ode.existence",
+   "title": "Unique trajectories",
+   "layer": "ode",
+   "prereqs": [
+    "ode.flows"
+   ],
+   "book": [],
+   "gist": "For smooth systems, one start gives exactly one future; paths never cross.",
+   "probes": [
+    "Two paths in a field: predict whether they can cross."
+   ]
+  },
+  {
+   "id": "ode.time-varying",
+   "title": "Time-varying systems",
+   "layer": "ode",
+   "prereqs": [
+    "ode.equations"
+   ],
+   "book": [],
+   "gist": "When the rule itself changes with time (e.g. a moving target).",
+   "probes": [
+    "A target moves; predict the chaser's path."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,241 @@
+{
+ "concepts": [
+  {
+   "id": "physics.velocity",
+   "title": "Velocity",
+   "layer": "physics",
+   "prereqs": [
+    "calculus.vector-derivative"
+   ],
+   "book": [],
+   "gist": "Rate of change of position, as an arrow.",
+   "probes": [
+    "A ball's positions at equal times; place its velocity arrow."
+   ]
+  },
+  {
+   "id": "physics.acceleration",
+   "title": "Acceleration",
+   "layer": "physics",
+   "prereqs": [
+    "physics.velocity",
+    "calculus.second-derivative"
+   ],
+   "book": [],
+   "gist": "Rate of change of velocity.",
+   "probes": [
+    "A car turns at constant speed; place its acceleration arrow."
+   ]
+  },
+  {
+   "id": "physics.force-mass",
+   "title": "Force and mass",
+   "layer": "physics",
+   "prereqs": [
+    "physics.acceleration",
+    "vectors.add"
+   ],
+   "book": [],
+   "gist": "F = m a: pushes change velocity, more mass means less change.",
+   "probes": [
+    "Push two blocks equally; predict which speeds up more."
+   ]
+  },
+  {
+   "id": "physics.gravity",
+   "title": "Gravity",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass"
+   ],
+   "book": [],
+   "gist": "A constant downward force m g near the ground.",
+   "probes": [
+    "A ball is thrown; sketch its path."
+   ]
+  },
+  {
+   "id": "physics.momentum",
+   "title": "Momentum",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass"
+   ],
+   "book": [],
+   "gist": "m v: what pushes change over time.",
+   "probes": [
+    "Two carts collide and stick; predict their final speed."
+   ]
+  },
+  {
+   "id": "physics.torque",
+   "title": "Torque",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass",
+    "vectors.cross"
+   ],
+   "book": [],
+   "gist": "Turning effect τ = r × F: farther and more sideways turns more.",
+   "probes": [
+    "Push a door at different places; predict which turns it fastest."
+   ]
+  },
+  {
+   "id": "physics.work",
+   "title": "Work",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass",
+    "vectors.dot",
+    "calculus.integral"
+   ],
+   "book": [],
+   "gist": "Force along the motion times distance: energy transferred.",
+   "probes": [
+    "Drag a box with a slanted rope; predict the useful share of the pull."
+   ]
+  },
+  {
+   "id": "physics.power",
+   "title": "Power",
+   "layer": "physics",
+   "prereqs": [
+    "physics.work",
+    "physics.velocity"
+   ],
+   "book": [],
+   "gist": "Rate of work: P = F · v.",
+   "probes": [
+    "Given a force and a velocity arrow, predict the power (with sign)."
+   ]
+  },
+  {
+   "id": "physics.kinetic-energy",
+   "title": "Kinetic energy",
+   "layer": "physics",
+   "prereqs": [
+    "physics.work",
+    "arith.powers"
+   ],
+   "book": [],
+   "gist": "½ m v²: energy of motion.",
+   "probes": [
+    "Double the speed; predict the energy bar."
+   ]
+  },
+  {
+   "id": "physics.potential-energy",
+   "title": "Potential energy",
+   "layer": "physics",
+   "prereqs": [
+    "physics.work",
+    "physics.gravity"
+   ],
+   "book": [],
+   "gist": "Stored energy from position (height, springs).",
+   "probes": [
+    "A ball on a slope; predict the energy bar at each height."
+   ]
+  },
+  {
+   "id": "physics.energy-conservation",
+   "title": "Energy conservation",
+   "layer": "physics",
+   "prereqs": [
+    "physics.kinetic-energy",
+    "physics.potential-energy"
+   ],
+   "book": [],
+   "gist": "Without friction, kinetic + potential stays constant.",
+   "probes": [
+    "A skater on a ramp; predict the speed at the bottom from the height."
+   ]
+  },
+  {
+   "id": "physics.springs-dampers",
+   "title": "Springs and dampers",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass",
+    "ode.damping"
+   ],
+   "book": [],
+   "gist": "Springs pull back proportionally; dampers resist speed.",
+   "probes": [
+    "Stretch a spring twice as far; predict the pull."
+   ]
+  },
+  {
+   "id": "physics.friction",
+   "title": "Friction",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass"
+   ],
+   "book": [],
+   "gist": "Resistance to sliding: viscous (∝ speed) or Coulomb (constant).",
+   "probes": [
+    "A block slides on a rough floor; sketch its speed over time."
+   ]
+  },
+  {
+   "id": "physics.center-of-mass",
+   "title": "Center of mass",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass",
+    "arith.mean"
+   ],
+   "book": [],
+   "gist": "The mass-weighted average point: where it balances.",
+   "probes": [
+    "Two masses on a rod; place the balance point."
+   ]
+  },
+  {
+   "id": "physics.angular-velocity",
+   "title": "Spin rate",
+   "layer": "physics",
+   "prereqs": [
+    "trig.radians",
+    "calculus.derivative"
+   ],
+   "book": [],
+   "gist": "How fast an angle changes: radians per second.",
+   "probes": [
+    "A wheel turns; predict where a marked spoke is after 1 s."
+   ]
+  },
+  {
+   "id": "physics.moment-of-inertia",
+   "title": "Moment of inertia",
+   "layer": "physics",
+   "prereqs": [
+    "physics.center-of-mass",
+    "physics.kinetic-energy",
+    "physics.angular-velocity"
+   ],
+   "book": [],
+   "gist": "Resistance to spinning: mass far from the axis counts more.",
+   "probes": [
+    "A spinner pulls its arms in; predict its new spin rate."
+   ]
+  },
+  {
+   "id": "physics.pendulum",
+   "title": "Pendulum",
+   "layer": "physics",
+   "prereqs": [
+    "physics.gravity",
+    "physics.torque",
+    "ode.oscillation"
+   ],
+   "book": [],
+   "gist": "Gravity's torque swings a hanging mass back and forth.",
+   "probes": [
+    "Lengthen the pendulum; predict the new swing period."
+   ]
+  }
+ ]
+}

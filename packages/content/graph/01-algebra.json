@@ -1,0 +1,336 @@
+{
+ "concepts": [
+  {
+   "id": "algebra.variables",
+   "title": "Variables",
+   "layer": "algebra",
+   "prereqs": [
+    "arith.order-ops",
+    "arith.number-line"
+   ],
+   "book": [],
+   "gist": "A letter stands for a number that can change.",
+   "probes": [
+    "Slide x; predict where x+2 sits on the line before it appears."
+   ]
+  },
+  {
+   "id": "algebra.expressions",
+   "title": "Expressions",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.variables",
+    "arith.signed-multiply",
+    "arith.powers"
+   ],
+   "book": [],
+   "gist": "Combinations of variables and numbers that evaluate to a number.",
+   "probes": [
+    "For x = −2, predict the value of 3x+1 on a number line."
+   ]
+  },
+  {
+   "id": "algebra.distribute",
+   "title": "Distributing",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.expressions"
+   ],
+   "book": [],
+   "gist": "a(b+c) = ab + ac: an area split in two.",
+   "probes": [
+    "A rectangle of width a is split into b and c; predict the total area tiles."
+   ]
+  },
+  {
+   "id": "algebra.solve-linear",
+   "title": "Solving for x",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.expressions",
+    "arith.divide"
+   ],
+   "book": [],
+   "gist": "Balance both sides to isolate the unknown.",
+   "probes": [
+    "A balance scale with boxes of x and weights; predict x by setting the box size."
+   ]
+  },
+  {
+   "id": "algebra.inequalities",
+   "title": "Inequalities",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.solve-linear",
+    "arith.compare"
+   ],
+   "book": [],
+   "gist": "Ranges of values that satisfy a condition.",
+   "probes": [
+    "Paint the part of the number line where 2x−1 > 3."
+   ]
+  },
+  {
+   "id": "algebra.sum-notation",
+   "title": "Σ sums",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.variables",
+    "arith.add"
+   ],
+   "book": [],
+   "gist": "Adding a list of terms indexed by i.",
+   "probes": [
+    "Bars for terms i=1..4 stack up; predict the stack height."
+   ]
+  },
+  {
+   "id": "algebra.sets",
+   "title": "Sets",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.variables"
+   ],
+   "book": [],
+   "gist": "Collections of things; ∈ means \"is in\".",
+   "probes": [
+    "Drop points into regions; predict which region each belongs to."
+   ]
+  },
+  {
+   "id": "algebra.coordinates",
+   "title": "Coordinate plane",
+   "layer": "algebra",
+   "prereqs": [
+    "arith.negative",
+    "arith.number-line"
+   ],
+   "book": [],
+   "gist": "Two number lines at right angles locate a point (x, y).",
+   "probes": [
+    "Given (−2, 3), place the point on the grid."
+   ]
+  },
+  {
+   "id": "algebra.functions",
+   "title": "Functions",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.variables",
+    "algebra.coordinates"
+   ],
+   "book": [],
+   "gist": "A rule that takes an input and gives one output.",
+   "probes": [
+    "A machine doubles then adds 1; predict the output for an input dropped in."
+   ]
+  },
+  {
+   "id": "algebra.graphs",
+   "title": "Graphing functions",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.functions"
+   ],
+   "book": [],
+   "gist": "All (x, f(x)) points drawn as a curve.",
+   "probes": [
+    "Sketch the curve of f(x) = x − 1 before it is drawn."
+   ]
+  },
+  {
+   "id": "algebra.slope",
+   "title": "Slope",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.graphs",
+    "arith.fractions"
+   ],
+   "book": [],
+   "gist": "Rise over run: how steep a line is.",
+   "probes": [
+    "A line through two points; predict its rise for a run of 1."
+   ]
+  },
+  {
+   "id": "algebra.linear-functions",
+   "title": "Straight lines",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.slope",
+    "algebra.solve-linear"
+   ],
+   "book": [],
+   "gist": "y = mx + b: slope m, crossing b.",
+   "probes": [
+    "Given m and b sliders, place where the line crosses x = 3."
+   ]
+  },
+  {
+   "id": "algebra.systems",
+   "title": "Two equations",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.linear-functions"
+   ],
+   "book": [],
+   "gist": "The intersection of two lines solves both equations.",
+   "probes": [
+    "Two lines are shown moving; predict where they cross."
+   ]
+  },
+  {
+   "id": "algebra.quadratics",
+   "title": "Parabolas",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.graphs",
+    "arith.powers"
+   ],
+   "book": [],
+   "gist": "y = ax² + bx + c: a U-shaped curve.",
+   "probes": [
+    "Sketch y = x² − 4 and mark its lowest point."
+   ]
+  },
+  {
+   "id": "algebra.quadratic-formula",
+   "title": "Quadratic roots",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.quadratics",
+    "arith.square-root",
+    "algebra.distribute"
+   ],
+   "book": [],
+   "gist": "Where a parabola meets zero: 0, 1 or 2 roots.",
+   "probes": [
+    "Slide c; predict how many times the parabola touches the x-axis."
+   ]
+  },
+  {
+   "id": "algebra.polynomials",
+   "title": "Polynomials",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.quadratics",
+    "algebra.distribute"
+   ],
+   "book": [],
+   "gist": "Sums of powers of x; their graphs bend a fixed number of times.",
+   "probes": [
+    "Predict the shape (which of four pictures) of x³ − x."
+   ]
+  },
+  {
+   "id": "algebra.composition",
+   "title": "Composing functions",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.functions"
+   ],
+   "book": [],
+   "gist": "Feeding one function's output into another; order matters.",
+   "probes": [
+    "Two machines in a row (×2 then +3 vs +3 then ×2); predict both outputs."
+   ]
+  },
+  {
+   "id": "algebra.inverse-functions",
+   "title": "Inverse functions",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.composition",
+    "algebra.solve-linear"
+   ],
+   "book": [],
+   "gist": "The rule that undoes a function.",
+   "probes": [
+    "Given f, drag the input that produces a shown output."
+   ]
+  },
+  {
+   "id": "algebra.maps",
+   "title": "Maps between sets",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.sets",
+    "algebra.functions"
+   ],
+   "book": [],
+   "gist": "A function from one set to another; domain and codomain.",
+   "probes": [
+    "Arrows from set A to set B; predict where a new element maps."
+   ]
+  },
+  {
+   "id": "algebra.exponentials",
+   "title": "Exponential growth",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.functions",
+    "arith.powers"
+   ],
+   "book": [],
+   "gist": "Growth by a constant factor each step: aᵗ.",
+   "probes": [
+    "A quantity doubles every step; predict its height after 4 steps."
+   ]
+  },
+  {
+   "id": "algebra.euler-e",
+   "title": "The number e",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.exponentials"
+   ],
+   "book": [],
+   "gist": "Continuous compounding: (1 + 1/n)ⁿ → e.",
+   "probes": [
+    "Slide n up; predict the value the growth bar settles at."
+   ]
+  },
+  {
+   "id": "algebra.sequences",
+   "title": "Sequences",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.functions"
+   ],
+   "book": [],
+   "gist": "A list of numbers that may settle toward a limit.",
+   "probes": [
+    "Dots for 1/n are plotted; predict where they head."
+   ]
+  },
+  {
+   "id": "algebra.series",
+   "title": "Infinite sums",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.sequences",
+    "algebra.sum-notation"
+   ],
+   "book": [],
+   "gist": "Adding infinitely many shrinking terms can reach a finite total.",
+   "probes": [
+    "Bars ½, ¼, ⅛ … stack; predict the total height they approach."
+   ]
+  },
+  {
+   "id": "algebra.complex-numbers",
+   "title": "Complex numbers",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.coordinates",
+    "arith.square-root",
+    "algebra.distribute"
+   ],
+   "book": [],
+   "gist": "Numbers a + bi as points in a plane; i² = −1.",
+   "probes": [
+    "Multiply a point by i; predict where it lands (a quarter turn)."
+   ]
+  }
+ ]
+}

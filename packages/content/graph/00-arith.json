@@ -1,0 +1,218 @@
+{
+ "concepts": [
+  {
+   "id": "arith.add",
+   "title": "Addition",
+   "layer": "arith",
+   "prereqs": [],
+   "book": [],
+   "gist": "Putting two groups together makes a bigger group; on a number line it is hopping right.",
+   "probes": [
+    "Show two piles of dots merging; predict the size of the combined pile by dragging a marker on a number line.",
+    "A hop of +b from a; predict the landing point on the number line."
+   ]
+  },
+  {
+   "id": "arith.subtract",
+   "title": "Subtraction",
+   "layer": "arith",
+   "prereqs": [],
+   "book": [],
+   "gist": "Taking some away; on a number line it is hopping left.",
+   "probes": [
+    "A pile loses some dots; predict how many remain by setting the pile size.",
+    "A hop of −b from a; predict where it lands."
+   ]
+  },
+  {
+   "id": "arith.number-line",
+   "title": "Number line",
+   "layer": "arith",
+   "prereqs": [
+    "arith.add",
+    "arith.subtract"
+   ],
+   "book": [],
+   "gist": "Numbers as positions on a line; distance between them is a difference.",
+   "probes": [
+    "Two markers on the line; predict the length of the gap between them."
+   ]
+  },
+  {
+   "id": "arith.negative",
+   "title": "Negative numbers",
+   "layer": "arith",
+   "prereqs": [
+    "arith.number-line"
+   ],
+   "book": [],
+   "gist": "Positions to the left of zero; subtracting past zero.",
+   "probes": [
+    "Hop left from 3 by 5; predict where it lands (past zero)."
+   ]
+  },
+  {
+   "id": "arith.absolute-value",
+   "title": "Absolute value",
+   "layer": "arith",
+   "prereqs": [
+    "arith.negative"
+   ],
+   "book": [],
+   "gist": "How far a number is from zero, ignoring direction.",
+   "probes": [
+    "A point on the line; predict its distance from 0 by setting a bar length."
+   ]
+  },
+  {
+   "id": "arith.compare",
+   "title": "Comparing numbers",
+   "layer": "arith",
+   "prereqs": [
+    "arith.number-line"
+   ],
+   "book": [],
+   "gist": "Greater means further right; < and > compare positions.",
+   "probes": [
+    "Two values appear as points; predict which side of the other each lands."
+   ]
+  },
+  {
+   "id": "arith.multiply",
+   "title": "Multiplication",
+   "layer": "arith",
+   "prereqs": [
+    "arith.add"
+   ],
+   "book": [],
+   "gist": "Repeated addition; a rows-by-columns grid of dots.",
+   "probes": [
+    "A 3×4 grid fills row by row; predict the total before it finishes.",
+    "Hop +4 three times; predict the landing point."
+   ]
+  },
+  {
+   "id": "arith.divide",
+   "title": "Division",
+   "layer": "arith",
+   "prereqs": [
+    "arith.multiply",
+    "arith.subtract"
+   ],
+   "book": [],
+   "gist": "Sharing equally; how many equal hops fit.",
+   "probes": [
+    "12 dots are dealt into 3 bins; predict each bin height."
+   ]
+  },
+  {
+   "id": "arith.signed-multiply",
+   "title": "Sign rules",
+   "layer": "arith",
+   "prereqs": [
+    "arith.multiply",
+    "arith.negative"
+   ],
+   "book": [],
+   "gist": "Multiplying by a negative flips direction on the line.",
+   "probes": [
+    "An arrow of length 2 is scaled by −3; predict where its tip lands."
+   ]
+  },
+  {
+   "id": "arith.fractions",
+   "title": "Fractions",
+   "layer": "arith",
+   "prereqs": [
+    "arith.divide",
+    "arith.number-line"
+   ],
+   "book": [],
+   "gist": "A part of a whole; a point between whole numbers.",
+   "probes": [
+    "A bar split into 4; 3 parts shaded; predict the point 3/4 on the line."
+   ]
+  },
+  {
+   "id": "arith.decimals",
+   "title": "Decimals",
+   "layer": "arith",
+   "prereqs": [
+    "arith.fractions"
+   ],
+   "book": [],
+   "gist": "Fractions written in tenths and hundredths.",
+   "probes": [
+    "Zoom into the line between 0 and 1; predict where 0.35 sits."
+   ]
+  },
+  {
+   "id": "arith.order-ops",
+   "title": "Order of operations",
+   "layer": "arith",
+   "prereqs": [
+    "arith.multiply",
+    "arith.add"
+   ],
+   "book": [],
+   "gist": "Multiply before adding; brackets first.",
+   "probes": [
+    "Two machines compute 2+3×4 in different orders; predict which output is correct."
+   ]
+  },
+  {
+   "id": "arith.powers",
+   "title": "Powers",
+   "layer": "arith",
+   "prereqs": [
+    "arith.multiply"
+   ],
+   "book": [],
+   "gist": "Repeated multiplication: a square, a cube, growth by a factor.",
+   "probes": [
+    "A square of side 3 is drawn; predict how many unit tiles fill it."
+   ]
+  },
+  {
+   "id": "arith.square-root",
+   "title": "Square roots",
+   "layer": "arith",
+   "prereqs": [
+    "arith.powers",
+    "arith.decimals"
+   ],
+   "book": [],
+   "gist": "The side of a square with a given area.",
+   "probes": [
+    "A square of area 20 is shown; predict its side length with a slider."
+   ]
+  },
+  {
+   "id": "arith.ratio",
+   "title": "Ratios",
+   "layer": "arith",
+   "prereqs": [
+    "arith.fractions"
+   ],
+   "book": [],
+   "gist": "Comparing amounts by division; scaling both keeps the ratio.",
+   "probes": [
+    "A 2:3 recipe is doubled; predict the new amounts as bar heights."
+   ]
+  },
+  {
+   "id": "arith.mean",
+   "title": "Averages",
+   "layer": "arith",
+   "prereqs": [
+    "arith.divide",
+    "arith.add"
+   ],
+   "book": [],
+   "gist": "The balance point of a set of numbers; weighted averages.",
+   "probes": [
+    "Weights hang on a ruler; predict where it balances."
+   ]
+  }
+ ]
+}
