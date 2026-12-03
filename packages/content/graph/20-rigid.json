@@ -31,7 +31,8 @@
    "prereqs": [
     "rigid.rigid-body",
     "algebra.maps",
-    "geometry.space"
+    "geometry.space",
+    "algebra.parametric-paths"
    ],
    "book": [
     {
@@ -173,7 +174,8 @@
    "title": "Rigid maps keep dot products",
    "layer": "rigid",
    "prereqs": [
-    "rigid.rigid-transformation"
+    "rigid.rigid-transformation",
+    "vectors.length-of-sum"
    ],
    "book": [
     {
@@ -302,7 +304,9 @@
    "prereqs": [
     "rigid.orthonormal-columns",
     "vectors.triple-product",
-    "linalg.determinant"
+    "linalg.determinant",
+    "linalg.det-product",
+    "linalg.det-transpose"
    ],
    "book": [
     {
@@ -382,7 +386,9 @@
    "title": "Configuration space",
    "layer": "rigid",
    "prereqs": [
-    "rigid.so3"
+    "rigid.so3",
+    "algebra.onto-one-to-one",
+    "algebra.parametric-paths"
    ],
    "book": [
     {
@@ -577,13 +583,15 @@
    "title": "Rotations are rigid",
    "layer": "rigid",
    "prereqs": [
-    "rigid.rotation-cross-product"
+    "rigid.rotation-cross-product",
+    "linalg.transpose-dot"
    ],
    "book": [
     {
      "ch": 2,
      "sec": "2.2.1 Prop 2.2",
      "pages": [
+      25,
       26
      ]
     }
@@ -682,7 +690,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.hat-map",
-    "linalg.outer-product"
+    "linalg.outer-product",
+    "vectors.triple-cross"
    ],
    "book": [
     {
@@ -770,7 +779,8 @@
    "prereqs": [
     "rigid.rodrigues",
     "rigid.so3",
-    "calculus.continuity"
+    "calculus.continuity",
+    "linalg.exp-inverse-transpose"
    ],
    "book": [
     {
@@ -820,7 +830,8 @@
    "prereqs": [
     "rigid.rodrigues",
     "linalg.trace",
-    "trig.inverse-trig"
+    "trig.inverse-trig",
+    "rigid.rotation-eigen"
    ],
    "book": [
     {
@@ -944,9 +955,16 @@
      "pages": [
       31
      ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.2",
+     "pages": [
+      43
+     ]
     }
    ],
-   "gist": "Many axis-angle pairs give one rotation: adding 2π, or flipping the axis and using 2π − θ, changes nothing, and at the identity any axis works.",
+   "gist": "Many axis-angle pairs give one rotation: adding 2π, or flipping the axis and using 2π − θ, changes nothing, and at the identity any axis works; so twist coordinates of a rigid motion are not unique either.",
    "probes": [
     "Turn by θ about ω; draw a second arrow ωθ that gives the same final frame.",
     "Pick every pair (ω, θ) that yields the identity.",
@@ -1014,7 +1032,8 @@
    "prereqs": [
     "rigid.compose-rotations",
     "rigid.elementary-rotations",
-    "linalg.non-commuting"
+    "linalg.non-commuting",
+    "linalg.inverse-product"
    ],
    "book": [
     {
@@ -1086,7 +1105,8 @@
    "title": "ZYZ singular at the identity",
    "layer": "rigid",
    "prereqs": [
-    "rigid.euler-inverse"
+    "rigid.euler-inverse",
+    "trig.angle-sum"
    ],
    "book": [
     {
@@ -1302,7 +1322,9 @@
    "title": "Rotating a point with Q x Q*",
    "layer": "rigid",
    "prereqs": [
-    "rigid.unit-quaternion"
+    "rigid.unit-quaternion",
+    "vectors.triple-cross",
+    "trig.angle-sum"
    ],
    "book": [
     {
@@ -1349,7 +1371,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.quaternion-compose",
-    "calculus.vector-derivative"
+    "calculus.vector-derivative",
+    "calculus.chain-rule"
    ],
    "book": [
     {
@@ -1373,7 +1396,9 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.hat-map",
-    "rigid.so3"
+    "rigid.so3",
+    "trig.tan-half-angle",
+    "linalg.inverse"
    ],
    "book": [
     {
@@ -1427,7 +1452,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.pose",
-    "rigid.configuration-space"
+    "rigid.configuration-space",
+    "algebra.cartesian-product"
    ],
    "book": [
     {
@@ -1729,6 +1755,13 @@
       38,
       39
      ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.3.3 Ex 2.3",
+     "pages": [
+      50
+     ]
     }
    ],
    "gist": "A body turned by θ about a vertical line through (0, l1, 0), with its frame's origin on that line, has rotation R_z(θ) and an origin that stays at (0, l1, 0).",
@@ -1859,7 +1892,8 @@
    "prereqs": [
     "rigid.twist",
     "rigid.inverse-transform",
-    "linalg.exp-similarity"
+    "linalg.exp-similarity",
+    "rigid.hat-powers"
    ],
    "book": [
     {
@@ -2199,7 +2233,8 @@
    "title": "Screw of a given twist",
    "layer": "rigid",
    "prereqs": [
-    "rigid.screw-to-twist"
+    "rigid.screw-to-twist",
+    "vectors.triple-cross"
    ],
    "book": [
     {
@@ -2309,7 +2344,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.rotate-coordinates",
-    "calculus.matrix-derivative"
+    "calculus.matrix-derivative",
+    "calculus.trig-derivatives"
    ],
    "book": [
     {
@@ -2412,7 +2448,9 @@
    "prereqs": [
     "rigid.spatial-angular-velocity",
     "rigid.body-angular-velocity",
-    "rigid.rotated-hat"
+    "rigid.rotated-hat",
+    "rigid.elementary-rotations",
+    "calculus.chain-rule"
    ],
    "book": [
     {
@@ -2505,6 +2543,13 @@
      "pages": [
       57
      ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 16d",
+     "pages": [
+      78
+     ]
     }
    ],
    "gist": "v^s is not the body origin's velocity: it is the velocity of the (possibly imaginary) body point passing through the fixed frame's origin, and any point moves at ω^s × q_a + v^s.",
@@ -2575,7 +2620,8 @@
    "probes": [
     "A link turns about a joint; draw v^b in the link's own frame.",
     "Pick whether V^b is the body's velocity relative to itself (zero) or not.",
-    "Set the length of v^b for a link of length l2 turning at θ̇ = 3."
+    "Set the length of v^b for a link of length l2 turning at θ̇ = 3.",
+    "Given V^b, draw the velocity of a marked body point in body axes as ω^b × q_b + v^b."
    ]
   },
   {
@@ -2617,7 +2663,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.adjoint",
-    "rigid.compose-transforms"
+    "rigid.compose-transforms",
+    "linalg.inverse-product"
    ],
    "book": [
     {
@@ -2697,7 +2744,9 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.adjoint",
-    "rigid.compose-transforms"
+    "rigid.compose-transforms",
+    "linalg.inverse-product",
+    "calculus.product-rule"
    ],
    "book": [
     {
@@ -2973,7 +3022,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.wrench-work",
-    "rigid.adjoint"
+    "rigid.adjoint",
+    "linalg.transpose-dot"
    ],
    "book": [
     {
@@ -3107,7 +3157,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.wrench-along-screw",
-    "rigid.adding-wrenches"
+    "rigid.adding-wrenches",
+    "vectors.triple-cross"
    ],
    "book": [
     {
@@ -3184,6 +3235,7 @@
      "ch": 2,
      "sec": "2.5.2",
      "pages": [
+      64,
       66
      ]
     }
@@ -3207,7 +3259,8 @@
      "ch": 2,
      "sec": "2.5.3",
      "pages": [
-      66
+      66,
+      68
      ]
     },
     {
@@ -3266,7 +3319,8 @@
     "rigid.reciprocal-screws",
     "vectors.skew-lines",
     "vectors.angle-between",
-    "trig.atan2"
+    "trig.atan2",
+    "vectors.triple-product"
    ],
    "book": [
     {
@@ -3371,11 +3425,12 @@
      ]
     }
    ],
-   "gist": "All screws reciprocal to a given system form a subspace: if the system is the wrenches applied, it holds the motions those wrenches cannot resist.",
+   "gist": "All screws reciprocal to a given system form a subspace: if the system holds the applied wrenches, it holds the motions they cannot resist; if it holds allowed twists, it holds the wrenches those motions never feel.",
    "probes": [
     "Normal pushes act at three contacts; drag a twist the object can still make without doing work against them.",
     "Pick which set describes the motions free under the shown constraints.",
-    "Add a fourth push; pick whether the free motion survives."
+    "Add a fourth push; pick whether the free motion survives.",
+    "A hinge allows one twist; drag a force line the hinge can carry without the body moving."
    ]
   },
   {
@@ -3664,13 +3719,21 @@
      "pages": [
       79
      ]
+    },
+    {
+     "ch": 2,
+     "sec": "2.8 Ex 18e",
+     "pages": [
+      79
+     ]
     }
    ],
-   "gist": "Hybrid velocity ignores where the fixed frame is placed but not how it is turned, and ignores how the body frame is turned but not where it sits; it chains with pure-shift and pure-turn adjoints.",
+   "gist": "Hybrid velocity ignores where the fixed frame sits but not how it is turned, and ignores how the body frame is turned but not where it sits; it chains with pure-shift and pure-turn adjoints, and a hybrid wrench is the moment about the body origin in fixed axes.",
    "probes": [
     "Slide the fixed frame; pick whether V^h changes. Then turn it.",
     "Move the body frame's origin; draw the new V^h.",
-    "Order the pure-shift and pure-turn adjoints that chain V^h_ab and V^h_bc."
+    "Order the pure-shift and pure-turn adjoints that chain V^h_ab and V^h_bc.",
+    "A force acts on the body; draw its hybrid wrench: the force and its moment about the body origin, in fixed axes."
    ]
   }
  ]

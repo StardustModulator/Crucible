@@ -252,6 +252,104 @@
     "Pick whether A e^(Aθ) and e^(Aθ) A give the same velocity for the shown point.",
     "θ̇ doubles; drag the velocity arrow to its new length."
    ]
+  },
+  {
+   "id": "algebra.parametric-paths",
+   "title": "Parametric paths",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.functions",
+    "algebra.coordinates"
+   ],
+   "book": [],
+   "gist": "A moving point is described by giving each of its coordinates as a function of time, (x(t), y(t)); scrubbing t slides the point along the path it traces.",
+   "probes": [
+    "x(t) = 1 + 2t and y(t) = t²: place the point at t = 1.5.",
+    "Scrub t from 0 to 2 for x(t) = cos t, y(t) = sin t and sketch the traced path.",
+    "Match each pair (x(t), y(t)) to the picture of its path."
+   ]
+  },
+  {
+   "id": "vectors.length-of-sum",
+   "title": "Length of a sum",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.dot",
+    "vectors.length",
+    "algebra.distribute"
+   ],
+   "book": [],
+   "gist": "Expanding (a + b)·(a + b) gives ‖a + b‖² = ‖a‖² + 2a·b + ‖b‖², so the dot product can be recovered from lengths alone: a·b = (‖a + b‖² − ‖a − b‖²)/4.",
+   "probes": [
+    "‖a‖ = 3, ‖b‖ = 4 and a·b = 2: set ‖a + b‖.",
+    "Turn b around a and sketch ‖a + b‖² against the angle between them.",
+    "‖a + b‖ = 5 and ‖a − b‖ = 3 are shown as rulers: set a·b."
+   ]
+  },
+  {
+   "id": "linalg.det-transpose",
+   "title": "Determinant of a transpose",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.determinant",
+    "linalg.transpose"
+   ],
+   "book": [],
+   "gist": "Flipping a matrix across its diagonal does not change its determinant; together with det(AB) = det A · det B this forces any Q with QᵀQ = I to have det Q = ±1.",
+   "probes": [
+    "A maps the unit square to a parallelogram of signed area 3; set the signed area for Aᵀ.",
+    "Pick which of Aᵀ, −A and 2A always has the same determinant as a 2×2 matrix A.",
+    "Q satisfies QᵀQ = I: mark every value det Q can take on a number line."
+   ]
+  },
+  {
+   "id": "linalg.transpose-dot",
+   "title": "Transpose across a dot product",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.transpose",
+    "linalg.matrix-vector"
+   ],
+   "book": [],
+   "gist": "A matrix can hop to the other side of a dot product by transposing: (Ax)·y = x·(Aᵀy); so if two vectors give equal dot products with every x, they are the same vector.",
+   "probes": [
+    "A, x and y are drawn; set (Ax)·y, then set x·(Aᵀy).",
+    "y is fixed: paint every x with (Ax)·y = 0.",
+    "Drag u so that x·u equals (Ax)·y for every x you try."
+   ]
+  },
+  {
+   "id": "linalg.inverse-product",
+   "title": "Inverse of a product",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.inverse",
+    "linalg.non-commuting"
+   ],
+   "book": [],
+   "gist": "To undo 'B then A' you undo A first and B second, so (AB)⁻¹ = B⁻¹A⁻¹ — the order flips, like taking off shoes before socks.",
+   "probes": [
+    "A square is hit by B and then by A; order the tiles A⁻¹ and B⁻¹ that bring it back.",
+    "A turns by 90° and B stretches x by 2; place where (AB)⁻¹ sends the point (0, 2).",
+    "Pick whether A⁻¹B⁻¹ also undoes AB for the shown pair."
+   ]
+  },
+  {
+   "id": "linalg.exp-inverse-transpose",
+   "title": "Inverse and transpose of e^A",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-exponential",
+    "linalg.transpose-product",
+    "linalg.inverse"
+   ],
+   "book": [],
+   "gist": "Running the same flow backward undoes it, so (e^A)⁻¹ = e^(−A); transposing every power gives (e^A)ᵀ = e^(Aᵀ). For a skew A both equal e^(−A), so e^A is orthogonal.",
+   "probes": [
+    "e^A carried p to q; place where e^(−A) sends q.",
+    "A is skew; pick which matrix equals (e^A)ᵀ: e^(−A), e^A or −e^A.",
+    "Scrub t from −1 to 1 and sketch the path of p under e^(At), marking t = 0."
+   ]
   }
  ]
 }
