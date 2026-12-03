@@ -1,0 +1,1327 @@
+{
+ "concepts": [
+  {
+   "id": "dynamics.torque-to-motion",
+   "title": "Torques in, motion out",
+   "layer": "dynamics",
+   "prereqs": [
+    "physics.force-mass",
+    "ode.second-order",
+    "kinematics.joint-space"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.1",
+     "pages": [
+      155,
+      156
+     ]
+    }
+   ],
+   "gist": "A manipulator's dynamics is a nonlinear second-order ODE that turns joint actuator torques into joint accelerations; control is the inverse problem of finding torques for a wanted motion.",
+   "probes": [
+    "A one-joint arm in a horizontal plane gets a short torque pulse; sketch its joint angle over 2 s.",
+    "Three torque profiles are shown; pick the one that brings the arm to rest at the marked angle."
+   ]
+  },
+  {
+   "id": "dynamics.holonomic-constraint",
+   "title": "Holonomic constraints",
+   "layer": "dynamics",
+   "prereqs": [
+    "calculus.level-sets",
+    "geometry.distance",
+    "algebra.functions"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1",
+     "pages": [
+      157
+     ]
+    }
+   ],
+   "gist": "A holonomic constraint is an algebraic relation among positions, g(r) = 0, such as a rod fixing the distance between two masses; it confines the state to a surface.",
+   "probes": [
+    "Two masses joined by a rigid rod, one held fixed; paint where the other can be.",
+    "Pick which of four rules (fixed distance, on a table, rolling without slip, on a wire) is not a position-only constraint."
+   ]
+  },
+  {
+   "id": "dynamics.constraint-forces",
+   "title": "Constraint forces are normal",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.holonomic-constraint",
+    "calculus.lagrange-multipliers",
+    "physics.force-mass"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1 Eq 4.3",
+     "pages": [
+      157
+     ]
+    }
+   ],
+   "gist": "Constraints act through forces along the gradient of g, normal to the allowed surface, with Lagrange-multiplier sizes just large enough to keep the motion tangent to it.",
+   "probes": [
+    "A bead slides on a curved wire; draw the direction of the wire's force on it at the marked point.",
+    "A mass moves on a circle at rising speed; sketch the size of the constraint force over time."
+   ]
+  },
+  {
+   "id": "dynamics.generalized-coordinates",
+   "title": "Generalized coordinates",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.holonomic-constraint",
+    "rigid.configuration-space",
+    "algebra.functions"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1 Eq 4.4",
+     "pages": [
+      158
+     ]
+    }
+   ],
+   "gist": "With n particles and k independent constraints, 3n − k numbers q fix every particle's position; for a robot arm these are normally its joint angles.",
+   "probes": [
+    "A planar double pendulum; set how many numbers fix all its points.",
+    "Drag the q slider of a bead on a hoop, then place where the bead sits.",
+    "Pick the picture whose coordinates do not determine the configuration uniquely."
+   ]
+  },
+  {
+   "id": "dynamics.generalized-forces",
+   "title": "Generalized forces",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.generalized-coordinates",
+    "physics.work",
+    "physics.torque"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1",
+     "pages": [
+      158
+     ]
+    }
+   ],
+   "gist": "An external push is re-expressed as one number per generalized coordinate, the work it does per unit change of that coordinate; for a revolute joint it is the torque about the axis.",
+   "probes": [
+    "A force pushes a pendulum bob at an angle; set the generalized force on θ.",
+    "Turn the force arrow so it produces zero generalized force on the joint."
+   ]
+  },
+  {
+   "id": "dynamics.lagrangian",
+   "title": "Lagrangian L = T − V",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.generalized-coordinates",
+    "physics.kinetic-energy",
+    "physics.potential-energy"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1",
+     "pages": [
+      158
+     ]
+    }
+   ],
+   "gist": "The Lagrangian is kinetic minus potential energy, both written in generalized coordinates and their rates.",
+   "probes": [
+    "A pendulum at a marked angle and speed; set L on a dial.",
+    "Sketch L(t) for a frictionless swinging pendulum over one period."
+   ]
+  },
+  {
+   "id": "dynamics.lagrange-equations",
+   "title": "Lagrange's equations",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.lagrangian",
+    "dynamics.generalized-forces",
+    "calculus.partial",
+    "calculus.chain-rule",
+    "calculus.variations"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1 Thm 4.1",
+     "pages": [
+      158,
+      159
+     ]
+    }
+   ],
+   "gist": "The rule d/dt(∂L/∂q̇) − ∂L/∂q = Υ yields one equation of motion per generalized coordinate using only the energies, never the constraint forces.",
+   "probes": [
+    "Given L for a cart on a spring, pick its equation of motion from four cards.",
+    "A bead on a spinning hoop: sketch its angle over time after release, as predicted from L.",
+    "Put the steps (write T, write V, form L, differentiate, set equal to Υ) in order."
+   ]
+  },
+  {
+   "id": "dynamics.generalized-momentum",
+   "title": "Lagrange as Newton's law",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.lagrange-equations",
+    "physics.momentum"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1",
+     "pages": [
+      159
+     ]
+    }
+   ],
+   "gist": "∂L/∂q̇ is a generalized momentum, and Lagrange's equation says it changes at the rate ∂L/∂q plus the applied force; with free particles in Cartesian coordinates it is exactly F = m a.",
+   "probes": [
+    "A coordinate that L does not depend on; sketch its momentum ∂L/∂q̇ over time.",
+    "Free particle, L = ½m v²; draw the acceleration arrow under a given force."
+   ]
+  },
+  {
+   "id": "dynamics.spherical-pendulum",
+   "title": "Spherical pendulum",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.lagrange-equations",
+    "physics.pendulum",
+    "geometry.spheres"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.1 Ex 4.1",
+     "pages": [
+      159,
+      160
+     ]
+    }
+   ],
+   "gist": "A point mass on a rod about a ball joint, with tilt θ and heading φ: its equations show a swing-out term from φ̇² and a φ-inertia ml²sin²θ that vanishes at the bottom.",
+   "probes": [
+    "The bob is pushed sideways while tilted; sketch the top-view path for a few seconds.",
+    "Spin φ̇ faster; drag the cone angle θ at which the bob circles steadily.",
+    "Set the tilt θ that makes the turning inertia ml²sin²θ largest."
+   ]
+  },
+  {
+   "id": "dynamics.sliding-pivot-pendulum",
+   "title": "Pendulum on a sliding pivot",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.lagrange-equations",
+    "physics.pendulum",
+    "physics.momentum"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 1a",
+     "pages": [
+      208
+     ]
+    }
+   ],
+   "gist": "A pendulum hangs from a frictionless slider on a horizontal wire; swinging the bob shoves the pivot the opposite way, since total horizontal momentum is conserved.",
+   "probes": [
+    "The bob is released to the right of the pivot; sketch the slider's position over one swing.",
+    "Make the slider much heavier; pick how the swing period changes."
+   ]
+  },
+  {
+   "id": "dynamics.double-pendulum",
+   "title": "Double pendulum",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.lagrange-equations",
+    "physics.pendulum",
+    "trig.angle-sum"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 1b",
+     "pages": [
+      208
+     ]
+    }
+   ],
+   "gist": "Two point masses on massless hinged links: Lagrange gives a coupled two-angle system with posture-dependent inertia; small swings mix two modes, large ones look irregular.",
+   "probes": [
+    "Lower link displaced, upper at rest; sketch the upper angle over 3 s.",
+    "Pick which of two in-phase / out-of-phase release pictures swings faster."
+   ]
+  },
+  {
+   "id": "dynamics.mass-and-centroid",
+   "title": "Mass and center of a solid",
+   "layer": "dynamics",
+   "prereqs": [
+    "physics.density",
+    "calculus.multiple-integral",
+    "physics.center-of-mass"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.2",
+     "pages": [
+      161
+     ]
+    }
+   ],
+   "gist": "A body's mass is the volume integral of its density, and its center of mass the density-weighted average position.",
+   "probes": [
+    "An L-shaped plate of uniform density; place its center of mass.",
+    "A rod gets denser toward one end; drag where its center of mass lies."
+   ]
+  },
+  {
+   "id": "dynamics.rigid-body-kinetic-energy",
+   "title": "Kinetic energy of a rigid body",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.mass-and-centroid",
+    "rigid.rotating-point-velocity",
+    "rigid.body-angular-velocity",
+    "physics.kinetic-energy"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.2 Eq 4.8–4.9",
+     "pages": [
+      161,
+      162
+     ]
+    }
+   ],
+   "gist": "Summing ½ρ‖ṗ + Ṙr‖² over a body splits into ½m‖ṗ‖² for its center plus a spin part ½ωᵀIω; the cross term vanishes because the frame sits at the mass center.",
+   "probes": [
+    "A wheel rolls along; set what fraction of its kinetic energy is spin.",
+    "A bar slides and spins at once; sketch total kinetic energy as the spin slider grows."
+   ]
+  },
+  {
+   "id": "dynamics.inertia-tensor",
+   "title": "Inertia tensor",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.rigid-body-kinetic-energy",
+    "rigid.hat-map",
+    "linalg.symmetric",
+    "physics.moment-of-inertia"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.2",
+     "pages": [
+      162
+     ]
+    }
+   ],
+   "gist": "I = −∫ρ r̂² dV is a symmetric 3×3 matrix; its diagonal entries like ∫ρ(y² + z²) resist spin about each axis and its off-diagonal products of inertia couple the axes.",
+   "probes": [
+    "Mass dots on a plate; set Izz on a dial.",
+    "Move a dot away from the x-axis; pick which entries of I change.",
+    "Given I and ω, draw the angular momentum arrow Iω (not parallel to ω)."
+   ]
+  },
+  {
+   "id": "dynamics.principal-axes",
+   "title": "Principal axes of inertia",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.inertia-tensor",
+    "linalg.eigen"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.2 Ex 4.2",
+     "pages": [
+      163
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.2.3",
+     "pages": [
+      164
+     ]
+    }
+   ],
+   "gist": "Aligning the body frame with a body's principal (symmetry) axes makes the inertia tensor diagonal; spin about such an axis gives angular momentum along that same axis.",
+   "probes": [
+    "A tilted box; drag the frame so the inertia matrix becomes diagonal.",
+    "Pick which spin axis of an L-shaped block gives momentum parallel to spin."
+   ]
+  },
+  {
+   "id": "dynamics.box-inertia",
+   "title": "Inertia of a box",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.principal-axes",
+    "calculus.multiple-integral"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.2 Ex 4.2",
+     "pages": [
+      162,
+      163
+     ]
+    }
+   ],
+   "gist": "A uniform bar with sides l, w, h has diagonal inertia such as m(w² + h²)/12: spin about an axis is resisted by the two dimensions across it.",
+   "probes": [
+    "A long thin bar; pick the axis with the smallest moment of inertia.",
+    "Double the width w; set the new Ixx relative to the old.",
+    "Sketch Izz as the bar's length grows from 0 to 2."
+   ]
+  },
+  {
+   "id": "dynamics.solid-inertia",
+   "title": "Inertia of cylinder and ellipsoid",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.box-inertia"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 2",
+     "pages": [
+      208
+     ]
+    }
+   ],
+   "gist": "Integrating over a cylinder gives mr²/2 about its axis and m(3r² + h²)/12 across it; an ellipsoid gives m(b² + c²)/5 about its a-axis.",
+   "probes": [
+    "A cylinder and a box of the same mass and width spin about their long axes; pick which needs more torque to spin up.",
+    "Make the cylinder taller; sketch its across-axis inertia versus height."
+   ]
+  },
+  {
+   "id": "dynamics.generalized-inertia-matrix",
+   "title": "Generalized inertia matrix",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.inertia-tensor",
+    "rigid.body-velocity",
+    "linalg.block-matrices",
+    "linalg.positive-definite"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.2 Eq 4.9",
+     "pages": [
+      162,
+      163
+     ]
+    }
+   ],
+   "gist": "Stacking mI and I into a 6×6 block matrix M gives kinetic energy ½VᵇᵀMVᵇ for body velocity Vᵇ; M is symmetric and positive definite.",
+   "probes": [
+    "Given M and a body twist, set the kinetic energy on a dial.",
+    "Pick which entries of M are nonzero for a frame at the mass center."
+   ]
+  },
+  {
+   "id": "dynamics.parallel-axis",
+   "title": "Parallel-axis shift",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.inertia-tensor",
+    "vectors.cross"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 3",
+     "pages": [
+      208
+     ]
+    }
+   ],
+   "gist": "About a point offset by p from the mass center, the inertia grows by −m p̂² = m(‖p‖²I − ppᵀ), so an off-center axis always feels heavier than the parallel central one.",
+   "probes": [
+    "A rod spun about its end instead of its middle; set the new inertia as a multiple of the old.",
+    "Slide the spin axis away from the center; sketch inertia versus offset."
+   ]
+  },
+  {
+   "id": "dynamics.inertia-frame-change",
+   "title": "Moving the inertia frame",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.generalized-inertia-matrix",
+    "dynamics.parallel-axis",
+    "rigid.adjoint"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.2",
+     "pages": [
+      163
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 3",
+     "pages": [
+      208
+     ]
+    }
+   ],
+   "gist": "Changing the body frame turns the 6×6 inertia into AdᵀMAd; away from the mass center its blocks couple translation with rotation, so M is block-diagonal only there.",
+   "probes": [
+    "Move the body frame off the mass center; paint the blocks of M that become nonzero.",
+    "A bar pushed through a point off its center; pick whether it slides only, spins only, or both."
+   ]
+  },
+  {
+   "id": "dynamics.two-link-kinetic-energy",
+   "title": "Two-link arm kinetic energy",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.rigid-body-kinetic-energy",
+    "dynamics.generalized-coordinates",
+    "kinematics.forward-kinematics",
+    "trig.angle-sum"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.3 Eq 4.10",
+     "pages": [
+      164,
+      165
+     ]
+    }
+   ],
+   "gist": "For a planar two-link arm T = ½θ̇ᵀM(θ)θ̇ with M = [[α + 2βc₂, δ + βc₂], [δ + βc₂, δ]]: the shoulder feels the most inertia when the elbow is straight.",
+   "probes": [
+    "Sketch the shoulder's effective inertia M₁₁ as the elbow angle sweeps from −π to π.",
+    "Elbow fixed, shoulder spun at 1 rad/s; set the kinetic energy.",
+    "Pick the elbow pose that makes the arm hardest to swing at the shoulder."
+   ]
+  },
+  {
+   "id": "dynamics.two-link-equations",
+   "title": "Two-link arm equations",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.two-link-kinetic-energy",
+    "dynamics.lagrange-equations",
+    "physics.centripetal"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.3 Eq 4.11",
+     "pages": [
+      165
+     ]
+    }
+   ],
+   "gist": "Lagrange's equations for the horizontal two-link arm give posture-dependent inertial terms plus velocity-product terms weighted by βsinθ₂, which together equal the joint torques.",
+   "probes": [
+    "The shoulder spins at constant speed with zero elbow torque; sketch the elbow angle over 1 s.",
+    "Only the elbow is torqued from rest; draw which way the shoulder starts to turn.",
+    "Pick the elbow angle where velocity-product forces vanish."
+   ]
+  },
+  {
+   "id": "dynamics.newton-center-of-mass",
+   "title": "Newton for the center of mass",
+   "layer": "dynamics",
+   "prereqs": [
+    "physics.force-mass",
+    "physics.center-of-mass",
+    "rigid.se3"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.4 Eq 4.12",
+     "pages": [
+      165,
+      166
+     ]
+    }
+   ],
+   "gist": "The net force moves the center of mass by f = m p̈ no matter how the body tumbles, so translation of the center separates from rotation.",
+   "probes": [
+    "A tumbling wrench is thrown; sketch the path of its center of mass.",
+    "A push at the edge vs at the center of a puck; pick which pictures show the same center-of-mass path."
+   ]
+  },
+  {
+   "id": "dynamics.world-inertia",
+   "title": "Inertia seen from the world",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.inertia-tensor",
+    "rigid.rotated-hat",
+    "linalg.similarity"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.4",
+     "pages": [
+      166
+     ]
+    }
+   ],
+   "gist": "In fixed-frame coordinates the inertia is I′ = R I Rᵀ, which changes as the body turns even though the body-frame I stays constant.",
+   "probes": [
+    "A long bar rotates by 90° about z; pick the new world-frame inertia pattern.",
+    "Sketch the world-frame Ixx of a bar as it turns through a full revolution."
+   ]
+  },
+  {
+   "id": "dynamics.euler-equation",
+   "title": "Euler's equation (spatial)",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.world-inertia",
+    "physics.angular-momentum",
+    "rigid.spatial-angular-velocity",
+    "rigid.rdot-rinv-skew",
+    "calculus.product-rule"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.4 Eq 4.13",
+     "pages": [
+      166
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 4",
+     "pages": [
+      208
+     ]
+    }
+   ],
+   "gist": "Torque equals the rate of change of angular momentum I′ωˢ, giving I′ω̇ˢ + ωˢ × I′ωˢ = τ: keeping a lopsided body spinning steadily can need a torque.",
+   "probes": [
+    "A plate spins about a tilted, non-principal axis at constant rate; draw the torque arrow needed.",
+    "Spin about a principal axis; set the torque needed to keep it steady."
+   ]
+  },
+  {
+   "id": "dynamics.euler-body",
+   "title": "Euler's equation in body frame",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.euler-equation",
+    "rigid.body-angular-velocity"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.4 Eq 4.15",
+     "pages": [
+      167
+     ]
+    }
+   ],
+   "gist": "In body coordinates the inertia is constant and Iω̇ᵇ + ωᵇ × Iωᵇ = τᵇ; the gyroscopic term trades spin between axes even with no torque.",
+   "probes": [
+    "A torque-free box spins almost about its middle axis; sketch its three body spin components over time.",
+    "Spin nearly about the largest-inertia axis instead; pick the matching spin-component plot.",
+    "Given I and ωᵇ, draw the gyroscopic term ωᵇ × Iωᵇ."
+   ]
+  },
+  {
+   "id": "dynamics.newton-body",
+   "title": "Newton's law in body frame",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.newton-center-of-mass",
+    "rigid.body-velocity",
+    "vectors.cross"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.4 Eq 4.14",
+     "pages": [
+      167
+     ]
+    }
+   ],
+   "gist": "With body velocity vᵇ = Rᵀṗ, Newton's law becomes m v̇ᵇ + ωᵇ × m vᵇ = fᵇ: a turning body's own-frame velocity changes even when no force acts.",
+   "probes": [
+    "A puck glides straight while spinning, no force; sketch its body-frame x-velocity over one turn.",
+    "Draw the extra term ωᵇ × m vᵇ for a car turning left at constant speed."
+   ]
+  },
+  {
+   "id": "dynamics.newton-euler",
+   "title": "Newton–Euler equations",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.newton-body",
+    "dynamics.euler-body",
+    "dynamics.generalized-inertia-matrix",
+    "rigid.wrench",
+    "rigid.no-global-chart"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.4 Eq 4.16",
+     "pages": [
+      165,
+      167
+     ]
+    }
+   ],
+   "gist": "Stacking body-frame Newton and Euler gives one global six-dimensional law for a rigid body under a body wrench, needing no angle chart, unlike Lagrange with Euler angles.",
+   "probes": [
+    "A body wrench is applied to a resting block; draw its initial twist (linear and angular acceleration).",
+    "Pick which of four motions a pure force through the center produces."
+   ]
+  },
+  {
+   "id": "dynamics.newton-euler-spatial",
+   "title": "Newton–Euler in spatial frame",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.newton-euler",
+    "dynamics.euler-equation",
+    "rigid.spatial-velocity",
+    "rigid.spatial-body-wrench"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.2.4",
+     "pages": [
+      167
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 4–5",
+     "pages": [
+      208,
+      209
+     ]
+    }
+   ],
+   "gist": "Rewriting the rigid-body equations with spatial velocity and spatial wrench gives an equivalent law in which the inertia moves with the body and translation still couples to rotation.",
+   "probes": [
+    "A spinning block drifts; pick which coordinates (body or spatial) keep its inertia matrix constant.",
+    "Sketch a spatial-frame inertia entry over one revolution of the body."
+   ]
+  },
+  {
+   "id": "dynamics.newton-euler-mc",
+   "title": "Rigid body in M, C form",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.newton-euler",
+    "dynamics.skew-property"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 6",
+     "pages": [
+      209
+     ]
+    }
+   ],
+   "gist": "The Newton–Euler equations can be written M V̇ᵇ + C Vᵇ = Fᵇ with M > 0 and Ṁ − 2C skew, the same structure the robot equations have.",
+   "probes": [
+    "Pick which matrix C (two candidates) makes Ṁ − 2C skew for a spinning body.",
+    "Set the power C Vᵇ · Vᵇ delivers for the given twist."
+   ]
+  },
+  {
+   "id": "dynamics.link-jacobian",
+   "title": "Link body Jacobians",
+   "layer": "dynamics",
+   "prereqs": [
+    "jacobian.body-jacobian",
+    "kinematics.poe-formula",
+    "rigid.body-velocity"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.1",
+     "pages": [
+      168
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.2 Ex 4.3",
+     "pages": [
+      173
+     ]
+    }
+   ],
+   "gist": "Link i's mass-center body velocity is Jᵢ(θ)θ̇, where Jᵢ has a column for each joint up to i and zeros after it: later joints cannot move earlier links.",
+   "probes": [
+    "A three-link arm; paint the links whose velocity joint 2 affects.",
+    "Spin joint 1 only; draw the velocity of link 2's mass center.",
+    "Pick the pattern of zero columns in J₂ for a four-joint arm."
+   ]
+  },
+  {
+   "id": "dynamics.manipulator-inertia",
+   "title": "Manipulator inertia matrix",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.link-jacobian",
+    "dynamics.generalized-inertia-matrix",
+    "linalg.transpose-product"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.1 Eq 4.17–4.19",
+     "pages": [
+      168
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.2 Ex 4.3",
+     "pages": [
+      173
+     ]
+    }
+   ],
+   "gist": "Summing each link's ½θ̇ᵀJᵢᵀMᵢJᵢθ̇ gives T = ½θ̇ᵀM(θ)θ̇ with M(θ) = ΣJᵢᵀMᵢJᵢ, an inertia that depends on the arm's posture.",
+   "probes": [
+    "Fold a two-link arm; sketch M₁₁ against elbow angle.",
+    "Pick the posture where the base joint feels the least inertia."
+   ]
+  },
+  {
+   "id": "dynamics.robot-potential",
+   "title": "Robot potential energy",
+   "layer": "dynamics",
+   "prereqs": [
+    "physics.potential-energy",
+    "physics.gravity",
+    "kinematics.forward-kinematics"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.1",
+     "pages": [
+      169
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.2 Ex 4.3",
+     "pages": [
+      174
+     ]
+    }
+   ],
+   "gist": "Gravity stores energy Σmᵢ g hᵢ(θ) in an arm, each link's mass-center height read off the forward kinematics.",
+   "probes": [
+    "Drag the shoulder angle of a vertical two-link arm; sketch V against it.",
+    "Pick the posture with the most stored gravitational energy."
+   ]
+  },
+  {
+   "id": "dynamics.robot-lagrangian",
+   "title": "Lagrangian of an open chain",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.manipulator-inertia",
+    "dynamics.robot-potential",
+    "dynamics.lagrangian"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.1–4.3.2 Eq 4.20",
+     "pages": [
+      169
+     ]
+    }
+   ],
+   "gist": "An open-chain arm has L = ½θ̇ᵀM(θ)θ̇ − V(θ) = ½ΣMᵢⱼθ̇ᵢθ̇ⱼ − V(θ): a posture-dependent quadratic in joint rates minus gravity energy.",
+   "probes": [
+    "Given M, V and a state, set L on a dial.",
+    "Double every joint rate; set the factor by which the kinetic part grows."
+   ]
+  },
+  {
+   "id": "dynamics.christoffel",
+   "title": "Christoffel symbols",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.robot-lagrangian",
+    "dynamics.lagrange-equations",
+    "calculus.quadratic-form-gradient"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2 Eq 4.21–4.22",
+     "pages": [
+      169,
+      170
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.2 Ex 4.3",
+     "pages": [
+      173,
+      174
+     ]
+    }
+   ],
+   "gist": "Expanding Lagrange's equations for L = ½θ̇ᵀMθ̇ − V writes every velocity-product force as Γᵢⱼₖθ̇ⱼθ̇ₖ, each Γ built from three partial derivatives of M.",
+   "probes": [
+    "M depends only on θ₂; pick which Γᵢⱼₖ can be nonzero.",
+    "Constant M; set the velocity-product force for any motion."
+   ]
+  },
+  {
+   "id": "dynamics.coriolis-centrifugal",
+   "title": "Coriolis and centrifugal terms",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.christoffel",
+    "physics.centripetal"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2",
+     "pages": [
+      170
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.2.3",
+     "pages": [
+      165
+     ]
+    }
+   ],
+   "gist": "Velocity-product forces with θ̇ᵢ² are centrifugal and those with θ̇ᵢθ̇ⱼ (i ≠ j) Coriolis; they arise from non-inertial joint coordinates and vanish when the arm is still.",
+   "probes": [
+    "Match each term (θ̇₁², θ̇₁θ̇₂, θ̈₁) to its name.",
+    "Shoulder spinning, elbow free; draw which way the elbow is flung.",
+    "Double all joint speeds; set the factor on the velocity-product forces."
+   ]
+  },
+  {
+   "id": "dynamics.coriolis-matrix",
+   "title": "Coriolis matrix C(θ, θ̇)",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.christoffel",
+    "linalg.matrix-vector"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2 Eq 4.23",
+     "pages": [
+      171
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.3 Ex 4.4",
+     "pages": [
+      178
+     ]
+    }
+   ],
+   "gist": "Collecting Cᵢⱼ = ΣₖΓᵢⱼₖθ̇ₖ makes C(θ, θ̇)θ̇ the velocity-product force; other matrices give the same product, but this choice has a special skew structure.",
+   "probes": [
+    "Given the Γ table and θ̇, set the entry C₁₂ on a dial.",
+    "Two different C give the same Cθ̇; pick the one built from Christoffel symbols."
+   ]
+  },
+  {
+   "id": "dynamics.gravity-torque",
+   "title": "Gravity torques ∂V/∂θ",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.robot-potential",
+    "physics.potential-force"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2 Eq 4.25",
+     "pages": [
+      170,
+      174,
+      175
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.3 Ex 4.4",
+     "pages": [
+      178
+     ]
+    }
+   ],
+   "gist": "Gravity loads each joint by ∂V/∂θᵢ; for an elbow arm it varies with the cosines of the link angles and is largest when links are horizontal.",
+   "probes": [
+    "Sketch the shoulder gravity torque as the arm sweeps from straight down to straight up.",
+    "Pick the posture needing zero gravity torque at the elbow.",
+    "A SCARA arm: paint which joints feel gravity."
+   ]
+  },
+  {
+   "id": "dynamics.joint-friction-and-loads",
+   "title": "Friction and tip loads at joints",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.generalized-forces",
+    "physics.friction",
+    "jacobian.end-effector-forces"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2",
+     "pages": [
+      170
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.3 Ex 4.4",
+     "pages": [
+      178
+     ]
+    }
+   ],
+   "gist": "Other joint forces join gravity in N(θ, θ̇): viscous friction −βθ̇ᵢ opposes each joint's speed, and forces at the end-effector reach the joints through the Jacobian transpose.",
+   "probes": [
+    "A joint coasts with viscous friction; sketch its speed over time.",
+    "A weight hangs at the tip of a two-link arm; draw the torque arrows each joint must supply."
+   ]
+  },
+  {
+   "id": "dynamics.manipulator-equation",
+   "title": "Robot equation Mθ̈ + Cθ̇ + N = τ",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.coriolis-matrix",
+    "dynamics.coriolis-centrifugal",
+    "dynamics.gravity-torque",
+    "dynamics.joint-friction-and-loads",
+    "dynamics.torque-to-motion"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2 Eq 4.24",
+     "pages": [
+      171
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
+     ]
+    }
+   ],
+   "gist": "An open-chain arm obeys M(θ)θ̈ + C(θ, θ̇)θ̇ + N(θ, θ̇) = τ: posture-dependent inertia, velocity-product forces, gravity and friction, and actuator torques.",
+   "probes": [
+    "A vertical two-link arm released from rest at the horizontal; sketch both joint angles over 1 s.",
+    "With τ = N only, the arm starts still; pick what it does.",
+    "Put the four terms of the equation in the order they appear."
+   ]
+  },
+  {
+   "id": "dynamics.inertia-positive-definite",
+   "title": "Robot inertia is positive definite",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.manipulator-inertia",
+    "linalg.positive-definite"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2 Lemma 4.2",
+     "pages": [
+      171
+     ]
+    }
+   ],
+   "gist": "M(θ) is symmetric and positive definite at every posture, because kinetic energy is positive whenever any joint moves; so joint accelerations can always be solved for.",
+   "probes": [
+    "Draw the ellipse θ̇ᵀMθ̇ = 1 for the shown posture.",
+    "Pick which of three candidate matrices could be a robot's M."
+   ]
+  },
+  {
+   "id": "dynamics.skew-property",
+   "title": "Ṁ − 2C is skew",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.coriolis-matrix",
+    "calculus.matrix-derivative",
+    "linalg.skew-symmetric"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2 Lemma 4.2",
+     "pages": [
+      171,
+      172
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 7",
+     "pages": [
+      209
+     ]
+    }
+   ],
+   "gist": "With the Christoffel choice of C, the matrix Ṁ − 2C is skew-symmetric, so θ̇ᵀ(Ṁ − 2C)θ̇ = 0 for every joint velocity.",
+   "probes": [
+    "Given Ṁ − 2C and θ̇, set the quadratic θ̇ᵀ(Ṁ − 2C)θ̇.",
+    "Two-link arm: pick which entries of Ṁ − 2C must be negatives of each other."
+   ]
+  },
+  {
+   "id": "dynamics.passivity",
+   "title": "Passivity: energy rate is θ̇·τ",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.skew-property",
+    "physics.power",
+    "physics.energy-conservation"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2",
+     "pages": [
+      172
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 8",
+     "pages": [
+      209
+     ]
+    }
+   ],
+   "gist": "Thanks to the skew property, the total energy H = T + V of a frictionless arm changes exactly at rate θ̇·τ: actuators are the only source, and with τ = 0 energy is conserved.",
+   "probes": [
+    "A frictionless arm swings freely; sketch H(t).",
+    "A torque profile and joint speed are shown; sketch H(t).",
+    "Set the energy gained during a 1 s push at constant τ and θ̇."
+   ]
+  },
+  {
+   "id": "dynamics.three-link-arm",
+   "title": "Three-link elbow arm dynamics",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.manipulator-equation",
+    "dynamics.link-jacobian",
+    "dynamics.principal-axes"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.2 Ex 4.3",
+     "pages": [
+      172,
+      173,
+      174,
+      175
+     ]
+    }
+   ],
+   "gist": "For the elbow arm the base joint decouples from the others (M₁₂ = M₁₃ = 0) and some link inertias never appear, because the joints cannot spin the links about those axes.",
+   "probes": [
+    "Paint the zero entries of the elbow arm's 3×3 inertia matrix.",
+    "Sketch M₁₁ as the shoulder lifts from horizontal to vertical.",
+    "Pick which link inertia never affects the motion."
+   ]
+  },
+  {
+   "id": "dynamics.adjoint-chain",
+   "title": "Joint twists seen from link i",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.link-jacobian",
+    "rigid.adjoint-inverse",
+    "kinematics.poe-formula"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.3 Eq 4.27",
+     "pages": [
+      176
+     ]
+    }
+   ],
+   "gist": "Aᵢⱼ, the adjoint of the inverse partial product from joint j+1 to i, carries joint j's twist into link i's view; the link Jacobian columns are Ad(g_slᵢ(0)⁻¹)Aᵢⱼξⱼ.",
+   "probes": [
+    "Bend joint 2; place where joint 1's axis appears in link 3's frame.",
+    "Pick which Aᵢⱼ is the identity and which are zero."
+   ]
+  },
+  {
+   "id": "dynamics.reflected-link-inertia",
+   "title": "Link inertia in the base frame",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.inertia-frame-change",
+    "dynamics.adjoint-chain"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.3 Eq 4.28",
+     "pages": [
+      176
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.3 Ex 4.4",
+     "pages": [
+      177
+     ]
+    }
+   ],
+   "gist": "M′ᵢ = AdᵀMᵢAd with g_slᵢ(0)⁻¹ moves link i's inertia to the base frame at the home posture, so the arm's dynamics needs only twists and these constant matrices.",
+   "probes": [
+    "A link sits off the base origin at home; paint the coupling blocks in its M′ᵢ.",
+    "Slide the link farther out; sketch its reflected rotational inertia against distance."
+   ]
+  },
+  {
+   "id": "dynamics.poe-inertia-formula",
+   "title": "Inertia from joint twists",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.reflected-link-inertia",
+    "dynamics.manipulator-inertia"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.3 Prop 4.3",
+     "pages": [
+      176,
+      177
+     ]
+    }
+   ],
+   "gist": "Mᵢⱼ(θ) sums ξᵢᵀAₗᵢᵀM′ₗAₗⱼξⱼ over links l beyond both joints, so only outer links contribute and only the Aᵢⱼ depend on posture.",
+   "probes": [
+    "Four-joint arm: paint which links contribute to M₂₃.",
+    "Pick which entry of M involves the fewest links."
+   ]
+  },
+  {
+   "id": "dynamics.poe-inertia-derivative",
+   "title": "Inertia derivative via brackets",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.poe-inertia-formula",
+    "rigid.twist-bracket",
+    "dynamics.christoffel"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.3 Eq 4.30",
+     "pages": [
+      176,
+      177
+     ]
+    }
+   ],
+   "gist": "Moving joint k changes Aₗⱼξⱼ by Aₗₖ[Aₖⱼξⱼ, ξₖ], so ∂M/∂θₖ and hence the Coriolis matrix come from Lie brackets of joint twists.",
+   "probes": [
+    "Parallel joint axes vs crossing ones: pick which pair gives a zero bracket.",
+    "Pick which joints' motion can change Aₗⱼξⱼ (k between j and l)."
+   ]
+  },
+  {
+   "id": "dynamics.scara-dynamics",
+   "title": "SCARA arm dynamics",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.poe-inertia-formula",
+    "dynamics.gravity-torque",
+    "dynamics.coriolis-matrix"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.3 Ex 4.4",
+     "pages": [
+      177,
+      178
+     ]
+    }
+   ],
+   "gist": "For a SCARA arm the vertical slide is decoupled (mass m₄, gravity m₄g only), while the planar joints share inertia like α + β + 2γcosθ₂ and Coriolis terms from γsinθ₂.",
+   "probes": [
+    "Sketch M₁₁ of a SCARA arm as θ₂ sweeps a full turn.",
+    "Pick the joint whose torque depends on gravity.",
+    "Paint the zero entries of the SCARA Coriolis matrix."
+   ]
+  }
+ ]
+}

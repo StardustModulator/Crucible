@@ -1,0 +1,850 @@
+{
+ "concepts": [
+  {
+   "id": "control.tracking-problem",
+   "title": "Trajectory tracking problem",
+   "layer": "control",
+   "prereqs": [
+    "dynamics.manipulator-equation",
+    "ode.time-varying"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.1",
+     "pages": [
+      156
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5–4.5.1",
+     "pages": [
+      189,
+      190
+     ]
+    }
+   ],
+   "gist": "Given a smooth desired joint path θd(t), choose joint torques so the arm's θ(t) follows it despite start errors, sensor noise and model errors.",
+   "probes": [
+    "A desired path θd(t) and an arm starting off it; sketch a good tracking response.",
+    "Pick which plot shows successful tracking of a moving target."
+   ]
+  },
+  {
+   "id": "control.open-loop-torque",
+   "title": "Open-loop torque replay",
+   "layer": "control",
+   "prereqs": [
+    "control.tracking-problem",
+    "ode.existence"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.1",
+     "pages": [
+      190
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.2",
+     "pages": [
+      191
+     ]
+    }
+   ],
+   "gist": "Feeding the model torque M(θd)θ̈d + C(θd, θ̇d)θ̇d + N reproduces θd only if the arm starts exactly on it; any initial error is never corrected.",
+   "probes": [
+    "The arm starts 0.1 rad off with the open-loop torque; sketch θ(t) against θd(t).",
+    "Pick what happens to an initial error under open-loop replay."
+   ]
+  },
+  {
+   "id": "control.feedback-idea",
+   "title": "Why feedback",
+   "layer": "control",
+   "prereqs": [
+    "control.open-loop-torque",
+    "stability.asymptotic"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.1",
+     "pages": [
+      156
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.1",
+     "pages": [
+      190
+     ]
+    }
+   ],
+   "gist": "Feedback uses the measured state to adjust torques so errors shrink; for a fixed setpoint, the closed loop should make that setpoint asymptotically stable.",
+   "probes": [
+    "A gust knocks the arm off its path at t = 1; sketch the error with and without feedback.",
+    "Order the loop steps: measure, compare, compute torque, apply."
+   ]
+  },
+  {
+   "id": "control.computed-torque",
+   "title": "Computed torque control",
+   "layer": "control",
+   "prereqs": [
+    "control.feedback-idea",
+    "dynamics.inertia-positive-definite",
+    "ode.damping"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.2 Eq 4.48–4.50",
+     "pages": [
+      190,
+      191
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      207
+     ]
+    }
+   ],
+   "gist": "Cancelling Cθ̇ + N and scaling the corrected acceleration θ̈d − Kv ė − Kp e by M(θ) turns the arm's error into the linear system ë + Kv ė + Kp e = 0.",
+   "probes": [
+    "An arm under computed torque starts 0.5 rad off; sketch the error e(t).",
+    "Remove the M(θ) factor; pick how the error response changes with posture.",
+    "Set Kp for a target error frequency of 2 rad/s."
+   ]
+  },
+  {
+   "id": "control.feedforward-feedback",
+   "title": "Feedforward plus feedback",
+   "layer": "control",
+   "prereqs": [
+    "control.computed-torque"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.2",
+     "pages": [
+      191
+     ]
+    }
+   ],
+   "gist": "Computed torque splits into a feedforward part that drives the nominal path and a feedback part M(−Kv ė − Kp e) that corrects deviations.",
+   "probes": [
+    "The arm is exactly on its path; set the size of the feedback torque.",
+    "Sketch τff(t) and τfb(t) for a small start error."
+   ]
+  },
+  {
+   "id": "control.computed-torque-stability",
+   "title": "Computed torque converges",
+   "layer": "control",
+   "prereqs": [
+    "control.computed-torque",
+    "stability.exponential",
+    "ode.eigenvalue-decay",
+    "linalg.positive-definite"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.2 Prop 4.8",
+     "pages": [
+      191,
+      192
+     ]
+    }
+   ],
+   "gist": "With symmetric positive definite Kp and Kv every eigenvalue of [[0, I], [−Kp, −Kv]] has negative real part, so the tracking error decays exponentially.",
+   "probes": [
+    "Given scalar Kp, Kv, drag the two eigenvalues onto the complex plane.",
+    "Pick which gain pairs (with a negative entry or not) guarantee convergence."
+   ]
+  },
+  {
+   "id": "control.gain-choice",
+   "title": "Choosing Kp and Kv",
+   "layer": "control",
+   "prereqs": [
+    "control.computed-torque",
+    "ode.oscillation"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.2",
+     "pages": [
+      192
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.4 Ex 4.8",
+     "pages": [
+      198,
+      199
+     ]
+    }
+   ],
+   "gist": "Diagonal gains make each joint's error an independent mass-spring-damper: Kp sets its natural frequency and Kv its damping, so overshoot and speed can be dialed in.",
+   "probes": [
+    "Set Kv so a joint's step response just stops overshooting for Kp = 4.",
+    "Halve Kv; sketch the new error response.",
+    "Match each (Kp, Kv) pair to its step response."
+   ]
+  },
+  {
+   "id": "control.feedback-linearization",
+   "title": "Feedback linearization",
+   "layer": "control",
+   "prereqs": [
+    "control.computed-torque"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.2",
+     "pages": [
+      192
+     ]
+    }
+   ],
+   "gist": "Computed torque is an instance of feedback linearization: full-state nonlinear feedback makes a nonlinear system behave like a chosen linear one, at a cost in computation and torque.",
+   "probes": [
+    "A nonlinear pendulum under exact cancelling feedback; sketch its response to a step and compare with a linear spring.",
+    "Pick which plots show the same response at every posture."
+   ]
+  },
+  {
+   "id": "control.pd-control",
+   "title": "PD control law",
+   "layer": "control",
+   "prereqs": [
+    "control.feedback-idea",
+    "physics.springs-dampers"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.3 Eq 4.51",
+     "pages": [
+      193
+     ]
+    }
+   ],
+   "gist": "τ = −Kv ė − Kp e acts like a virtual spring and damper pulling each joint toward its target; with no feedforward it cannot exactly track a moving target.",
+   "probes": [
+    "A PD-controlled joint chases a ramp θd = t; sketch the error over time.",
+    "Draw the virtual spring torque arrow for the shown error."
+   ]
+  },
+  {
+   "id": "control.integral-action",
+   "title": "Integral action",
+   "layer": "control",
+   "prereqs": [
+    "control.pd-control",
+    "calculus.integral"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.3",
+     "pages": [
+      193
+     ]
+    }
+   ],
+   "gist": "Adding a torque proportional to the accumulated error removes steady offsets such as an unmodelled load, but it can destabilize the loop or wind up when torques saturate.",
+   "probes": [
+    "A PD arm sags under an unmodelled weight; sketch the error after adding integral action.",
+    "Torque saturates during a long error; sketch the integrator state and the overshoot that follows."
+   ]
+  },
+  {
+   "id": "control.pd-setpoint",
+   "title": "PD regulation to a setpoint",
+   "layer": "control",
+   "prereqs": [
+    "control.pd-control",
+    "dynamics.skew-property",
+    "stability.lasalle",
+    "stability.global"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.3 Prop 4.9",
+     "pages": [
+      193,
+      194
+     ]
+    }
+   ],
+   "gist": "For a fixed target with gravity absent or cancelled, the energy ½θ̇ᵀMθ̇ + ½eᵀKpe has V̇ = −θ̇ᵀKvθ̇; LaSalle then shows the arm comes to rest exactly at the target.",
+   "probes": [
+    "A PD arm released off target: sketch V(t) along the motion.",
+    "Pick the largest invariant set where θ̇ = 0 for the closed loop.",
+    "Sketch both joint angles settling from a large start error."
+   ]
+  },
+  {
+   "id": "control.augmented-pd",
+   "title": "Augmented PD control",
+   "layer": "control",
+   "prereqs": [
+    "control.pd-setpoint",
+    "control.feedforward-feedback"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.3 Eq 4.53",
+     "pages": [
+      194
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      207
+     ]
+    }
+   ],
+   "gist": "Adding feedforward Mθ̈d + C(θ, θ̇)θ̇d + N to PD, with θ̇d rather than θ̇ in the Coriolis term, leaves error dynamics Më + Cė + Kv ė + Kp e = 0.",
+   "probes": [
+    "Pick the correct feedforward Coriolis term (C θ̇ or C θ̇d).",
+    "A moving target; sketch the tracking error with plain PD and with augmented PD."
+   ]
+  },
+  {
+   "id": "control.augmented-pd-stability",
+   "title": "Augmented PD converges",
+   "layer": "control",
+   "prereqs": [
+    "control.augmented-pd",
+    "stability.skewed-lyapunov",
+    "dynamics.skew-property"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.3 Prop 4.10",
+     "pages": [
+      194,
+      195
+     ]
+    }
+   ],
+   "gist": "The error system is time-varying so LaSalle fails, but a skewed energy ½ėᵀMė + ½eᵀKpe + εeᵀMė proves exponential tracking for any positive definite Kp and Kv.",
+   "probes": [
+    "Pick the reason LaSalle cannot be used here.",
+    "Sketch ‖e(t)‖ on a log scale under augmented PD."
+   ]
+  },
+  {
+   "id": "control.model-error",
+   "title": "Model errors spoil tracking",
+   "layer": "control",
+   "prereqs": [
+    "control.augmented-pd",
+    "control.computed-torque"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.3",
+     "pages": [
+      195
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.6.2",
+     "pages": [
+      202
+     ]
+    }
+   ],
+   "gist": "Exact tracking relies on cancelling gravity, friction and inertia exactly; a wrong model leaves a residual tracking error that feedback only reduces.",
+   "probes": [
+    "The controller underestimates link mass by 20%; sketch the tracking error.",
+    "Raise Kp with the same model error; pick how the residual error changes."
+   ]
+  },
+  {
+   "id": "control.gains-from-linearization",
+   "title": "Gains from a linearized arm",
+   "layer": "control",
+   "prereqs": [
+    "control.pd-control",
+    "stability.indirect-method",
+    "control.gain-choice"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.3",
+     "pages": [
+      193,
+      195
+     ]
+    }
+   ],
+   "gist": "Linearizing at a posture θ₀ gives M(θ₀)ë + Kv ė + Kp e = 0; gains tuned there behave as designed only near θ₀, so a mid-workspace posture is a common compromise.",
+   "probes": [
+    "Gains tuned with the arm folded; sketch the step response with the arm stretched out.",
+    "Pick the tuning posture that best serves a whole workspace."
+   ]
+  },
+  {
+   "id": "control.velocity-reference-law",
+   "title": "Tracking with a reference velocity",
+   "layer": "control",
+   "prereqs": [
+    "control.augmented-pd-stability"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 10",
+     "pages": [
+      209
+     ]
+    }
+   ],
+   "gist": "Replacing θ̇d by θ̇d + λe and θ̈d by θ̈d + λė in the feedforward also gives exponential tracking for λ > 0 and positive definite gains.",
+   "probes": [
+    "Raise λ; sketch the faster error decay.",
+    "Set the reference velocity θ̇d + λe for the shown error and target speed."
+   ]
+  },
+  {
+   "id": "control.joint-space-curved-path",
+   "title": "Joint-space steps curve the tool",
+   "layer": "control",
+   "prereqs": [
+    "control.gain-choice",
+    "kinematics.forward-kinematics"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.1",
+     "pages": [
+      156
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.4 Ex 4.8 Fig 4.10",
+     "pages": [
+      196,
+      198,
+      199
+     ]
+    }
+   ],
+   "gist": "Decoupled joint-space control moves the joints in a straight line in θ, but the tool sweeps a curved arc in the workspace.",
+   "probes": [
+    "A two-link arm steps to a new joint target; sketch the tool's path in the plane.",
+    "Pick which of two workspace paths came from joint-space control."
+   ]
+  },
+  {
+   "id": "control.workspace-coordinates",
+   "title": "Workspace coordinates x = f(θ)",
+   "layer": "control",
+   "prereqs": [
+    "kinematics.forward-kinematics",
+    "algebra.inverse-functions",
+    "calculus.jacobian-matrix"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.1",
+     "pages": [
+      156
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.4",
+     "pages": [
+      195,
+      196
+     ]
+    }
+   ],
+   "gist": "Workspace control describes the task with as many tool coordinates as joints, x = f(θ) locally invertible (for SCARA: position plus yaw), with ẋ = J(θ)θ̇ from the Jacobian of f.",
+   "probes": [
+    "Pick a valid set of workspace coordinates for a four-joint SCARA.",
+    "Given θ̇ and J, draw the tool velocity ẋ."
+   ]
+  },
+  {
+   "id": "control.workspace-dynamics",
+   "title": "Dynamics in workspace coordinates",
+   "layer": "control",
+   "prereqs": [
+    "control.workspace-coordinates",
+    "dynamics.manipulator-equation",
+    "jacobian.end-effector-forces"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.4 Eq 4.55",
+     "pages": [
+      196,
+      197
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 12",
+     "pages": [
+      210
+     ]
+    }
+   ],
+   "gist": "Substituting θ̇ = J⁻¹ẋ and multiplying by J⁻ᵀ gives M̃ẍ + C̃ẋ + Ñ = F with M̃ = J⁻ᵀMJ⁻¹ and F = J⁻ᵀτ: Lagrange's equations in x.",
+   "probes": [
+    "Draw the ellipse of tool accelerations a unit force can produce at the shown posture.",
+    "Pick which direction the tool feels heaviest in."
+   ]
+  },
+  {
+   "id": "control.workspace-structure",
+   "title": "Workspace dynamics keep their form",
+   "layer": "control",
+   "prereqs": [
+    "control.workspace-dynamics",
+    "dynamics.skew-property",
+    "dynamics.inertia-positive-definite"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.4 Lemma 4.11",
+     "pages": [
+      197,
+      198
+     ]
+    }
+   ],
+   "gist": "M̃ stays symmetric positive definite and its rate minus 2C̃ stays skew, so the joint-space stability proofs carry over to workspace coordinates.",
+   "probes": [
+    "Pick which properties survive the change to workspace coordinates.",
+    "Set x-space energy ½ẋᵀM̃ẋ for the shown ẋ and compare with joint-space energy."
+   ]
+  },
+  {
+   "id": "control.workspace-computed-torque",
+   "title": "Workspace computed torque",
+   "layer": "control",
+   "prereqs": [
+    "control.workspace-structure",
+    "control.computed-torque-stability"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.4",
+     "pages": [
+      198
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.4 Ex 4.8 Fig 4.11",
+     "pages": [
+      198,
+      199
+     ]
+    }
+   ],
+   "gist": "Taking F = M̃(ẍd − Kv ė − Kp e) + C̃ẋ + Ñ and τ = JᵀF makes the tool error obey ë + Kv ė + Kp e = 0, so steps move the tool straight without inverse kinematics.",
+   "probes": [
+    "A step in tool position under workspace control: sketch the tool path in the plane.",
+    "Sketch the joint path (in θ) for that same step.",
+    "Set the gain Kp that makes the tool settle in about 1 s."
+   ]
+  },
+  {
+   "id": "control.workspace-singular-inertia",
+   "title": "Effective inertia near singularity",
+   "layer": "control",
+   "prereqs": [
+    "control.workspace-dynamics",
+    "jacobian.singularity"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.4",
+     "pages": [
+      198
+     ]
+    }
+   ],
+   "gist": "As J nears singular, M̃ = J⁻ᵀMJ⁻¹ blows up: some tool directions need huge forces for little motion, an artifact of the chosen coordinates absent in joint space.",
+   "probes": [
+    "Stretch a two-link arm toward full reach; sketch the radial effective mass.",
+    "Draw the tool-inertia ellipse near the singular posture."
+   ]
+  },
+  {
+   "id": "control.workspace-pd",
+   "title": "Workspace PD tracking",
+   "layer": "control",
+   "prereqs": [
+    "control.workspace-structure",
+    "control.augmented-pd-stability"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.4",
+     "pages": [
+      198
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 9",
+     "pages": [
+      209
+     ]
+    }
+   ],
+   "gist": "The augmented PD law written with workspace errors, mapped to torques by Jᵀ, also tracks end-effector trajectories exponentially.",
+   "probes": [
+    "A tool tracks a circle under workspace PD from an off-path start; sketch its path.",
+    "Pick the torque mapping (Jᵀ or J⁻¹) from the workspace force."
+   ]
+  },
+  {
+   "id": "control.constraint-surface",
+   "title": "Robot on a constraint surface",
+   "layer": "control",
+   "prereqs": [
+    "dynamics.holonomic-constraint",
+    "dynamics.generalized-coordinates",
+    "kinematics.joint-space"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.6.1 Eq 4.56–4.57",
+     "pages": [
+      200
+     ]
+    }
+   ],
+   "gist": "A tool pressed on a frictionless surface confines θ to h(θ) = 0, a set of dimension n − k parameterized by φ through θ = f(φ).",
+   "probes": [
+    "A two-link arm whose tip must touch a wall; sketch the allowed curve in (θ₁, θ₂).",
+    "Set how many free coordinates remain for a 3-joint arm with its tip on a line."
+   ]
+  },
+  {
+   "id": "control.normal-torques",
+   "title": "Normal torques do no work",
+   "layer": "control",
+   "prereqs": [
+    "control.constraint-surface",
+    "dynamics.constraint-forces",
+    "physics.power"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.6.1 Eq 4.58",
+     "pages": [
+      200
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.6.2",
+     "pages": [
+      202
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 12",
+     "pages": [
+      210
+     ]
+    }
+   ],
+   "gist": "Joint torques along the constraint gradients, τN = Σλⱼ∇hⱼ, press on the surface but do no work and cause no motion; λ sets the contact force.",
+   "probes": [
+    "Draw the joint-torque direction that only presses the tip into the wall.",
+    "Apply τN with the tip resting on the wall; pick what the arm does."
+   ]
+  },
+  {
+   "id": "control.constrained-dynamics",
+   "title": "Dynamics along the surface",
+   "layer": "control",
+   "prereqs": [
+    "control.constraint-surface",
+    "dynamics.manipulator-equation",
+    "calculus.chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.6.1 Eq 4.59–4.62",
+     "pages": [
+      200,
+      201
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.6.3",
+     "pages": [
+      204
+     ]
+    }
+   ],
+   "gist": "Substituting θ = f(φ) and projecting with (∂f/∂φ)ᵀ gives M̃(φ)φ̈ + C̃φ̇ + Ñ = F, shaped like a free arm's equation, but the projection discards the constraint forces.",
+   "probes": [
+    "A torque is applied with the tip on a slot; sketch the motion along the slot.",
+    "Pick what the projected equation can no longer tell you (contact force, motion, or energy)."
+   ]
+  },
+  {
+   "id": "control.hybrid-position-force",
+   "title": "Position plus force control",
+   "layer": "control",
+   "prereqs": [
+    "control.constrained-dynamics",
+    "control.normal-torques",
+    "control.computed-torque"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.1",
+     "pages": [
+      156
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.6.2 Eq 4.63",
+     "pages": [
+      201,
+      202
+     ]
+    }
+   ],
+   "gist": "Add a computed-torque term τφ that moves along the surface without pressing on it, plus τN = Σλᵢ∇hᵢ for the desired contact force; the force part is open loop and model dependent.",
+   "probes": [
+    "The tip slides along a wall while pressing; sketch position along the wall and contact force over time.",
+    "Remove the wall during the motion; pick what the arm's path does."
+   ]
+  },
+  {
+   "id": "control.slot-constraint",
+   "title": "Arm tip in a slot",
+   "layer": "control",
+   "prereqs": [
+    "control.normal-torques",
+    "kinematics.forward-kinematics",
+    "vectors.dot",
+    "trig.angle-sum"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.6.3 Fig 4.12",
+     "pages": [
+      203,
+      204
+     ]
+    }
+   ],
+   "gist": "For a two-link arm whose tip must stay on a line through (l, 0) at angle α, h(θ) = (p(θ) − q)·n, and ∇h gives the torque direction that only pushes on the slot walls.",
+   "probes": [
+    "Tilt the slot angle α; draw the slot normal n.",
+    "Pick the joint-torque arrow that causes no motion at the shown posture.",
+    "Sketch h as the tip leaves the slot along its normal."
+   ]
+  },
+  {
+   "id": "control.slot-controller",
+   "title": "Slot controller",
+   "layer": "control",
+   "prereqs": [
+    "control.slot-constraint",
+    "control.hybrid-position-force",
+    "dynamics.two-link-equations"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.6.3",
+     "pages": [
+      204,
+      205
+     ]
+    }
+   ],
+   "gist": "Parameterizing the slot by position s needs inverse kinematics θ = f(s); computed torque plus λ times the normal direction then gives a correct but unwieldy controller.",
+   "probes": [
+    "Drag s along the slot and place the elbow (elbow-down solution).",
+    "Sketch θ₁(s) as the tip slides along the slot."
+   ]
+  },
+  {
+   "id": "control.slot-in-workspace",
+   "title": "Slot in workspace coordinates",
+   "layer": "control",
+   "prereqs": [
+    "control.slot-controller",
+    "control.workspace-dynamics"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.6.3",
+     "pages": [
+      205
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 12",
+     "pages": [
+      209,
+      210
+     ]
+    }
+   ],
+   "gist": "Writing the dynamics in tool coordinates makes the slot a simple straight-line constraint, and yields the same normal torque and inertia as the joint-space derivation.",
+   "probes": [
+    "Plot the slot constraint in tool coordinates; pick its shape.",
+    "Pick which coordinates make the constraint linear (joint or workspace)."
+   ]
+  }
+ ]
+}

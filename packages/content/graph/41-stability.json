@@ -1,0 +1,739 @@
+{
+ "concepts": [
+  {
+   "id": "stability.equilibrium-at-origin",
+   "title": "Shifting an equilibrium to 0",
+   "layer": "stability",
+   "prereqs": [
+    "ode.equilibrium",
+    "ode.time-varying",
+    "ode.existence"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1",
+     "pages": [
+      179
+     ]
+    }
+   ],
+   "gist": "Equilibria of ẋ = f(x, t) are points where f vanishes for all time; shifting coordinates puts the one being studied at the origin, and each is studied on its own.",
+   "probes": [
+    "A phase portrait with three rest points; place the new origin for studying the right one.",
+    "Pick which marked points are equilibria of the drawn vector field."
+   ]
+  },
+  {
+   "id": "stability.pendulum-equilibria",
+   "title": "Pendulum: down stable, up not",
+   "layer": "stability",
+   "prereqs": [
+    "stability.equilibrium-at-origin",
+    "physics.pendulum",
+    "ode.damping"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1",
+     "pages": [
+      179
+     ]
+    }
+   ],
+   "gist": "A pendulum's hanging rest is stable and its upright rest unstable; adding damping makes the hanging rest asymptotically stable.",
+   "probes": [
+    "Nudge the upright pendulum slightly; sketch its angle over 3 s.",
+    "Nudge the hanging, damped pendulum; sketch its angle over 3 s.",
+    "Pick which phase portrait belongs to the undamped hanging pendulum."
+   ]
+  },
+  {
+   "id": "stability.lyapunov-stability",
+   "title": "Stable in the sense of Lyapunov",
+   "layer": "stability",
+   "prereqs": [
+    "stability.equilibrium-at-origin",
+    "vectors.length",
+    "algebra.inequalities",
+    "geometry.circles"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1 Def 4.1",
+     "pages": [
+      179
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.1 Fig 4.7",
+     "pages": [
+      181
+     ]
+    }
+   ],
+   "gist": "An equilibrium is stable if for every ε-ball there is a δ-ball such that starting inside δ keeps the state inside ε forever; staying near is required, converging is not.",
+   "probes": [
+    "An ε-circle on a phase portrait; set the largest δ that keeps every orbit inside it.",
+    "Pick which of three phase portraits is stable but not convergent."
+   ]
+  },
+  {
+   "id": "stability.asymptotic",
+   "title": "Asymptotic stability",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-stability",
+    "calculus.limits"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1 Def 4.2",
+     "pages": [
+      180,
+      181
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
+     ]
+    }
+   ],
+   "gist": "An equilibrium is asymptotically stable when it is stable and also attractive: every start near enough actually converges to it.",
+   "probes": [
+    "Sketch ‖x(t)‖ for a start near an asymptotically stable rest point.",
+    "Pick which portraits are attractive, stable, both or neither."
+   ]
+  },
+  {
+   "id": "stability.unstable",
+   "title": "Instability",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-stability"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1",
+     "pages": [
+      180,
+      181
+     ]
+    }
+   ],
+   "gist": "An equilibrium is unstable if some ε-ball is left by trajectories starting arbitrarily close, as along the outgoing direction of a saddle.",
+   "probes": [
+    "A saddle portrait: drag a start point so the trajectory leaves the ε-circle fastest.",
+    "Sketch the distance from a saddle over time for a tiny off-axis start."
+   ]
+  },
+  {
+   "id": "stability.uniform",
+   "title": "Uniform stability",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-stability",
+    "ode.time-varying"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1",
+     "pages": [
+      179,
+      180
+     ]
+    }
+   ],
+   "gist": "For time-varying systems, uniform stability asks that one δ work for every starting time t₀; for time-invariant systems it comes for free.",
+   "probes": [
+    "δ(t₀) is plotted shrinking with t₀; pick whether the equilibrium is uniformly stable.",
+    "Pick which of two systems (time-varying or not) can need a t₀-dependent δ."
+   ]
+  },
+  {
+   "id": "stability.global",
+   "title": "Global stability",
+   "layer": "stability",
+   "prereqs": [
+    "stability.asymptotic"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1",
+     "pages": [
+      180,
+      181
+     ]
+    }
+   ],
+   "gist": "Global means the property holds from every initial state, not just from some neighborhood of the equilibrium.",
+   "probes": [
+    "Paint the starts that converge to the origin of a two-well system.",
+    "Pick which phase portrait is globally asymptotically stable."
+   ]
+  },
+  {
+   "id": "stability.exponential",
+   "title": "Exponential stability",
+   "layer": "stability",
+   "prereqs": [
+    "stability.asymptotic",
+    "ode.exponential"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.1 Def 4.3",
+     "pages": [
+      180,
+      181
+     ]
+    }
+   ],
+   "gist": "Exponential stability bounds the state by m e^(−α(t − t₀))‖x₀‖; the largest such α is the convergence rate, and it implies uniform asymptotic stability.",
+   "probes": [
+    "Given m and α, sketch the envelope that ‖x(t)‖ must stay under.",
+    "Pick which decay curve (1/t or e^(−t)) is exponentially stable.",
+    "Set the rate α that fits the shown decaying trajectory."
+   ]
+  },
+  {
+   "id": "stability.lpdf",
+   "title": "Locally positive definite function",
+   "layer": "stability",
+   "prereqs": [
+    "linalg.positive-definite",
+    "calculus.continuity",
+    "algebra.inequalities"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Def 4.4",
+     "pages": [
+      182
+     ]
+    }
+   ],
+   "gist": "V(x, t) is locally positive definite if it is zero at the origin and, near it and for all time, bounded below by a strictly increasing function of ‖x‖: locally an energy bowl.",
+   "probes": [
+    "Pick which of four surfaces is locally positive definite.",
+    "Draw a strictly increasing lower bound under the shown V(x)."
+   ]
+  },
+  {
+   "id": "stability.pdf-function",
+   "title": "Positive definite function",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lpdf"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Def 4.5",
+     "pages": [
+      182
+     ]
+    }
+   ],
+   "gist": "A positive definite function is a locally positive definite one whose lower bound grows without limit as ‖x‖ → ∞, so every level set is bounded.",
+   "probes": [
+    "Pick the function whose level sets stay bounded: x²/(1 + x²) or x².",
+    "Paint where the level set V = 1 lies for the shown V."
+   ]
+  },
+  {
+   "id": "stability.decrescent",
+   "title": "Decrescent function",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lpdf"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Def 4.6",
+     "pages": [
+      182
+     ]
+    }
+   ],
+   "gist": "V is decrescent if, near the origin, it is bounded above by a strictly increasing function of ‖x‖ for all time, so the bowl cannot keep steepening as time passes.",
+   "probes": [
+    "V(x, t) = (1 + t)x² is animated; pick whether it is decrescent.",
+    "Draw an upper bound curve over the shown V(x, t) family."
+   ]
+  },
+  {
+   "id": "stability.derivative-along-flow",
+   "title": "V̇ along trajectories",
+   "layer": "stability",
+   "prereqs": [
+    "calculus.gradient",
+    "calculus.chain-rule",
+    "ode.vector-fields"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2",
+     "pages": [
+      182
+     ]
+    }
+   ],
+   "gist": "V̇ = ∂V/∂t + (∂V/∂x)f measures how V changes as the state follows the flow; it is negative where arrows cross level sets inward.",
+   "probes": [
+    "Level sets of V and a vector field: paint where V̇ < 0.",
+    "Sketch V(x(t)) along the shown trajectory.",
+    "Set V̇ at the marked point from ∇V and f."
+   ]
+  },
+  {
+   "id": "stability.lyapunov-direct",
+   "title": "Lyapunov's direct method",
+   "layer": "stability",
+   "prereqs": [
+    "stability.derivative-along-flow",
+    "stability.lpdf",
+    "stability.decrescent",
+    "stability.uniform"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Thm 4.4",
+     "pages": [
+      181,
+      182,
+      183
+     ]
+    }
+   ],
+   "gist": "If V is locally positive definite and never increases along trajectories (V̇ ≤ 0), the origin is stable, uniformly so if V is also decrescent, all without solving the ODE.",
+   "probes": [
+    "A Lyapunov bowl and a starting state: sketch the state's path on the level-set map.",
+    "Pick which (V, V̇) pairs prove stability."
+   ]
+  },
+  {
+   "id": "stability.lyapunov-asymptotic",
+   "title": "Strictly decreasing V: convergence",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-direct",
+    "stability.asymptotic"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Thm 4.4",
+     "pages": [
+      183
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
+     ]
+    }
+   ],
+   "gist": "If V is locally positive definite and decrescent and −V̇ is locally positive definite, the origin is uniformly locally asymptotically stable: the energy drains until the state reaches 0.",
+   "probes": [
+    "Sketch V(x(t)) when −V̇ is positive definite.",
+    "Pick which V̇ maps (strictly negative off 0, or zero on a line) prove convergence."
+   ]
+  },
+  {
+   "id": "stability.lyapunov-global",
+   "title": "Global Lyapunov test",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-asymptotic",
+    "stability.pdf-function",
+    "stability.global"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Table 4.1",
+     "pages": [
+      183
+     ]
+    }
+   ],
+   "gist": "With V decrescent and both V and −V̇ positive definite on all of the space, the origin is globally uniformly asymptotically stable.",
+   "probes": [
+    "Match each row of conditions to its conclusion (stable, uniform, asymptotic, global).",
+    "Pick the V whose bounded level sets make the result global."
+   ]
+  },
+  {
+   "id": "stability.converse-lyapunov",
+   "title": "Lyapunov tests are only sufficient",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-direct"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2",
+     "pages": [
+      183
+     ]
+    }
+   ],
+   "gist": "Failing to find a Lyapunov function proves nothing; converse theorems say one exists for stable equilibria but give no recipe for building it.",
+   "probes": [
+    "A candidate V with V̇ > 0 somewhere, for a stable system; pick what can be concluded.",
+    "Two candidate bowls for one system; pick which proves stability."
+   ]
+  },
+  {
+   "id": "stability.exponential-lyapunov",
+   "title": "Quadratic bounds: exponential",
+   "layer": "stability",
+   "prereqs": [
+    "stability.exponential",
+    "stability.lyapunov-asymptotic",
+    "linalg.quadratic-forms"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2 Thm 4.5",
+     "pages": [
+      183,
+      184
+     ]
+    }
+   ],
+   "gist": "The origin is exponentially stable exactly when some V sits between α₁‖x‖² and α₂‖x‖², decreases at least as fast as α₃‖x‖², and has gradient bounded by α₄‖x‖.",
+   "probes": [
+    "Shade the band between α₁‖x‖² and α₂‖x‖² that V must stay in.",
+    "Pick which V̇ bound (−‖x‖² or −‖x‖⁴) gives exponential decay."
+   ]
+  },
+  {
+   "id": "stability.rate-bounds",
+   "title": "Rate from Lyapunov constants",
+   "layer": "stability",
+   "prereqs": [
+    "stability.exponential-lyapunov",
+    "arith.square-root"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.2",
+     "pages": [
+      184
+     ]
+    }
+   ],
+   "gist": "The Lyapunov constants bound the exponential envelope: overshoot factor m ≤ √(α₂/α₁) and decay rate α ≥ α₃/(2α₂).",
+   "probes": [
+    "Given α₁, α₂, α₃, set the guaranteed decay rate.",
+    "Make the bowl more lopsided (α₂/α₁ up); sketch the new envelope."
+   ]
+  },
+  {
+   "id": "stability.linearization-remainder",
+   "title": "Uniform linearization",
+   "layer": "stability",
+   "prereqs": [
+    "calculus.linearization",
+    "stability.equilibrium-at-origin"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.3 Eq 4.38–4.40",
+     "pages": [
+      184
+     ]
+    }
+   ],
+   "gist": "A(t) = ∂f/∂x at 0 linearizes ẋ = f(x, t) when the leftover f − Ax shrinks faster than ‖x‖, uniformly in time.",
+   "probes": [
+    "Sketch the remainder f(x) − Ax for sin x near 0.",
+    "Zoom in on a vector field near 0; pick the linear field it approaches."
+   ]
+  },
+  {
+   "id": "stability.indirect-method",
+   "title": "Lyapunov's indirect method",
+   "layer": "stability",
+   "prereqs": [
+    "stability.linearization-remainder",
+    "stability.lyapunov-asymptotic",
+    "ode.eigenvalue-decay"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.3 Thm 4.6",
+     "pages": [
+      184,
+      185
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
+     ]
+    }
+   ],
+   "gist": "If the linearization is uniformly asymptotically stable (for constant A, all eigenvalues in the open left half-plane), the nonlinear equilibrium is locally uniformly asymptotically stable.",
+   "probes": [
+    "Given the Jacobian's eigenvalues, pick the local behavior of the nonlinear system.",
+    "Sketch x(t) near the pendulum's hanging rest using only its linearization."
+   ]
+  },
+  {
+   "id": "stability.region-of-attraction",
+   "title": "Region of attraction",
+   "layer": "stability",
+   "prereqs": [
+    "stability.indirect-method",
+    "calculus.level-sets"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.3",
+     "pages": [
+      185
+     ]
+    }
+   ],
+   "gist": "Local stability holds only within some basin of starting states; Lyapunov level sets inside it give conservative estimates of that basin.",
+   "probes": [
+    "Paint the basin of attraction of the damped pendulum's hanging rest.",
+    "Draw the largest Lyapunov level set that fits inside the true basin."
+   ]
+  },
+  {
+   "id": "stability.oscillator-poles",
+   "title": "Damped oscillator poles",
+   "layer": "stability",
+   "prereqs": [
+    "ode.damping",
+    "ode.eigenvalue-decay",
+    "stability.exponential",
+    "algebra.quadratic-formula"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.5",
+     "pages": [
+      185,
+      186
+     ]
+    }
+   ],
+   "gist": "Mq̈ + Bq̇ + Kq = 0 with positive M, B, K has poles (−B ± √(B² − 4KM))/2M, always in the left half-plane, so it is globally exponentially stable.",
+   "probes": [
+    "Raise B; drag where the two poles move on the complex plane.",
+    "Given M, B, K, sketch q(t) from a released start.",
+    "Set B so the poles just meet on the real axis."
+   ]
+  },
+  {
+   "id": "stability.energy-lyapunov",
+   "title": "Energy as a Lyapunov function",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-direct",
+    "stability.oscillator-poles",
+    "physics.energy-conservation",
+    "linalg.positive-semidefinite"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.5",
+     "pages": [
+      186
+     ]
+    }
+   ],
+   "gist": "For the damped oscillator the energy ½Mq̇² + ½Kq² gives V̇ = −Bq̇², only semi-definite: level sets touch the flow where q̇ = 0, so it proves stability but not exponential decay.",
+   "probes": [
+    "Energy ellipses and the flow: mark the points where the flow runs tangent to a level set.",
+    "Sketch V(t) along a trajectory, showing its flat moments."
+   ]
+  },
+  {
+   "id": "stability.skewed-lyapunov",
+   "title": "Skewed energy level sets",
+   "layer": "stability",
+   "prereqs": [
+    "stability.energy-lyapunov",
+    "stability.exponential-lyapunov",
+    "linalg.small-coupling-pd"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.5",
+     "pages": [
+      186,
+      187
+     ]
+    }
+   ],
+   "gist": "Adding a small cross term εq̇Mq tilts the energy's level sets so the flow crosses them strictly inward, which makes −V̇ definite and proves exponential stability.",
+   "probes": [
+    "Set ε so the tilted ellipses are crossed inward everywhere by the flow.",
+    "Pick which level-set picture (upright or tilted) makes V decrease strictly.",
+    "Sketch V(t) for the skewed V along the same trajectory."
+   ]
+  },
+  {
+   "id": "stability.passive-spring-damper",
+   "title": "Nonlinear spring and damper",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lyapunov-direct",
+    "calculus.integral",
+    "ode.second-order"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.6",
+     "pages": [
+      187,
+      188
+     ]
+    }
+   ],
+   "gist": "With a passive spring g and damper f (each with σ·g(σ) ≥ 0), V = x₂²/2 + ∫g gives V̇ = −x₂f(x₂) ≤ 0: stable, but the direct method alone cannot show convergence.",
+   "probes": [
+    "Pick which spring curves g(σ) are passive.",
+    "Sketch V(x₁) = ∫₀^x₁ g for the shown spring curve.",
+    "Mark where V̇ = 0 on the phase plane."
+   ]
+  },
+  {
+   "id": "stability.omega-limit-set",
+   "title": "ω-limit set",
+   "layer": "stability",
+   "prereqs": [
+    "ode.flows",
+    "algebra.sequences",
+    "calculus.limits"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.5 Def 4.7",
+     "pages": [
+      188
+     ]
+    }
+   ],
+   "gist": "A trajectory's ω-limit set holds every point it comes back arbitrarily close to at ever later times: where it ends up in the long run.",
+   "probes": [
+    "A trajectory spirals onto a cycle; draw its ω-limit set.",
+    "Pick the ω-limit set of a damped spiral."
+   ]
+  },
+  {
+   "id": "stability.invariant-set",
+   "title": "Invariant set",
+   "layer": "stability",
+   "prereqs": [
+    "ode.flows",
+    "algebra.sets"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.5 Def 4.8",
+     "pages": [
+      188
+     ]
+    }
+   ],
+   "gist": "A set is (positively) invariant if every trajectory starting in it stays in it for all later time; ω-limit sets are invariant and closed.",
+   "probes": [
+    "Paint a region of the shown portrait that no trajectory leaves.",
+    "Pick which marked sets (a rest point, a cycle, a segment of the q-axis) are invariant."
+   ]
+  },
+  {
+   "id": "stability.lasalle",
+   "title": "LaSalle's invariance principle",
+   "layer": "stability",
+   "prereqs": [
+    "stability.omega-limit-set",
+    "stability.invariant-set",
+    "stability.lyapunov-direct"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.5 Thm 4.7",
+     "pages": [
+      188,
+      189
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
+     ]
+    }
+   ],
+   "gist": "For autonomous systems with V̇ ≤ 0 on a bounded sublevel set, trajectories approach the largest invariant set inside {V̇ = 0}; if that is only the origin, it is asymptotically stable.",
+   "probes": [
+    "V̇ = 0 on the q-axis of a damped oscillator; sketch where trajectories end.",
+    "Pick the systems LaSalle applies to (autonomous, periodic, general time-varying)."
+   ]
+  },
+  {
+   "id": "stability.largest-invariant-set",
+   "title": "Largest invariant set in V̇ = 0",
+   "layer": "stability",
+   "prereqs": [
+    "stability.lasalle",
+    "stability.passive-spring-damper"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.4.5 Ex 4.7",
+     "pages": [
+      189
+     ]
+    }
+   ],
+   "gist": "To use LaSalle, ask which trajectories can stay forever where V̇ = 0; for the spring-damper x₂ ≡ 0 forces g(x₁) = 0, leaving only the origin.",
+   "probes": [
+    "On the line x₂ = 0, draw the velocity arrow at a few points and pick what can stay there.",
+    "A spring with a flat zero-force stretch; paint the largest invariant set in V̇ = 0."
+   ]
+  }
+ ]
+}

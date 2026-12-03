@@ -1,0 +1,205 @@
+{
+ "concepts": [
+  {
+   "id": "calculus.multiple-integral",
+   "title": "Integrals over a solid",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.integral",
+    "calculus.multivariable",
+    "geometry.volume"
+   ],
+   "book": [],
+   "gist": "Adding up a quantity over every tiny cell of a plate or solid, one coordinate at a time, gives an area or volume integral such as a total mass.",
+   "probes": [
+    "A square plate is shaded darker toward the right (density grows with x); set its total mass on a slider.",
+    "A box is sliced into thin slabs; sketch the running total of mass as the cutting plane sweeps from one end to the other.",
+    "Pick which of three density maps over the same disk has the largest integral."
+   ]
+  },
+  {
+   "id": "physics.density",
+   "title": "Mass density",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass",
+    "geometry.volume",
+    "arith.divide"
+   ],
+   "book": [],
+   "gist": "Density is mass per unit volume; a uniform solid weighs density times volume, and a non-uniform one is heavier where it is denser.",
+   "probes": [
+    "Two blocks of equal size, one twice as dense; set the mass of the second on a dial.",
+    "A rod is shaded by density; place the point where half of its mass lies on each side."
+   ]
+  },
+  {
+   "id": "physics.angular-momentum",
+   "title": "Angular momentum",
+   "layer": "physics",
+   "prereqs": [
+    "physics.momentum",
+    "physics.torque",
+    "physics.moment-of-inertia"
+   ],
+   "book": [],
+   "gist": "Angular momentum is the turning counterpart of momentum, inertia times spin; a torque changes it at a rate equal to the torque, and without torque it stays fixed.",
+   "probes": [
+    "A wheel gets a constant torque for 2 s; sketch its angular momentum over time.",
+    "A spinning skater pulls her arms in (no torque); set her new spin rate.",
+    "A torque arrow is applied to a spinning top; draw where its angular momentum arrow points a moment later."
+   ]
+  },
+  {
+   "id": "physics.potential-force",
+   "title": "Force from a potential",
+   "layer": "physics",
+   "prereqs": [
+    "physics.potential-energy",
+    "calculus.gradient"
+   ],
+   "book": [],
+   "gist": "A conservative force points downhill on the potential-energy landscape: it equals minus the gradient of V, strongest where the landscape is steepest.",
+   "probes": [
+    "A contour map of V with a marked point; draw the force arrow there.",
+    "V(x) is plotted; sketch the force F(x) = −V′(x) on the same axis."
+   ]
+  },
+  {
+   "id": "physics.centripetal",
+   "title": "Centripetal acceleration",
+   "layer": "physics",
+   "prereqs": [
+    "physics.acceleration",
+    "physics.angular-velocity",
+    "geometry.circles"
+   ],
+   "book": [],
+   "gist": "A point circling at spin rate ω and radius r accelerates toward the center by ω²r even at constant speed; doubling the spin quadruples it.",
+   "probes": [
+    "A ball circles at constant speed; draw its acceleration arrow at the marked moment.",
+    "Spin rate is doubled; set the new inward acceleration on a slider."
+   ]
+  },
+  {
+   "id": "linalg.positive-semidefinite",
+   "title": "Positive semi-definite",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.positive-definite"
+   ],
+   "book": [],
+   "gist": "A quadratic form that is never negative but can be zero along some nonzero directions, shaped like a trough instead of a bowl.",
+   "probes": [
+    "A surface xᵀAx is shown; mark the region where it is zero.",
+    "Pick which of four quadratic surfaces is semi-definite but not definite.",
+    "Set the eigenvalue that turns this bowl into a trough."
+   ]
+  },
+  {
+   "id": "calculus.quadratic-form-gradient",
+   "title": "Gradient of xᵀAx",
+   "layer": "calculus",
+   "prereqs": [
+    "linalg.quadratic-forms",
+    "calculus.gradient",
+    "linalg.symmetric"
+   ],
+   "book": [],
+   "gist": "For a symmetric A, the bowl ½xᵀAx has gradient Ax, so the uphill arrow grows in proportion to the distance from the bottom.",
+   "probes": [
+    "Level ellipses of ½xᵀAx with a marked point; draw the gradient arrow there.",
+    "Move the point twice as far out along a line; set how much longer the gradient gets."
+   ]
+  },
+  {
+   "id": "ode.eigenvalue-decay",
+   "title": "Eigenvalues left means decay",
+   "layer": "ode",
+   "prereqs": [
+    "ode.linear-systems",
+    "linalg.complex-eigen",
+    "ode.exponential"
+   ],
+   "book": [],
+   "gist": "Every solution of ẋ = Ax dies out exponentially exactly when every eigenvalue of A has negative real part; the eigenvalue nearest the imaginary axis sets the slowest rate.",
+   "probes": [
+    "Eigenvalues are dots on the complex plane; sketch x₁(t) from the given start.",
+    "Paint the region of the complex plane where eigenvalues give decaying solutions.",
+    "Drag one eigenvalue so the response settles twice as slowly."
+   ]
+  },
+  {
+   "id": "linalg.small-coupling-pd",
+   "title": "Small coupling keeps definiteness",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.positive-definite",
+    "linalg.block-matrices"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 11",
+     "pages": [
+      209
+     ]
+    }
+   ],
+   "gist": "A block matrix whose diagonal blocks are positive definite stays positive definite when the off-diagonal coupling, scaled by ε, is made small enough relative to them.",
+   "probes": [
+    "A 2×2 matrix [[εa, εb], [εb, c+εd]]; set the largest ε that keeps its level curves closed ellipses.",
+    "As a coupling slider grows, sketch the smaller eigenvalue against the slider value."
+   ]
+  },
+  {
+   "id": "rigid.hat-commutator",
+   "title": "Cross product as commutator",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hat-map",
+    "linalg.commutator"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.3",
+     "pages": [
+      175
+     ]
+    }
+   ],
+   "gist": "The hat of ω₁ × ω₂ equals ω̂₁ω̂₂ − ω̂₂ω̂₁: the cross product measures how badly two small rotations fail to commute.",
+   "probes": [
+    "Two small turns about x then y, and y then x; draw the leftover rotation axis between the two results.",
+    "Given ω₁, ω₂ arrows, draw the axis of their commutator."
+   ]
+  },
+  {
+   "id": "rigid.twist-bracket",
+   "title": "Lie bracket of twists",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.hat-commutator",
+    "rigid.twist-coordinates"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.3.3",
+     "pages": [
+      175,
+      176,
+      177
+     ]
+    }
+   ],
+   "gist": "For twists, [ξ₁, ξ₂] = (ξ̂₁ξ̂₂ − ξ̂₂ξ̂₁)∨ is again a twist; it is antisymmetric and satisfies the Jacobi identity, extending the cross product to six-vectors.",
+   "probes": [
+    "Two pure rotation twists about parallel axes; pick the kind of twist their bracket is (rotation, slide, zero).",
+    "Two twists are drawn as screw axes; place the screw axis of their bracket.",
+    "Swap the order of a bracket; draw the resulting twist arrow."
+   ]
+  }
+ ]
+}

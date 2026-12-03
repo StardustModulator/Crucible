@@ -1,0 +1,880 @@
+{
+ "range": [
+  173,
+  228
+ ],
+ "pages": [
+  {
+   "pdf": 173,
+   "book": 155,
+   "ch": 4,
+   "sec": "4 intro",
+   "kind": "content",
+   "concepts": [
+    "dynamics.torque-to-motion",
+    "physics.torque",
+    "kinematics.forward-kinematics",
+    "kinematics.joint-space"
+   ]
+  },
+  {
+   "pdf": 174,
+   "book": 156,
+   "ch": 4,
+   "sec": "4.1–4.2",
+   "kind": "content",
+   "concepts": [
+    "dynamics.torque-to-motion",
+    "dynamics.lagrangian",
+    "dynamics.coriolis-centrifugal",
+    "control.tracking-problem",
+    "control.feedback-idea",
+    "control.joint-space-curved-path",
+    "control.workspace-coordinates",
+    "control.hybrid-position-force"
+   ]
+  },
+  {
+   "pdf": 175,
+   "book": 157,
+   "ch": 4,
+   "sec": "4.2.1",
+   "kind": "content",
+   "concepts": [
+    "physics.force-mass",
+    "physics.momentum",
+    "dynamics.holonomic-constraint",
+    "dynamics.constraint-forces",
+    "calculus.lagrange-multipliers",
+    "calculus.gradient",
+    "calculus.level-sets",
+    "linalg.block-matrices"
+   ]
+  },
+  {
+   "pdf": 176,
+   "book": 158,
+   "ch": 4,
+   "sec": "4.2.1",
+   "kind": "content",
+   "concepts": [
+    "dynamics.holonomic-constraint",
+    "dynamics.generalized-coordinates",
+    "dynamics.generalized-forces",
+    "dynamics.lagrangian",
+    "dynamics.lagrange-equations",
+    "physics.kinetic-energy",
+    "physics.potential-energy",
+    "kinematics.joint-space",
+    "calculus.partial"
+   ]
+  },
+  {
+   "pdf": 177,
+   "book": 159,
+   "ch": 4,
+   "sec": "4.2.1 Ex 4.1",
+   "kind": "content",
+   "concepts": [
+    "dynamics.lagrange-equations",
+    "dynamics.generalized-momentum",
+    "dynamics.spherical-pendulum",
+    "physics.momentum",
+    "physics.force-mass"
+   ]
+  },
+  {
+   "pdf": 178,
+   "book": 160,
+   "ch": 4,
+   "sec": "4.2.1 Ex 4.1–4.2.2",
+   "kind": "content",
+   "concepts": [
+    "dynamics.spherical-pendulum",
+    "dynamics.lagrangian",
+    "dynamics.lagrange-equations",
+    "calculus.partial",
+    "calculus.chain-rule",
+    "trig.sin-cos",
+    "physics.gravity",
+    "physics.kinetic-energy",
+    "physics.potential-energy",
+    "ode.existence"
+   ]
+  },
+  {
+   "pdf": 179,
+   "book": 161,
+   "ch": 4,
+   "sec": "4.2.2",
+   "kind": "content",
+   "concepts": [
+    "dynamics.mass-and-centroid",
+    "dynamics.rigid-body-kinetic-energy",
+    "physics.density",
+    "calculus.multiple-integral",
+    "physics.center-of-mass",
+    "rigid.rotating-point-velocity",
+    "rigid.body-frame"
+   ]
+  },
+  {
+   "pdf": 180,
+   "book": 162,
+   "ch": 4,
+   "sec": "4.2.2 Eq 4.9, Ex 4.2",
+   "kind": "content",
+   "concepts": [
+    "dynamics.rigid-body-kinetic-energy",
+    "dynamics.inertia-tensor",
+    "dynamics.generalized-inertia-matrix",
+    "dynamics.box-inertia",
+    "rigid.body-angular-velocity",
+    "rigid.hat-map",
+    "rigid.body-velocity",
+    "linalg.symmetric",
+    "linalg.positive-definite",
+    "linalg.block-matrices",
+    "calculus.multiple-integral"
+   ]
+  },
+  {
+   "pdf": 181,
+   "book": 163,
+   "ch": 4,
+   "sec": "4.2.2 Ex 4.2",
+   "kind": "content",
+   "concepts": [
+    "dynamics.box-inertia",
+    "dynamics.principal-axes",
+    "dynamics.inertia-tensor",
+    "dynamics.generalized-inertia-matrix",
+    "dynamics.inertia-frame-change",
+    "calculus.multiple-integral"
+   ]
+  },
+  {
+   "pdf": 182,
+   "book": 164,
+   "ch": 4,
+   "sec": "4.2.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.two-link-kinetic-energy",
+    "dynamics.principal-axes",
+    "dynamics.rigid-body-kinetic-energy",
+    "kinematics.forward-kinematics",
+    "trig.angle-sum",
+    "calculus.chain-rule",
+    "physics.angular-velocity"
+   ]
+  },
+  {
+   "pdf": 183,
+   "book": 165,
+   "ch": 4,
+   "sec": "4.2.3–4.2.4",
+   "kind": "content",
+   "concepts": [
+    "dynamics.two-link-kinetic-energy",
+    "dynamics.two-link-equations",
+    "dynamics.lagrange-equations",
+    "dynamics.coriolis-centrifugal",
+    "dynamics.newton-euler",
+    "dynamics.newton-center-of-mass",
+    "rigid.no-global-chart",
+    "rigid.se3"
+   ]
+  },
+  {
+   "pdf": 184,
+   "book": 166,
+   "ch": 4,
+   "sec": "4.2.4 Eq 4.12–4.13",
+   "kind": "content",
+   "concepts": [
+    "dynamics.newton-center-of-mass",
+    "dynamics.world-inertia",
+    "dynamics.euler-equation",
+    "physics.angular-momentum",
+    "physics.momentum",
+    "rigid.spatial-angular-velocity",
+    "rigid.rdot-rinv-skew",
+    "calculus.product-rule",
+    "rigid.rotated-hat"
+   ]
+  },
+  {
+   "pdf": 185,
+   "book": 167,
+   "ch": 4,
+   "sec": "4.2.4 Eq 4.14–4.16",
+   "kind": "content",
+   "concepts": [
+    "dynamics.newton-body",
+    "dynamics.euler-body",
+    "dynamics.newton-euler",
+    "dynamics.newton-euler-spatial",
+    "dynamics.generalized-inertia-matrix",
+    "rigid.wrench",
+    "rigid.body-velocity",
+    "rigid.hybrid-velocity",
+    "vectors.cross"
+   ]
+  },
+  {
+   "pdf": 186,
+   "book": 168,
+   "ch": 4,
+   "sec": "4.3–4.3.1",
+   "kind": "content",
+   "concepts": [
+    "dynamics.link-jacobian",
+    "dynamics.manipulator-inertia",
+    "dynamics.generalized-inertia-matrix",
+    "jacobian.body-jacobian",
+    "kinematics.poe-formula",
+    "rigid.adjoint",
+    "rigid.body-velocity"
+   ]
+  },
+  {
+   "pdf": 187,
+   "book": 169,
+   "ch": 4,
+   "sec": "4.3.1–4.3.2",
+   "kind": "content",
+   "concepts": [
+    "dynamics.robot-potential",
+    "dynamics.robot-lagrangian",
+    "dynamics.christoffel",
+    "dynamics.lagrange-equations",
+    "dynamics.manipulator-inertia",
+    "physics.gravity",
+    "calculus.partial",
+    "calculus.quadratic-form-gradient"
+   ]
+  },
+  {
+   "pdf": 188,
+   "book": 170,
+   "ch": 4,
+   "sec": "4.3.2 Eq 4.21–4.22",
+   "kind": "content",
+   "concepts": [
+    "dynamics.christoffel",
+    "dynamics.coriolis-centrifugal",
+    "dynamics.gravity-torque",
+    "dynamics.joint-friction-and-loads",
+    "physics.friction",
+    "jacobian.end-effector-forces",
+    "physics.centripetal"
+   ]
+  },
+  {
+   "pdf": 189,
+   "book": 171,
+   "ch": 4,
+   "sec": "4.3.2 Eq 4.23–4.24, Lemma 4.2",
+   "kind": "content",
+   "concepts": [
+    "dynamics.coriolis-matrix",
+    "dynamics.manipulator-equation",
+    "dynamics.inertia-positive-definite",
+    "dynamics.skew-property",
+    "linalg.skew-symmetric",
+    "linalg.positive-definite",
+    "calculus.matrix-derivative"
+   ]
+  },
+  {
+   "pdf": 190,
+   "book": 172,
+   "ch": 4,
+   "sec": "4.3.2 Ex 4.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.skew-property",
+    "dynamics.passivity",
+    "dynamics.three-link-arm",
+    "dynamics.generalized-inertia-matrix",
+    "dynamics.principal-axes",
+    "kinematics.poe-formula",
+    "rigid.twist-coordinates"
+   ]
+  },
+  {
+   "pdf": 191,
+   "book": 173,
+   "ch": 4,
+   "sec": "4.3.2 Ex 4.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.three-link-arm",
+    "dynamics.link-jacobian",
+    "dynamics.manipulator-inertia",
+    "dynamics.coriolis-matrix",
+    "dynamics.christoffel",
+    "jacobian.body-jacobian"
+   ]
+  },
+  {
+   "pdf": 192,
+   "book": 174,
+   "ch": 4,
+   "sec": "4.3.2 Ex 4.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.three-link-arm",
+    "dynamics.christoffel",
+    "dynamics.gravity-torque",
+    "dynamics.robot-potential",
+    "kinematics.forward-kinematics",
+    "kinematics.poe-formula"
+   ]
+  },
+  {
+   "pdf": 193,
+   "book": 175,
+   "ch": 4,
+   "sec": "4.3.2 Ex 4.3–4.3.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.three-link-arm",
+    "dynamics.gravity-torque",
+    "rigid.hat-commutator",
+    "rigid.twist-bracket",
+    "vectors.cross",
+    "linalg.commutator",
+    "kinematics.poe-formula",
+    "dynamics.manipulator-equation"
+   ]
+  },
+  {
+   "pdf": 194,
+   "book": 176,
+   "ch": 4,
+   "sec": "4.3.3 Prop 4.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.adjoint-chain",
+    "dynamics.reflected-link-inertia",
+    "dynamics.poe-inertia-formula",
+    "dynamics.poe-inertia-derivative",
+    "dynamics.link-jacobian",
+    "rigid.adjoint",
+    "rigid.twist-bracket",
+    "dynamics.coriolis-matrix"
+   ]
+  },
+  {
+   "pdf": 195,
+   "book": 177,
+   "ch": 4,
+   "sec": "4.3.3 Prop 4.3 proof, Ex 4.4",
+   "kind": "content",
+   "concepts": [
+    "dynamics.poe-inertia-derivative",
+    "dynamics.poe-inertia-formula",
+    "dynamics.reflected-link-inertia",
+    "dynamics.scara-dynamics",
+    "rigid.twist-bracket",
+    "rigid.adjoint-twist-conjugation",
+    "rigid.inverse-transform",
+    "dynamics.inertia-frame-change"
+   ]
+  },
+  {
+   "pdf": 196,
+   "book": 178,
+   "ch": 4,
+   "sec": "4.3.3 Ex 4.4",
+   "kind": "content",
+   "concepts": [
+    "dynamics.scara-dynamics",
+    "dynamics.coriolis-matrix",
+    "dynamics.gravity-torque",
+    "dynamics.joint-friction-and-loads"
+   ]
+  },
+  {
+   "pdf": 197,
+   "book": 179,
+   "ch": 4,
+   "sec": "4.4–4.4.1 Def 4.1",
+   "kind": "content",
+   "concepts": [
+    "stability.equilibrium-at-origin",
+    "stability.pendulum-equilibria",
+    "stability.lyapunov-stability",
+    "stability.uniform",
+    "ode.equilibrium",
+    "ode.existence",
+    "ode.time-varying"
+   ]
+  },
+  {
+   "pdf": 198,
+   "book": 180,
+   "ch": 4,
+   "sec": "4.4.1 Def 4.2–4.3",
+   "kind": "content",
+   "concepts": [
+    "stability.asymptotic",
+    "stability.uniform",
+    "stability.unstable",
+    "stability.global",
+    "stability.exponential"
+   ]
+  },
+  {
+   "pdf": 199,
+   "book": 181,
+   "ch": 4,
+   "sec": "4.4.1 Fig 4.7–4.4.2",
+   "kind": "content",
+   "concepts": [
+    "stability.lyapunov-stability",
+    "stability.asymptotic",
+    "stability.unstable",
+    "stability.exponential",
+    "stability.global",
+    "stability.lyapunov-direct",
+    "ode.phase-portraits"
+   ]
+  },
+  {
+   "pdf": 200,
+   "book": 182,
+   "ch": 4,
+   "sec": "4.4.2 Def 4.4–4.6, Thm 4.4",
+   "kind": "content",
+   "concepts": [
+    "stability.lpdf",
+    "stability.pdf-function",
+    "stability.decrescent",
+    "stability.derivative-along-flow",
+    "stability.lyapunov-direct"
+   ]
+  },
+  {
+   "pdf": 201,
+   "book": 183,
+   "ch": 4,
+   "sec": "4.4.2 Table 4.1, Thm 4.5",
+   "kind": "content",
+   "concepts": [
+    "stability.lyapunov-direct",
+    "stability.lyapunov-asymptotic",
+    "stability.lyapunov-global",
+    "stability.converse-lyapunov",
+    "stability.exponential-lyapunov"
+   ]
+  },
+  {
+   "pdf": 202,
+   "book": 184,
+   "ch": 4,
+   "sec": "4.4.2–4.4.3 Thm 4.6",
+   "kind": "content",
+   "concepts": [
+    "stability.rate-bounds",
+    "stability.exponential-lyapunov",
+    "stability.linearization-remainder",
+    "stability.indirect-method",
+    "calculus.jacobian-matrix",
+    "calculus.linearization"
+   ]
+  },
+  {
+   "pdf": 203,
+   "book": 185,
+   "ch": 4,
+   "sec": "4.4.3–4.4.4 Ex 4.5",
+   "kind": "content",
+   "concepts": [
+    "stability.indirect-method",
+    "stability.region-of-attraction",
+    "stability.oscillator-poles",
+    "ode.eigenvalue-decay",
+    "physics.springs-dampers"
+   ]
+  },
+  {
+   "pdf": 204,
+   "book": 186,
+   "ch": 4,
+   "sec": "4.4.4 Ex 4.5",
+   "kind": "content",
+   "concepts": [
+    "stability.oscillator-poles",
+    "stability.energy-lyapunov",
+    "stability.skewed-lyapunov",
+    "stability.lasalle",
+    "linalg.positive-semidefinite",
+    "ode.second-order",
+    "linalg.eigen",
+    "algebra.quadratic-formula"
+   ]
+  },
+  {
+   "pdf": 205,
+   "book": 187,
+   "ch": 4,
+   "sec": "4.4.4 Ex 4.5–4.6",
+   "kind": "content",
+   "concepts": [
+    "stability.skewed-lyapunov",
+    "stability.passive-spring-damper",
+    "linalg.small-coupling-pd",
+    "calculus.level-sets",
+    "linalg.quadratic-forms"
+   ]
+  },
+  {
+   "pdf": 206,
+   "book": 188,
+   "ch": 4,
+   "sec": "4.4.4 Ex 4.6–4.4.5",
+   "kind": "content",
+   "concepts": [
+    "stability.passive-spring-damper",
+    "stability.omega-limit-set",
+    "stability.invariant-set",
+    "stability.lasalle",
+    "stability.lpdf"
+   ]
+  },
+  {
+   "pdf": 207,
+   "book": 189,
+   "ch": 4,
+   "sec": "4.4.5 Ex 4.7–4.5",
+   "kind": "content",
+   "concepts": [
+    "stability.lasalle",
+    "stability.largest-invariant-set",
+    "control.tracking-problem"
+   ]
+  },
+  {
+   "pdf": 208,
+   "book": 190,
+   "ch": 4,
+   "sec": "4.5.1–4.5.2",
+   "kind": "content",
+   "concepts": [
+    "control.tracking-problem",
+    "control.open-loop-torque",
+    "control.feedback-idea",
+    "control.computed-torque",
+    "dynamics.manipulator-equation",
+    "dynamics.inertia-positive-definite",
+    "dynamics.skew-property",
+    "ode.existence"
+   ]
+  },
+  {
+   "pdf": 209,
+   "book": 191,
+   "ch": 4,
+   "sec": "4.5.2 Eq 4.48–4.50",
+   "kind": "content",
+   "concepts": [
+    "control.computed-torque",
+    "control.open-loop-torque",
+    "control.feedforward-feedback",
+    "control.computed-torque-stability",
+    "dynamics.inertia-positive-definite",
+    "ode.second-order"
+   ]
+  },
+  {
+   "pdf": 210,
+   "book": 192,
+   "ch": 4,
+   "sec": "4.5.2 Prop 4.8",
+   "kind": "content",
+   "concepts": [
+    "control.computed-torque-stability",
+    "control.gain-choice",
+    "control.feedback-linearization",
+    "ode.eigenvalue-decay",
+    "linalg.positive-definite",
+    "linalg.complex-eigen"
+   ]
+  },
+  {
+   "pdf": 211,
+   "book": 193,
+   "ch": 4,
+   "sec": "4.5.3 Prop 4.9",
+   "kind": "content",
+   "concepts": [
+    "control.pd-control",
+    "control.integral-action",
+    "control.pd-setpoint",
+    "control.gains-from-linearization",
+    "dynamics.skew-property",
+    "stability.lyapunov-direct",
+    "stability.indirect-method"
+   ]
+  },
+  {
+   "pdf": 212,
+   "book": 194,
+   "ch": 4,
+   "sec": "4.5.3 Prop 4.10",
+   "kind": "content",
+   "concepts": [
+    "control.pd-setpoint",
+    "control.augmented-pd",
+    "control.augmented-pd-stability",
+    "stability.lasalle",
+    "stability.largest-invariant-set",
+    "linalg.positive-semidefinite"
+   ]
+  },
+  {
+   "pdf": 213,
+   "book": 195,
+   "ch": 4,
+   "sec": "4.5.3–4.5.4",
+   "kind": "content",
+   "concepts": [
+    "control.augmented-pd-stability",
+    "control.model-error",
+    "control.gains-from-linearization",
+    "control.workspace-coordinates",
+    "stability.skewed-lyapunov",
+    "stability.exponential-lyapunov",
+    "linalg.small-coupling-pd"
+   ]
+  },
+  {
+   "pdf": 214,
+   "book": 196,
+   "ch": 4,
+   "sec": "4.5.4",
+   "kind": "content",
+   "concepts": [
+    "control.joint-space-curved-path",
+    "control.workspace-coordinates",
+    "control.workspace-dynamics",
+    "rigid.no-global-chart",
+    "calculus.jacobian-matrix",
+    "linalg.inverse"
+   ]
+  },
+  {
+   "pdf": 215,
+   "book": 197,
+   "ch": 4,
+   "sec": "4.5.4 Eq 4.55, Lemma 4.11",
+   "kind": "content",
+   "concepts": [
+    "control.workspace-dynamics",
+    "control.workspace-structure",
+    "dynamics.lagrange-equations",
+    "dynamics.skew-property",
+    "linalg.transpose"
+   ]
+  },
+  {
+   "pdf": 216,
+   "book": 198,
+   "ch": 4,
+   "sec": "4.5.4 Ex 4.8",
+   "kind": "content",
+   "concepts": [
+    "control.workspace-structure",
+    "control.workspace-computed-torque",
+    "control.workspace-pd",
+    "control.workspace-singular-inertia",
+    "control.joint-space-curved-path",
+    "control.gain-choice",
+    "jacobian.singularity",
+    "jacobian.end-effector-forces"
+   ]
+  },
+  {
+   "pdf": 217,
+   "book": 199,
+   "ch": 4,
+   "sec": "4.5.4 Ex 4.8 Fig 4.10–4.11",
+   "kind": "content",
+   "concepts": [
+    "control.joint-space-curved-path",
+    "control.workspace-computed-torque",
+    "control.gain-choice",
+    "kinematics.forward-kinematics"
+   ]
+  },
+  {
+   "pdf": 218,
+   "book": 200,
+   "ch": 4,
+   "sec": "4.6–4.6.1",
+   "kind": "content",
+   "concepts": [
+    "control.constraint-surface",
+    "control.normal-torques",
+    "control.constrained-dynamics",
+    "dynamics.holonomic-constraint",
+    "dynamics.constraint-forces",
+    "calculus.gradient",
+    "calculus.level-sets",
+    "physics.power"
+   ]
+  },
+  {
+   "pdf": 219,
+   "book": 201,
+   "ch": 4,
+   "sec": "4.6.1–4.6.2",
+   "kind": "content",
+   "concepts": [
+    "control.constrained-dynamics",
+    "control.hybrid-position-force",
+    "dynamics.manipulator-equation",
+    "dynamics.generalized-coordinates",
+    "calculus.chain-rule"
+   ]
+  },
+  {
+   "pdf": 220,
+   "book": 202,
+   "ch": 4,
+   "sec": "4.6.2 Eq 4.63",
+   "kind": "content",
+   "concepts": [
+    "control.hybrid-position-force",
+    "control.normal-torques",
+    "control.computed-torque",
+    "control.model-error"
+   ]
+  },
+  {
+   "pdf": 221,
+   "book": 203,
+   "ch": 4,
+   "sec": "4.6.3",
+   "kind": "content",
+   "concepts": [
+    "control.slot-constraint",
+    "kinematics.forward-kinematics",
+    "vectors.dot",
+    "trig.angle-sum"
+   ]
+  },
+  {
+   "pdf": 222,
+   "book": 204,
+   "ch": 4,
+   "sec": "4.6.3",
+   "kind": "content",
+   "concepts": [
+    "control.slot-constraint",
+    "control.slot-controller",
+    "control.constrained-dynamics",
+    "dynamics.two-link-equations",
+    "trig.inverse-trig",
+    "trig.law-of-cosines",
+    "calculus.gradient"
+   ]
+  },
+  {
+   "pdf": 223,
+   "book": 205,
+   "ch": 4,
+   "sec": "4.6.3",
+   "kind": "content",
+   "concepts": [
+    "control.slot-controller",
+    "control.slot-in-workspace",
+    "dynamics.two-link-kinetic-energy"
+   ]
+  },
+  {
+   "pdf": 224,
+   "book": 206,
+   "ch": 4,
+   "sec": "4.7",
+   "kind": "summary",
+   "concepts": [
+    "dynamics.lagrange-equations",
+    "dynamics.newton-euler",
+    "dynamics.manipulator-equation",
+    "dynamics.inertia-positive-definite",
+    "dynamics.skew-property",
+    "stability.asymptotic",
+    "stability.lyapunov-asymptotic",
+    "stability.lasalle",
+    "stability.indirect-method"
+   ]
+  },
+  {
+   "pdf": 225,
+   "book": 207,
+   "ch": 4,
+   "sec": "4.7–4.8",
+   "kind": "summary",
+   "concepts": [
+    "control.computed-torque",
+    "control.augmented-pd",
+    "control.workspace-computed-torque",
+    "control.workspace-pd",
+    "stability.skewed-lyapunov"
+   ]
+  },
+  {
+   "pdf": 226,
+   "book": 208,
+   "ch": 4,
+   "sec": "4.9 Ex 1–4",
+   "kind": "exercises",
+   "concepts": [
+    "dynamics.sliding-pivot-pendulum",
+    "dynamics.double-pendulum",
+    "dynamics.lagrange-equations",
+    "dynamics.solid-inertia",
+    "dynamics.inertia-frame-change",
+    "dynamics.parallel-axis",
+    "dynamics.euler-equation",
+    "dynamics.newton-euler-spatial",
+    "rigid.adjoint"
+   ]
+  },
+  {
+   "pdf": 227,
+   "book": 209,
+   "ch": 4,
+   "sec": "4.9 Ex 4–12",
+   "kind": "exercises",
+   "concepts": [
+    "dynamics.newton-euler-spatial",
+    "dynamics.newton-euler-mc",
+    "dynamics.skew-property",
+    "dynamics.passivity",
+    "dynamics.two-link-equations",
+    "control.workspace-pd",
+    "control.velocity-reference-law",
+    "linalg.small-coupling-pd",
+    "control.slot-in-workspace",
+    "control.workspace-dynamics"
+   ]
+  },
+  {
+   "pdf": 228,
+   "book": 210,
+   "ch": 4,
+   "sec": "4.9 Ex 12",
+   "kind": "exercises",
+   "concepts": [
+    "control.slot-in-workspace",
+    "control.workspace-dynamics",
+    "control.normal-torques"
+   ]
+  }
+ ]
+}
