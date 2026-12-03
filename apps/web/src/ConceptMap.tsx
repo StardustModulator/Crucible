@@ -1,0 +1,97 @@
+import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
+import { computeLayout, NODE_W, NODE_H } from './layout.ts';
+import { concepts, ancestors, descendants, byId, LAYER_TITLES } from './data.ts';
+import type { Layer } from '@crucible/content/schema';
+
+interface View { x: number; y: number; k: number }
+
+export function ConceptMap({ selected, onSelect }: { selected: string | null; onSelect: (id: string | null) => void }) {
+  const layout = useMemo(computeLayout, []);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 });
+  const [hover, setHover] = useState<string | null>(null);
+  const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+
+  // Fit to the bottom of the map (arithmetic) on first paint.
+  useEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const k = Math.min(0.8, el.clientWidth / layout.width);
+    setView({ k, x: el.clientWidth / 2, y: el.clientHeight - layout.height * k - 20 });
+  }, [layout]);
+
+  // Center the selected concept.
+  useEffect(() => {
+    const el = wrap.current, n = selected ? layout.nodes.get(selected) : null;
+    if (!el || !n) return;
+    setView((v) => ({ ...v, x: el.clientWidth / 2 - (n.x) * v.k, y: el.clientHeight / 2 - n.y * v.k }));
+  }, [selected, layout]);
+
+  const focus = hover ?? selected;
+  const lit = useMemo(() => {
+    if (!focus) return null;
+    return { down: ancestors(focus), up: descendants(focus) };
+  }, [focus]);
+
+  const onWheel = useCallback((e: React.WheelEvent) => {
+    const el = wrap.current!; const r = el.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    setView((v) => {
+      const k = Math.max(0.12, Math.min(2.5, v.k * Math.exp(-e.deltaY * 0.0015)));
+      return { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k };
+    });
+  }, []);
+
+  const edgeClass = (from: string, to: string) => {
+    if (!lit || !focus) return 'edge';
+    const inDown = (from === focus || lit.down.has(from)) && (to === focus || lit.down.has(to));
+    const inUp = (from === focus || lit.up.has(from)) && (to === focus || lit.up.has(to));
+    return inDown ? 'edge down' : inUp ? 'edge up' : 'edge dim';
+  };
+  const nodeClass = (id: string) => {
+    const c = byId.get(id)!;
+    const cls = ['node', `L-${c.layer}`];
+    if (c.book.length) cls.push('book');
+    if (id === selected) cls.push('selected');
+    if (lit && focus) cls.push(id === focus ? 'focus' : lit.down.has(id) ? 'down' : lit.up.has(id) ? 'up' : 'dim');
+    return cls.join(' ');
+  };
+
+  return (
+    <div className="map" ref={wrap} onWheel={onWheel}
+      onPointerDown={(e) => { if ((e.target as Element).closest('.node')) return; drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => { const d = drag.current; if (d) setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y })); }}
+      onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) onSelect(null); }}>
+      <svg width="100%" height="100%">
+        <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
+          {layout.bands.map((b, i) => (
+            <g key={b.layer} className="band">
+              <rect x={layout.minX} y={b.top - 18} width={layout.width} height={b.bottom - b.top + 36} className={i % 2 ? 'odd' : ''} />
+              <text x={layout.minX + 24} y={b.top - 2} className="band-label">{LAYER_TITLES[b.layer as Layer].toUpperCase()}</text>
+            </g>
+          ))}
+          <g>
+            {concepts.flatMap((c) => c.prereqs.map((p) => {
+              const a = layout.nodes.get(p), b = layout.nodes.get(c.id);
+              if (!a || !b) return null;
+              const y1 = a.y - NODE_H / 2, y2 = b.y + NODE_H / 2, my = (y1 + y2) / 2;
+              return <path key={p + '>' + c.id} className={edgeClass(p, c.id)} d={`M${a.x},${y1} C${a.x},${my} ${b.x},${my} ${b.x},${y2}`} />;
+            }))}
+          </g>
+          {concepts.map((c) => {
+            const n = layout.nodes.get(c.id)!;
+            return (
+              <g key={c.id} className={nodeClass(c.id)} transform={`translate(${n.x - NODE_W / 2},${n.y - NODE_H / 2})`}
+                onMouseEnter={() => setHover(c.id)} onMouseLeave={() => setHover(null)}
+                onClick={() => onSelect(c.id)}>
+                <rect width={NODE_W} height={NODE_H} rx={3} />
+                {c.book.length > 0 && <rect className="book-tick" width={4} height={NODE_H} rx={1} />}
+                <text x={c.book.length ? 12 : 10} y={NODE_H / 2 + 4}>{c.title.length > 24 ? c.title.slice(0, 23) + '…' : c.title}</text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+      <div className="map-hint eyebrow">Scroll to zoom · drag to pan · hover a concept to see everything beneath it</div>
+    </div>
+  );
+}
