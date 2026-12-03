@@ -495,6 +495,13 @@
       92,
       93
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.4.1",
+     "pages": [
+      117
+     ]
     }
    ],
    "gist": "Placing the base frame where the tool frame sits at θ = 0 makes g_st(0) = I, so the forward map is the bare product of exponentials, with every twist rewritten in that frame.",
@@ -704,7 +711,7 @@
      ]
     }
    ],
-   "gist": "The dextrous workspace is the set of positions reachable with every orientation; with the tool frame at a spherical wrist's center it equals the reachable workspace.",
+   "gist": "The dextrous workspace is the set of positions reachable with every orientation; with the tool frame at a spherical wrist's center it equals the reachable workspace, and the complete workspace is then that set times all of SO(3).",
    "probes": [
     "Paint where this planar arm can put its tool pointing every way.",
     "The tool is offset from the wrist center; pick whether the dextrous region is larger, equal or smaller.",
@@ -718,7 +725,8 @@
    "prereqs": [
     "kinematics.dextrous-workspace",
     "kinematics.planar-chain-fk",
-    "geometry.circles"
+    "geometry.circles",
+    "geometry.triangle-inequality"
    ],
    "book": [
     {
@@ -810,7 +818,8 @@
    "layer": "kinematics",
    "prereqs": [
     "kinematics.planar-two-link-ik",
-    "kinematics.reachable-workspace"
+    "kinematics.reachable-workspace",
+    "geometry.triangle-inequality"
    ],
    "book": [
     {
@@ -843,7 +852,8 @@
     "rigid.exp-twist-acts",
     "linalg.projection-matrix",
     "trig.atan2",
-    "vectors.cross"
+    "vectors.cross",
+    "rigid.transform-vector"
    ],
    "book": [
     {
@@ -1105,7 +1115,7 @@
      ]
     }
    ],
-   "gist": "Treat each monomial in the other unknowns as its own linear unknown, multiply equations by monomials until the system is square, then require its determinant, a polynomial in one variable, to vanish.",
+   "gist": "Treat each monomial in the other unknowns as its own linear unknown, multiply equations by monomials until the system is square, require its determinant (a polynomial in one variable) to vanish, then read the other unknowns off the null vector.",
    "probes": [
     "Equations f1–f3 are given; drag tiles to list every unknown monomial in x2 and x3.",
     "det A(x1) is plotted; place markers at the x1 values where solutions exist.",
@@ -1119,7 +1129,8 @@
    "prereqs": [
     "kinematics.dialytic-elimination",
     "kinematics.denavit-hartenberg",
-    "trig.tan-half-angle"
+    "trig.tan-half-angle",
+    "kinematics.subproblem-1"
    ],
    "book": [
     {
@@ -1219,7 +1230,8 @@
    "prereqs": [
     "kinematics.redundant-manipulator",
     "calculus.level-sets",
-    "kinematics.planar-chain-fk"
+    "kinematics.planar-chain-fk",
+    "geometry.freedom-count"
    ],
    "book": [
     {
@@ -1288,7 +1300,8 @@
    "layer": "kinematics",
    "prereqs": [
     "kinematics.parallel-manipulator",
-    "kinematics.poe-formula"
+    "kinematics.poe-formula",
+    "geometry.freedom-count"
    ],
    "book": [
     {
@@ -1322,7 +1335,8 @@
     "kinematics.parallel-manipulator",
     "kinematics.lower-pairs",
     "rigid.dof-count",
-    "algebra.sum-notation"
+    "algebra.sum-notation",
+    "geometry.freedom-count"
    ],
    "book": [
     {
@@ -1466,7 +1480,8 @@
    "prereqs": [
     "kinematics.spherical-wrist",
     "rigid.homogeneous-matrix",
-    "rigid.so3"
+    "rigid.so3",
+    "rigid.no-global-chart"
    ],
    "book": [
     {
@@ -1725,6 +1740,39 @@
     "A line and a sphere are shown; place where p may stop.",
     "Set both slide amounts θ that give distance δ.",
     "Pick the layout with exactly one solution."
+   ]
+  },
+  {
+   "id": "kinematics.reversed-chain",
+   "title": "Reading a chain backwards",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.poe-formula",
+    "rigid.inverse-transform",
+    "rigid.moving-a-twist"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3",
+     "pages": [
+      127
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 4",
+     "pages": [
+      146,
+      147
+     ]
+    }
+   ],
+   "gist": "Swapping the roles of base and tool inverts the forward map: g_ts is again a product of exponentials, joints listed tip to base, twists moved by g_st(0)⁻¹ and angles negated; an arm with its wrist at the base (an inverse elbow) is solved like an elbow arm aimed at g_d⁻¹.",
+   "probes": [
+    "Put the joint factors of g_st(θ)⁻¹ in order for a three-joint arm.",
+    "A planar two-hinge arm sits at θ = (30°, 45°); set the joint angles of the same arm described from the tool back to the base.",
+    "An arm with its three-axis wrist at the base is drawn; pick the ordinary arm whose inverse problem it turns into."
    ]
   }
  ]

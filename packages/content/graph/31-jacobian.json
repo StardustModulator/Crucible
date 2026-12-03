@@ -8,7 +8,8 @@
     "kinematics.forward-kinematics",
     "rigid.spatial-velocity",
     "calculus.chain-rule",
-    "calculus.matrix-derivative"
+    "calculus.matrix-derivative",
+    "calculus.path-chain-rule"
    ],
    "book": [
     {
@@ -34,7 +35,8 @@
     "jacobian.end-effector-velocity",
     "kinematics.poe-formula",
     "kinematics.moved-joint-axis",
-    "rigid.adjoint"
+    "rigid.adjoint",
+    "calculus.matrix-exp-derivative"
    ],
    "book": [
     {
@@ -343,6 +345,13 @@
      "sec": "3.6",
      "pages": [
       143
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 13c",
+     "pages": [
+      150
      ]
     }
    ],
@@ -663,6 +672,13 @@
       150,
       151
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.4",
+     "pages": [
+      141
+     ]
     }
    ],
    "gist": "Hinge axes lying in one plane, parallel or not, give twists spanning at most three directions, so any four of them are dependent.",
@@ -737,7 +753,7 @@
      ]
     }
    ],
-   "gist": "Treating three Euler angles as the joints of a wrist, the rotation Jacobian drops rank exactly when the first and third axes align: ZYZ at zero middle angle, ZYX at ±90° pitch.",
+   "gist": "Treating three Euler angles as the joints of a wrist, the rotation Jacobian drops rank exactly when the first and third axes align: ZYZ at zero middle angle, ZYX (and likewise XYZ) at a ±90° middle angle.",
    "probes": [
     "Set the middle ZYZ angle at which the chart is singular.",
     "Pick the ZYX pitch values that are singular.",
@@ -863,7 +879,8 @@
    "layer": "jacobian",
    "prereqs": [
     "jacobian.velocity-ellipsoid",
-    "linalg.determinant"
+    "linalg.determinant",
+    "jacobian.planar-arm-jacobian"
    ],
    "book": [
     {
@@ -941,7 +958,9 @@
    "title": "Isotropic configuration",
    "layer": "jacobian",
    "prereqs": [
-    "jacobian.inverse-condition-number"
+    "jacobian.inverse-condition-number",
+    "jacobian.planar-arm-jacobian",
+    "jacobian.end-effector-forces"
    ],
    "book": [
     {
@@ -966,7 +985,8 @@
    "prereqs": [
     "jacobian.det-measure",
     "jacobian.inverse-condition-number",
-    "jacobian.spatial-body-relation"
+    "jacobian.spatial-body-relation",
+    "linalg.block-triangular-det"
    ],
    "book": [
     {
@@ -991,7 +1011,8 @@
    "prereqs": [
     "kinematics.self-motion-manifold",
     "jacobian.spatial-jacobian",
-    "linalg.null-space"
+    "linalg.null-space",
+    "jacobian.planar-arm-jacobian"
    ],
    "book": [
     {
@@ -1251,7 +1272,8 @@
    "prereqs": [
     "jacobian.parallel-singularity",
     "jacobian.resist-vs-apply",
-    "kinematics.stewart-platform"
+    "kinematics.stewart-platform",
+    "jacobian.leg-force-line"
    ],
    "book": [
     {
@@ -1371,6 +1393,72 @@
     "The slider drives: drag the crank to the dead point.",
     "The crank drives: pick the poses where the slider cannot be moved.",
     "Set the crank angle at the dead point."
+   ]
+  },
+  {
+   "id": "jacobian.planar-arm-jacobian",
+   "title": "Planar arm tip Jacobian",
+   "layer": "jacobian",
+   "prereqs": [
+    "kinematics.planar-chain-fk",
+    "calculus.path-chain-rule",
+    "rigid.revolute-velocity"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.1 Eq 3.64",
+     "pages": [
+      131,
+      132
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 13",
+     "pages": [
+      150
+     ]
+    }
+   ],
+   "gist": "For a planar arm, joint i alone moves the tip at its rate times the joint-to-tip arrow turned by 90°, so that arrow is column i of ∂p/∂θ; for two links det = l1 l2 sin θ2, zero exactly when the arm is straight or folded back.",
+   "probes": [
+    "Only joint 2 turns, at unit rate; draw the tip velocity arrow.",
+    "Sketch det J against the elbow angle θ2 for links of length 2 and 1.",
+    "Pick the arm poses where the tip cannot move in some direction."
+   ]
+  },
+  {
+   "id": "jacobian.leg-force-line",
+   "title": "Legs push only along their lines",
+   "layer": "jacobian",
+   "prereqs": [
+    "kinematics.stewart-platform",
+    "rigid.wrench-along-screw",
+    "jacobian.resist-vs-apply"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4",
+     "pages": [
+      141,
+      142
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 21e",
+     "pages": [
+      153
+     ]
+    }
+   ],
+   "gist": "A motorized sliding leg with free pivots at both ends can only push or pull along its own line, a pure force with no moment about that line; the wrenches a leg-driven platform can make are mixes of these line forces, and special leg layouts make them span fewer than all directions.",
+   "probes": [
+    "A leg with free pivots at both ends acts on the platform; draw the only force it can apply.",
+    "Pick which wrench one leg can produce: a force along it, a force across it, or a pure torque.",
+    "All six legs are drawn lying in one plane; set the dimension of the wrenches they can make."
    ]
   }
  ]

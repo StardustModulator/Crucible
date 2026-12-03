@@ -182,6 +182,71 @@
     "Set the dimension of the intersection of two given planes in 3D.",
     "Rotate one plane until the intersection becomes a whole plane; mark that angle."
    ]
+  },
+  {
+   "id": "calculus.path-chain-rule",
+   "title": "Chain rule along a path",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.chain-rule",
+    "calculus.partial",
+    "calculus.jacobian-matrix"
+   ],
+   "book": [],
+   "gist": "When several inputs move at once along a path θ(t), an output changes at the sum of each input's slope times that input's speed, Σ (∂f/∂θᵢ) θ̇ᵢ; in matrix form the output velocity is the Jacobian times the input velocity.",
+   "probes": [
+    "f(x, y) = 3x + 2y; x grows at 1 per second and y shrinks at 1 per second: set how fast f changes.",
+    "A walker crosses a contour map with the shown velocity; set how fast her height changes from the two slopes.",
+    "The output velocity for input 1 alone and for input 2 alone are drawn; draw the output velocity when both move at those rates."
+   ]
+  },
+  {
+   "id": "geometry.triangle-inequality",
+   "title": "Triangle inequality",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.triangles",
+    "geometry.distance"
+   ],
+   "book": [],
+   "gist": "No side of a triangle is longer than the other two together or shorter than their difference; so two rods of lengths a ≥ b hinged together can put their free end at any distance from a − b to a + b, and nowhere else.",
+   "probes": [
+    "Rods of length 5 and 3 are hinged together; set the longest and the shortest end-to-end distance.",
+    "One rod end is pinned at the origin; paint every point the free end of the second rod can reach.",
+    "Pick which triple of side lengths can actually form a triangle."
+   ]
+  },
+  {
+   "id": "geometry.freedom-count",
+   "title": "Unknowns minus equations",
+   "layer": "geometry",
+   "prereqs": [
+    "algebra.systems",
+    "geometry.planes"
+   ],
+   "book": [],
+   "gist": "Each independent equation on n unknowns removes one freedom, so the solutions usually form an (n − m)-dimensional set: a surface, a curve or isolated points; an equation that repeats information from the others removes nothing.",
+   "probes": [
+    "Three unknowns and two independent equations: pick whether the solutions form a surface, a curve or separate points.",
+    "Sketch every point with x² + y² + z² = 4 and z = 1.",
+    "Two equations in three unknowns, one a multiple of the other: set the dimension of the solution set."
+   ]
+  },
+  {
+   "id": "linalg.block-triangular-det",
+   "title": "Block-triangular determinant",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.block-matrices",
+    "linalg.det-product"
+   ],
+   "book": [],
+   "gist": "If a square matrix has a zero block below its square diagonal blocks, its determinant is the product of the diagonal blocks' determinants; the upper-right block does not matter, so [R X; 0 R] with R a rotation has determinant 1.",
+   "probes": [
+    "The diagonal blocks have determinants 2 and −3 and the lower-left block is zero; set the determinant of the whole matrix.",
+    "Drag the entries of the upper-right block; pick whether the volume scale of the map changes.",
+    "Set the determinant of [R X; 0 R] for a 3×3 rotation R and any X."
+   ]
   }
  ]
 }

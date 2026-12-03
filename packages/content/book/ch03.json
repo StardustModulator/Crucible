@@ -163,7 +163,9 @@
     "rigid.exp-twist",
     "rigid.elementary-rotations",
     "trig.angle-sum",
-    "kinematics.poe-formula"
+    "kinematics.poe-formula",
+    "rigid.rotation-about-line-pose",
+    "rigid.exp-translation-twist"
    ]
   },
   {
@@ -300,7 +302,8 @@
     "kinematics.planar-two-link-ik",
     "geometry.circles",
     "kinematics.forward-kinematics",
-    "geometry.area"
+    "geometry.area",
+    "geometry.triangle-inequality"
    ]
   },
   {
@@ -317,7 +320,8 @@
     "trig.law-of-cosines",
     "trig.atan2",
     "kinematics.ik-by-subproblems",
-    "kinematics.reachable-workspace"
+    "kinematics.reachable-workspace",
+    "geometry.triangle-inequality"
    ]
   },
   {
@@ -350,7 +354,8 @@
     "vectors.cross",
     "vectors.dot",
     "trig.atan2",
-    "vectors.length"
+    "vectors.length",
+    "rigid.transform-vector"
    ]
   },
   {
@@ -572,7 +577,8 @@
     "linalg.eigen",
     "linalg.singular-matrix",
     "linalg.null-space",
-    "kinematics.dialytic-elimination"
+    "kinematics.dialytic-elimination",
+    "linalg.condition-number"
    ]
   },
   {
@@ -590,7 +596,8 @@
     "rigid.spatial-velocity",
     "kinematics.forward-kinematics",
     "rigid.no-global-chart",
-    "calculus.matrix-derivative"
+    "calculus.matrix-derivative",
+    "calculus.path-chain-rule"
    ]
   },
   {
@@ -624,7 +631,9 @@
     "rigid.adjoint",
     "rigid.homogeneous-coordinates",
     "linalg.inverse",
-    "jacobian.spatial-jacobian"
+    "jacobian.spatial-jacobian",
+    "kinematics.base-at-tool",
+    "rigid.adjoint-inverse"
    ]
   },
   {
@@ -793,7 +802,8 @@
     "rigid.reciprocal-twist-wrench",
     "kinematics.elbow-fk",
     "rigid.reciprocal-system",
-    "jacobian.singularity"
+    "jacobian.singularity",
+    "kinematics.reversed-chain"
    ]
   },
   {
@@ -870,7 +880,9 @@
     "jacobian.redundant-statics",
     "calculus.jacobian-matrix",
     "kinematics.redundant-manipulator",
-    "linalg.null-space"
+    "linalg.null-space",
+    "geometry.freedom-count",
+    "jacobian.planar-arm-jacobian"
    ]
   },
   {
@@ -886,7 +898,8 @@
     "linalg.null-space",
     "kinematics.self-motion-manifold",
     "kinematics.redundant-manipulator",
-    "kinematics.open-chain"
+    "kinematics.open-chain",
+    "jacobian.planar-arm-jacobian"
    ]
   },
   {
@@ -905,7 +918,8 @@
     "kinematics.inverse-kinematics",
     "kinematics.ik-by-subproblems",
     "jacobian.spatial-jacobian",
-    "kinematics.joint-space"
+    "kinematics.joint-space",
+    "geometry.freedom-count"
    ]
   },
   {
@@ -956,7 +970,8 @@
     "rigid.se2",
     "kinematics.poe-formula",
     "kinematics.reference-configuration",
-    "kinematics.structure-equation"
+    "kinematics.structure-equation",
+    "geometry.freedom-count"
    ]
   },
   {
@@ -1008,7 +1023,8 @@
     "rigid.homogeneous-matrix",
     "rigid.spatial-velocity",
     "jacobian.collinear-axes-singularity",
-    "kinematics.parallel-manipulator"
+    "kinematics.parallel-manipulator",
+    "rigid.no-global-chart"
    ]
   },
   {
@@ -1050,7 +1066,9 @@
     "jacobian.parallel-singularity",
     "kinematics.stewart-platform",
     "kinematics.passive-spherical-joint",
-    "jacobian.parallel-velocity"
+    "jacobian.parallel-velocity",
+    "jacobian.leg-force-line",
+    "jacobian.four-coplanar-singularity"
    ]
   },
   {
@@ -1065,7 +1083,8 @@
     "linalg.range",
     "rigid.wrench",
     "rigid.equivalent-wrench",
-    "jacobian.actuator-singularity"
+    "jacobian.actuator-singularity",
+    "jacobian.leg-force-line"
    ]
   },
   {
@@ -1149,7 +1168,8 @@
     "jacobian.body-jacobian",
     "kinematics.subproblem-1",
     "kinematics.subproblem-2",
-    "kinematics.subproblem-3"
+    "kinematics.subproblem-3",
+    "kinematics.reversed-chain"
    ]
   },
   {
@@ -1171,7 +1191,8 @@
     "jacobian.singularity",
     "kinematics.reachable-workspace",
     "kinematics.dextrous-workspace",
-    "jacobian.rrp-wrist-jacobian"
+    "jacobian.rrp-wrist-jacobian",
+    "kinematics.reversed-chain"
    ]
   },
   {
@@ -1231,7 +1252,9 @@
     "rigid.euler-angles-zyz",
     "rigid.euler-angles-zyx",
     "jacobian.velocity-ellipsoid",
-    "jacobian.singularity"
+    "jacobian.singularity",
+    "jacobian.planar-arm-jacobian",
+    "jacobian.end-effector-forces"
    ]
   },
   {
@@ -1254,7 +1277,8 @@
     "jacobian.det-measure",
     "jacobian.spatial-body-relation",
     "rigid.reciprocal-twist-wrench",
-    "rigid.twist-coordinates"
+    "rigid.twist-coordinates",
+    "linalg.block-triangular-det"
    ]
   },
   {
@@ -1293,7 +1317,8 @@
     "jacobian.actuator-singularity",
     "kinematics.stewart-platform",
     "kinematics.gruebler",
-    "kinematics.structure-equation"
+    "kinematics.structure-equation",
+    "jacobian.leg-force-line"
    ]
   },
   {
