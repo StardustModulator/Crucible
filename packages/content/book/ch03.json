@@ -1,0 +1,1308 @@
+{
+ "range": [
+  99,
+  172
+ ],
+ "pages": [
+  {
+   "pdf": 99,
+   "book": 81,
+   "ch": 3,
+   "sec": "3.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.lower-pairs",
+    "rigid.joint-screws",
+    "rigid.screw-pitch",
+    "groups.subgroups",
+    "rigid.se3",
+    "kinematics.open-chain",
+    "rigid.rigid-body"
+   ]
+  },
+  {
+   "pdf": 100,
+   "book": 82,
+   "ch": 3,
+   "sec": "3.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.lower-pairs",
+    "kinematics.open-chain",
+    "kinematics.spherical-wrist",
+    "kinematics.poe-formula",
+    "rigid.exp-rotation",
+    "rigid.euler-angles-zyz",
+    "rigid.zyz-singularity",
+    "rigid.se2",
+    "rigid.exp-twist",
+    "kinematics.forward-kinematics",
+    "kinematics.inverse-kinematics",
+    "kinematics.ik-by-subproblems",
+    "jacobian.end-effector-velocity",
+    "jacobian.end-effector-forces"
+   ]
+  },
+  {
+   "pdf": 101,
+   "book": 83,
+   "ch": 3,
+   "sec": "3.1–3.2.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.open-chain",
+    "kinematics.joint-space",
+    "kinematics.forward-kinematics",
+    "kinematics.parallel-manipulator",
+    "kinematics.redundant-manipulator",
+    "kinematics.scara-fk",
+    "rigid.base-tool-object",
+    "kinematics.lower-pairs"
+   ]
+  },
+  {
+   "pdf": 102,
+   "book": 84,
+   "ch": 3,
+   "sec": "3.2.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.joint-space",
+    "kinematics.joint-limits",
+    "kinematics.forward-kinematics",
+    "kinematics.link-transform-chain",
+    "trig.unit-circle",
+    "geometry.torus",
+    "algebra.cartesian-product",
+    "vectors.right-hand",
+    "rigid.se3",
+    "rigid.base-tool-object",
+    "rigid.configuration-space",
+    "rigid.body-frame"
+   ]
+  },
+  {
+   "pdf": 103,
+   "book": 85,
+   "ch": 3,
+   "sec": "3.2.1–3.2.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.link-transform-chain",
+    "kinematics.single-joint-motion",
+    "rigid.compose-transforms",
+    "rigid.exp-twist-acts",
+    "rigid.joint-screws",
+    "kinematics.joint-twists",
+    "kinematics.poe-formula"
+   ]
+  },
+  {
+   "pdf": 104,
+   "book": 86,
+   "ch": 3,
+   "sec": "3.2.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.reference-configuration",
+    "kinematics.single-joint-motion",
+    "kinematics.moved-joint-axis",
+    "kinematics.poe-formula",
+    "kinematics.poe-order-independence",
+    "rigid.adjoint",
+    "rigid.exp-twist-acts",
+    "linalg.exp-similarity",
+    "rigid.moving-a-twist",
+    "kinematics.joint-twists"
+   ]
+  },
+  {
+   "pdf": 105,
+   "book": 87,
+   "ch": 3,
+   "sec": "3.2.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.reference-configuration",
+    "kinematics.joint-twists",
+    "kinematics.poe-formula",
+    "kinematics.poe-order-independence",
+    "kinematics.scara-fk",
+    "rigid.twist-coordinates",
+    "vectors.cross",
+    "rigid.se2",
+    "rigid.joint-screws",
+    "rigid.homogeneous-matrix"
+   ]
+  },
+  {
+   "pdf": 106,
+   "book": 88,
+   "ch": 3,
+   "sec": "3.2.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.joint-twists",
+    "kinematics.scara-fk",
+    "rigid.twist-coordinates",
+    "kinematics.poe-formula",
+    "rigid.homogeneous-matrix",
+    "vectors.cross"
+   ]
+  },
+  {
+   "pdf": 107,
+   "book": 89,
+   "ch": 3,
+   "sec": "3.2.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.joint-twists",
+    "kinematics.scara-fk",
+    "kinematics.elbow-fk",
+    "rigid.exp-twist",
+    "rigid.elementary-rotations",
+    "trig.angle-sum",
+    "kinematics.poe-formula"
+   ]
+  },
+  {
+   "pdf": 108,
+   "book": 90,
+   "ch": 3,
+   "sec": "3.2.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.joint-twists",
+    "kinematics.elbow-fk",
+    "kinematics.spherical-wrist",
+    "rigid.axis-point-choice",
+    "kinematics.poe-formula",
+    "trig.angle-sum"
+   ]
+  },
+  {
+   "pdf": 109,
+   "book": 91,
+   "ch": 3,
+   "sec": "3.2.2–3.2.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.reference-configuration",
+    "kinematics.twist-parameterization",
+    "kinematics.elbow-fk",
+    "kinematics.base-at-tool",
+    "kinematics.reference-offset",
+    "trig.angle-sum",
+    "trig.sin-cos",
+    "rigid.rotation-matrix",
+    "kinematics.poe-formula",
+    "kinematics.joint-twists"
+   ]
+  },
+  {
+   "pdf": 110,
+   "book": 92,
+   "ch": 3,
+   "sec": "3.2.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.base-at-tool",
+    "kinematics.reference-offset",
+    "rigid.twist-coordinates",
+    "kinematics.joint-twists",
+    "kinematics.scara-fk",
+    "vectors.cross"
+   ]
+  },
+  {
+   "pdf": 111,
+   "book": 93,
+   "ch": 3,
+   "sec": "3.2.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.twist-parameterization",
+    "kinematics.base-at-tool",
+    "kinematics.denavit-hartenberg",
+    "kinematics.scara-fk",
+    "rigid.compose-transforms",
+    "rigid.homogeneous-matrix",
+    "kinematics.link-transform-chain",
+    "kinematics.joint-twists"
+   ]
+  },
+  {
+   "pdf": 112,
+   "book": 94,
+   "ch": 3,
+   "sec": "3.2.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.denavit-hartenberg",
+    "kinematics.dh-to-twists",
+    "rigid.adjoint-twist-conjugation",
+    "rigid.exp-twist",
+    "rigid.inverse-transform",
+    "kinematics.poe-formula",
+    "kinematics.twist-parameterization"
+   ]
+  },
+  {
+   "pdf": 113,
+   "book": 95,
+   "ch": 3,
+   "sec": "3.2.3–3.2.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.dh-to-twists",
+    "kinematics.workspace",
+    "kinematics.reachable-workspace",
+    "kinematics.dextrous-workspace",
+    "kinematics.forward-kinematics",
+    "kinematics.joint-twists",
+    "algebra.sets",
+    "rigid.so3",
+    "kinematics.joint-space",
+    "rigid.se3"
+   ]
+  },
+  {
+   "pdf": 114,
+   "book": 96,
+   "ch": 3,
+   "sec": "3.2.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.spherical-wrist",
+    "kinematics.planar-chain-fk",
+    "kinematics.reachable-workspace",
+    "kinematics.dextrous-workspace",
+    "kinematics.planar-3link-workspace",
+    "rigid.so3",
+    "algebra.cartesian-product",
+    "geometry.circles",
+    "kinematics.elbow-fk"
+   ]
+  },
+  {
+   "pdf": 115,
+   "book": 97,
+   "ch": 3,
+   "sec": "3.2.4–3.3.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.planar-chain-fk",
+    "kinematics.reachable-workspace",
+    "kinematics.dextrous-workspace",
+    "kinematics.planar-3link-workspace",
+    "kinematics.inverse-kinematics",
+    "kinematics.planar-two-link-ik",
+    "geometry.circles",
+    "kinematics.forward-kinematics",
+    "geometry.area"
+   ]
+  },
+  {
+   "pdf": 116,
+   "book": 98,
+   "ch": 3,
+   "sec": "3.3.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.inverse-kinematics",
+    "kinematics.planar-two-link-ik",
+    "kinematics.ik-solution-count",
+    "trig.polar",
+    "trig.law-of-cosines",
+    "trig.atan2",
+    "kinematics.ik-by-subproblems",
+    "kinematics.reachable-workspace"
+   ]
+  },
+  {
+   "pdf": 117,
+   "book": 99,
+   "ch": 3,
+   "sec": "3.3.1–3.3.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.inverse-kinematics",
+    "kinematics.subproblem-1",
+    "kinematics.poe-formula",
+    "rigid.exp-twist-acts",
+    "rigid.points-vs-vectors",
+    "kinematics.ik-by-subproblems",
+    "rigid.exp-rotation"
+   ]
+  },
+  {
+   "pdf": 118,
+   "book": 100,
+   "ch": 3,
+   "sec": "3.3.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.subproblem-1",
+    "kinematics.subproblem-2",
+    "linalg.projection-matrix",
+    "vectors.projection",
+    "vectors.cross",
+    "vectors.dot",
+    "trig.atan2",
+    "vectors.length"
+   ]
+  },
+  {
+   "pdf": 119,
+   "book": 101,
+   "ch": 3,
+   "sec": "3.3.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.subproblem-2",
+    "geometry.circle-intersections",
+    "vectors.basis",
+    "vectors.independence",
+    "vectors.cross",
+    "kinematics.subproblem-1"
+   ]
+  },
+  {
+   "pdf": 120,
+   "book": 102,
+   "ch": 3,
+   "sec": "3.3.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.subproblem-2",
+    "kinematics.subproblem-3",
+    "algebra.systems",
+    "geometry.circle-intersections",
+    "kinematics.subproblem-1",
+    "geometry.spheres",
+    "algebra.quadratics"
+   ]
+  },
+  {
+   "pdf": 121,
+   "book": 103,
+   "ch": 3,
+   "sec": "3.3.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.subproblem-3",
+    "trig.law-of-cosines",
+    "trig.atan2",
+    "vectors.projection",
+    "geometry.circle-intersections"
+   ]
+  },
+  {
+   "pdf": 122,
+   "book": 104,
+   "ch": 3,
+   "sec": "3.3.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.ik-axis-point-trick",
+    "kinematics.ik-distance-trick",
+    "kinematics.ik-by-subproblems",
+    "kinematics.elbow-ik",
+    "rigid.exp-twist-acts",
+    "rigid.se3-is-rigid",
+    "kinematics.subproblem-2",
+    "kinematics.subproblem-3",
+    "kinematics.elbow-fk",
+    "kinematics.poe-formula"
+   ]
+  },
+  {
+   "pdf": 123,
+   "book": 105,
+   "ch": 3,
+   "sec": "3.3.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.ik-axis-point-trick",
+    "kinematics.ik-distance-trick",
+    "kinematics.wrist-decoupling",
+    "kinematics.elbow-ik",
+    "kinematics.subproblem-3",
+    "kinematics.subproblem-2",
+    "kinematics.elbow-fk",
+    "rigid.inverse-transform",
+    "kinematics.spherical-wrist"
+   ]
+  },
+  {
+   "pdf": 124,
+   "book": 106,
+   "ch": 3,
+   "sec": "3.3.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.ik-axis-point-trick",
+    "kinematics.wrist-decoupling",
+    "kinematics.elbow-ik",
+    "kinematics.scara-ik",
+    "kinematics.subproblem-1",
+    "kinematics.subproblem-2",
+    "kinematics.scara-fk",
+    "rigid.inverse-transform"
+   ]
+  },
+  {
+   "pdf": 125,
+   "book": 107,
+   "ch": 3,
+   "sec": "3.3.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.ik-axis-point-trick",
+    "kinematics.ik-distance-trick",
+    "kinematics.scara-ik",
+    "kinematics.subproblem-1",
+    "kinematics.subproblem-3",
+    "kinematics.ik-solution-count",
+    "kinematics.scara-fk"
+   ]
+  },
+  {
+   "pdf": 126,
+   "book": 108,
+   "ch": 3,
+   "sec": "3.3.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.dialytic-elimination",
+    "kinematics.general-6r-ik",
+    "algebra.polynomial-systems",
+    "algebra.polynomials",
+    "kinematics.inverse-kinematics",
+    "kinematics.ik-by-subproblems"
+   ]
+  },
+  {
+   "pdf": 127,
+   "book": 109,
+   "ch": 3,
+   "sec": "3.3.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.dialytic-elimination",
+    "linalg.singular-matrix",
+    "linalg.null-space",
+    "linalg.determinant",
+    "linalg.rank",
+    "algebra.polynomials",
+    "algebra.polynomial-systems"
+   ]
+  },
+  {
+   "pdf": 128,
+   "book": 110,
+   "ch": 3,
+   "sec": "3.3.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.denavit-hartenberg",
+    "kinematics.general-6r-ik",
+    "kinematics.poe-formula",
+    "rigid.inverse-transform",
+    "trig.sin-cos",
+    "algebra.polynomials"
+   ]
+  },
+  {
+   "pdf": 129,
+   "book": 111,
+   "ch": 3,
+   "sec": "3.3.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.denavit-hartenberg",
+    "kinematics.general-6r-ik",
+    "rigid.inverse-transform",
+    "linalg.linear-systems",
+    "trig.sin-cos"
+   ]
+  },
+  {
+   "pdf": 130,
+   "book": 112,
+   "ch": 3,
+   "sec": "3.3.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.general-6r-ik",
+    "linalg.rank",
+    "linalg.linear-systems",
+    "vectors.dot",
+    "vectors.cross",
+    "linalg.matrix-vector"
+   ]
+  },
+  {
+   "pdf": 131,
+   "book": 113,
+   "ch": 3,
+   "sec": "3.3.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.general-6r-ik",
+    "trig.tan-half-angle",
+    "kinematics.dialytic-elimination",
+    "linalg.rank",
+    "linalg.determinant",
+    "algebra.polynomials"
+   ]
+  },
+  {
+   "pdf": 132,
+   "book": 114,
+   "ch": 3,
+   "sec": "3.3.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.general-6r-ik",
+    "kinematics.ik-sixteen-bound",
+    "kinematics.subproblem-1",
+    "kinematics.elbow-ik",
+    "linalg.eigen",
+    "linalg.singular-matrix",
+    "linalg.null-space",
+    "kinematics.dialytic-elimination"
+   ]
+  },
+  {
+   "pdf": 133,
+   "book": 115,
+   "ch": 3,
+   "sec": "3.4–3.4.1",
+   "kind": "content",
+   "concepts": [
+    "jacobian.end-effector-velocity",
+    "jacobian.spatial-jacobian",
+    "jacobian.analytic-jacobian",
+    "calculus.jacobian-matrix",
+    "calculus.chain-rule",
+    "rigid.spatial-velocity",
+    "kinematics.forward-kinematics",
+    "rigid.no-global-chart",
+    "calculus.matrix-derivative"
+   ]
+  },
+  {
+   "pdf": 134,
+   "book": 116,
+   "ch": 3,
+   "sec": "3.4.1",
+   "kind": "content",
+   "concepts": [
+    "jacobian.spatial-jacobian",
+    "jacobian.column-structure",
+    "rigid.adjoint",
+    "kinematics.poe-formula",
+    "kinematics.moved-joint-axis",
+    "calculus.matrix-exp-derivative",
+    "rigid.hat-map"
+   ]
+  },
+  {
+   "pdf": 135,
+   "book": 117,
+   "ch": 3,
+   "sec": "3.4.1",
+   "kind": "content",
+   "concepts": [
+    "jacobian.body-jacobian",
+    "jacobian.spatial-body-relation",
+    "jacobian.tool-point-velocity",
+    "jacobian.resolved-rate",
+    "rigid.body-velocity",
+    "rigid.adjoint",
+    "rigid.homogeneous-coordinates",
+    "linalg.inverse",
+    "jacobian.spatial-jacobian"
+   ]
+  },
+  {
+   "pdf": 136,
+   "book": 118,
+   "ch": 3,
+   "sec": "3.4.1",
+   "kind": "content",
+   "concepts": [
+    "jacobian.column-structure",
+    "jacobian.tool-point-velocity",
+    "jacobian.resolved-rate",
+    "jacobian.scara-jacobian",
+    "ode.equations",
+    "ode.euler-steps",
+    "kinematics.scara-fk",
+    "jacobian.spatial-jacobian",
+    "rigid.spatial-velocity"
+   ]
+  },
+  {
+   "pdf": 137,
+   "book": 119,
+   "ch": 3,
+   "sec": "3.4.1",
+   "kind": "content",
+   "concepts": [
+    "jacobian.column-structure",
+    "jacobian.rrp-wrist-jacobian",
+    "kinematics.spherical-wrist",
+    "rigid.elementary-rotations",
+    "jacobian.spatial-jacobian",
+    "rigid.twist-coordinates"
+   ]
+  },
+  {
+   "pdf": 138,
+   "book": 120,
+   "ch": 3,
+   "sec": "3.4.1",
+   "kind": "content",
+   "concepts": [
+    "jacobian.column-structure",
+    "jacobian.rrp-wrist-jacobian",
+    "jacobian.analytic-jacobian",
+    "rigid.elementary-rotations",
+    "calculus.jacobian-matrix",
+    "kinematics.scara-fk",
+    "rigid.no-global-chart",
+    "jacobian.spatial-jacobian"
+   ]
+  },
+  {
+   "pdf": 139,
+   "book": 121,
+   "ch": 3,
+   "sec": "3.4.1–3.4.2",
+   "kind": "content",
+   "concepts": [
+    "jacobian.analytic-jacobian",
+    "jacobian.end-effector-forces",
+    "jacobian.resist-vs-apply",
+    "rigid.no-global-chart",
+    "physics.work",
+    "calculus.integral",
+    "rigid.spatial-body-wrench",
+    "rigid.twist-wrench-duality",
+    "jacobian.body-jacobian"
+   ]
+  },
+  {
+   "pdf": 140,
+   "book": 122,
+   "ch": 3,
+   "sec": "3.4.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.redundant-manipulator",
+    "jacobian.end-effector-forces",
+    "jacobian.resist-vs-apply",
+    "jacobian.structural-wrenches",
+    "linalg.null-space",
+    "linalg.transpose",
+    "jacobian.scara-jacobian",
+    "linalg.range"
+   ]
+  },
+  {
+   "pdf": 141,
+   "book": 123,
+   "ch": 3,
+   "sec": "3.4.2–3.4.3",
+   "kind": "content",
+   "concepts": [
+    "jacobian.structural-wrenches",
+    "jacobian.singularity",
+    "jacobian.near-singular-speeds",
+    "jacobian.scara-jacobian",
+    "linalg.rank",
+    "vectors.independence",
+    "jacobian.spatial-jacobian"
+   ]
+  },
+  {
+   "pdf": 142,
+   "book": 124,
+   "ch": 3,
+   "sec": "3.4.3",
+   "kind": "content",
+   "concepts": [
+    "jacobian.singularity",
+    "jacobian.singular-forces",
+    "jacobian.singularity-invariance",
+    "jacobian.collinear-axes-singularity",
+    "linalg.column-operations",
+    "rigid.twist-coordinates",
+    "jacobian.structural-wrenches",
+    "linalg.null-space",
+    "linalg.transpose"
+   ]
+  },
+  {
+   "pdf": 143,
+   "book": 125,
+   "ch": 3,
+   "sec": "3.4.3",
+   "kind": "content",
+   "concepts": [
+    "jacobian.singularity-invariance",
+    "jacobian.collinear-axes-singularity",
+    "jacobian.coplanar-parallel-singularity",
+    "kinematics.spherical-wrist",
+    "rigid.adjoint",
+    "linalg.column-operations",
+    "rigid.adjoint-inverse",
+    "vectors.cross"
+   ]
+  },
+  {
+   "pdf": 144,
+   "book": 126,
+   "ch": 3,
+   "sec": "3.4.3",
+   "kind": "content",
+   "concepts": [
+    "jacobian.coplanar-parallel-singularity",
+    "jacobian.four-intersecting-singularity",
+    "rigid.reciprocal-twist-wrench",
+    "rigid.reciprocal-system",
+    "kinematics.elbow-fk",
+    "rigid.adjoint"
+   ]
+  },
+  {
+   "pdf": 145,
+   "book": 127,
+   "ch": 3,
+   "sec": "3.4.3–3.4.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.joint-limits",
+    "jacobian.near-singular-speeds",
+    "jacobian.four-intersecting-singularity",
+    "jacobian.combined-singularities",
+    "jacobian.manipulability",
+    "rigid.reciprocal-twist-wrench",
+    "kinematics.elbow-fk",
+    "rigid.reciprocal-system",
+    "jacobian.singularity"
+   ]
+  },
+  {
+   "pdf": 146,
+   "book": 128,
+   "ch": 3,
+   "sec": "3.4.4",
+   "kind": "content",
+   "concepts": [
+    "jacobian.manipulability",
+    "jacobian.velocity-ellipsoid",
+    "jacobian.min-singular-value",
+    "jacobian.inverse-condition-number",
+    "linalg.svd",
+    "linalg.eigen",
+    "linalg.matrix-norm",
+    "linalg.condition-number",
+    "kinematics.workspace",
+    "kinematics.reachable-workspace",
+    "kinematics.dextrous-workspace",
+    "jacobian.body-jacobian"
+   ]
+  },
+  {
+   "pdf": 147,
+   "book": 129,
+   "ch": 3,
+   "sec": "3.4.4–3.5.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.joint-limits",
+    "kinematics.redundant-manipulator",
+    "jacobian.velocity-ellipsoid",
+    "jacobian.det-measure",
+    "jacobian.nonsingular-workspace",
+    "linalg.ellipsoids",
+    "linalg.determinant",
+    "linalg.svd",
+    "linalg.svd-ellipsoid",
+    "kinematics.dextrous-workspace",
+    "rigid.dof-count"
+   ]
+  },
+  {
+   "pdf": 148,
+   "book": 130,
+   "ch": 3,
+   "sec": "3.5.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.redundant-manipulator",
+    "kinematics.self-motion-manifold",
+    "jacobian.internal-motion",
+    "jacobian.min-norm-rates",
+    "jacobian.redundant-statics",
+    "kinematics.poe-formula",
+    "jacobian.spatial-jacobian",
+    "linalg.pseudo-inverse",
+    "linalg.null-space",
+    "rigid.spatial-velocity"
+   ]
+  },
+  {
+   "pdf": 149,
+   "book": 131,
+   "ch": 3,
+   "sec": "3.5.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.planar-chain-fk",
+    "kinematics.self-motion-manifold",
+    "jacobian.end-effector-forces",
+    "jacobian.internal-motion",
+    "jacobian.redundant-statics",
+    "calculus.jacobian-matrix",
+    "kinematics.redundant-manipulator",
+    "linalg.null-space"
+   ]
+  },
+  {
+   "pdf": 150,
+   "book": 132,
+   "ch": 3,
+   "sec": "3.5.1–3.5.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.parallel-manipulator",
+    "kinematics.structure-equation",
+    "jacobian.internal-motion",
+    "linalg.null-space",
+    "kinematics.self-motion-manifold",
+    "kinematics.redundant-manipulator",
+    "kinematics.open-chain"
+   ]
+  },
+  {
+   "pdf": 151,
+   "book": 133,
+   "ch": 3,
+   "sec": "3.5.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.structure-equation",
+    "kinematics.gruebler",
+    "kinematics.parallel-ik",
+    "jacobian.parallel-velocity",
+    "kinematics.lower-pairs",
+    "rigid.dof-count",
+    "kinematics.inverse-kinematics",
+    "kinematics.ik-by-subproblems",
+    "jacobian.spatial-jacobian",
+    "kinematics.joint-space"
+   ]
+  },
+  {
+   "pdf": 152,
+   "book": 134,
+   "ch": 3,
+   "sec": "3.5.2",
+   "kind": "content",
+   "concepts": [
+    "jacobian.parallel-velocity",
+    "jacobian.internal-force",
+    "jacobian.parallel-singularity",
+    "linalg.block-matrices",
+    "linalg.range",
+    "jacobian.end-effector-forces",
+    "jacobian.singularity",
+    "linalg.subspace-intersection"
+   ]
+  },
+  {
+   "pdf": 153,
+   "book": 135,
+   "ch": 3,
+   "sec": "3.5.2–3.5.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.four-bar",
+    "kinematics.coupler-curve",
+    "jacobian.parallel-singularity",
+    "jacobian.actuator-singularity",
+    "kinematics.structure-equation",
+    "kinematics.gruebler",
+    "jacobian.singularity",
+    "kinematics.stewart-platform",
+    "kinematics.parallel-manipulator"
+   ]
+  },
+  {
+   "pdf": 154,
+   "book": 136,
+   "ch": 3,
+   "sec": "3.5.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.gruebler",
+    "kinematics.gruebler-dependence",
+    "kinematics.four-bar",
+    "rigid.se2",
+    "kinematics.poe-formula",
+    "kinematics.reference-configuration",
+    "kinematics.structure-equation"
+   ]
+  },
+  {
+   "pdf": 155,
+   "book": 137,
+   "ch": 3,
+   "sec": "3.5.3",
+   "kind": "content",
+   "concepts": [
+    "kinematics.four-bar",
+    "jacobian.parallel-velocity",
+    "jacobian.active-passive-split",
+    "jacobian.four-bar-singularity",
+    "jacobian.uncertainty-configuration",
+    "jacobian.coplanar-parallel-singularity",
+    "jacobian.column-structure",
+    "linalg.range",
+    "jacobian.parallel-singularity"
+   ]
+  },
+  {
+   "pdf": 156,
+   "book": 138,
+   "ch": 3,
+   "sec": "3.5.3–3.5.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.passive-spherical-joint",
+    "kinematics.stewart-platform",
+    "jacobian.four-bar-singularity",
+    "jacobian.uncertainty-configuration",
+    "linalg.null-space",
+    "kinematics.spherical-wrist",
+    "jacobian.parallel-velocity",
+    "kinematics.four-bar",
+    "kinematics.parallel-manipulator"
+   ]
+  },
+  {
+   "pdf": 157,
+   "book": 139,
+   "ch": 3,
+   "sec": "3.5.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.passive-spherical-joint",
+    "kinematics.stewart-platform",
+    "rigid.so3",
+    "rigid.homogeneous-matrix",
+    "rigid.spatial-velocity",
+    "jacobian.collinear-axes-singularity",
+    "kinematics.parallel-manipulator"
+   ]
+  },
+  {
+   "pdf": 158,
+   "book": 140,
+   "ch": 3,
+   "sec": "3.5.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.passive-spherical-joint",
+    "kinematics.stewart-platform",
+    "kinematics.stewart-ik",
+    "kinematics.stewart-mobility-count",
+    "jacobian.stewart-never-singular",
+    "rigid.twist-coordinates",
+    "vectors.independence",
+    "geometry.distance",
+    "rigid.transform-point",
+    "kinematics.ik-by-subproblems",
+    "kinematics.parallel-ik",
+    "jacobian.parallel-velocity"
+   ]
+  },
+  {
+   "pdf": 159,
+   "book": 141,
+   "ch": 3,
+   "sec": "3.5.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.planar-truss",
+    "jacobian.actuator-singularity",
+    "jacobian.stewart-never-singular",
+    "jacobian.concurrent-leg-singularity",
+    "rigid.wrench-along-screw",
+    "jacobian.coplanar-parallel-singularity",
+    "jacobian.four-intersecting-singularity",
+    "jacobian.collinear-axes-singularity",
+    "jacobian.parallel-singularity",
+    "kinematics.stewart-platform",
+    "kinematics.passive-spherical-joint",
+    "jacobian.parallel-velocity"
+   ]
+  },
+  {
+   "pdf": 160,
+   "book": 142,
+   "ch": 3,
+   "sec": "3.5.4",
+   "kind": "content",
+   "concepts": [
+    "kinematics.planar-truss",
+    "jacobian.concurrent-leg-singularity",
+    "linalg.range",
+    "rigid.wrench",
+    "rigid.equivalent-wrench",
+    "jacobian.actuator-singularity"
+   ]
+  },
+  {
+   "pdf": 161,
+   "book": 143,
+   "ch": 3,
+   "sec": "3.6 Summary",
+   "kind": "summary",
+   "concepts": [
+    "kinematics.forward-kinematics",
+    "kinematics.poe-formula",
+    "kinematics.workspace",
+    "kinematics.inverse-kinematics",
+    "kinematics.ik-by-subproblems",
+    "jacobian.spatial-jacobian",
+    "jacobian.body-jacobian",
+    "jacobian.end-effector-forces",
+    "kinematics.joint-twists",
+    "kinematics.reachable-workspace",
+    "kinematics.dextrous-workspace",
+    "kinematics.subproblem-1",
+    "kinematics.subproblem-2",
+    "kinematics.subproblem-3",
+    "kinematics.ik-axis-point-trick",
+    "kinematics.ik-distance-trick",
+    "rigid.exp-twist",
+    "rigid.adjoint"
+   ]
+  },
+  {
+   "pdf": 162,
+   "book": 144,
+   "ch": 3,
+   "sec": "3.6 Summary–3.7 Bibliography",
+   "kind": "summary",
+   "concepts": [
+    "kinematics.redundant-manipulator",
+    "kinematics.self-motion-manifold",
+    "kinematics.parallel-manipulator",
+    "kinematics.structure-equation",
+    "jacobian.singularity",
+    "jacobian.collinear-axes-singularity",
+    "jacobian.coplanar-parallel-singularity",
+    "jacobian.four-intersecting-singularity",
+    "jacobian.manipulability",
+    "jacobian.internal-motion",
+    "jacobian.parallel-velocity",
+    "jacobian.parallel-singularity",
+    "jacobian.actuator-singularity",
+    "kinematics.poe-formula"
+   ]
+  },
+  {
+   "pdf": 163,
+   "book": 145,
+   "ch": 3,
+   "sec": "3.7 Bibliography",
+   "kind": "references",
+   "concepts": [
+    "kinematics.ik-sixteen-bound",
+    "kinematics.coupler-curve",
+    "kinematics.general-6r-ik",
+    "kinematics.four-bar",
+    "kinematics.parallel-manipulator"
+   ]
+  },
+  {
+   "pdf": 164,
+   "book": 146,
+   "ch": 3,
+   "sec": "3.8 Ex 1–4",
+   "kind": "exercises",
+   "concepts": [
+    "kinematics.joint-twists",
+    "kinematics.poe-order-independence",
+    "kinematics.ik-by-subproblems",
+    "jacobian.column-structure",
+    "kinematics.forward-kinematics",
+    "kinematics.poe-formula",
+    "jacobian.spatial-jacobian",
+    "jacobian.body-jacobian",
+    "kinematics.subproblem-1",
+    "kinematics.subproblem-2",
+    "kinematics.subproblem-3"
+   ]
+  },
+  {
+   "pdf": 165,
+   "book": 147,
+   "ch": 3,
+   "sec": "3.8 Ex 4–6",
+   "kind": "exercises",
+   "concepts": [
+    "kinematics.ik-solution-count",
+    "kinematics.ik-by-subproblems",
+    "kinematics.subproblem-2-skew",
+    "kinematics.subproblem-4",
+    "kinematics.forward-kinematics",
+    "kinematics.elbow-fk",
+    "kinematics.elbow-ik",
+    "jacobian.spatial-jacobian",
+    "jacobian.body-jacobian",
+    "jacobian.singularity",
+    "kinematics.reachable-workspace",
+    "kinematics.dextrous-workspace",
+    "jacobian.rrp-wrist-jacobian"
+   ]
+  },
+  {
+   "pdf": 166,
+   "book": 148,
+   "ch": 3,
+   "sec": "3.8 Ex 6–9",
+   "kind": "exercises",
+   "concepts": [
+    "kinematics.subproblem-4",
+    "kinematics.subproblem-5",
+    "jacobian.tool-independence",
+    "kinematics.scara-ik",
+    "linalg.svd",
+    "linalg.svd-subspaces",
+    "linalg.rank",
+    "jacobian.spatial-jacobian",
+    "rigid.spatial-velocity"
+   ]
+  },
+  {
+   "pdf": 167,
+   "book": 149,
+   "ch": 3,
+   "sec": "3.8 Ex 9–11",
+   "kind": "exercises",
+   "concepts": [
+    "jacobian.velocity-ellipsoid",
+    "jacobian.det-measure",
+    "linalg.svd-subspaces",
+    "linalg.svd",
+    "linalg.svd-ellipsoid",
+    "linalg.null-space",
+    "linalg.range",
+    "linalg.orthogonal-matrices",
+    "linalg.determinant",
+    "jacobian.manipulability",
+    "jacobian.singularity"
+   ]
+  },
+  {
+   "pdf": 168,
+   "book": 150,
+   "ch": 3,
+   "sec": "3.8 Ex 12–15",
+   "kind": "exercises",
+   "concepts": [
+    "jacobian.four-coplanar-singularity",
+    "jacobian.euler-angle-singularity",
+    "jacobian.task-manipulability",
+    "jacobian.isotropic-point",
+    "linalg.ellipsoids",
+    "linalg.condition-number",
+    "linalg.svd",
+    "kinematics.planar-two-link-ik",
+    "kinematics.elbow-fk",
+    "rigid.euler-angles-zyz",
+    "rigid.euler-angles-zyx",
+    "jacobian.velocity-ellipsoid",
+    "jacobian.singularity"
+   ]
+  },
+  {
+   "pdf": 169,
+   "book": 151,
+   "ch": 3,
+   "sec": "3.8 Ex 15–20",
+   "kind": "exercises",
+   "concepts": [
+    "kinematics.slider-crank",
+    "jacobian.singular-forces",
+    "jacobian.four-coplanar-singularity",
+    "jacobian.common-line-singularity",
+    "jacobian.prismatic-plane-singularity",
+    "jacobian.measure-frame-dependence",
+    "jacobian.singularity",
+    "jacobian.manipulability",
+    "jacobian.min-singular-value",
+    "jacobian.inverse-condition-number",
+    "jacobian.det-measure",
+    "jacobian.spatial-body-relation",
+    "rigid.reciprocal-twist-wrench",
+    "rigid.twist-coordinates"
+   ]
+  },
+  {
+   "pdf": 170,
+   "book": 152,
+   "ch": 3,
+   "sec": "3.8 Ex 20–21",
+   "kind": "exercises",
+   "concepts": [
+    "kinematics.gruebler-dependence",
+    "kinematics.planar-truss",
+    "kinematics.slider-crank",
+    "jacobian.slider-crank-singularity",
+    "kinematics.gruebler",
+    "kinematics.structure-equation",
+    "jacobian.parallel-velocity",
+    "jacobian.actuator-singularity",
+    "jacobian.parallel-singularity",
+    "rigid.se2"
+   ]
+  },
+  {
+   "pdf": 171,
+   "book": 153,
+   "ch": 3,
+   "sec": "3.8 Ex 21–22",
+   "kind": "exercises",
+   "concepts": [
+    "kinematics.universal-joint",
+    "kinematics.stewart-mobility-count",
+    "kinematics.planar-truss",
+    "jacobian.stewart-never-singular",
+    "jacobian.concurrent-leg-singularity",
+    "jacobian.parallel-velocity",
+    "jacobian.parallel-singularity",
+    "jacobian.actuator-singularity",
+    "kinematics.stewart-platform",
+    "kinematics.gruebler",
+    "kinematics.structure-equation"
+   ]
+  },
+  {
+   "pdf": 172,
+   "book": 154,
+   "ch": 3,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}

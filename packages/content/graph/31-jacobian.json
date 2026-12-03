@@ -1,0 +1,1377 @@
+{
+ "concepts": [
+  {
+   "id": "jacobian.end-effector-velocity",
+   "title": "Tool velocity is linear in θ̇",
+   "layer": "jacobian",
+   "prereqs": [
+    "kinematics.forward-kinematics",
+    "rigid.spatial-velocity",
+    "calculus.chain-rule",
+    "calculus.matrix-derivative"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1 Eq 3.51",
+     "pages": [
+      115
+     ]
+    }
+   ],
+   "gist": "As the joints move along θ(t), the tool's spatial velocity ġ g⁻¹ is a sum of one twist per joint scaled by that joint's rate, so it depends linearly on θ̇.",
+   "probes": [
+    "Joint 1 alone turns at unit rate: draw the tip velocity; then joint 2 alone; then both: draw the sum.",
+    "All joint rates double; set the new tip speed.",
+    "Pick the tip velocity arrow for θ̇ = (1, −1)."
+   ]
+  },
+  {
+   "id": "jacobian.spatial-jacobian",
+   "title": "Spatial manipulator Jacobian",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.end-effector-velocity",
+    "kinematics.poe-formula",
+    "kinematics.moved-joint-axis",
+    "rigid.adjoint"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1 Eq 3.52–3.54",
+     "pages": [
+      115,
+      116
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    }
+   ],
+   "gist": "The spatial Jacobian is the 6×n matrix with V^s = J^s θ̇; with the exponential form its column i is joint i's home twist carried by the earlier joints, Ad of e^(ξ̂₁θ₁)···e^(ξ̂ᵢ₋₁θᵢ₋₁) applied to ξᵢ.",
+   "probes": [
+    "The arm is bent; drag each column's screw axis to where that joint's axis now lies.",
+    "A vertical hinge passes through (1, 2, 0); set the six entries of its column.",
+    "Joint rates (1, 0, 2) are given; draw the tool's spatial twist axis."
+   ]
+  },
+  {
+   "id": "jacobian.column-structure",
+   "title": "Column i ignores later joints",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.spatial-jacobian"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1",
+     "pages": [
+      116
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.4.1 Ex 3.8–3.9",
+     "pages": [
+      118,
+      119,
+      120
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 3c",
+     "pages": [
+      146
+     ]
+    }
+   ],
+   "gist": "Column i of J^s depends only on θ1 … θ(i−1): it is joint i's twist in the current pose, so the Jacobian can be written down by looking at where the axes are.",
+   "probes": [
+    "Joint 4 turns; paint the Jacobian columns that change.",
+    "Joint 1 turns by 90°; drag column 3's axis arrow.",
+    "Paint the joints whose angles appear in column 3."
+   ]
+  },
+  {
+   "id": "jacobian.body-jacobian",
+   "title": "Body manipulator Jacobian",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.spatial-jacobian",
+    "rigid.body-velocity",
+    "rigid.adjoint-inverse"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1 Eq 3.55",
+     "pages": [
+      117
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    }
+   ],
+   "gist": "The body Jacobian gives the tool's body velocity, V^b = J^b θ̇; its columns are the joint twists seen from the current tool frame, and g_st(0) enters them explicitly.",
+   "probes": [
+    "In the tool frame, drag column 1's axis to where joint 1 appears.",
+    "The base frame is moved; pick whether J^b changes.",
+    "The tool frame is turned 90° on the flange; pick the new first column of J^b."
+   ]
+  },
+  {
+   "id": "jacobian.spatial-body-relation",
+   "title": "J^s = Ad_g J^b",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.body-jacobian",
+    "rigid.adjoint"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1 Eq 3.56",
+     "pages": [
+      117
+     ]
+    }
+   ],
+   "gist": "Both Jacobians describe the same joint motions in different frames, so J^s equals Ad of the current tool pose times J^b, column by column.",
+   "probes": [
+    "A J^b column is drawn as a screw in the tool frame; drag it to the base frame.",
+    "Order the tiles J^b, Ad_g, J^s into a correct equation.",
+    "The tool frame coincides with the base frame; pick how J^s and J^b relate."
+   ]
+  },
+  {
+   "id": "jacobian.tool-point-velocity",
+   "title": "Velocity of a point on the tool",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.spatial-body-relation",
+    "rigid.spatial-velocity-meaning"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1",
+     "pages": [
+      117,
+      118
+     ]
+    }
+   ],
+   "gist": "A point carried by the tool moves with velocity (J θ̇)^ times its coordinates, with Jacobian and point in the same frame; for the tool origin this gives ṗ.",
+   "probes": [
+    "θ̇ is given; draw the velocity of the marked tool tip.",
+    "Two points on the gripper are marked; draw both velocity arrows.",
+    "Set the speed of the tool origin for this θ̇."
+   ]
+  },
+  {
+   "id": "jacobian.resolved-rate",
+   "title": "Steering with J⁻¹",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.spatial-jacobian",
+    "linalg.inverse",
+    "ode.euler-steps"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1 Eq 3.57",
+     "pages": [
+      117,
+      118
+     ]
+    }
+   ],
+   "gist": "When J is invertible, θ̇ = J⁻¹V turns a desired tool path into a joint-rate ODE; integrating it moves the tool along the path without solving the inverse kinematics.",
+   "probes": [
+    "A straight tool path is drawn; sketch θ1(t) and θ2(t) that produce it.",
+    "Take one Euler step: place the arm after Δt using θ̇ = J⁻¹V.",
+    "Pick the joint-rate vector that moves the tip straight up."
+   ]
+  },
+  {
+   "id": "jacobian.scara-jacobian",
+   "title": "SCARA Jacobian by inspection",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.column-structure",
+    "kinematics.scara-fk"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1 Ex 3.8",
+     "pages": [
+      118
+     ]
+    }
+   ],
+   "gist": "For the SCARA the hinge axes stay vertical and only their axis points move, while the slide column is a pure upward translation.",
+   "probes": [
+    "The arm is bent; drag the three vertical axis markers to their current spots.",
+    "θ1 = 90° and l1 = 1: set column 2's linear part.",
+    "Paint the rows of J^s that are always zero."
+   ]
+  },
+  {
+   "id": "jacobian.rrp-wrist-jacobian",
+   "title": "Jacobian of a sliding-elbow arm",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.column-structure",
+    "kinematics.spherical-wrist"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.1 Ex 3.9",
+     "pages": [
+      119,
+      120
+     ]
+    }
+   ],
+   "gist": "For an arm with two shoulder hinges, a radial slide and a spherical wrist, the slide column is a pure translation along the current arm direction and the wrist columns pass through the moved wrist center.",
+   "probes": [
+    "The shoulder joints have turned; drag the slide-direction arrow.",
+    "The slide extends by 0.5; place the wrist center.",
+    "Pick the column whose angular part is zero."
+   ]
+  },
+  {
+   "id": "jacobian.analytic-jacobian",
+   "title": "Coordinate vs twist Jacobian",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.spatial-jacobian",
+    "calculus.jacobian-matrix",
+    "rigid.gimbal-singularity"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4",
+     "pages": [
+      115
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.4.1",
+     "pages": [
+      120,
+      121
+     ]
+    }
+   ],
+   "gist": "Differentiating the pose written in six coordinates gives a same-sized matrix whose columns are not joint twists, and whose singularities may come from the coordinates rather than the arm.",
+   "probes": [
+    "Pick which matrix's columns can be drawn as screw axes.",
+    "The angle chart is at gimbal lock; pick whether the arm can still turn the tool, then whether the angle-rate matrix is singular.",
+    "Set the rank of each matrix at this pose."
+   ]
+  },
+  {
+   "id": "jacobian.tool-independence",
+   "title": "J^s ignores where T sits",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.spatial-jacobian",
+    "rigid.spatial-velocity-chain"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 8",
+     "pages": [
+      148
+     ]
+    }
+   ],
+   "gist": "Moving the tool frame elsewhere on the last link leaves the spatial velocity and J^s unchanged, while the body velocity and J^b change.",
+   "probes": [
+    "The tool frame shifts along the gripper; pick which of V^s and V^b changes.",
+    "Draw the spatial twist axis for two different tool-frame choices.",
+    "Set column 1 of J^s after the tool frame is shifted."
+   ]
+  },
+  {
+   "id": "jacobian.end-effector-forces",
+   "title": "Joint torques from a tool wrench",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.body-jacobian",
+    "rigid.wrench-work",
+    "physics.power",
+    "linalg.transpose"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.2 Eq 3.59–3.60",
+     "pages": [
+      121,
+      122
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.1 Eq 3.63",
+     "pages": [
+      131
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    }
+   ],
+   "gist": "Matching joint power θ̇ · τ with tool power V · F for every motion gives τ = Jᵀ F (body Jacobian with body wrench, spatial with spatial): the torques that balance a wrench at the tool.",
+   "probes": [
+    "A weight hangs from a two-link arm's tip; set each joint's holding torque.",
+    "A sideways push acts at the tip; pick which joint feels the larger torque.",
+    "Drag the push direction until joint 1 feels zero torque."
+   ]
+  },
+  {
+   "id": "jacobian.resist-vs-apply",
+   "title": "Resisting vs producing wrenches",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.end-effector-forces",
+    "linalg.range"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.2",
+     "pages": [
+      121,
+      122
+     ]
+    }
+   ],
+   "gist": "τ = Jᵀ F always says which torques resist a wrench, but producing any wanted wrench needs Jᵀ to reach it; with fewer joints than task freedoms some wrenches can be resisted but never applied.",
+   "probes": [
+    "A two-joint planar arm: paint the tip wrenches it can apply.",
+    "Pick the wrench the arm can only resist.",
+    "Set how many independent wrenches a four-joint SCARA can apply."
+   ]
+  },
+  {
+   "id": "jacobian.structural-wrenches",
+   "title": "Wrenches the structure carries",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.resist-vs-apply",
+    "linalg.null-space",
+    "jacobian.scara-jacobian"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.2 Ex 3.10",
+     "pages": [
+      122,
+      123
+     ]
+    }
+   ],
+   "gist": "Wrenches in the null space of Jᵀ need no joint torque: the bearings absorb them; a SCARA carries torques about the horizontal axes this way.",
+   "probes": [
+    "The SCARA tool is twisted about the x-axis; set the joint torques.",
+    "Pick every tool wrench that loads no motor.",
+    "Draw the torque axis that the SCARA structure absorbs."
+   ]
+  },
+  {
+   "id": "jacobian.singularity",
+   "title": "Singular configuration",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.spatial-jacobian",
+    "linalg.rank",
+    "linalg.singular-matrix"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3",
+     "pages": [
+      123,
+      124
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "A configuration is singular when the Jacobian loses rank: at that instant some tool velocities cannot be produced by any joint rates.",
+   "probes": [
+    "Drag the two-link arm into every pose where the tip cannot move outward.",
+    "Pick the poses where the Jacobian's columns are dependent.",
+    "At this pose, draw a tip velocity the arm cannot produce."
+   ]
+  },
+  {
+   "id": "jacobian.near-singular-speeds",
+   "title": "Huge joint rates near singularity",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.singularity",
+    "jacobian.resolved-rate"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3",
+     "pages": [
+      123
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.4.4",
+     "pages": [
+      127
+     ]
+    }
+   ],
+   "gist": "Close to a singular pose J⁻¹ is huge in the lost direction, so even a slow tool motion that way demands very fast joints.",
+   "probes": [
+    "The tip moves outward at constant speed as the arm nears full stretch; sketch the elbow rate.",
+    "Set the elbow rate needed 1° short of straight.",
+    "Pick which tool direction is cheap and which costly at this pose."
+   ]
+  },
+  {
+   "id": "jacobian.singular-forces",
+   "title": "Wrenches at a singularity",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.singularity",
+    "jacobian.structural-wrenches",
+    "rigid.reciprocal-twist-wrench"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3",
+     "pages": [
+      124
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 19",
+     "pages": [
+      151
+     ]
+    }
+   ],
+   "gist": "At a singular pose some tool wrench does no work on any column twist, so it is balanced with zero joint torque; the arm bears it freely but cannot push that way.",
+   "probes": [
+    "The arm is fully stretched; draw the tip force that needs no torque.",
+    "Pick the wrench reciprocal to every joint twist.",
+    "Set the motor torques for an inward push at full stretch."
+   ]
+  },
+  {
+   "id": "jacobian.singularity-invariance",
+   "title": "Rank survives frame changes",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.singularity",
+    "linalg.column-operations",
+    "jacobian.spatial-body-relation"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3",
+     "pages": [
+      124,
+      125
+     ]
+    }
+   ],
+   "gist": "Column operations and multiplying by an invertible Ad matrix never change rank, so singularity can be tested in whatever frame or column combination makes it obvious.",
+   "probes": [
+    "Pick which matrices share J's rank: Ad_g J, J with columns swapped, J with a column zeroed.",
+    "Drag the reference frame to the point that makes the dependence obvious.",
+    "Set the rank after subtracting column 1 from column 2."
+   ]
+  },
+  {
+   "id": "jacobian.collinear-axes-singularity",
+   "title": "Two collinear revolute axes",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.singularity-invariance",
+    "kinematics.spherical-wrist"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3 Ex 3.11",
+     "pages": [
+      124,
+      125
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "If two hinge axes lie on one line their twists agree up to sign and the Jacobian is singular; a wrist hits this when its middle joint lines up the outer two.",
+   "probes": [
+    "Turn the middle wrist joint until two axes coincide; set that angle.",
+    "Pick the rotation the wrist cannot make in that pose.",
+    "Drag the arm into a pose with two collinear axes."
+   ]
+  },
+  {
+   "id": "jacobian.coplanar-parallel-singularity",
+   "title": "Three parallel coplanar axes",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.singularity-invariance",
+    "rigid.coplanar-parallel-dependent"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3 Ex 3.12",
+     "pages": [
+      125,
+      126
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "Three parallel hinge axes lying in one plane give dependent twists (seen from a frame in that plane they span only two directions); an outstretched elbow arm is an example.",
+   "probes": [
+    "Drag the elbow until shoulder, elbow and wrist axes share a plane; set that angle.",
+    "Pick which of three arm poses is singular.",
+    "Draw the tool velocity lost at full stretch."
+   ]
+  },
+  {
+   "id": "jacobian.four-intersecting-singularity",
+   "title": "Four axes through one point",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.singularity",
+    "rigid.reciprocal-dimension"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3 Ex 3.13",
+     "pages": [
+      126,
+      127
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "A pure force through a point does no work on any hinge whose axis passes there, so four such axes leave a 3-dimensional reciprocal system and span at most three directions.",
+   "probes": [
+    "Pick the force lines that do no work on a given hinge.",
+    "Four axes meet at a point; set the rank of their twists.",
+    "Drag the last wrist axis until it passes through the shoulder point."
+   ]
+  },
+  {
+   "id": "jacobian.combined-singularities",
+   "title": "Several singularities at once",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.collinear-axes-singularity",
+    "jacobian.coplanar-parallel-singularity",
+    "jacobian.four-intersecting-singularity"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.3",
+     "pages": [
+      127
+     ]
+    }
+   ],
+   "gist": "One pose can meet several singular conditions; the freedom lost equals the drop in rank, which can be less than the number of conditions when two remove the same direction.",
+   "probes": [
+    "The elbow arm points straight up; set the rank of its Jacobian.",
+    "Paint the singular conditions this pose meets.",
+    "Pick the tool directions it has lost."
+   ]
+  },
+  {
+   "id": "jacobian.four-coplanar-singularity",
+   "title": "Four coplanar revolute axes",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.coplanar-parallel-singularity",
+    "rigid.se2"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 15",
+     "pages": [
+      150,
+      151
+     ]
+    }
+   ],
+   "gist": "Hinge axes lying in one plane, parallel or not, give twists spanning at most three directions, so any four of them are dependent.",
+   "probes": [
+    "Four axes lie in a table plane; set the rank of their twists.",
+    "Pick the arm pose with four coplanar axes.",
+    "Draw a tool velocity they cannot produce."
+   ]
+  },
+  {
+   "id": "jacobian.common-line-singularity",
+   "title": "Six axes meeting one line",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.four-intersecting-singularity",
+    "rigid.reciprocal-system"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 16",
+     "pages": [
+      151
+     ]
+    }
+   ],
+   "gist": "If every joint axis crosses one common line, a pure force along that line does no work on any joint, so the six twists are dependent.",
+   "probes": [
+    "Draw the line that all six axes cross.",
+    "Pick the wrench that needs no joint torque.",
+    "Set the rank of the six twists."
+   ]
+  },
+  {
+   "id": "jacobian.prismatic-plane-singularity",
+   "title": "Slide normal to two parallel hinges",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.coplanar-parallel-singularity"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 17",
+     "pages": [
+      151
+     ]
+    }
+   ],
+   "gist": "A slide perpendicular to the plane of two parallel hinges repeats a direction the hinges already give, so the three twists are dependent.",
+   "probes": [
+    "Drag the slide axis until it is normal to the hinges' plane.",
+    "Set the rank of the three twists.",
+    "Pick an arm that shows this singularity."
+   ]
+  },
+  {
+   "id": "jacobian.euler-angle-singularity",
+   "title": "Euler angles as a wrist",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.collinear-axes-singularity",
+    "rigid.euler-angles-zyz",
+    "rigid.euler-angles-zyx"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 14",
+     "pages": [
+      150
+     ]
+    }
+   ],
+   "gist": "Treating three Euler angles as the joints of a wrist, the rotation Jacobian drops rank exactly when the first and third axes align: ZYZ at zero middle angle, ZYX at ±90° pitch.",
+   "probes": [
+    "Set the middle ZYZ angle at which the chart is singular.",
+    "Pick the ZYX pitch values that are singular.",
+    "Drag the gimbal until its outer rings align."
+   ]
+  },
+  {
+   "id": "jacobian.manipulability",
+   "title": "Manipulability",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.singularity",
+    "kinematics.workspace",
+    "jacobian.body-jacobian",
+    "linalg.svd"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.4",
+     "pages": [
+      127,
+      128
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "Manipulability rates how freely the tool can move: globally by which poses are reachable, locally by how evenly the body Jacobian maps joint rates to tool velocities.",
+   "probes": [
+    "Pick the arm pose that moves most easily in every direction.",
+    "Sketch a manipulability score as the elbow angle sweeps from 0° to 180°.",
+    "Mark the elbow angles where the score is zero."
+   ]
+  },
+  {
+   "id": "jacobian.velocity-ellipsoid",
+   "title": "Manipulability ellipsoid",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.manipulability",
+    "linalg.svd-ellipsoid"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.4",
+     "pages": [
+      128,
+      129
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 11",
+     "pages": [
+      149
+     ]
+    }
+   ],
+   "gist": "Joint-rate vectors of unit size map through J to an ellipsoid of tool velocities whose semi-axes are the singular values, pointing along the left singular directions.",
+   "probes": [
+    "Two-link arm: sketch the tip-velocity ellipse for unit joint rates.",
+    "The elbow straightens; pick how the ellipse changes.",
+    "Set the ellipse's long and short semi-axes."
+   ]
+  },
+  {
+   "id": "jacobian.min-singular-value",
+   "title": "Smallest singular value µ1",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.velocity-ellipsoid"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.4 Ex 3.14",
+     "pages": [
+      128
+     ]
+    }
+   ],
+   "gist": "µ1 = σ_min(J) is the slowest tool speed a unit joint-rate vector can give, in the hardest direction; it is zero exactly at a singularity.",
+   "probes": [
+    "Draw the direction in which this arm's tip moves slowest.",
+    "Set µ1 for the ellipse shown.",
+    "Sketch µ1 against elbow angle."
+   ]
+  },
+  {
+   "id": "jacobian.inverse-condition-number",
+   "title": "Inverse condition number µ2",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.min-singular-value",
+    "linalg.condition-number"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.4 Ex 3.15",
+     "pages": [
+      128
+     ]
+    }
+   ],
+   "gist": "µ2 = σ_min/σ_max says how round the velocity ellipsoid is, i.e. how little tool speed depends on joint-rate direction: 1 for round, 0 at a singularity.",
+   "probes": [
+    "Set µ2 for semi-axes 3 and 1.",
+    "Pick the arm pose with µ2 closest to 1.",
+    "Sketch µ2 against elbow angle."
+   ]
+  },
+  {
+   "id": "jacobian.det-measure",
+   "title": "Jacobian determinant µ3",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.velocity-ellipsoid",
+    "linalg.determinant"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.4 Ex 3.16",
+     "pages": [
+      129
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 10",
+     "pages": [
+      149
+     ]
+    }
+   ],
+   "gist": "µ3 = det J is the product of the singular values, the volume of the velocity ellipsoid; it vanishes only at singularities but can be large even when one axis is tiny.",
+   "probes": [
+    "Set det J for semi-axes 4 and 0.5.",
+    "Pick the ellipse with the larger µ3 but the worse roundness.",
+    "Sketch det J against elbow angle for a two-link arm."
+   ]
+  },
+  {
+   "id": "jacobian.nonsingular-workspace",
+   "title": "Dextrous set by manipulability",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.min-singular-value",
+    "kinematics.dextrous-workspace"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.4 Eq 3.61",
+     "pages": [
+      129
+     ]
+    }
+   ],
+   "gist": "Another dextrous workspace is the set of reachable poses where a manipulability measure is nonzero, i.e. poses from which the tool can move a little in every direction.",
+   "probes": [
+    "Paint the two-link arm's reachable points from which it can move every way.",
+    "Pick whether the outer boundary circle belongs to this set.",
+    "Mark the poses removed compared with the reachable workspace."
+   ]
+  },
+  {
+   "id": "jacobian.task-manipulability",
+   "title": "Task-ellipsoid manipulability",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.velocity-ellipsoid",
+    "linalg.ellipsoids"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 12",
+     "pages": [
+      150
+     ]
+    }
+   ],
+   "gist": "Comparing the velocity ellipsoid with a task ellipsoid of desired speeds per direction gives a task-weighted measure, set by the ratios of singular values to task axis lengths.",
+   "probes": [
+    "The task needs fast x and slow y; pick the arm pose whose ellipse fits it best.",
+    "Scale the task ellipse until it just touches the velocity ellipse; set the scale.",
+    "Drag the elbow to make the fit as good as possible."
+   ]
+  },
+  {
+   "id": "jacobian.isotropic-point",
+   "title": "Isotropic configuration",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.inverse-condition-number"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 13",
+     "pages": [
+      150
+     ]
+    }
+   ],
+   "gist": "At an isotropic pose the condition number is 1: the velocity ellipsoid is a sphere and the tool moves and pushes equally well in every direction.",
+   "probes": [
+    "Drag a two-link arm with links √2 and 1 until the tip ellipse is a circle.",
+    "Mark every tip position that is isotropic.",
+    "Pick why an isotropic pose suits pressing tasks."
+   ]
+  },
+  {
+   "id": "jacobian.measure-frame-dependence",
+   "title": "Which measures ignore frames",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.det-measure",
+    "jacobian.inverse-condition-number",
+    "jacobian.spatial-body-relation"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 18",
+     "pages": [
+      151
+     ]
+    }
+   ],
+   "gist": "Changing the base or tool frame multiplies J by an Ad matrix of determinant 1, so det J survives but the singular values and condition number generally do not.",
+   "probes": [
+    "The tool frame shifts 1 along the gripper; paint the measures that change.",
+    "Set det J before and after a base-frame change.",
+    "Sketch σ_min before and after the shift."
+   ]
+  },
+  {
+   "id": "jacobian.internal-motion",
+   "title": "Internal motion: J θ̇ = 0",
+   "layer": "jacobian",
+   "prereqs": [
+    "kinematics.self-motion-manifold",
+    "jacobian.spatial-jacobian",
+    "linalg.null-space"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.1",
+     "pages": [
+      130
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.1 Ex 3.17",
+     "pages": [
+      131,
+      132
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "Joint rates in the Jacobian's null space move a redundant arm along its self-motion set while the tool stays still.",
+   "probes": [
+    "A three-link arm's tip is pinned; draw the joint-rate arrow that keeps it fixed.",
+    "Pick which joint motions leave the tip still.",
+    "Joint 1 is nudged at unit rate; set θ̇2 and θ̇3 that keep the tip in place."
+   ]
+  },
+  {
+   "id": "jacobian.min-norm-rates",
+   "title": "Least joint speed via J†",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.internal-motion",
+    "linalg.pseudo-inverse",
+    "kinematics.redundant-manipulator"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.1",
+     "pages": [
+      130
+     ]
+    }
+   ],
+   "gist": "Among the many joint rates giving one tool velocity, θ̇ = Jᵀ(JJᵀ)⁻¹V is the shortest; adding any null-space rate gives the others.",
+   "probes": [
+    "A desired tip velocity is given; drag θ̇ along the solution line to its shortest point.",
+    "Set the size of the minimum-norm rate vector.",
+    "Pick which rate vectors give the same tip velocity."
+   ]
+  },
+  {
+   "id": "jacobian.redundant-statics",
+   "title": "Statics of redundant arms",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.end-effector-forces",
+    "jacobian.internal-motion"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.1 Eq 3.63",
+     "pages": [
+      130,
+      131
+     ]
+    }
+   ],
+   "gist": "For a redundant arm τ = Jᵀ F still gives the torques for a tool wrench when everything is at rest, but moving links can push on the tool even with zero torques, which needs dynamics.",
+   "probes": [
+    "The arm is at rest with a tip force; set the three joint torques.",
+    "The arm swings with zero torques; pick whether the tool can push on a wall.",
+    "Pick which torque set balances a tip load."
+   ]
+  },
+  {
+   "id": "jacobian.parallel-velocity",
+   "title": "Velocities of a closed chain",
+   "layer": "jacobian",
+   "prereqs": [
+    "kinematics.structure-equation",
+    "jacobian.spatial-jacobian"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2 Eq 3.67–3.68",
+     "pages": [
+      133,
+      134
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.3",
+     "pages": [
+      137
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "Differentiating the loop equation gives one Jacobian per chain, all producing the same tool twist (V = J1θ̇1 = J2θ̇2), so joint rates cannot be chosen freely; the stacked form resembles a grasp.",
+   "probes": [
+    "Chain 1's rates are set; drag chain 2's rates until the platform twists match.",
+    "Pick which joint-rate sets are consistent.",
+    "Set the number of free joint rates in a four-bar."
+   ]
+  },
+  {
+   "id": "jacobian.internal-force",
+   "title": "Internal forces in a loop",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.parallel-velocity",
+    "jacobian.end-effector-forces"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2",
+     "pages": [
+      134
+     ]
+    }
+   ],
+   "gist": "In a closed chain, joint torques can make the chains push against each other with zero net wrench on the platform: an internal force.",
+   "probes": [
+    "Two arms hold a bar; set torques so they squeeze it without moving it.",
+    "Pick the torque pattern that gives no net platform wrench.",
+    "Draw the forces each chain puts on the bar."
+   ]
+  },
+  {
+   "id": "jacobian.parallel-singularity",
+   "title": "Admissible velocities of a loop",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.parallel-velocity",
+    "linalg.subspace-intersection",
+    "jacobian.singularity"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2 Eq 3.69–3.70",
+     "pages": [
+      134,
+      135
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "Tool velocities a closed chain allows are those every chain can make, the intersection of the chains' Jacobian ranges; the mechanism is kinematically singular where that dimension drops.",
+   "probes": [
+    "Each chain's possible tip velocities are drawn as planes; draw their common line.",
+    "Set the dimension of the admissible set.",
+    "Drag the mechanism to a pose where that dimension drops."
+   ]
+  },
+  {
+   "id": "jacobian.active-passive-split",
+   "title": "Passive joints from active rates",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.parallel-velocity",
+    "kinematics.four-bar"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.3 Eq 3.71",
+     "pages": [
+      137
+     ]
+    }
+   ],
+   "gist": "Moving the driven joint's column to one side shows that the passive joint rates are fixed by the driven rate whenever the passive columns are independent.",
+   "probes": [
+    "The input rate is 1; set the coupler and output rates.",
+    "Pick which joint to drive to avoid a singularity at this pose.",
+    "Draw the passive twists on the four-bar at this pose."
+   ]
+  },
+  {
+   "id": "jacobian.four-bar-singularity",
+   "title": "Four-bar: aligned passive joints",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.active-passive-split",
+    "jacobian.coplanar-parallel-singularity"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.3",
+     "pages": [
+      137,
+      138
+     ]
+    }
+   ],
+   "gist": "A four-bar driven from one link can lock when its three passive hinges fall on one line; which poses are singular depends on which link is the input.",
+   "probes": [
+    "Drag the input crank until the three passive joints line up.",
+    "Swap input and output; pick whether this pose is still singular.",
+    "Pick the pictured pose that locks the mechanism."
+   ]
+  },
+  {
+   "id": "jacobian.uncertainty-configuration",
+   "title": "Uncertainty configuration",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.four-bar-singularity",
+    "jacobian.parallel-singularity"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.3",
+     "pages": [
+      137,
+      138
+     ]
+    }
+   ],
+   "gist": "When all four hinges of a four-bar line up, the loop can move instantaneously in two independent ways; it needs perfect alignment and is rare in practice.",
+   "probes": [
+    "All hinges are collinear; draw two different admissible velocity patterns.",
+    "Set the number of independent instantaneous motions.",
+    "Pick which link-length sets allow this pose."
+   ]
+  },
+  {
+   "id": "jacobian.actuator-singularity",
+   "title": "Actuator singularity",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.parallel-singularity",
+    "jacobian.resist-vs-apply",
+    "kinematics.stewart-platform"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2",
+     "pages": [
+      135
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.4",
+     "pages": [
+      141
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "Even with every tool velocity admissible, the motorized joints may be unable to produce some wrench, e.g. a Stewart platform lying flat with its base cannot push out of plane.",
+   "probes": [
+    "The platform is lowered flat with the base; pick the push it cannot resist.",
+    "Paint the wrench directions the six leg forces can make.",
+    "Pick whether this pose is a motion singularity or an actuator singularity."
+   ]
+  },
+  {
+   "id": "jacobian.stewart-never-singular",
+   "title": "Stewart legs never block motion",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.parallel-velocity",
+    "kinematics.passive-spherical-joint",
+    "kinematics.stewart-platform"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4 Eq 3.73",
+     "pages": [
+      140,
+      141
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 22b",
+     "pages": [
+      153
+     ]
+    }
+   ],
+   "gist": "Each ball–slide–ball leg can follow any platform twist as long as its length is nonzero, so every tool velocity is admissible.",
+   "probes": [
+    "The platform tilts; pick whether each leg can follow.",
+    "Set the leg length at which a leg can no longer follow every motion.",
+    "Drag a leg to zero length and mark the lost direction."
+   ]
+  },
+  {
+   "id": "jacobian.concurrent-leg-singularity",
+   "title": "Three leg lines through one point",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.actuator-singularity",
+    "kinematics.planar-truss",
+    "rigid.wrench-along-screw"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4 Ex 3.18",
+     "pages": [
+      141,
+      142
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 21e",
+     "pages": [
+      153
+     ]
+    }
+   ],
+   "gist": "Sliding legs push only along their own lines; if three planar leg lines meet at one point, no mix of leg forces makes a torque about that point.",
+   "probes": [
+    "Drag the platform until the three leg lines cross at one point.",
+    "Pick the wrench the legs cannot produce.",
+    "Set the net torque about the crossing point for any leg forces."
+   ]
+  },
+  {
+   "id": "jacobian.slider-crank-singularity",
+   "title": "Slider–crank dead points",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.active-passive-split",
+    "kinematics.slider-crank"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 20d–e",
+     "pages": [
+      152
+     ]
+    }
+   ],
+   "gist": "Driving a slider–crank from the slider locks it when crank and rod line up; driving from the crank gives different singular poses that exist only for some link lengths.",
+   "probes": [
+    "The slider drives: drag the crank to the dead point.",
+    "The crank drives: pick the poses where the slider cannot be moved.",
+    "Set the crank angle at the dead point."
+   ]
+  }
+ ]
+}

@@ -469,7 +469,7 @@
    "layer": "control",
    "prereqs": [
     "kinematics.forward-kinematics",
-    "algebra.inverse-functions",
+    "kinematics.inverse-kinematics",
     "calculus.jacobian-matrix"
    ],
    "book": [

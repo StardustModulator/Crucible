@@ -1,0 +1,1731 @@
+{
+ "concepts": [
+  {
+   "id": "kinematics.lower-pairs",
+   "title": "Lower-pair joints",
+   "layer": "kinematics",
+   "prereqs": [
+    "rigid.joint-screws",
+    "rigid.screw-pitch",
+    "groups.subgroups",
+    "rigid.se2"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.1",
+     "pages": [
+      81,
+      82
+     ]
+    }
+   ],
+   "gist": "The six classic joints (revolute, prismatic, helical, cylindrical, spherical, planar) each let one link move relative to its neighbour only within a subgroup of SE(3).",
+   "probes": [
+    "A joint is shown with its two links; drag the free link's ghost frame through the poses the joint allows, then pick the matching subgroup.",
+    "Match each of six joint drawings to its number of freedoms.",
+    "A helical joint of pitch 2 cm per turn rotates by 90°; set how far the link slides."
+   ]
+  },
+  {
+   "id": "kinematics.open-chain",
+   "title": "Open-chain manipulator",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.lower-pairs",
+    "rigid.rigid-body"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.1",
+     "pages": [
+      82
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.2.1",
+     "pages": [
+      83
+     ]
+    }
+   ],
+   "gist": "An open-chain arm is a serial string of rigid links from a fixed base (link 0) to the tool link n, with joint i joining links i − 1 and i.",
+   "probes": [
+    "Drag the numbers 0–4 onto the links and joints of an arm so joint i sits between links i − 1 and i.",
+    "Joint 2 of a three-link arm turns; paint every link that moves.",
+    "Pick which of four mechanism pictures is an open chain (no closed loop)."
+   ]
+  },
+  {
+   "id": "kinematics.spherical-wrist",
+   "title": "Spherical wrist",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.lower-pairs",
+    "rigid.euler-angles-zyz",
+    "rigid.exp-rotation"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.1",
+     "pages": [
+      82
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.2.4",
+     "pages": [
+      96
+     ]
+    }
+   ],
+   "gist": "Three motorized revolute axes meeting at one point act like a ball joint: the product of their rotations reaches any orientation, but like Euler angles it has singular poses.",
+   "probes": [
+    "The three wrist joints spin; mark where the wrist center ends up.",
+    "Set the three wrist angles so the ghost tool frame matches a target orientation.",
+    "Pick the wrist pose in which two of the three axes line up."
+   ]
+  },
+  {
+   "id": "kinematics.joint-space",
+   "title": "Joint space",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.open-chain",
+    "geometry.torus",
+    "rigid.configuration-space"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.1",
+     "pages": [
+      83,
+      84
+     ]
+    }
+   ],
+   "gist": "The joint space Q holds every possible vector of joint values: a circle S¹ per revolute joint and a line R per prismatic one, so Q = Tᵖ × Rʳ with p + r degrees of freedom.",
+   "probes": [
+    "A two-hinge arm moves; place the dot on the wrapped joint-angle square that matches its pose.",
+    "Joint 1 passes from 359° to 1°; sketch the dot's path on the joint-angle torus.",
+    "An arm has three hinges and one slide; set its number of degrees of freedom and pick the picture of Q."
+   ]
+  },
+  {
+   "id": "kinematics.joint-limits",
+   "title": "Joint limits",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.joint-space",
+    "algebra.inequalities"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.1",
+     "pages": [
+      84
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.4.3",
+     "pages": [
+      127
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.1",
+     "pages": [
+      129
+     ]
+    }
+   ],
+   "gist": "Real joints have finite travel, so Q is a box inside the ideal joint space; at a limit the tool cannot move one way, and spare joints can win back workspace.",
+   "probes": [
+    "Joint 2 may only move in [−90°, 90°]; paint the joint-angle region the arm can occupy.",
+    "Joint 1 sits at its upper limit; pick which tool velocity arrows are still possible.",
+    "With limits on both joints, paint the positions the tool can reach."
+   ]
+  },
+  {
+   "id": "kinematics.forward-kinematics",
+   "title": "Forward kinematics map",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.joint-space",
+    "rigid.base-tool-object",
+    "rigid.se3",
+    "algebra.functions"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.1",
+     "pages": [
+      83,
+      84
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    }
+   ],
+   "gist": "Forward kinematics is the function g_st(θ) that turns joint values into the pose of the tool frame T relative to the base frame S.",
+   "probes": [
+    "Joint 2 turns by 30°; drag-rotate the ghost tool frame to its new pose.",
+    "Sliders set θ1 and θ2 of a planar arm; before the arm moves, place the tool tip.",
+    "Two joint vectors are listed; match each to its arm picture."
+   ]
+  },
+  {
+   "id": "kinematics.link-transform-chain",
+   "title": "Chaining link transforms",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.forward-kinematics",
+    "rigid.compose-transforms",
+    "rigid.rotation-about-line-pose"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.1 Eq 3.1",
+     "pages": [
+      84,
+      85
+     ]
+    }
+   ],
+   "gist": "The classical route to g_st multiplies the relative transforms between neighbouring link frames, each depending only on its own joint value.",
+   "probes": [
+    "Link frames L1, L2 are shown; joint 1 turns; place the ghost frames L1, L2 and T.",
+    "Put the tiles g_sl1(θ1), g_l2t, g_l1l2(θ2) in the order that gives g_st.",
+    "Only joint 2 moves; pick which link frames change."
+   ]
+  },
+  {
+   "id": "kinematics.reference-configuration",
+   "title": "Reference configuration",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.forward-kinematics"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.2",
+     "pages": [
+      86,
+      87
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.2.3",
+     "pages": [
+      91
+     ]
+    }
+   ],
+   "gist": "The reference (home) configuration is the pose at θ = 0; g_st(0) records where the tool frame sits then, and every joint twist is read off in that pose.",
+   "probes": [
+    "A bent arm is shown; place the tool frame where it sits at θ = 0.",
+    "Pick the picture of the arm with all joints at zero.",
+    "Set g_st(0)'s translation for an outstretched arm with links 2 and 1."
+   ]
+  },
+  {
+   "id": "kinematics.joint-twists",
+   "title": "Joint twists at θ = 0",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.reference-configuration",
+    "rigid.joint-screws",
+    "rigid.axis-point-choice"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.2",
+     "pages": [
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 1",
+     "pages": [
+      146
+     ]
+    }
+   ],
+   "gist": "Each joint gets one constant twist in base coordinates, read at θ = 0: (−ω × q, ω) for a hinge along ω through q, and (v, 0) for a slide along v.",
+   "probes": [
+    "An arm sits at home; draw each joint's axis as an arrow through a point on it.",
+    "A hinge points along z through (0, 2, 0); set its six twist numbers.",
+    "Two different points on the same joint axis are used; pick whether the twist changes."
+   ]
+  },
+  {
+   "id": "kinematics.single-joint-motion",
+   "title": "Moving one joint alone",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.joint-twists",
+    "rigid.exp-twist-acts"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.2",
+     "pages": [
+      85,
+      86
+     ]
+    }
+   ],
+   "gist": "With every other joint frozen, turning joint i moves the tool by the screw motion e^(ξ̂ᵢθᵢ) multiplied on the left of the starting pose.",
+   "probes": [
+    "Only the last joint turns by 45°; drag the ghost tool frame to its new pose.",
+    "Only joint 1 turns; sketch the path traced by the tool tip.",
+    "The tip sits 3 from joint 2's axis; joint 2 turns 60°; set the straight-line distance the tip moved."
+   ]
+  },
+  {
+   "id": "kinematics.moved-joint-axis",
+   "title": "Earlier joints carry later axes",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.single-joint-motion",
+    "rigid.moving-a-twist",
+    "rigid.adjoint-twist-conjugation"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.2",
+     "pages": [
+      86
+     ]
+    }
+   ],
+   "gist": "Turning joint 1 first carries joint 2's axis along; the moved twist is Ad of joint 1's motion applied to ξ₂, whose exponential is e^(ξ̂₁θ₁) e^(ξ̂₂θ₂) e^(−ξ̂₁θ₁).",
+   "probes": [
+    "Joint 1 turns by 90°; drag joint 2's axis arrow to where it now lies.",
+    "After several joints have turned, joint 3's axis is shown; paint the joints whose motion moved it.",
+    "Order the tiles that turn about the moved axis: undo joint 1, turn joint 2, redo joint 1."
+   ]
+  },
+  {
+   "id": "kinematics.poe-formula",
+   "title": "Product of exponentials",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.single-joint-motion",
+    "rigid.compose-transforms"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.1",
+     "pages": [
+      82
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.2.2 Eq 3.3",
+     "pages": [
+      86,
+      87
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    }
+   ],
+   "gist": "The tool pose is g_st(θ) = e^(ξ̂₁θ₁)···e^(ξ̂ₙθₙ) g_st(0): fixed home twists, multiplied from base to tip, applied to the home tool pose.",
+   "probes": [
+    "Joints 1 and 2 both turn; place the ghost tool frame at g_st(θ).",
+    "Order the tiles e^(ξ̂₂θ₂), g_st(0), e^(ξ̂₁θ₁) to form the forward map.",
+    "A three-joint arm and its home twists are given; set the tool's x coordinate for θ = (30°, 0, 0)."
+   ]
+  },
+  {
+   "id": "kinematics.poe-order-independence",
+   "title": "Joint order does not matter",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.poe-formula",
+    "kinematics.moved-joint-axis"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.2",
+     "pages": [
+      86,
+      87
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 2",
+     "pages": [
+      146
+     ]
+    }
+   ],
+   "gist": "Whether the joints are moved tip-first, base-first or all at once, the arm ends in the same pose; only the order of the factors (base to tip) is fixed.",
+   "probes": [
+    "Movie A turns joint 1 then 2, movie B joint 2 then 1; place the final tool frame for each.",
+    "Pick the end pose when all joints move together versus one at a time.",
+    "Joint 2 moves first, then joint 1; sketch the tip path and mark where it ends."
+   ]
+  },
+  {
+   "id": "kinematics.twist-parameterization",
+   "title": "An arm is its twists and home pose",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.poe-formula"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.3",
+     "pages": [
+      91,
+      93
+     ]
+    }
+   ],
+   "gist": "Once base and tool frames are fixed, the list of joint twists plus g_st(0) captures all of an open chain's kinematics, whatever the links look like.",
+   "probes": [
+    "Two differently shaped arms share twists and home pose; pick whether their tools always coincide.",
+    "Drag joint-axis arrows to build an arm whose tool moves like the one shown.",
+    "Match each arm sketch to its list of joint twists."
+   ]
+  },
+  {
+   "id": "kinematics.scara-fk",
+   "title": "SCARA forward kinematics",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.poe-formula",
+    "rigid.elementary-rotations",
+    "trig.angle-sum"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.2 Ex 3.1",
+     "pages": [
+      87,
+      88,
+      89
+     ]
+    }
+   ],
+   "gist": "With three vertical hinges and a vertical slide, the tool turns about z by θ1 + θ2 + θ3, moves in the plane like a two-link arm, and rises with the slide.",
+   "probes": [
+    "Sliders set θ1–θ4; place the tool frame in the top and side views before it moves.",
+    "Joint 3 turns by 40°; pick whether the tool's position, heading or both change.",
+    "Set the tool heading for θ = (20°, 30°, −10°, 0)."
+   ]
+  },
+  {
+   "id": "kinematics.elbow-fk",
+   "title": "Elbow arm forward kinematics",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.poe-formula",
+    "kinematics.spherical-wrist"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.2 Ex 3.2",
+     "pages": [
+      89,
+      90,
+      91
+     ]
+    }
+   ],
+   "gist": "A six-joint arm with a two-axis shoulder, an elbow and a spherical wrist: the wrist center depends only on the first three joints, the tool orientation on all six.",
+   "probes": [
+    "Wrist joints 4–6 turn; place the ghost wrist center.",
+    "Shoulder lift 30°, elbow 0: place the wrist center in a side view.",
+    "The tool sits at the wrist center; paint the joints that change its position."
+   ]
+  },
+  {
+   "id": "kinematics.base-at-tool",
+   "title": "Base frame at the tool's home",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.poe-formula",
+    "rigid.twist-change-frame"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.3 Ex 3.3",
+     "pages": [
+      91,
+      92,
+      93
+     ]
+    }
+   ],
+   "gist": "Placing the base frame where the tool frame sits at θ = 0 makes g_st(0) = I, so the forward map is the bare product of exponentials, with every twist rewritten in that frame.",
+   "probes": [
+    "The base frame moves to the tool's home; drag each joint's axis point to its new coordinates.",
+    "Set g_st(0)'s translation for this base choice.",
+    "Joint 1 turns by 30°; place the tool frame in the new base coordinates."
+   ]
+  },
+  {
+   "id": "kinematics.reference-offset",
+   "title": "Shifting the home pose",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.reference-configuration",
+    "kinematics.poe-formula"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.3",
+     "pages": [
+      91,
+      92
+     ]
+    }
+   ],
+   "gist": "Adding a constant offset to joint values lets any pose serve as θ = 0; twists and g_st(0) change with it, so one picks the home pose that keeps axis points simple.",
+   "probes": [
+    "Home is redefined with joint 2 bent 90°; drag joint 3's axis to its new home position.",
+    "Pick the home pose that puts every axis point on a coordinate axis.",
+    "Joint 2's zero is shifted by 30°; set the new reading for the same physical pose."
+   ]
+  },
+  {
+   "id": "kinematics.denavit-hartenberg",
+   "title": "Denavit–Hartenberg parameters",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.link-transform-chain",
+    "rigid.elementary-rotations"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.3 Eq 3.6",
+     "pages": [
+      93,
+      94
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.3.4 Eq 3.42",
+     "pages": [
+      110,
+      111
+     ]
+    }
+   ],
+   "gist": "The common industrial convention fixes a frame to each link by rules so that each neighbour-to-neighbour transform needs only four numbers (α, a, d, φ), one being the joint value.",
+   "probes": [
+    "Frames L1 and L2 are drawn; set the four numbers α, a, d, φ that carry L1 onto L2.",
+    "Given α = 90°, a = 1, d = 0, φ = 0, place frame L2 relative to L1.",
+    "Pick which of the four numbers changes when a hinge turns."
+   ]
+  },
+  {
+   "id": "kinematics.dh-to-twists",
+   "title": "From link frames to twists",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.denavit-hartenberg",
+    "kinematics.poe-formula",
+    "rigid.moving-a-twist"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.3 Eq 3.7–3.10",
+     "pages": [
+      94,
+      95
+     ]
+    }
+   ],
+   "gist": "A joint twist written in its own link frame becomes the base-frame twist by Ad of the home transform to the previous link; the exponential form needs only frames S and T.",
+   "probes": [
+    "A joint axis is given in link frame L2; drag it to its place in the base frame at θ = 0.",
+    "Set how many frames each description needs: link frames versus twists.",
+    "Match each link-relative twist to its base-frame twist."
+   ]
+  },
+  {
+   "id": "kinematics.planar-chain-fk",
+   "title": "Planar arm by plane geometry",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.forward-kinematics",
+    "trig.angle-sum",
+    "trig.polar",
+    "vectors.add"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.4 Eq 3.14",
+     "pages": [
+      96,
+      97
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.3.1",
+     "pages": [
+      97
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.1 Ex 3.17",
+     "pages": [
+      131
+     ]
+    }
+   ],
+   "gist": "A planar serial arm's tip is the sum of its link vectors, whose angles are the running sums θ1, θ1 + θ2, …, and the tool heading is the total angle.",
+   "probes": [
+    "Links 2 and 1 at angles 30° and 60°: place the tip.",
+    "Joint 1 turns by 20° with the others held; drag the whole arm ghost to its new place.",
+    "Set the tool heading for θ = (45°, −30°, 10°)."
+   ]
+  },
+  {
+   "id": "kinematics.workspace",
+   "title": "Complete workspace",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.forward-kinematics",
+    "algebra.sets"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.4 Eq 3.11",
+     "pages": [
+      95
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    }
+   ],
+   "gist": "The complete workspace is the set of all tool poses in SE(3) that some joint values produce; every planned motion has to stay inside it.",
+   "probes": [
+    "A one-hinge arm: sketch its set of tool poses as frames around a circle.",
+    "Pick which target tool frames a two-link planar arm can reach.",
+    "A slide plus a hinge: paint the region of tool positions and mark the possible headings."
+   ]
+  },
+  {
+   "id": "kinematics.reachable-workspace",
+   "title": "Reachable workspace",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.workspace"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.4 Eq 3.12",
+     "pages": [
+      95,
+      96,
+      97
+     ]
+    }
+   ],
+   "gist": "The reachable workspace keeps only position: every point the tool origin can reach with at least one orientation.",
+   "probes": [
+    "Two-link arm with links 3 and 1: paint every point the tip can reach.",
+    "A target point is shown; pick whether the arm can reach it.",
+    "Set the inner and outer radii of a two-link arm's reachable region."
+   ]
+  },
+  {
+   "id": "kinematics.dextrous-workspace",
+   "title": "Dextrous workspace",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.reachable-workspace",
+    "kinematics.spherical-wrist"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.4 Eq 3.13",
+     "pages": [
+      95,
+      96,
+      97
+     ]
+    }
+   ],
+   "gist": "The dextrous workspace is the set of positions reachable with every orientation; with the tool frame at a spherical wrist's center it equals the reachable workspace.",
+   "probes": [
+    "Paint where this planar arm can put its tool pointing every way.",
+    "The tool is offset from the wrist center; pick whether the dextrous region is larger, equal or smaller.",
+    "A point inside the reachable area is shown; sweep the tool heading and mark the headings that fail."
+   ]
+  },
+  {
+   "id": "kinematics.planar-3link-workspace",
+   "title": "Sweeping a 3-link workspace",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.dextrous-workspace",
+    "kinematics.planar-chain-fk",
+    "geometry.circles"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.2.4 Ex 3.4",
+     "pages": [
+      96,
+      97
+     ]
+    }
+   ],
+   "gist": "Sweeping the last link gives a circle, the middle link spreads it into an annulus, the first link sweeps that into a bigger annulus; the tool offset shrinks the dextrous ring on both edges.",
+   "probes": [
+    "θ1 and θ2 are fixed; sketch the curve the tip traces as θ3 sweeps.",
+    "Links 4, 2, 1: set the inner and outer radii of the reachable annulus.",
+    "Paint the dextrous ring for the same arm."
+   ]
+  },
+  {
+   "id": "kinematics.inverse-kinematics",
+   "title": "Inverse kinematics problem",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.forward-kinematics",
+    "algebra.inverse-functions",
+    "algebra.onto-one-to-one"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3 Eq 3.15",
+     "pages": [
+      97
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.3.1",
+     "pages": [
+      98,
+      99
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    }
+   ],
+   "gist": "Inverse kinematics asks for joint values that put the tool at a given pose; there may be none, one, several or infinitely many, found by formula or by iteration.",
+   "probes": [
+    "A ghost target tool frame is shown; drag the joint sliders until the tool matches it.",
+    "Pick how many joint solutions reach this target: 0, 1, 2 or infinitely many.",
+    "Mark the target poses for which no joint values exist."
+   ]
+  },
+  {
+   "id": "kinematics.planar-two-link-ik",
+   "title": "Two-link arm inverse",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.inverse-kinematics",
+    "kinematics.planar-chain-fk",
+    "trig.law-of-cosines",
+    "trig.atan2"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.1 Eq 3.16",
+     "pages": [
+      97,
+      98
+     ]
+    }
+   ],
+   "gist": "For a planar two-link arm the elbow angle comes from the tip distance r by the law of cosines (θ2 = π ± α), then θ1 = atan2(y, x) ∓ β swings the arm onto the target.",
+   "probes": [
+    "Target at distance 2.5, links 2 and 1: set the elbow angle.",
+    "The elbow is set; drag the shoulder angle so the tip lands on the target.",
+    "Drag the arm into the second (flipped) pose that reaches the same target."
+   ]
+  },
+  {
+   "id": "kinematics.ik-solution-count",
+   "title": "How many IK solutions",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.planar-two-link-ik",
+    "kinematics.reachable-workspace"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.1",
+     "pages": [
+      98
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 4e",
+     "pages": [
+      147
+     ]
+    }
+   ],
+   "gist": "The number of inverse solutions changes across the workspace: none outside, one on the boundary, two (elbow up and down) inside for a two-link arm; every branch must be followed.",
+   "probes": [
+    "Paint the regions where a two-link arm has 0, 1 and 2 solutions.",
+    "The target slides outward to the boundary; sketch how the two elbow poses merge.",
+    "Set the number of solutions for a target at r = l1 + l2."
+   ]
+  },
+  {
+   "id": "kinematics.subproblem-1",
+   "title": "Subproblem 1: rotate onto a point",
+   "layer": "kinematics",
+   "prereqs": [
+    "rigid.exp-twist-acts",
+    "linalg.projection-matrix",
+    "trig.atan2",
+    "vectors.cross"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.2 Eq 3.17–3.19",
+     "pages": [
+      99,
+      100
+     ]
+    }
+   ],
+   "gist": "To turn p about a fixed axis onto q, project both onto the plane normal to the axis; it works only if heights and radii match, and θ = atan2(ωᵀ(u′ × v′), u′ · v′).",
+   "probes": [
+    "p and q lie on a cylinder around the axis; set the angle that carries p onto q.",
+    "Pick which candidate points q can be reached by turning p about the axis.",
+    "Drag p around its circle until it covers q."
+   ]
+  },
+  {
+   "id": "kinematics.subproblem-2",
+   "title": "Subproblem 2: two crossing axes",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.subproblem-1",
+    "geometry.circle-intersections",
+    "vectors.basis"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.2 Eq 3.20–3.25",
+     "pages": [
+      100,
+      101,
+      102
+     ]
+    }
+   ],
+   "gist": "To carry p onto q by turning about axis 2 then axis 1 (axes crossing at r), find the in-between point c lying on p's circle about axis 2 and on q's circle about axis 1; there are 0, 1 or 2.",
+   "probes": [
+    "Two circles are drawn; place every point c where they meet.",
+    "Pick how many (θ1, θ2) solutions this layout has.",
+    "c is shown; drag p around axis 2 to c, then c around axis 1 to q."
+   ]
+  },
+  {
+   "id": "kinematics.subproblem-3",
+   "title": "Subproblem 3: rotate to a distance",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.subproblem-1",
+    "trig.law-of-cosines",
+    "geometry.sphere-intersections"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.2 Eq 3.26–3.29",
+     "pages": [
+      102,
+      103
+     ]
+    }
+   ],
+   "gist": "To turn p about an axis until it is distance δ from q, project into the axis-normal plane (δ shrinks to δ′) and apply the law of cosines: θ = θ0 ± arccos(…), giving 0, 1 or 2 angles.",
+   "probes": [
+    "p's circle and a sphere of radius δ about q are shown; place where p may stop.",
+    "Set the projected distance δ′ from δ and the height gap.",
+    "Drag p around its circle until the distance bar reads δ; find both stops."
+   ]
+  },
+  {
+   "id": "kinematics.ik-axis-point-trick",
+   "title": "Apply to a point on an axis",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.inverse-kinematics",
+    "kinematics.poe-formula",
+    "rigid.exp-twist-acts"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.3",
+     "pages": [
+      104,
+      105,
+      106,
+      107
+     ]
+    }
+   ],
+   "gist": "A hinge motion leaves points on its own axis fixed, so applying both sides of the kinematics to such a point removes that joint (and later joints whose axes share the point).",
+   "probes": [
+    "Joint 3 turns; mark every point that stays still.",
+    "Pick the point whose use removes both θ3 and θ4 from the equation.",
+    "Applied to a point on axis 3, set how many unknown angles remain."
+   ]
+  },
+  {
+   "id": "kinematics.ik-distance-trick",
+   "title": "Subtract a point, take the norm",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.ik-axis-point-trick",
+    "rigid.se3-is-rigid",
+    "geometry.distance"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.3",
+     "pages": [
+      104,
+      105,
+      107
+     ]
+    }
+   ],
+   "gist": "Because rigid motions keep distances, subtracting a point fixed by the first joints and taking a norm wipes those joints out and leaves a Subproblem 3 in the remaining one.",
+   "probes": [
+    "Joints 1 and 2 turn about axes through q; set the new distance from q to the moved point.",
+    "Paint the joint angles that still affect ‖g p − q‖.",
+    "Drag the elbow until the shoulder-to-wrist distance matches the target bar."
+   ]
+  },
+  {
+   "id": "kinematics.ik-by-subproblems",
+   "title": "Reducing IK to subproblems",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.ik-distance-trick",
+    "kinematics.subproblem-2",
+    "kinematics.subproblem-3"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.3",
+     "pages": [
+      104
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 3–4",
+     "pages": [
+      146,
+      147
+     ]
+    }
+   ],
+   "gist": "A closed-form inverse is built by isolating the exponentials, picking special points so each step is a known subproblem, and carrying every branch of every subproblem forward.",
+   "probes": [
+    "Order the tiles: isolate the exponentials, use a distance, use a point on an axis, solve the last angle.",
+    "Match each step of a three-joint inverse to Subproblem 1, 2 or 3.",
+    "Each of three steps has two branches here; set the total number of solutions."
+   ]
+  },
+  {
+   "id": "kinematics.wrist-decoupling",
+   "title": "Position first, then wrist",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.spherical-wrist",
+    "kinematics.ik-axis-point-trick"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.3 Ex 3.5",
+     "pages": [
+      105,
+      106
+     ]
+    }
+   ],
+   "gist": "With a spherical wrist the wrist center depends only on the first three joints, so those are solved from the target wrist center and the wrist joints then fix the orientation.",
+   "probes": [
+    "A target tool frame is shown; place the wrist center the arm must reach.",
+    "Paint the joints that are solved from position alone.",
+    "The wrist center is reached; drag-rotate the wrist ghost to the target orientation."
+   ]
+  },
+  {
+   "id": "kinematics.elbow-ik",
+   "title": "Elbow arm inverse in four steps",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.ik-by-subproblems",
+    "kinematics.elbow-fk",
+    "kinematics.wrist-decoupling"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.3 Ex 3.5",
+     "pages": [
+      104,
+      105,
+      106
+     ]
+    }
+   ],
+   "gist": "The elbow comes from Subproblem 3 on the shoulder-to-wrist distance, the shoulder from Subproblem 2, two wrist joints from Subproblem 2 and the last from Subproblem 1: up to eight solutions.",
+   "probes": [
+    "The target wrist center is shown; set the elbow angle from the shoulder distance.",
+    "Drag the four arm ghosts (elbow up/down, shoulder front/back) that reach one wrist point.",
+    "Set the largest possible number of full solutions."
+   ]
+  },
+  {
+   "id": "kinematics.scara-ik",
+   "title": "SCARA inverse kinematics",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.scara-fk",
+    "kinematics.ik-by-subproblems"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.3 Ex 3.6",
+     "pages": [
+      106,
+      107
+     ]
+    }
+   ],
+   "gist": "The slide is read straight off the target height, the middle hinge from a distance (Subproblem 3), then the first and last hinges by Subproblem 1; at most two solutions.",
+   "probes": [
+    "The target height is given; set the slide extension.",
+    "A top-view target is shown; drag both elbow poses that reach it.",
+    "The arm reaches the point; set θ3 so the tool heading equals φ."
+   ]
+  },
+  {
+   "id": "kinematics.dialytic-elimination",
+   "title": "Dialytic elimination",
+   "layer": "kinematics",
+   "prereqs": [
+    "algebra.polynomial-systems",
+    "linalg.singular-matrix"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.4 Ex 3.7",
+     "pages": [
+      108,
+      109
+     ]
+    }
+   ],
+   "gist": "Treat each monomial in the other unknowns as its own linear unknown, multiply equations by monomials until the system is square, then require its determinant, a polynomial in one variable, to vanish.",
+   "probes": [
+    "Equations f1–f3 are given; drag tiles to list every unknown monomial in x2 and x3.",
+    "det A(x1) is plotted; place markers at the x1 values where solutions exist.",
+    "A null vector of A(x1) is shown; set x2 and x3 by scaling its last entry to 1."
+   ]
+  },
+  {
+   "id": "kinematics.general-6r-ik",
+   "title": "General six-joint inverse",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.dialytic-elimination",
+    "kinematics.denavit-hartenberg",
+    "trig.tan-half-angle"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.4 Eq 3.43–3.50",
+     "pages": [
+      108,
+      110,
+      111,
+      112,
+      113,
+      114
+     ]
+    }
+   ],
+   "gist": "For a six-joint arm without special axis geometry, move some link transforms across so both sides are low degree, eliminate angles by half-angle substitution and dialytic elimination, and reach one degree-16 polynomial in one joint.",
+   "probes": [
+    "Order the steps: move three link transforms across, equate columns, eliminate, substitute tan(θ/2), take a determinant.",
+    "A degree-16 polynomial is plotted; mark its real roots and set how many arm poses they give.",
+    "Pick which columns of the rearranged equation are free of θ6."
+   ]
+  },
+  {
+   "id": "kinematics.ik-sixteen-bound",
+   "title": "At most 16 inverse solutions",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.general-6r-ik",
+    "kinematics.ik-solution-count"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3.4",
+     "pages": [
+      114
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.7",
+     "pages": [
+      145
+     ]
+    }
+   ],
+   "gist": "A general six-joint arm has at most 16 inverse solutions and some arms reach that bound; special geometry such as a spherical wrist lowers it (8 for the elbow arm).",
+   "probes": [
+    "Set the most solutions for a general six-joint arm, then for the elbow arm.",
+    "Pick the arm picture that can have the most inverse solutions.",
+    "The wrist axes are pulled apart so they no longer meet; set the new upper bound."
+   ]
+  },
+  {
+   "id": "kinematics.redundant-manipulator",
+   "title": "Kinematic redundancy",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.inverse-kinematics",
+    "rigid.dof-count"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.4.2",
+     "pages": [
+      122
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.1",
+     "pages": [
+      129,
+      130
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "An arm is redundant when it has more joints than the task needs (3 in the plane, 6 in space); it reaches a pose in infinitely many ways and can spend the spare freedom avoiding obstacles or singularities.",
+   "probes": [
+    "Pick which arms are redundant for placing a point in the plane: 2, 3 or 4 joints.",
+    "An obstacle sits near the elbow; drag a three-link arm to the same tip point without touching it.",
+    "Set the spare freedoms of a seven-joint arm doing full spatial poses."
+   ]
+  },
+  {
+   "id": "kinematics.self-motion-manifold",
+   "title": "Self-motion manifold",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.redundant-manipulator",
+    "calculus.level-sets",
+    "kinematics.planar-chain-fk"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.1 Eq 3.62",
+     "pages": [
+      130
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.1 Ex 3.17",
+     "pages": [
+      131
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "For a redundant arm, all joint values giving one tool pose form a set (often a curve or surface) in joint space; moving along it reshapes the arm while the tool stays put.",
+   "probes": [
+    "The tip is fixed at (2, 1); sketch the curve of all (θ1, θ2, θ3) in the joint-angle box.",
+    "A point slides along the self-motion curve; place the matching arm ghost.",
+    "Pick which arm poses lie on the same self-motion set."
+   ]
+  },
+  {
+   "id": "kinematics.parallel-manipulator",
+   "title": "Parallel mechanism",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.open-chain",
+    "kinematics.forward-kinematics"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2",
+     "pages": [
+      132
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "A parallel (closed-chain) mechanism joins base and end-effector through two or more serial chains, so motors can sit on the base and the structure is stiffer.",
+   "probes": [
+    "Pick which mechanism pictures contain a closed loop.",
+    "One joint per chain is driven; place the platform ghost.",
+    "Paint the joints that could carry motors on the base."
+   ]
+  },
+  {
+   "id": "kinematics.structure-equation",
+   "title": "Loop (structure) equation",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.parallel-manipulator",
+    "kinematics.poe-formula"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2 Eq 3.65",
+     "pages": [
+      132,
+      133
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      144
+     ]
+    }
+   ],
+   "gist": "Every chain's product of exponentials must give the same tool pose; equating them constrains the joints, so the joint space shrinks to the subset Q′ where the loop closes.",
+   "probes": [
+    "Chain 1's joints are set; drag chain 2's joints until both meet the same platform pose.",
+    "Paint the joint-angle region where the loop can close.",
+    "Pick which joints are fixed once the driven ones are set."
+   ]
+  },
+  {
+   "id": "kinematics.gruebler",
+   "title": "Gruebler mobility count",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.parallel-manipulator",
+    "kinematics.lower-pairs",
+    "rigid.dof-count",
+    "algebra.sum-notation"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2 Eq 3.66",
+     "pages": [
+      133
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.5.3",
+     "pages": [
+      136
+     ]
+    }
+   ],
+   "gist": "Mobility is 6 per moving link minus what each joint takes away: F = 6(N − g) + Σ fᵢ, with 3 in place of 6 for planar mechanisms; it holds only when the joint constraints are independent.",
+   "probes": [
+    "Three moving links and four hinges in the plane: set F.",
+    "Drag joint tiles onto a linkage diagram until its mobility is 2.",
+    "Match each mechanism picture to its mobility."
+   ]
+  },
+  {
+   "id": "kinematics.gruebler-dependence",
+   "title": "When the mobility count lies",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.gruebler",
+    "kinematics.four-bar"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.3",
+     "pages": [
+      136
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 20a",
+     "pages": [
+      152
+     ]
+    }
+   ],
+   "gist": "Counting a planar linkage with the spatial formula gives nonsense (−2 for a four-bar) because parallel hinges impose dependent constraints; the count needs independent ones.",
+   "probes": [
+    "Set the spatial-formula mobility of a four-bar, then the planar one.",
+    "Pick which linkage the spatial count gets wrong.",
+    "The four-bar's hinges are tilted out of parallel; pick whether it can still move."
+   ]
+  },
+  {
+   "id": "kinematics.parallel-ik",
+   "title": "Parallel inverse: chain by chain",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.structure-equation",
+    "kinematics.inverse-kinematics"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.2",
+     "pages": [
+      133
+     ]
+    }
+   ],
+   "gist": "For a closed-chain mechanism the inverse problem is easy, since each chain from ground to the given platform pose is an open chain solved on its own; the forward problem is the hard one.",
+   "probes": [
+    "A target platform pose is shown; drag each chain's joints to meet it.",
+    "Pick which direction, joints to pose or pose to joints, is easier here.",
+    "Set the number of chains whose inverse must be solved."
+   ]
+  },
+  {
+   "id": "kinematics.four-bar",
+   "title": "Four-bar linkage",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.structure-equation",
+    "kinematics.gruebler",
+    "rigid.se2"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.3",
+     "pages": [
+      135,
+      136,
+      137
+     ]
+    }
+   ],
+   "gist": "Three moving links (input, coupler, output) plus the ground, joined by four hinges, form a one-freedom loop whose two chain products must agree.",
+   "probes": [
+    "The input crank turns by 20°; place the output link.",
+    "Set the mobility of the four-bar.",
+    "The input angle sweeps; sketch the output angle against it."
+   ]
+  },
+  {
+   "id": "kinematics.coupler-curve",
+   "title": "Coupler point paths",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.four-bar"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.3",
+     "pages": [
+      135
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.7",
+     "pages": [
+      145
+     ]
+    }
+   ],
+   "gist": "A point fixed on a four-bar's coupler traces a closed curve as the input turns; design (synthesis) chooses link lengths to get a wanted curve or input–output law.",
+   "probes": [
+    "The crank turns a full circle; sketch the path of the marked coupler point.",
+    "Pick which link-length change produced the new coupler curve.",
+    "Drag the coupler point so its path passes through the target dot."
+   ]
+  },
+  {
+   "id": "kinematics.passive-spherical-joint",
+   "title": "Ball joint as a free rotation",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.spherical-wrist",
+    "rigid.homogeneous-matrix",
+    "rigid.so3"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4",
+     "pages": [
+      138,
+      139,
+      140
+     ]
+    }
+   ],
+   "gist": "A passive ball joint is modeled as any rotation R about its center q, g = (R, (I − R)q); its three velocity columns (−eᵢ × q, eᵢ) never become dependent, unlike a three-motor wrist.",
+   "probes": [
+    "A ball joint at q turns the link by R; place the link's far end.",
+    "Pick which device never loses a turning direction: a ball joint or a three-hinge wrist.",
+    "Set the translation part of g for a 90° turn about z with q = (1, 0, 0)."
+   ]
+  },
+  {
+   "id": "kinematics.stewart-platform",
+   "title": "Stewart platform",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.parallel-manipulator",
+    "kinematics.passive-spherical-joint",
+    "kinematics.structure-equation"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4 Eq 3.72",
+     "pages": [
+      138,
+      139,
+      140
+     ]
+    }
+   ],
+   "gist": "Six extensible legs, each with ball joints at both ends and only the slide motorized, hold a platform whose pose is set by the six leg lengths.",
+   "probes": [
+    "One leg lengthens; drag-rotate the ghost platform to its new pose.",
+    "Paint the joints in a leg that carry motors.",
+    "Mark which legs must change length to lift the platform straight up."
+   ]
+  },
+  {
+   "id": "kinematics.stewart-ik",
+   "title": "Leg lengths from pose",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.stewart-platform",
+    "kinematics.parallel-ik",
+    "rigid.transform-point"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4",
+     "pages": [
+      140
+     ]
+    }
+   ],
+   "gist": "Given the platform pose, each leg length is the distance from its base pivot to its moved platform pivot, θᵢ = ‖q_sᵢ − g q_tᵢ‖; the forward problem is far harder.",
+   "probes": [
+    "The platform tilts 10°; set leg 3's new length.",
+    "The platform rises by 1; drag each leg-length slider.",
+    "Pick the pose that makes all six legs equal."
+   ]
+  },
+  {
+   "id": "kinematics.universal-joint",
+   "title": "Universal joint",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.lower-pairs",
+    "vectors.orthogonal"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 22c",
+     "pages": [
+      153
+     ]
+    }
+   ],
+   "gist": "A universal joint is two perpendicular hinges whose axes meet at a point: two turning freedoms and no spin about the link.",
+   "probes": [
+    "Both joint angles turn; drag the output shaft's ghost direction.",
+    "Set the freedoms of a universal joint, a ball joint and a hinge.",
+    "Pick which output rotation a universal joint cannot make."
+   ]
+  },
+  {
+   "id": "kinematics.stewart-mobility-count",
+   "title": "Counting Stewart freedoms",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.gruebler",
+    "kinematics.stewart-platform",
+    "kinematics.universal-joint"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4",
+     "pages": [
+      140
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 22a,c",
+     "pages": [
+      153
+     ]
+    }
+   ],
+   "gist": "With ball joints at both ends each leg can spin idly about its own line, so the mobility count gives 12; replacing one ball per leg by a universal joint removes the spins and leaves 6.",
+   "probes": [
+    "Count links and joints, then set the mobility for ball–slide–ball legs.",
+    "Swap the base balls for universal joints; set the new mobility.",
+    "Pick the motion the count includes but the platform never shows."
+   ]
+  },
+  {
+   "id": "kinematics.planar-truss",
+   "title": "Planar three-leg platform",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.stewart-ik",
+    "kinematics.gruebler",
+    "rigid.se2"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.5.4 Ex 3.18",
+     "pages": [
+      141,
+      142
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 21",
+     "pages": [
+      152,
+      153
+     ]
+    }
+   ],
+   "gist": "Three motorized sliding legs with hinged ends hold a planar platform with three freedoms; each leg length is the distance between its base and platform pivots.",
+   "probes": [
+    "The platform moves to (x, y, φ); set d1, d2, d3.",
+    "Leg 1 lengthens; place the platform ghost.",
+    "Set the planar mobility of this mechanism."
+   ]
+  },
+  {
+   "id": "kinematics.slider-crank",
+   "title": "Slider–crank mechanism",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.structure-equation",
+    "kinematics.gruebler"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 20a–c",
+     "pages": [
+      151,
+      152
+     ]
+    }
+   ],
+   "gist": "A crank and connecting rod drive a slider along a line: a planar loop with one freedom whose structure equations tie the crank angle to the slider position.",
+   "probes": [
+    "The crank turns to 60°; place the slider.",
+    "The crank turns once; sketch slider position against crank angle.",
+    "Set the planar mobility, then pick why the spatial count fails."
+   ]
+  },
+  {
+   "id": "kinematics.subproblem-2-skew",
+   "title": "Subproblem 2′: skew axes",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.subproblem-2",
+    "vectors.skew-lines"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 5",
+     "pages": [
+      147
+     ]
+    }
+   ],
+   "gist": "When the two turning axes do not meet, the in-between point still lies on p's circle about axis 2 and on q's circle about axis 1, but the circles sit in unrelated planes.",
+   "probes": [
+    "Two skew axes with points p, q are shown; place where the two circles meet.",
+    "Pick how many in-between points exist here.",
+    "The shoulder axes are offset; drag the arm until its wrist center reaches the target."
+   ]
+  },
+  {
+   "id": "kinematics.subproblem-4",
+   "title": "Subproblem 4: two distances",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.subproblem-2",
+    "geometry.sphere-intersections"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 6",
+     "pages": [
+      147,
+      148
+     ]
+    }
+   ],
+   "gist": "Turning p about two crossing axes so it ends δ1 from q1 and δ2 from q2 means the final point lies where three spheres meet: around q1, around q2, and around the axes' crossing point.",
+   "probes": [
+    "Three spheres are drawn; place every common point.",
+    "Pick how many (θ1, θ2) pairs this gives.",
+    "Drag p about both axes until both distance bars read their targets."
+   ]
+  },
+  {
+   "id": "kinematics.subproblem-5",
+   "title": "Subproblem 5: slide to a distance",
+   "layer": "kinematics",
+   "prereqs": [
+    "rigid.exp-translation-twist",
+    "geometry.spheres",
+    "algebra.quadratic-formula"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 7",
+     "pages": [
+      148
+     ]
+    }
+   ],
+   "gist": "Sliding p along a fixed direction until it is δ from q means cutting a sphere with a line: a quadratic in θ with 0, 1 or 2 roots.",
+   "probes": [
+    "A line and a sphere are shown; place where p may stop.",
+    "Set both slide amounts θ that give distance δ.",
+    "Pick the layout with exactly one solution."
+   ]
+  }
+ ]
+}

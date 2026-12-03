@@ -1,0 +1,187 @@
+{
+ "concepts": [
+  {
+   "id": "algebra.cartesian-product",
+   "title": "Cartesian products",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.sets",
+    "algebra.coordinates"
+   ],
+   "book": [],
+   "gist": "The product A × B collects every ordered pair (a, b) with a from A and b from B; an interval times an interval fills a rectangle.",
+   "probes": [
+    "A = {1, 2, 3}, B = {a, b}: place a dot on the grid for every pair in A × B.",
+    "Paint the region [0, 2] × [1, 3] in the plane.",
+    "Set how many pairs the product of a 4-element set and a 3-element set has."
+   ]
+  },
+  {
+   "id": "geometry.torus",
+   "title": "Torus of two angles",
+   "layer": "geometry",
+   "prereqs": [
+    "algebra.cartesian-product",
+    "geometry.circles",
+    "geometry.angles"
+   ],
+   "book": [],
+   "gist": "A pair of angles lives on a torus: draw it as a square whose opposite edges are glued, since each angle comes back to its start after a full turn.",
+   "probes": [
+    "A dot runs off the right edge of the angle square; place where it comes back in.",
+    "Both angles grow at the same rate; sketch the dot's path on the square.",
+    "Pick the donut picture that shows the same closed loop as the square."
+   ]
+  },
+  {
+   "id": "geometry.sphere-intersections",
+   "title": "Where spheres meet",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.spheres",
+    "geometry.circle-intersections"
+   ],
+   "book": [],
+   "gist": "Two spheres share a circle, a single point or nothing; a circle crosses a sphere in at most two points, and three spheres share at most two points.",
+   "probes": [
+    "Two spheres overlap; sketch the curve where their surfaces meet.",
+    "A circle and a sphere are drawn; place every point they share.",
+    "Three spheres are shown; set how many points lie on all three."
+   ]
+  },
+  {
+   "id": "trig.tan-half-angle",
+   "title": "Half-angle substitution",
+   "layer": "trig",
+   "prereqs": [
+    "trig.tan",
+    "trig.angle-sum",
+    "trig.identity"
+   ],
+   "book": [],
+   "gist": "Writing x = tan(θ/2) turns sin θ into 2x/(1 + x²) and cos θ into (1 − x²)/(1 + x²), so equations in sine and cosine become polynomial equations in x.",
+   "probes": [
+    "θ = 90°: set x = tan(θ/2), then set sin θ computed from x.",
+    "Sketch x = tan(θ/2) as θ runs from −180° to 180°.",
+    "Drag x along a line; place the matching point on the unit circle."
+   ]
+  },
+  {
+   "id": "algebra.polynomial-systems",
+   "title": "Polynomial systems",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.polynomials",
+    "algebra.systems"
+   ],
+   "book": [],
+   "gist": "Several polynomial equations in several unknowns are solved by their common zeros; eliminating unknowns leaves one polynomial in one variable whose degree caps the number of answers.",
+   "probes": [
+    "A circle and a parabola are drawn; place every point that solves both.",
+    "Substitute y = x + 1 into x² + y² = 5; mark the roots in x on the number line.",
+    "Set the largest number of points two curves of degree 2 can share."
+   ]
+  },
+  {
+   "id": "linalg.singular-matrix",
+   "title": "Singular matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.determinant",
+    "linalg.null-space",
+    "linalg.inverse"
+   ],
+   "book": [],
+   "gist": "A square matrix is singular when its determinant is zero; exactly then some nonzero x has Ax = 0 and no inverse exists.",
+   "probes": [
+    "Drag one column of a 2×2 matrix until the parallelogram collapses; mark that spot.",
+    "Set k so that the matrix [[1, 2], [2, k]] is singular.",
+    "Pick the matrix that sends some nonzero arrow to zero."
+   ]
+  },
+  {
+   "id": "linalg.column-operations",
+   "title": "Column operations keep rank",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.rank",
+    "linalg.matrix-multiply",
+    "linalg.inverse"
+   ],
+   "book": [],
+   "gist": "Swapping columns, adding a multiple of one column to another, or multiplying by any invertible matrix on either side leaves the rank unchanged.",
+   "probes": [
+    "Column 2 minus column 1 is computed; set the rank before and after.",
+    "Pick which of three edited matrices can have a different rank.",
+    "Three columns are drawn as arrows; subtract to reveal a zero arrow and set the rank."
+   ]
+  },
+  {
+   "id": "linalg.condition-number",
+   "title": "Condition number",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.svd",
+    "arith.ratio"
+   ],
+   "book": [],
+   "gist": "The condition number σ_max/σ_min says how unevenly a matrix stretches directions: 1 means equally in all directions, infinity means some direction is flattened.",
+   "probes": [
+    "An ellipse with semi-axes 4 and 1 is the image of the unit circle; set the condition number.",
+    "Drag the matrix entries until the image of the circle is a circle; read the condition number.",
+    "Pick the matrix whose solutions are most sensitive to small changes."
+   ]
+  },
+  {
+   "id": "linalg.svd-ellipsoid",
+   "title": "Image of the unit ball",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.svd",
+    "linalg.ellipsoids"
+   ],
+   "book": [],
+   "gist": "A matrix sends the unit ball to an ellipsoid with semi-axes σᵢ along its left singular vectors; zero singular values flatten it into a lower-dimensional disc.",
+   "probes": [
+    "A 2×2 matrix acts on the unit circle; sketch the image curve.",
+    "Set the long and short semi-axes of the image ellipse.",
+    "A rank-1 matrix acts; pick the picture of the image of the disc."
+   ]
+  },
+  {
+   "id": "linalg.svd-subspaces",
+   "title": "SVD bases for the subspaces",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.svd",
+    "linalg.null-space",
+    "linalg.range",
+    "linalg.transpose"
+   ],
+   "book": [],
+   "gist": "In A = UΣVᵀ the first r columns of V span the row space and the rest the null space, while the first r columns of U span the column space and the rest the null space of Aᵀ.",
+   "probes": [
+    "A rank-1 map on the plane: draw the input direction it sends to zero.",
+    "Match each column of U and V to the subspace it spans.",
+    "Set the number of columns of V that span the null space of a 3×4 rank-2 matrix."
+   ]
+  },
+  {
+   "id": "linalg.subspace-intersection",
+   "title": "Intersecting subspaces",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.range",
+    "linalg.vector-spaces",
+    "vectors.span"
+   ],
+   "book": [],
+   "gist": "Vectors lying in two subspaces at once form another subspace; two planes through the origin in 3D usually share a line, and its dimension can jump when they coincide.",
+   "probes": [
+    "Two planes through the origin are shown; draw their common line.",
+    "Set the dimension of the intersection of two given planes in 3D.",
+    "Rotate one plane until the intersection becomes a whole plane; mark that angle."
+   ]
+  }
+ ]
+}
