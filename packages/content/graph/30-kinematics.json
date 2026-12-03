@@ -793,7 +793,8 @@
     "kinematics.inverse-kinematics",
     "kinematics.planar-chain-fk",
     "trig.law-of-cosines",
-    "trig.atan2"
+    "trig.atan2",
+    "trig.two-solutions"
    ],
    "book": [
     {
@@ -906,7 +907,8 @@
    "prereqs": [
     "kinematics.subproblem-1",
     "trig.law-of-cosines",
-    "geometry.sphere-intersections"
+    "geometry.sphere-intersections",
+    "trig.two-solutions"
    ],
    "book": [
     {

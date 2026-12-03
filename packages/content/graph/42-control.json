@@ -155,7 +155,8 @@
     "stability.exponential",
     "ode.eigenvalue-decay",
     "linalg.positive-definite",
-    "stability.oscillator-poles"
+    "stability.oscillator-poles",
+    "linalg.hermitian-form"
    ],
    "book": [
     {

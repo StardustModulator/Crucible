@@ -220,7 +220,8 @@
     "calculus.continuity",
     "algebra.inequalities",
     "vectors.length",
-    "calculus.multivariable"
+    "calculus.multivariable",
+    "algebra.increasing"
    ],
    "book": [
     {
@@ -264,7 +265,8 @@
    "title": "Decrescent function",
    "layer": "stability",
    "prereqs": [
-    "stability.lpdf"
+    "stability.lpdf",
+    "algebra.increasing"
    ],
    "book": [
     {

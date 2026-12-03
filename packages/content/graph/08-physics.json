@@ -208,6 +208,22 @@
    ]
   },
   {
+   "id": "physics.angular-velocity-vector",
+   "title": "Spin axis and rate",
+   "layer": "physics",
+   "prereqs": [
+    "physics.angular-velocity",
+    "vectors.cross",
+    "vectors.unit"
+   ],
+   "book": [],
+   "gist": "Spinning has a direction too: ω points along the axis (right-hand rule) with length equal to the spin rate; a point at r moves with ω × r.",
+   "probes": [
+    "A wheel spins; drag the ω arrow to its axis with the right length and direction.",
+    "Given ω, place the velocity arrow of a marked point on the spinning body."
+   ]
+  },
+  {
    "id": "physics.moment-of-inertia",
    "title": "Moment of inertia",
    "layer": "physics",
@@ -217,9 +233,10 @@
     "physics.angular-velocity"
    ],
    "book": [],
-   "gist": "Resistance to spinning: mass far from the axis counts more.",
+   "gist": "Resistance to spinning: mass far from the axis counts more; torque = I × angular acceleration.",
    "probes": [
-    "A spinner pulls its arms in; predict its new spin rate."
+    "A spinner pulls its arms in; predict its new spin rate.",
+    "The same torque on a rod spun about its end vs its middle; predict which spins up faster (τ = I α)."
    ]
   },
   {

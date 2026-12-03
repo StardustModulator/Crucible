@@ -172,7 +172,8 @@
    "layer": "calculus",
    "prereqs": [
     "calculus.derivative",
-    "vectors.components"
+    "vectors.components",
+    "algebra.parametric-paths"
    ],
    "book": [],
    "gist": "Differentiate each component: velocity of a moving point.",
@@ -205,6 +206,36 @@
    "gist": "d(fg) = f′g + fg′, including for matrices (order kept).",
    "probes": [
     "A rectangle with growing sides; predict how fast its area grows."
+   ]
+  },
+  {
+   "id": "calculus.path-cost",
+   "title": "Scoring a whole path",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.integral",
+    "algebra.functions"
+   ],
+   "book": [],
+   "gist": "Adding up a cost along an entire path gives one number per path, so paths can be compared like numbers.",
+   "probes": [
+    "Two paths between the same points with a cost map; predict which path collects the smaller total.",
+    "Stretch a path to make it longer; predict whether its length score goes up or down."
+   ]
+  },
+  {
+   "id": "calculus.integration-by-parts",
+   "title": "Integration by parts",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.integral",
+    "calculus.product-rule"
+   ],
+   "book": [],
+   "gist": "The integral of f·g′ equals the boundary term minus the integral of f′·g: moving a derivative from one factor to the other.",
+   "probes": [
+    "Two curves f and g′; predict the area under f·g′ from the boundary values and the area under f′·g.",
+    "Pick which of three rewrites correctly moves the derivative off g."
    ]
   },
   {
@@ -298,13 +329,15 @@
    "title": "Best paths",
    "layer": "calculus",
    "prereqs": [
-    "calculus.integral",
+    "calculus.path-cost",
     "calculus.extrema"
    ],
    "book": [],
    "gist": "Choosing a whole path to make an integral smallest (calculus of variations).",
    "probes": [
-    "Several paths between two points; predict which has the least total cost."
+    "Several paths between two points; predict which has the least total cost.",
+    "Bend the best path slightly; predict whether its total cost goes up, down or stays put to first order.",
+    "Light crosses from fast to slow ground; sketch the quickest path between two points."
    ]
   }
  ]

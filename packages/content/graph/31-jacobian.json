@@ -1460,6 +1460,32 @@
     "Pick which wrench one leg can produce: a force along it, a force across it, or a pure torque.",
     "All six legs are drawn lying in one plane; set the dimension of the wrenches they can make."
    ]
+  },
+  {
+   "id": "jacobian.numerical-ik",
+   "title": "Numerical inverse kinematics",
+   "layer": "jacobian",
+   "prereqs": [
+    "kinematics.inverse-kinematics",
+    "jacobian.spatial-jacobian",
+    "calculus.linearization",
+    "ode.euler-steps"
+   ],
+   "book": [
+    {
+     "ch": 3,
+     "sec": "3.3",
+     "pages": [
+      97
+     ]
+    }
+   ],
+   "gist": "When no closed form is handy, guess the joint angles, linearize the forward map with the Jacobian, step toward the target, and repeat until the tool lands.",
+   "probes": [
+    "The tool misses the target; drag the joints by one Jacobian step and predict whether the gap shrinks.",
+    "Sketch the gap-versus-iteration curve for repeated Jacobian steps from a good and from a poor starting guess.",
+    "Near a singular pose, predict which way a plain Jacobian step overshoots."
+   ]
   }
  ]
 }

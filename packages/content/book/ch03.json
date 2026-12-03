@@ -303,7 +303,8 @@
     "geometry.circles",
     "kinematics.forward-kinematics",
     "geometry.area",
-    "geometry.triangle-inequality"
+    "geometry.triangle-inequality",
+    "jacobian.numerical-ik"
    ]
   },
   {

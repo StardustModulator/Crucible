@@ -58,6 +58,21 @@
    ]
   },
   {
+   "id": "trig.two-solutions",
+   "title": "One cosine, two angles",
+   "layer": "trig",
+   "prereqs": [
+    "trig.inverse-trig",
+    "trig.unit-circle"
+   ],
+   "book": [],
+   "gist": "cos θ = c is met by θ and −θ: two mirror-image angles share one cosine (elbow up and elbow down).",
+   "probes": [
+    "A height line cuts the unit circle; mark both angles whose cosine is the given value.",
+    "An arm must reach a point; drag the second ghost arm that reaches it with the mirrored elbow."
+   ]
+  },
+  {
    "id": "trig.tan",
    "title": "Tangent",
    "layer": "trig",

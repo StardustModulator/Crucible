@@ -610,7 +610,8 @@
    "prereqs": [
     "rigid.hat-map",
     "ode.linear-systems",
-    "physics.angular-velocity"
+    "physics.angular-velocity",
+    "physics.angular-velocity-vector"
    ],
    "book": [
     {

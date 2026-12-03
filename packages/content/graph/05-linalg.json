@@ -285,12 +285,27 @@
    "layer": "linalg",
    "prereqs": [
     "linalg.quadratic-forms",
-    "linalg.eigen"
+    "linalg.spectral-theorem"
    ],
    "book": [],
    "gist": "xᵀAx > 0 for all x ≠ 0: a bowl; all eigenvalues positive.",
    "probes": [
     "Slide an entry of A; predict when the bowl turns into a saddle."
+   ]
+  },
+  {
+   "id": "linalg.hermitian-form",
+   "title": "Complex quadratic forms",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.complex-eigen",
+    "linalg.quadratic-forms"
+   ],
+   "book": [],
+   "gist": "For a complex vector v, v*Av (with the conjugate transpose) is a real number, positive for every v ≠ 0 when A is positive definite.",
+   "probes": [
+    "A complex eigenvector of a rotation-like map: predict the sign of v*Kv for a positive definite K.",
+    "Pick which of three expressions is guaranteed to be real for complex v."
    ]
   },
   {

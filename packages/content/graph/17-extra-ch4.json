@@ -273,7 +273,8 @@
    "layer": "calculus",
    "prereqs": [
     "calculus.stationary-path",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "calculus.integration-by-parts"
    ],
    "book": [],
    "gist": "For a cost ∫F(x, ẋ, t)dt, the stationary-path test turns into an equation that must hold at each instant: d/dt(∂F/∂ẋ) = ∂F/∂x. It trades a search over all paths for an ODE.",

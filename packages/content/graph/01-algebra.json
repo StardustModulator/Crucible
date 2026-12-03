@@ -250,6 +250,21 @@
    ]
   },
   {
+   "id": "algebra.increasing",
+   "title": "Increasing functions",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.graphs",
+    "arith.compare"
+   ],
+   "book": [],
+   "gist": "A function that only ever goes up as its input grows; bigger in means bigger out.",
+   "probes": [
+    "Sketch a curve that starts at 0 and only rises; then pick which of four curves never comes back down.",
+    "Two inputs a < b: predict whether f(a) or f(b) is higher for an increasing f."
+   ]
+  },
+  {
    "id": "algebra.maps",
    "title": "Maps between sets",
    "layer": "algebra",
