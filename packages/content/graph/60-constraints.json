@@ -1,0 +1,2463 @@
+{
+ "concepts": [
+  {
+   "id": "constraints.coupled-robot-systems",
+   "title": "Robots coupled by constraints",
+   "layer": "constraints",
+   "prereqs": [
+    "grasp.grasping-constraint",
+    "dynamics.generalized-coordinates",
+    "dynamics.lagrange-equations"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6 intro–6.1",
+     "pages": [
+      265
+     ]
+    }
+   ],
+   "gist": "Finger angles and object pose together describe a grasp, but their velocities are tied by the grasp constraint; rather than hunt for independent coordinates, we build the constraint into the equations of motion.",
+   "probes": [
+    "A finger touches a ball; count the numbers needed to list all joint angles plus ball pose, then predict how many can change freely.",
+    "Pick which description lets you apply plain Lagrange equations: free coordinates or coordinates tied by velocity rules."
+   ]
+  },
+  {
+   "id": "constraints.independent-constraints",
+   "title": "Independent holonomic constraints",
+   "layer": "constraints",
+   "prereqs": [
+    "dynamics.holonomic-constraint",
+    "calculus.jacobian-matrix",
+    "linalg.rank",
+    "geometry.freedom-count"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      266
+     ]
+    }
+   ],
+   "gist": "k equations hᵢ(q) = 0 in n coordinates whose Jacobian ∂h/∂q has full row rank k cut out a smooth surface of dimension n − k; constraints that also depend on time are called rheonomic, fixed ones scleronomic.",
+   "probes": [
+    "Two particles in space joined by a rod: predict the dimension of the allowed configuration set.",
+    "Two constraint gradients are drawn at a point; drag one until they become parallel and predict when the rank test fails.",
+    "A bead on a wire that spins with time: pick whether its constraint is fixed or time-varying."
+   ]
+  },
+  {
+   "id": "constraints.eliminate-holonomic",
+   "title": "Coordinates on the constraint surface",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.independent-constraints",
+    "dynamics.generalized-coordinates",
+    "rigid.rigid-body"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      266,
+      267
+     ]
+    }
+   ],
+   "gist": "Because holonomic constraints confine q to a smooth surface, we can coordinatize that surface and drop the constraints entirely, just as a frame pose replaces the constrained motion of every point of a rigid body.",
+   "probes": [
+    "A bead must stay on a circle in the plane; pick a single coordinate that describes it with no constraint left.",
+    "Count how many numbers describe a rigid triangle of three points once the side lengths are fixed."
+   ]
+  },
+  {
+   "id": "constraints.holonomic-forces-workless",
+   "title": "Holonomic constraint forces do no work",
+   "layer": "constraints",
+   "prereqs": [
+    "dynamics.constraint-forces",
+    "physics.power",
+    "calculus.path-chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      267
+     ]
+    }
+   ],
+   "gist": "The constraint force Γ = (∂h/∂q)ᵀλ has power Γ·q̇ = λᵀ(d/dt)h(q) = 0 along any motion that stays on the surface, so it never adds or removes energy.",
+   "probes": [
+    "A bead slides on a frictionless hoop; predict the power delivered by the hoop force at several points.",
+    "Sketch the constraint force on a pendulum bob and its velocity; predict the angle between them."
+   ]
+  },
+  {
+   "id": "constraints.pfaffian-constraint",
+   "title": "Pfaffian constraint A(q)q̇ = 0",
+   "layer": "constraints",
+   "prereqs": [
+    "linalg.null-space",
+    "linalg.rank",
+    "physics.velocity",
+    "dynamics.generalized-coordinates"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      267
+     ]
+    }
+   ],
+   "gist": "A Pfaffian constraint restricts velocities by k linear equations A(q)q̇ = 0 whose coefficients depend on the configuration; we assume the k rows are independent at every q.",
+   "probes": [
+    "Given A(q) = [1, 0, −cos θ], pick which velocity vectors are allowed at θ = 0.",
+    "Drag q around; predict how the allowed velocity direction for A(q) = [sin θ, −cos θ, 0] turns."
+   ]
+  },
+  {
+   "id": "constraints.allowed-velocities",
+   "title": "Allowed velocities: null space of A",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pfaffian-constraint",
+    "linalg.rank-nullity"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      267,
+      268
+     ]
+    }
+   ],
+   "gist": "At each configuration the admissible velocities form the null space of A(q), an (n − k)-dimensional subspace that changes as q moves.",
+   "probes": [
+    "With n = 3 coordinates and one constraint row, predict the dimension of the allowed-velocity set.",
+    "Sketch the allowed velocity plane at two configurations of a skate and predict how it tilts."
+   ]
+  },
+  {
+   "id": "constraints.grasp-as-pfaffian",
+   "title": "Grasp constraint as A(q)q̇ = 0",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pfaffian-constraint",
+    "grasp.grasping-constraint",
+    "linalg.block-matrices"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      267
+     ]
+    }
+   ],
+   "gist": "With q = (θ, x) joining finger angles and object coordinates, the grasp constraint J_h θ̇ = Gᵀẋ is the Pfaffian constraint with A = [J_h, −Gᵀ].",
+   "probes": [
+    "Given J_h and Gᵀ as blocks, assemble A and predict its size for 6 joints and a 6-coordinate object.",
+    "A joint-rate and object-velocity pair is shown; predict whether A q̇ is zero."
+   ]
+  },
+  {
+   "id": "constraints.holonomic-to-pfaffian",
+   "title": "Differentiating a holonomic constraint",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pfaffian-constraint",
+    "dynamics.holonomic-constraint",
+    "calculus.path-chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1",
+     "pages": [
+      270
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.2.3",
+     "pages": [
+      284
+     ]
+    }
+   ],
+   "gist": "Differentiating h(q) = 0 in time gives (∂h/∂q)q̇ = 0, a Pfaffian constraint whose rows are the gradients of h; x² + y² = l² becomes xẋ + yẏ = 0.",
+   "probes": [
+    "A point stays on the circle x² + y² = 4; at (2, 0) predict the allowed velocity direction.",
+    "Pick the Pfaffian row produced by the constraint y − x² = 0."
+   ]
+  },
+  {
+   "id": "constraints.integrable-constraint",
+   "title": "Integrable Pfaffian constraint",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.holonomic-to-pfaffian",
+    "constraints.allowed-velocities",
+    "linalg.range"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      267,
+      268
+     ]
+    }
+   ],
+   "gist": "A Pfaffian constraint is integrable when some h(q) gives exactly the same allowed velocities, (∂h/∂q)q̇ = 0 ⇔ A q̇ = 0; A need not equal ∂h/∂q, only share its row space, so it is really holonomic.",
+   "probes": [
+    "A(q) = [2x, 2y] is shown; predict a function h whose level sets it describes.",
+    "A row is scaled by a nonzero function; predict whether the allowed velocities change."
+   ]
+  },
+  {
+   "id": "constraints.nonholonomic-constraint",
+   "title": "Nonholonomic constraint",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.integrable-constraint",
+    "physics.rolling-without-slipping"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      268
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2–6.1.4",
+     "pages": [
+      274
+     ]
+    }
+   ],
+   "gist": "A non-integrable Pfaffian constraint restricts velocities to n − k dimensions at each instant, yet the reachable configurations are not confined to any (n − k)-dimensional surface; a rolling coin can reach every position and heading.",
+   "probes": [
+    "A rolling coin can only move along its heading; predict whether it can reach a point directly to its side, and sketch a path.",
+    "Pick which systems have nonholonomic constraints: rolling coin, pendulum, skate, rod-linked particles."
+   ]
+  },
+  {
+   "id": "constraints.pfaffian-constraint-forces",
+   "title": "Constraint forces Γ = Aᵀλ",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pfaffian-constraint",
+    "dynamics.constraint-forces",
+    "linalg.transpose"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      268
+     ]
+    }
+   ],
+   "gist": "The forces that enforce A(q)q̇ = 0 act along the rows of A, Γ = Aᵀ(q)λ, with multipliers λ setting their sizes; when the constraint is integrable this matches (∂h/∂q)ᵀλ because the ranges agree.",
+   "probes": [
+    "A skate can only move along its blade; sketch the direction of the force the ice applies.",
+    "Given A = [1, 0, −1], predict the direction of the constraint force in q-space."
+   ]
+  },
+  {
+   "id": "constraints.dalembert-principle",
+   "title": "D'Alembert: constraints do no work",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pfaffian-constraint-forces",
+    "physics.work",
+    "physics.friction"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      268
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1–6.1.3",
+     "pages": [
+      271
+     ]
+    }
+   ],
+   "gist": "We assume constraint forces do no work, so energy is conserved; this is fine for pure rolling, but sliding makes friction depend on the normal force, so such losses are added later as external forces.",
+   "probes": [
+    "A wheel rolls without slipping vs skids; predict in which case the ground contact force does work.",
+    "Pick which constraint can be treated as workless: rolling ball, sliding block with friction, bead on wire."
+   ]
+  },
+  {
+   "id": "constraints.constrained-lagrange",
+   "title": "Lagrange equations with multipliers",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.dalembert-principle",
+    "dynamics.lagrange-equations",
+    "calculus.lagrange-multipliers"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2",
+     "pages": [
+      269
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      311
+     ]
+    }
+   ],
+   "gist": "With constraints A q̇ = 0 the equations become d/dt ∂L/∂q̇ − ∂L/∂q + Aᵀλ − Υ = 0; together with the constraints they fix the n + k unknowns q(t) and λ(t), and λ depends on q, q̇ and the applied forces.",
+   "probes": [
+    "A system has 4 coordinates and 2 constraint rows; predict how many unknown functions the equations determine.",
+    "Push harder on a constrained bead; predict whether the multiplier λ changes."
+   ]
+  },
+  {
+   "id": "constraints.constrained-manipulator-form",
+   "title": "Constrained M, C, N equations",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.constrained-lagrange",
+    "dynamics.manipulator-equation"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2",
+     "pages": [
+      269
+     ]
+    }
+   ],
+   "gist": "For L = ½q̇ᵀM(q)q̇ − V(q) the constrained equations read M q̈ + C q̇ + N + Aᵀλ = F, the robot equation with an added constraint force.",
+   "probes": [
+    "Given M, N and A for a bead on a line, write which term carries the constraint force.",
+    "Set λ = 0 in the equations; predict how the bead moves compared to the constrained case."
+   ]
+  },
+  {
+   "id": "constraints.acceleration-constraint",
+   "title": "Differentiated constraint Aq̈ + Ȧq̇ = 0",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pfaffian-constraint",
+    "calculus.product-rule",
+    "physics.centripetal"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2",
+     "pages": [
+      269
+     ]
+    }
+   ],
+   "gist": "To keep A q̇ = 0 for all time the acceleration must satisfy A q̈ + Ȧq̇ = 0; on a circle this forces the inward centripetal acceleration.",
+   "probes": [
+    "A point moves round a circle at speed v; predict the radial acceleration the constraint demands.",
+    "Predict the sign of xẍ + yÿ for motion on x² + y² = 1 at speed 2."
+   ]
+  },
+  {
+   "id": "constraints.multiplier-formula",
+   "title": "Solving for the multipliers",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.constrained-manipulator-form",
+    "constraints.acceleration-constraint",
+    "linalg.positive-definite",
+    "linalg.inverse"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2",
+     "pages": [
+      269
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1",
+     "pages": [
+      270
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.2.2",
+     "pages": [
+      280
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      311
+     ]
+    }
+   ],
+   "gist": "Substituting q̈ from M q̈ + C q̇ + N + Aᵀλ = F into A q̈ + Ȧq̇ = 0 gives λ = (AM⁻¹Aᵀ)⁻¹(AM⁻¹(F − Cq̇ − N) + Ȧq̇); AM⁻¹Aᵀ is invertible because A has full row rank and M > 0.",
+   "probes": [
+    "Given scalars A, M, F and Ȧq̇ = 0, predict λ for a bead held on a line.",
+    "Make the rows of A dependent; predict what happens to AM⁻¹Aᵀ."
+   ]
+  },
+  {
+   "id": "constraints.pendulum-cartesian",
+   "title": "Pendulum in x, y with a multiplier",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.multiplier-formula",
+    "constraints.holonomic-to-pfaffian",
+    "physics.pendulum"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1",
+     "pages": [
+      270
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1–6.1.3",
+     "pages": [
+      271
+     ]
+    }
+   ],
+   "gist": "Treat the bob as a free particle (x, y) with x² + y² = l², so A = [x, y]; the result is two second-order equations for a one-freedom system, but with the rod force exposed.",
+   "probes": [
+    "Drag the bob to an angle; predict the direction of the row A = [x, y] and of the rod force.",
+    "Count the variables and the true freedoms of the Cartesian pendulum model."
+   ]
+  },
+  {
+   "id": "constraints.rod-tension",
+   "title": "Rod tension from λ",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pendulum-cartesian",
+    "physics.centripetal"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1–6.1.3",
+     "pages": [
+      271
+     ]
+    }
+   ],
+   "gist": "For the Cartesian pendulum (y up) the multiplier gives λ = m(ẋ² + ẏ² − gy)/l², so the rod tension lλ = m(v² − gy)/l grows with speed and is largest at the bottom.",
+   "probes": [
+    "A bob swings through the bottom at speed 2; predict whether tension exceeds mg.",
+    "Sketch rod tension against angle for one full swing.",
+    "At the top of a full loop, slide the speed until the tension hits zero."
+   ]
+  },
+  {
+   "id": "constraints.virtual-displacement",
+   "title": "Virtual displacements",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.allowed-velocities"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1–6.1.3",
+     "pages": [
+      271
+     ]
+    }
+   ],
+   "gist": "A virtual displacement δq is any direction allowed by the constraints, A(q)δq = 0; unlike the actual q̇ it need not obey the equations of motion.",
+   "probes": [
+    "A bead is on a tilted wire; pick all arrows that are valid virtual displacements.",
+    "The actual velocity is shown; predict whether other allowed directions exist too."
+   ]
+  },
+  {
+   "id": "constraints.virtual-work",
+   "title": "Virtual work",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.virtual-displacement",
+    "constraints.dalembert-principle",
+    "physics.work"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.2 Ex 6.1–6.1.3",
+     "pages": [
+      271
+     ]
+    }
+   ],
+   "gist": "The virtual work of a force F is F·δq; d'Alembert's principle says constraint forces Aᵀλ do zero virtual work along every virtual displacement, not just the actual motion.",
+   "probes": [
+    "Drag a virtual displacement along a frictionless wire; predict the virtual work of the wire force.",
+    "Gravity acts on a bead on a slope; predict the sign of its virtual work for an uphill δq."
+   ]
+  },
+  {
+   "id": "constraints.lagrange-dalembert",
+   "title": "Lagrange–d'Alembert equations",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.virtual-work",
+    "constraints.constrained-lagrange"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.3",
+     "pages": [
+      272
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2",
+     "pages": [
+      273
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      311
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 1–5",
+     "pages": [
+      314
+     ]
+    }
+   ],
+   "gist": "Projecting the equations onto allowed directions removes the unknown constraint forces: (d/dt ∂L/∂q̇ − ∂L/∂q − Υ)·δq = 0 for all δq with A δq = 0; with no constraints δq is free and Lagrange's equations return.",
+   "probes": [
+    "With A = [0, 1] (no motion in y), predict which component of the Lagrange expression must vanish.",
+    "Remove all constraints; predict what the Lagrange–d'Alembert equations reduce to."
+   ]
+  },
+  {
+   "id": "constraints.split-dependent-velocities",
+   "title": "Splitting free and dependent velocities",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.virtual-displacement",
+    "linalg.block-matrices",
+    "linalg.inverse"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.3",
+     "pages": [
+      272
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2",
+     "pages": [
+      273
+     ]
+    }
+   ],
+   "gist": "Reorder q = (q₁, q₂) so A = [A₁, A₂] with A₂ square and invertible; then A δq = 0 exactly when δq₂ = −A₂⁻¹A₁δq₁, leaving δq₁ free.",
+   "probes": [
+    "Given A = [2, 1], choose which coordinate to treat as dependent and predict δq₂ for δq₁ = 1.",
+    "Pick a split for which A₂ is singular and predict why it fails."
+   ]
+  },
+  {
+   "id": "constraints.reduced-equations",
+   "title": "Reduced equations of motion",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.lagrange-dalembert",
+    "constraints.split-dependent-velocities",
+    "linalg.transpose-product"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.3",
+     "pages": [
+      272
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2–6.1.4",
+     "pages": [
+      274
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      311
+     ]
+    }
+   ],
+   "gist": "Inserting δq₂ = −A₂⁻¹A₁δq₁ gives n − k equations: (Lagrange terms in q₁ − Υ₁) − A₁ᵀA₂⁻ᵀ(Lagrange terms in q₂ − Υ₂) = 0, then the constraint removes q̇₂ and q̈₂.",
+   "probes": [
+    "With 4 coordinates and 2 constraints, predict how many second-order equations remain.",
+    "Pick the matrix that carries the q₂ equations into the q₁ equations."
+   ]
+  },
+  {
+   "id": "constraints.rolling-disk-constraints",
+   "title": "Rolling disk constraints",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.pfaffian-constraint",
+    "physics.rolling-without-slipping",
+    "trig.sin-cos"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2",
+     "pages": [
+      273
+     ]
+    }
+   ],
+   "gist": "An upright disk of radius ρ at (x, y) with heading θ and roll angle φ must move along its heading at the rolling rate: ẋ = ρ cos θ φ̇, ẏ = ρ sin θ φ̇.",
+   "probes": [
+    "The disk heads at 30° and rolls a quarter turn; predict where its center lands.",
+    "Spin the heading while not rolling; predict how far the center moves."
+   ]
+  },
+  {
+   "id": "constraints.rolling-disk-dynamics",
+   "title": "Rolling disk equations of motion",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.reduced-equations",
+    "constraints.rolling-disk-constraints",
+    "physics.moment-of-inertia"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2–6.1.4",
+     "pages": [
+      274
+     ]
+    }
+   ],
+   "gist": "The reduced dynamics decouple: the steering torque spins the heading with the vertical-axis inertia, and the rolling torque turns the wheel with its axle inertia plus mρ², since rolling also drags the mass along.",
+   "probes": [
+    "Apply the same torque to a free-spinning and a rolling wheel; predict which spins up faster.",
+    "Double the disk radius; predict how the effective rolling inertia changes."
+   ]
+  },
+  {
+   "id": "constraints.second-plus-first-order",
+   "title": "Second-order plus first-order split",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.rolling-disk-dynamics",
+    "constraints.nonholonomic-constraint",
+    "ode.euler-steps"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2–6.1.4",
+     "pages": [
+      274
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6–6.7",
+     "pages": [
+      313
+     ]
+    }
+   ],
+   "gist": "Nonholonomic dynamics split into second-order equations for a reduced set (θ, φ) and first-order constraint equations that rebuild the rest (ẋ = ρ cos θ φ̇, ẏ = ρ sin θ φ̇).",
+   "probes": [
+    "Given θ(t) and φ(t) plots, sketch the path of the disk on the floor.",
+    "A disk turns at a constant rate while rolling steadily; predict the shape of its track."
+   ]
+  },
+  {
+   "id": "constraints.substitution-mistake",
+   "title": "Don't substitute constraints into L",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.lagrange-dalembert",
+    "constraints.nonholonomic-constraint",
+    "calculus.chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.4",
+     "pages": [
+      275
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 1–5",
+     "pages": [
+      314
+     ]
+    }
+   ],
+   "gist": "Plugging a velocity constraint ṡ = −aᵀ(r)ṙ into L to form Lc(r, ṙ) and applying Lagrange's equations to Lc generally gives wrong dynamics; the safe order is unconstrained L, then Lagrange–d'Alembert, then the constraints.",
+   "probes": [
+    "Two derivations of the rolling disk are shown; pick the one built in the safe order.",
+    "Predict whether a coin simulated from Lc would follow the correct path."
+   ]
+  },
+  {
+   "id": "constraints.spurious-terms",
+   "title": "The spurious terms of substitution",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.substitution-mistake",
+    "calculus.mixed-partials"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.4",
+     "pages": [
+      275
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.4–6.2.1",
+     "pages": [
+      276
+     ]
+    }
+   ],
+   "gist": "Substitution adds (∂L/∂ṡ)Σⱼ(∂aᵢ/∂rⱼ − ∂aⱼ/∂rᵢ)ṙⱼ to the correct equations; these terms vanish only when the antisymmetric curl of a is zero.",
+   "probes": [
+    "Given a(r) = (0, r₁), predict whether the spurious term is zero.",
+    "Slide ∂L/∂ṡ to zero; predict what happens to the error terms."
+   ]
+  },
+  {
+   "id": "constraints.gradient-row-test",
+   "title": "Is a constraint row a gradient?",
+   "layer": "constraints",
+   "prereqs": [
+    "calculus.mixed-partials",
+    "constraints.integrable-constraint"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.4–6.2.1",
+     "pages": [
+      276
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.3.1",
+     "pages": [
+      287
+     ]
+    }
+   ],
+   "gist": "A row k(θ) equals ∂h/∂θ for some h exactly when its cross partials agree, ∂kᵢ/∂θⱼ = ∂kⱼ/∂θᵢ (locally), which is the mixed-partials condition on h.",
+   "probes": [
+    "Given k = (y, x), predict whether some h has gradient k and guess it.",
+    "Given k = (−y, x), predict the outcome of the cross-partials test."
+   ]
+  },
+  {
+   "id": "constraints.holonomic-substitution-ok",
+   "title": "Substitution works when holonomic",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.spurious-terms",
+    "constraints.gradient-row-test"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.4–6.2.1",
+     "pages": [
+      276
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      311
+     ]
+    }
+   ],
+   "gist": "If aᵢ = ∂h/∂rᵢ the spurious terms are differences of mixed partials of h and cancel, so for holonomic constraints substituting into the Lagrangian gives the right equations.",
+   "probes": [
+    "A constraint ṡ = −2r ṙ is shown; predict whether substituting it into L is safe.",
+    "Pick which of three constraint rows allow safe substitution."
+   ]
+  },
+  {
+   "id": "constraints.rolling-disk-forces",
+   "title": "Ground forces on a rolling disk",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.rolling-disk-dynamics",
+    "constraints.multiplier-formula"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 1–5",
+     "pages": [
+      314
+     ]
+    }
+   ],
+   "gist": "The multipliers for the rolling disk are the ground forces m(ẍ, ÿ): a forward part mρφ̈ along the heading and a sideways part mρθ̇φ̇, which needs grip proportional to speed times turn rate.",
+   "probes": [
+    "A disk rolls at constant speed and starts turning; predict the direction of the sideways ground force.",
+    "Double the turn rate; predict the change in the sideways force."
+   ]
+  },
+  {
+   "id": "constraints.stacked-finger-dynamics",
+   "title": "Stacked finger dynamics",
+   "layer": "constraints",
+   "prereqs": [
+    "dynamics.manipulator-equation",
+    "linalg.block-matrices",
+    "grasp.multifingered-hand"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.4–6.2.1",
+     "pages": [
+      276
+     ]
+    }
+   ],
+   "gist": "All fingers together obey M_f θ̈ + C_f θ̇ + N_f = τ with block-diagonal M_f and C_f and stacked N_f, since each finger's joints only affect its own block.",
+   "probes": [
+    "Two 3-joint fingers: predict the size of M_f and which blocks are zero.",
+    "Change one finger's link mass; predict which entries of M_f change."
+   ]
+  },
+  {
+   "id": "constraints.object-dynamics-local",
+   "title": "Object dynamics in local coordinates",
+   "layer": "constraints",
+   "prereqs": [
+    "dynamics.newton-euler-mc",
+    "physics.gravity",
+    "rigid.euler-angles-zyx"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1",
+     "pages": [
+      277
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 1–5",
+     "pages": [
+      314
+     ]
+    }
+   ],
+   "gist": "With x ∈ R⁶ local coordinates of the object pose and Vᵇ = J(x)ẋ, the Newton–Euler equations with gravity become M_o ẍ + C_o ẋ + N_o = 0 with M_o = JᵀMJ > 0 and Ṁ_o − 2C_o skew.",
+   "probes": [
+    "A box is in free fall; predict the gravity term in its body-frame equations as it tilts.",
+    "Given J(x) singular at some Euler angles, predict what happens to M_o there."
+   ]
+  },
+  {
+   "id": "constraints.hand-grasp-assumptions",
+   "title": "Standing assumptions on the grasp",
+   "layer": "constraints",
+   "prereqs": [
+    "grasp.force-closure",
+    "grasp.manipulable-grasp",
+    "grasp.hand-jacobian",
+    "grasp.friction-cone"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1",
+     "pages": [
+      277
+     ]
+    }
+   ],
+   "gist": "The derivation assumes the grasp is force-closure and manipulable, the hand Jacobian is square and invertible (no spare finger freedoms), and contact forces stay in the friction cones so contacts hold.",
+   "probes": [
+    "Pick which assumption fails for a finger with more joints than its contact needs.",
+    "A contact force is drawn near a cone edge; predict whether the model still holds if it tips outside."
+   ]
+  },
+  {
+   "id": "constraints.hand-lagrangian",
+   "title": "Lagrangian of hand plus object",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.stacked-finger-dynamics",
+    "constraints.object-dynamics-local",
+    "constraints.virtual-displacement",
+    "dynamics.robot-lagrangian"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1",
+     "pages": [
+      278
+     ]
+    }
+   ],
+   "gist": "The hand-object Lagrangian is the sum ½θ̇ᵀM_fθ̇ + ½ẋᵀM_oẋ − V_f − V_o, and the grasp constraint makes virtual finger motions follow the object: δθ = J_h⁻¹Gᵀδx.",
+   "probes": [
+    "Given a virtual object motion δx, predict the matching finger displacement δθ for a 1-D grasp.",
+    "Pick which terms of the Lagrangian mix finger and object variables."
+   ]
+  },
+  {
+   "id": "constraints.hand-dalembert",
+   "title": "Hand equations from Lagrange–d'Alembert",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.hand-lagrangian",
+    "constraints.lagrange-dalembert",
+    "constraints.hand-grasp-assumptions"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1",
+     "pages": [
+      278
+     ]
+    }
+   ],
+   "gist": "Since δx is free, the object's Lagrange expression plus GJ_h⁻ᵀ times the fingers' Lagrange expression equals GJ_h⁻ᵀτ; these equations plus the velocity constraint describe the hand completely.",
+   "probes": [
+    "Predict which map carries finger torques into object coordinates.",
+    "With frictionless one-joint fingers pushing a block, predict the net force from given torques."
+   ]
+  },
+  {
+   "id": "constraints.effective-object-dynamics",
+   "title": "Hand dynamics in object coordinates",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.hand-dalembert",
+    "calculus.product-rule"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1",
+     "pages": [
+      278
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      311
+     ]
+    }
+   ],
+   "gist": "Eliminating θ̇ and θ̈ gives M̃ẍ + C̃ẋ + Ñ = F with M̃ = M_o + GJ_h⁻ᵀM_fJ_h⁻¹Gᵀ, C̃ adding finger Coriolis terms and d/dt(J_h⁻¹Gᵀ), Ñ = N_o + GJ_h⁻ᵀN_f, F = GJ_h⁻ᵀτ.",
+   "probes": [
+    "A 1-D finger of mass 2 pushes a block of mass 3 with J_h = G = 1; predict M̃.",
+    "Hold the object still; predict which terms of C̃ vanish."
+   ]
+  },
+  {
+   "id": "constraints.effective-mass",
+   "title": "Effective mass of a held object",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.effective-object-dynamics",
+    "dynamics.inertia-positive-definite"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1–6.2.2",
+     "pages": [
+      279
+     ]
+    }
+   ],
+   "gist": "M̃ adds the finger inertia, reflected through J_h⁻¹Gᵀ, to the object's own: the held object feels heavier, more so in directions the fingers must move fast to follow.",
+   "probes": [
+    "A finger with a small lever ratio holds a block; slide the ratio and predict how M̃ changes.",
+    "Pick the direction in which a two-finger pinch feels heaviest."
+   ]
+  },
+  {
+   "id": "constraints.structural-properties",
+   "title": "M̃ > 0 and M̃̇ − 2C̃ skew",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.effective-mass",
+    "dynamics.skew-property",
+    "linalg.skew-symmetric"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1–6.2.2",
+     "pages": [
+      279
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.2.3",
+     "pages": [
+      283
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.3–6.5.1",
+     "pages": [
+      300
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      312
+     ]
+    }
+   ],
+   "gist": "Lemma: M̃ is symmetric positive definite, and M̃̇ − 2C̃ is skew because it sums the skew finger and object pieces plus a term whose transpose is its negative.",
+   "probes": [
+    "Given numeric M̃̇ − 2C̃, predict the value of xᵀ(M̃̇ − 2C̃)x for any x.",
+    "Pick which controllers from open-chain arms still work once these two properties hold."
+   ]
+  },
+  {
+   "id": "constraints.global-object-dynamics",
+   "title": "Hand dynamics on SE(3)",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.effective-object-dynamics",
+    "rigid.body-velocity",
+    "rigid.no-global-chart"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.1–6.2.2",
+     "pages": [
+      279
+     ]
+    }
+   ],
+   "gist": "Lagrange–d'Alembert needs Euclidean coordinates, so we derive in local coordinates, then rewrite as M̃V̇ᵇ + C̃Vᵇ + Ñ = Fᵇ with body velocity, avoiding chart singularities.",
+   "probes": [
+    "An object spins through a pose where Euler angles fail; predict which form of the equations stays valid.",
+    "Pick the velocity used in the global form: ẋ or Vᵇ."
+   ]
+  },
+  {
+   "id": "constraints.torque-internal-force",
+   "title": "Torques that only squeeze",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.effective-object-dynamics",
+    "grasp.internal-force"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.2",
+     "pages": [
+      280
+     ]
+    }
+   ],
+   "gist": "The object force is F = GJ_h⁻ᵀτ, so torques with J_h⁻ᵀτ in the null space of G squeeze the object without producing any net wrench.",
+   "probes": [
+    "Two fingers press a block from opposite sides; set the torques so the block does not accelerate.",
+    "Predict the net wrench when J_h⁻ᵀτ lies in N(G)."
+   ]
+  },
+  {
+   "id": "constraints.multipliers-are-contact-forces",
+   "title": "Multipliers are contact forces",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.constrained-manipulator-form",
+    "constraints.grasp-as-pfaffian",
+    "grasp.contact-joint-torques"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.2",
+     "pages": [
+      280
+     ]
+    }
+   ],
+   "gist": "Writing the hand with A = [−J_h, Gᵀ] gives block equations where −J_hᵀλ acts on the fingers and Gλ on the object: the multipliers are the contact forces at the fingertips.",
+   "probes": [
+    "Predict the sign with which λ appears on the finger and on the object.",
+    "If λ has a part in N(G), predict what the object feels from it."
+   ]
+  },
+  {
+   "id": "constraints.dynamic-internal-forces",
+   "title": "Motion creates internal forces",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.multipliers-are-contact-forces",
+    "constraints.multiplier-formula",
+    "constraints.torque-internal-force"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.2",
+     "pages": [
+      280
+     ]
+    }
+   ],
+   "gist": "Contact forces are λ = J_h⁻ᵀ(τ − M_fθ̈ − C_fθ̇ − N_f), equal to J_h⁻ᵀτ only at rest; finger accelerations can add internal squeeze even when the torques add none, so in practice it is ignored or measured.",
+   "probes": [
+    "Fingers holding a box accelerate fast; predict whether the squeeze force differs from its static value.",
+    "Pick when λ = J_h⁻ᵀτ exactly."
+   ]
+  },
+  {
+   "id": "constraints.model-validity-cone",
+   "title": "Model holds only inside the cones",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.multipliers-are-contact-forces",
+    "grasp.friction-cone"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.2–6.2.3",
+     "pages": [
+      281
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.3.2–6.3.3",
+     "pages": [
+      291
+     ]
+    }
+   ],
+   "gist": "The contact forces come from the constraints; if they leave the friction cones the fingers slip, the velocity constraints fail and the equations no longer apply, so the controller must keep them inside.",
+   "probes": [
+    "A contact force tilts toward the cone edge as the box accelerates; predict when the finger starts to slip.",
+    "Pick whether the hand equations still describe a grasp after a finger slides."
+   ]
+  },
+  {
+   "id": "constraints.general-jg-system",
+   "title": "Any Jθ̇ = Gᵀẋ system",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.structural-properties"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.2–6.2.3",
+     "pages": [
+      281
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.3–6.5.1",
+     "pages": [
+      300
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      312
+     ]
+    }
+   ],
+   "gist": "Any robot system tied to a task variable by J(q)θ̇ = Gᵀ(q)ẋ gets dynamics M̃ẍ + C̃ẋ + Ñ = F of open-chain form with the same structural properties.",
+   "probes": [
+    "Pick which systems fit Jθ̇ = Gᵀẋ: two arms carrying a beam, an arm drawing on a board, a free arm.",
+    "Predict the form of the dynamics for a new system once J and G are known."
+   ]
+  },
+  {
+   "id": "constraints.coordinated-lifting-dynamics",
+   "title": "Coordinated lifting as a grasp",
+   "layer": "constraints",
+   "prereqs": [
+    "grasp.coordinated-lifting",
+    "constraints.general-jg-system",
+    "rigid.adjoint-inverse"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.2–6.2.3",
+     "pages": [
+      281
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.2.3",
+     "pages": [
+      282
+     ]
+    }
+   ],
+   "gist": "Robots rigidly gripping one object act as fingers with full contacts, B = I and FC = Rᵖ; J stacks each arm's Jacobian moved by Ad⁻¹, Gᵀ stacks Ad⁻¹ of the object-to-tool transforms, and the hand dynamics follow.",
+   "probes": [
+    "Two arms grip a beam; predict the size of J and Gᵀ.",
+    "Pick the contact type that represents a welded grip."
+   ]
+  },
+  {
+   "id": "constraints.workspace-as-constraint",
+   "title": "Workspace dynamics as G = I",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.general-jg-system",
+    "control.workspace-dynamics"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.3",
+     "pages": [
+      282,
+      283
+     ]
+    }
+   ],
+   "gist": "An arm carrying a tool with J(θ)θ̇ = ẋ is the grasp form with G = I, giving M̃ = M_o + J⁻ᵀM_fJ⁻¹; set M_o = 0 to just command the end effector; since G = I has no null space there are no internal forces.",
+   "probes": [
+    "An arm holds a welding torch; predict the effective inertia when the torch mass doubles.",
+    "Predict how many internal-force directions exist when G = I."
+   ]
+  },
+  {
+   "id": "constraints.hybrid-surface-dynamics",
+   "title": "Hybrid task as a holonomic constraint",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.general-jg-system",
+    "control.hybrid-position-force",
+    "constraints.holonomic-to-pfaffian"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.3",
+     "pages": [
+      284
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.2.3–6.3",
+     "pages": [
+      285
+     ]
+    }
+   ],
+   "gist": "A task like chalk on a board is h(θ, x) = 0; differentiating gives J = ∂h/∂θ, Gᵀ = −∂h/∂x, and torques with GJ⁻ᵀτ = 0 push against the surface as internal forces while x moves along it.",
+   "probes": [
+    "Chalk on a flat board: predict the dimension of x and of the force directions.",
+    "Pick which torques press the chalk without moving it."
+   ]
+  },
+  {
+   "id": "constraints.dof-mismatch",
+   "title": "Too many or too few finger joints",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.hand-grasp-assumptions",
+    "grasp.hand-internal-motion",
+    "grasp.manipulable-grasp"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.2.3–6.3",
+     "pages": [
+      285
+     ]
+    }
+   ],
+   "gist": "J_h fails to be invertible either with spare joints (dependent columns, so internal motions) or too few (not onto, so contacts cannot be tracked); both can happen at once.",
+   "probes": [
+    "A finger with 4 joints holds a point contact with friction; predict the number of internal motions.",
+    "A 2-joint finger on a point contact with friction: predict which contact motions it cannot follow."
+   ]
+  },
+  {
+   "id": "constraints.kinematic-vs-actuator-redundancy",
+   "title": "Kinematic vs actuator redundancy",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.dof-mismatch",
+    "grasp.internal-force",
+    "grasp.soft-finger-contact"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1",
+     "pages": [
+      286
+     ]
+    }
+   ],
+   "gist": "Constraints create redundancy even with six joints: N(J_h) holds finger motions that leave the object still (kinematic), N(G) holds forces that leave it still (actuator, internal forces).",
+   "probes": [
+    "A 6-joint finger on a soft-finger contact: predict how many redundant motions it has.",
+    "Sort examples into motion redundancy and force redundancy."
+   ]
+  },
+  {
+   "id": "constraints.augmented-jacobian",
+   "title": "Completing J with a null-space block",
+   "layer": "constraints",
+   "prereqs": [
+    "jacobian.internal-motion",
+    "linalg.null-space",
+    "linalg.inverse",
+    "linalg.block-matrices"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1",
+     "pages": [
+      286,
+      287
+     ]
+    }
+   ],
+   "gist": "For a full-row-rank J ∈ Rᵖˣⁿ pick K(θ) whose n − p rows span N(J); then J̄ = [J; K] is invertible and vN = Kθ̇ measures the internal motion.",
+   "probes": [
+    "Given J = [1, 1], pick a K that makes J̄ invertible.",
+    "Choose K inside the row space of J instead; predict what happens to J̄."
+   ]
+  },
+  {
+   "id": "constraints.redundant-arm-dynamics",
+   "title": "Redundant arm in (ẋ, vN)",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.augmented-jacobian",
+    "constraints.workspace-as-constraint"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1",
+     "pages": [
+      287
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.3.1 Ex 6.3",
+     "pages": [
+      288
+     ]
+    }
+   ],
+   "gist": "With J̄ in place of J and G = I, a redundant arm obeys M̃(ẍ, v̇N) + C̃(ẋ, vN) + Ñ = J̄⁻ᵀτ with M̃ = J̄⁻ᵀMJ̄⁻¹, controlling tool motion and internal motion together.",
+   "probes": [
+    "A 3-joint planar arm controls a 2-D tip; predict the size of M̃.",
+    "Command zero vN with a moving tip; predict whether the elbow still moves."
+   ]
+  },
+  {
+   "id": "constraints.orthonormal-completion",
+   "title": "Orthonormal completion: J̄⁻¹ = [J⁺, Kᵀ]",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.augmented-jacobian",
+    "linalg.pseudo-inverse",
+    "vectors.orthonormal"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1",
+     "pages": [
+      287
+     ]
+    }
+   ],
+   "gist": "If K's rows are orthonormal and perpendicular to J's rows, the inverse of J̄ is [J⁺, Kᵀ] with J⁺ = Jᵀ(JJᵀ)⁻¹, splitting joint rates into a minimum-norm part and a pure internal part.",
+   "probes": [
+    "Given J = [1, 0] and K = [0, 1], predict J̄⁻¹.",
+    "Tilt K away from perpendicular; predict whether [J⁺, Kᵀ] is still the inverse."
+   ]
+  },
+  {
+   "id": "constraints.internal-velocity-not-coordinate",
+   "title": "Internal velocity need not be integrable",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.gradient-row-test",
+    "constraints.augmented-jacobian"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1",
+     "pages": [
+      287
+     ]
+    }
+   ],
+   "gist": "vN = K(θ)θ̇ is only a velocity: a coordinate y = h(θ) with ẏ = vN exists only if K's rows pass the mixed-partials test, so internal motion is modelled by velocities in general.",
+   "probes": [
+    "Given K = (0, 0, 1), predict a coordinate whose rate is vN.",
+    "Integrate vN around a closed joint loop with a non-gradient K; predict whether it returns to zero."
+   ]
+  },
+  {
+   "id": "constraints.three-link-redundancy",
+   "title": "Three-link arm: two completions",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.internal-velocity-not-coordinate",
+    "jacobian.planar-arm-jacobian",
+    "trig.angle-sum"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1 Ex 6.3",
+     "pages": [
+      288,
+      289
+     ]
+    }
+   ],
+   "gist": "For a unit three-link arm with absolute angles, K = (0, 0, 1) is ∂θ₃ and works unless θ₁ = θ₂; K = (sin(θ₂−θ₃), −sin(θ₁−θ₃), sin(θ₁−θ₂)) works unless all links align but is not a gradient.",
+   "probes": [
+    "Drag the first two links into line; predict whether K = (0, 0, 1) still completes J.",
+    "Test K₁ = sin(θ₂−θ₃) and K₂ = −sin(θ₁−θ₃) with cross partials; predict the result."
+   ]
+  },
+  {
+   "id": "constraints.redundant-grasp-dynamics",
+   "title": "Augmented grasp constraint",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.augmented-jacobian",
+    "constraints.effective-object-dynamics",
+    "grasp.hand-internal-motion"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1 Ex 6.3",
+     "pages": [
+      289
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      312
+     ]
+    }
+   ],
+   "gist": "Stacking K_h under J_h and adding vN to the object velocity gives J̄_hθ̇ = Ḡᵀ(ẋ, vN) with Ḡᵀ = diag(Gᵀ, I); J̄_h is invertible, so the standard hand dynamics apply in (x, vN).",
+   "probes": [
+    "A hand has 2 internal motions and a 6-D object; predict the size of Ḡᵀ.",
+    "Pick which variables the controller of a redundant hand must command."
+   ]
+  },
+  {
+   "id": "constraints.redundant-statics-caveat",
+   "title": "Redundant grasp statics need care",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.redundant-grasp-dynamics",
+    "grasp.contact-joint-torques",
+    "constraints.dynamic-internal-forces"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1–6.3.2",
+     "pages": [
+      290
+     ]
+    }
+   ],
+   "gist": "Statically τ = J_hᵀf_c + K_hᵀf_N; with f_N = 0 the usual torque-wrench relation holds, but f_N ≠ 0 drives internal motion, whose accelerations create constraint forces that spoil the static formula.",
+   "probes": [
+    "A redundant finger holds a box with f_N ≠ 0; predict whether the joints stay still.",
+    "Pick when τ = J_hᵀf_c gives the exact contact force for a redundant hand."
+   ]
+  },
+  {
+   "id": "constraints.allowed-object-velocities",
+   "title": "Allowed object velocities W",
+   "layer": "constraints",
+   "prereqs": [
+    "grasp.manipulable-grasp",
+    "linalg.subspace-intersection",
+    "vectors.basis"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.2–6.3.3",
+     "pages": [
+      291
+     ]
+    }
+   ],
+   "gist": "When J_h is not onto, only object velocities in W = {ẋ : J_hθ̇ = Gᵀẋ for some θ̇} are possible; choosing a basis H for W writes ẋ = Hw with fewer numbers w.",
+   "probes": [
+    "Two point fingers pinch a ball; predict which object rotations are not in W.",
+    "Given W spanned by two vectors, predict the size of H."
+   ]
+  },
+  {
+   "id": "constraints.nonmanipulable-dynamics",
+   "title": "Dynamics of a nonmanipulable grasp",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.allowed-object-velocities",
+    "constraints.effective-object-dynamics",
+    "linalg.pseudo-inverse",
+    "grasp.structural-forces"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1–6.3.2",
+     "pages": [
+      290
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.3.2–6.3.3",
+     "pages": [
+      291
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      312
+     ]
+    }
+   ],
+   "gist": "With Ḡᵀ = GᵀH and the left pseudo-inverse J_h⁺ = (J_hᵀJ_h)⁻¹J_hᵀ in place of J_h⁻¹, the grasp obeys M̃ẇ + C̃w + Ñ = F plus ẋ = Hw; structural forces block the forbidden directions.",
+   "probes": [
+    "Push a pinched object in a forbidden direction; predict who supplies the resisting force.",
+    "Predict how many second-order equations a grasp with 4 allowed object freedoms has."
+   ]
+  },
+  {
+   "id": "constraints.scara-grasp-dynamics",
+   "title": "Two SCARA fingers: fixing both defects",
+   "layer": "constraints",
+   "prereqs": [
+    "grasp.scara-fingers-box",
+    "constraints.redundant-grasp-dynamics",
+    "constraints.nonmanipulable-dynamics"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.3",
+     "pages": [
+      292
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.3.3–6.4",
+     "pages": [
+      293
+     ]
+    }
+   ],
+   "gist": "For two SCARA fingers on a box J_h is 8×8 but singular; adding y = each finger's summed hinge angles (true coordinates) removes the internal motions and H removes tilt about the contact line, leaving 7 task variables.",
+   "probes": [
+    "Spin the last joints of both SCARA fingers; predict whether the box moves.",
+    "Count the task variables after removing tilt about the contact line and adding two internal angles."
+   ]
+  },
+  {
+   "id": "constraints.tendon-transmission",
+   "title": "Tendon-driven joints",
+   "layer": "constraints",
+   "prereqs": [
+    "physics.cable-pulley",
+    "kinematics.open-chain"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.3–6.4",
+     "pages": [
+      293
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.1",
+     "pages": [
+      294
+     ]
+    }
+   ],
+   "gist": "Remote motors pull cables routed along the links; each tendon ends on one link, yet it presses on every joint it crosses, coupling joints together.",
+   "probes": [
+    "A tendon runs over two joints to the fingertip; predict which joints feel torque when it is pulled.",
+    "Pick why tendons are used: lighter fingers, or stiffer fingers."
+   ]
+  },
+  {
+   "id": "constraints.extension-function",
+   "title": "Tendon extension function",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.tendon-transmission",
+    "algebra.linear-functions",
+    "trig.radians"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.1",
+     "pages": [
+      294
+     ]
+    }
+   ],
+   "gist": "The extension hᵢ(θ) gives how far the tendon end moves as joints turn; over pulleys it is linear, hᵢ = lᵢ ± Σ rᵢⱼθⱼ, with + where the path lengthens.",
+   "probes": [
+    "A tendon wraps a radius-1 pulley on joint 1 and radius-0.5 on joint 2; predict the extension after turning both by 0.2 rad.",
+    "Flip the routing side on one joint; predict the sign change."
+   ]
+  },
+  {
+   "id": "constraints.nonlinear-extension",
+   "title": "Nonlinear tendon routing",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.extension-function",
+    "trig.angle-sum",
+    "trig.inverse-trig",
+    "geometry.pythagoras"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.1",
+     "pages": [
+      294,
+      295
+     ]
+    }
+   ],
+   "gist": "Tendons routed through sheaths across a joint change length nonlinearly, such as l + 2√(a²+b²)cos(tan⁻¹(a/b) + θ/2) − 2b, while the opposite tendon wraps a pulley linearly; the roles swap when θ changes sign.",
+   "probes": [
+    "Sketch the top tendon's extension as the joint bends from 0 to 90°.",
+    "Predict the slope of the nonlinear extension at θ = 0 compared with mid-bend."
+   ]
+  },
+  {
+   "id": "constraints.coupling-matrix",
+   "title": "Coupling matrix P = (∂h/∂θ)ᵀ",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.extension-function",
+    "calculus.jacobian-matrix",
+    "physics.power",
+    "linalg.transpose"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.1",
+     "pages": [
+      295
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.1 Ex 6.4–6.4.2",
+     "pages": [
+      296
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      312
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 5–7",
+     "pages": [
+      315
+     ]
+    }
+   ],
+   "gist": "With ė = Pᵀ(θ)θ̇ and work in equal to work out, tendon forces give joint torques τ = P(θ)f; P plays the role a grasp map plays for fingers.",
+   "probes": [
+    "Given h₁ = l₁ + 2θ₁ − θ₂, predict the first column of P.",
+    "Pull tendon 1 with force 3; predict both joint torques."
+   ]
+  },
+  {
+   "id": "constraints.tendon-dynamics",
+   "title": "Tendon-driven arm dynamics",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.coupling-matrix",
+    "dynamics.manipulator-equation"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.1",
+     "pages": [
+      295
+     ]
+    }
+   ],
+   "gist": "Ignoring motor and tendon dynamics, the arm obeys Mθ̈ + Cθ̇ + N = P(θ)f: tendon forces reach the joints instantly through P.",
+   "probes": [
+    "A one-joint finger with two antagonist tendons: predict θ̈ from the two tensions.",
+    "Pick which modelling assumption makes the force reach the joint instantly."
+   ]
+  },
+  {
+   "id": "constraints.two-link-tendon-finger",
+   "title": "Two-joint finger with four tendons",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.coupling-matrix",
+    "constraints.nonlinear-extension"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.1 Ex 6.4–6.4.2",
+     "pages": [
+      296
+     ]
+    }
+   ],
+   "gist": "In a planar two-joint finger, two tendons act only on joint 1, while the two outer tendons cross joint 1 on their way to joint 2, so P has nonzero first-joint entries for them too.",
+   "probes": [
+    "Pull only an outer tendon; predict the torque on the first joint.",
+    "Predict which entries of the 2×4 coupling matrix are zero."
+   ]
+  },
+  {
+   "id": "constraints.position-controlled-tendon",
+   "title": "Position-driven elastic tendons",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.tendon-dynamics",
+    "physics.springs-dampers"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.1 Ex 6.4–6.4.2",
+     "pages": [
+      296
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.2",
+     "pages": [
+      297
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.2 Ex 6.5–6.4.3",
+     "pages": [
+      298
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 5–7",
+     "pages": [
+      315
+     ]
+    }
+   ],
+   "gist": "A massless elastic tendon transmits the same force as a rigid one; with actuator position e it pulls with f = K(e + h(0) − h(θ)), giving dynamics with stiffness S(θ) = PK(h(θ) − h(0)) and input coupling Q = PK.",
+   "probes": [
+    "Hold the actuators fixed and bend the finger; predict the restoring torque direction.",
+    "Double one tendon stiffness; predict the change in the joint torque for the same actuator shift."
+   ]
+  },
+  {
+   "id": "constraints.tendon-stiffness-example",
+   "title": "Joint stiffness from tendon springs",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.position-controlled-tendon",
+    "linalg.symmetric",
+    "linalg.quadratic-forms"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.2 Ex 6.5–6.4.3",
+     "pages": [
+      298
+     ]
+    }
+   ],
+   "gist": "With linear extensions P is constant and the stiffness is S = PKPᵀθ, a symmetric matrix whose off-diagonal entries come from tendons that cross both joints.",
+   "probes": [
+    "Given pulley radii and stiffnesses, predict the off-diagonal stiffness entry.",
+    "Remove the tendons that cross both joints; predict whether the joint stiffnesses decouple."
+   ]
+  },
+  {
+   "id": "constraints.tendon-positive-tension",
+   "title": "Tendons can only pull",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.coupling-matrix",
+    "vectors.positive-span",
+    "grasp.frictionless-positive-span"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.2 Ex 6.5–6.4.3",
+     "pages": [
+      298
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.3",
+     "pages": [
+      299
+     ]
+    }
+   ],
+   "gist": "Tendon forces must be positive, so the reachable joint torques form the positive span of P's columns, just as frictionless contacts give the positive span of the grasp map.",
+   "probes": [
+    "Given two tendon columns for a one-joint finger, shade the torques it can produce.",
+    "Remove the antagonist tendon; predict which torques are lost."
+   ]
+  },
+  {
+   "id": "constraints.tendon-force-closure",
+   "title": "Force-closure tendon network",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.tendon-positive-tension",
+    "grasp.squeeze-test",
+    "algebra.onto-one-to-one"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.3",
+     "pages": [
+      299
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6",
+     "pages": [
+      312
+     ]
+    }
+   ],
+   "gist": "A tendon network is force-closure when every τ equals Pf with all fᵢ > 0; this holds exactly when P is onto and some strictly positive f_N satisfies Pf_N = 0.",
+   "probes": [
+    "Given a 1×2 coupling matrix [1, −1], predict whether the joint is force-closure.",
+    "Given [1, 2], find whether any positive tensions cancel."
+   ]
+  },
+  {
+   "id": "constraints.tendon-count",
+   "title": "N + 1 and 2N tendon layouts",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.tendon-force-closure",
+    "grasp.min-contacts-bound",
+    "grasp.max-contacts-bound"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.3",
+     "pages": [
+      299
+     ]
+    }
+   ],
+   "gist": "An n-joint finger needs at least n + 1 tendons and never needs more than 2n; the common layouts are one shared tendon against n opposers, or an antagonist pair at every joint.",
+   "probes": [
+    "A 3-joint finger: predict the fewest tendons that can give force closure.",
+    "Sketch an N + 1 routing for a 2-joint finger and check which torques it can make."
+   ]
+  },
+  {
+   "id": "constraints.tendon-force-distribution",
+   "title": "Choosing tendon forces and positions",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.tendon-force-closure",
+    "linalg.pseudo-inverse",
+    "constraints.position-controlled-tendon"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.3",
+     "pages": [
+      299
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.4.3–6.5.1",
+     "pages": [
+      300
+     ]
+    }
+   ],
+   "gist": "For a wanted τ use f = P⁺τ + f_N with f_N in N(P) positive and as small as keeps tendons taut; for elastic tendons choose e = (PK)⁺τ + e_N with e_N large enough that every tendon stays stretched.",
+   "probes": [
+    "Given P⁺τ with one negative entry, slide the internal tension until all forces are positive.",
+    "Predict what happens to tendon wear if f_N is chosen much larger than needed."
+   ]
+  },
+  {
+   "id": "constraints.control-split",
+   "title": "Two control jobs: track and squeeze",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.structural-properties",
+    "control.tracking-problem",
+    "grasp.internal-force"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.3–6.5.1",
+     "pages": [
+      300
+     ]
+    }
+   ],
+   "gist": "Control of a constrained system splits into tracking an object trajectory and holding a desired internal force; with rigid, known geometry these decouple, since internal forces do not move the object.",
+   "probes": [
+    "Change the squeeze while the object tracks a path; predict the effect on the path.",
+    "Pick which goal keeps a grasped object from slipping."
+   ]
+  },
+  {
+   "id": "constraints.constrained-computed-torque",
+   "title": "Computed torque for the object",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.control-split",
+    "control.computed-torque-stability"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.1",
+     "pages": [
+      301
+     ]
+    }
+   ],
+   "gist": "Treat F as the input: F = M(q)(ẍ_d − K_vė − K_pe) + Cẋ + N with e = x − x_d; because only M > 0 and Ṁ − 2C skew are used, open-chain convergence proofs carry over.",
+   "probes": [
+    "An object starts 0.1 off its path under computed torque; sketch the error over time.",
+    "Pick which properties of M and C the convergence proof needs."
+   ]
+  },
+  {
+   "id": "constraints.torque-from-object-force",
+   "title": "Joint torques from an object force",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.constrained-computed-torque",
+    "linalg.pseudo-inverse",
+    "constraints.torque-internal-force"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.1",
+     "pages": [
+      301
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6–6.7",
+     "pages": [
+      313
+     ]
+    }
+   ],
+   "gist": "All solutions of GJ⁻ᵀτ = F are τ = JᵀG⁺F + Jᵀf_N with G⁺ = Gᵀ(GGᵀ)⁻¹ and f_N in N(G); the f_N part changes the squeeze but not the motion.",
+   "probes": [
+    "Two fingers push a block; given F, predict the torques with f_N = 0 and then add a squeeze.",
+    "Pick which part of τ changes when the desired squeeze doubles."
+   ]
+  },
+  {
+   "id": "constraints.internal-force-choice",
+   "title": "Choosing the squeeze f_N",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.torque-from-object-force",
+    "constraints.model-validity-cone",
+    "constraints.dynamic-internal-forces"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.1",
+     "pages": [
+      301
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.5.1–6.5.2",
+     "pages": [
+      302
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.6–6.7",
+     "pages": [
+      313
+     ]
+    }
+   ],
+   "gist": "For a grasp, f_N must keep every contact force inside its cone, and dynamic constraint forces add to it, so they are computed, measured, or assumed small; firm-grip lifting can take f_N = 0. The law is τ = J_hᵀG⁺F + J_hᵀf_N,d.",
+   "probes": [
+    "A box is lifted faster; slide f_N until all contact forces return inside their cones.",
+    "Pick the squeeze to use for two arms welded to one beam."
+   ]
+  },
+  {
+   "id": "constraints.force-algebraic-loop",
+   "title": "Algebraic loop in force feedback",
+   "layer": "constraints",
+   "prereqs": [
+    "control.pd-control",
+    "algebra.solve-linear"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.1–6.5.2",
+     "pages": [
+      302
+     ]
+    }
+   ],
+   "gist": "A rigid system passes forces instantly, so a proportional law f = α(f − f_d) is an equation, not a dynamics: it has no solution with f = f_d unless f_d = 0, so the loop is ill-posed.",
+   "probes": [
+    "Set α = 2 and f_d = 1; solve f = α(f − f_d) and predict whether f equals f_d.",
+    "Pick why force feedback on a rigid contact behaves differently from position feedback."
+   ]
+  },
+  {
+   "id": "constraints.integral-force-control",
+   "title": "Integral force control",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.force-algebraic-loop",
+    "control.integral-action"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.1–6.5.2",
+     "pages": [
+      302
+     ]
+    }
+   ],
+   "gist": "f = f_d + α∫(f − f_d)dt combines feedforward with an integrator; f = f_d is consistent, so the loop is well-posed, though noise and integrator windup must be handled.",
+   "probes": [
+    "A force sensor reads 0.2 too high for a while; sketch the integrator's correction over time.",
+    "Predict the steady force when the measured force equals f_d."
+   ]
+  },
+  {
+   "id": "constraints.control-complexity",
+   "title": "Why hands need structured control",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.control-split",
+    "control.feedback-idea",
+    "arith.divide"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.2",
+     "pages": [
+      303
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.5.2 Ex 6.7",
+     "pages": [
+      310
+     ]
+    }
+   ],
+   "gist": "A hand may have 10–20 actuators, 10–15 constraints and 30+ states, yet needs updates at 500 Hz or more, so one monolithic model is too slow; brains face the same many-freedom coordination problem.",
+   "probes": [
+    "A controller runs at 500 Hz; predict the time budget per update.",
+    "Pick which is cheaper to update fast: one big model or many small loops."
+   ]
+  },
+  {
+   "id": "constraints.robot-object",
+   "title": "A robot as (M, C, N) plus ports",
+   "layer": "constraints",
+   "prereqs": [
+    "dynamics.manipulator-equation",
+    "constraints.control-complexity"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.2",
+     "pages": [
+      303,
+      304
+     ]
+    }
+   ],
+   "gist": "A generalized robot is its dynamics (M, C, N) together with inputs (desired position x_d, desired force F_d) and outputs (position x, measured force F); a bare arm applies F = F_d, an inanimate object ignores inputs.",
+   "probes": [
+    "A box is modelled as a robot; pick which ports it uses.",
+    "Send a desired position to an uncontrolled arm; predict what it does."
+   ]
+  },
+  {
+   "id": "constraints.attach-operation",
+   "title": "Attach: fingers plus payload",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.robot-object",
+    "constraints.effective-object-dynamics",
+    "constraints.torque-from-object-force",
+    "constraints.holonomic-to-pfaffian"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.2",
+     "pages": [
+      304,
+      305,
+      306
+     ]
+    }
+   ],
+   "gist": "Attach joins finger robots to a payload through h(θ, x) = 0: J = ∂h/∂θ, Gᵀ = −∂h/∂x, the new robot has M̃ = M_p + GJ⁻ᵀM_fJ⁻¹Gᵀ, reads x by solving h, and sends τ_d = JᵀG⁺F_d down.",
+   "probes": [
+    "Two fingers are attached to a block; trace where a desired block force goes.",
+    "Predict how the composite robot finds its configuration when the block has no sensor."
+   ]
+  },
+  {
+   "id": "constraints.control-operation",
+   "title": "Control: wrapping a robot",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.robot-object",
+    "control.computed-torque",
+    "control.pd-control"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.2",
+     "pages": [
+      305,
+      306
+     ]
+    }
+   ],
+   "gist": "Control wraps a robot with a controller and returns a new robot that buffers desired trajectories; its (M̃, C̃, Ñ) is zero if the controller fully cancels the dynamics, unchanged if it compensates nothing, or in between.",
+   "probes": [
+    "A computed-torque controller wraps an arm; predict the inertia the next level up sees.",
+    "A plain PD loop wraps an arm; predict whether higher levels still see its inertia."
+   ]
+  },
+  {
+   "id": "constraints.hierarchical-controller",
+   "title": "Hierarchical controllers",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.attach-operation",
+    "constraints.control-operation"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.1–6.5.2",
+     "pages": [
+      302
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.5.2",
+     "pages": [
+      306
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.5.2 Ex 6.6",
+     "pages": [
+      307
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.5.2 Ex 6.7",
+     "pages": [
+      310
+     ]
+    }
+   ],
+   "gist": "Because attach and control both return robots, they nest at any level: controllers mirror the mechanism's structure, state queries climb from joints to object and force commands flow back down.",
+   "probes": [
+    "Order the steps when the top level asks for the object state.",
+    "Insert a controller between two attach levels; predict which level sees simplified dynamics."
+   ]
+  },
+  {
+   "id": "constraints.biological-motor-hierarchy",
+   "title": "Spinal reflexes and cortex as levels",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.hierarchical-controller"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.2 Ex 6.6",
+     "pages": [
+      307
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.5.2 Ex 6.6–6.7",
+     "pages": [
+      308
+     ]
+    }
+   ],
+   "gist": "A human finger pair is organized the same way: fast spinal reflex loops (about 30 ms) per finger, coordination in brainstem and cerebellum, and slow cortical commands (100–200 ms) treating the pair as a pincer.",
+   "probes": [
+    "A finger is bumped; predict which loop responds first.",
+    "Order the levels of a pinch from fastest to slowest response."
+   ]
+  },
+  {
+   "id": "constraints.two-finger-hierarchy",
+   "title": "Two-finger hand hierarchy",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.hierarchical-controller",
+    "constraints.biological-motor-hierarchy",
+    "control.feedforward-feedback"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.5.2 Ex 6.6–6.7",
+     "pages": [
+      308
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.5.2 Ex 6.7",
+     "pages": [
+      309,
+      310
+     ]
+    }
+   ],
+   "gist": "Planar two-finger hand: fast PD loops per finger, a feedforward computed-torque layer turning the attached fingers into Cartesian force generators, attachment to the box, and box computed torque on top for linear error dynamics.",
+   "probes": [
+    "A high-frequency bump hits one finger; predict which layer rejects it.",
+    "Order the four layers from the box command down to the finger motors."
+   ]
+  },
+  {
+   "id": "constraints.four-bar-dynamics",
+   "title": "Four-bar dynamics in the crank angle",
+   "layer": "constraints",
+   "prereqs": [
+    "kinematics.four-bar",
+    "constraints.reduced-equations"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 1–5",
+     "pages": [
+      314
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 5–7",
+     "pages": [
+      315
+     ]
+    }
+   ],
+   "gist": "Model the four-bar as open chains with a loop-closure constraint, write the Lagrange–d'Alembert equations, and eliminate the dependent angles to get one equation in the crank angle.",
+   "probes": [
+    "Turn the crank of a four-bar at constant speed; predict whether the needed torque is constant.",
+    "Count the coordinates, constraints and remaining freedoms of a four-bar."
+   ]
+  },
+  {
+   "id": "constraints.wall-contact-arm",
+   "title": "Two-link arm pushing on a wall",
+   "layer": "constraints",
+   "prereqs": [
+    "constraints.hybrid-surface-dynamics",
+    "constraints.torque-from-object-force",
+    "control.pd-control",
+    "kinematics.planar-chain-fk"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 5–7",
+     "pages": [
+      315
+     ]
+    }
+   ],
+   "gist": "A planar arm whose tip stays on the wall x = c has one free motion along y; its dynamics live in y, internal force is the push on the wall, and a controller can track y with PD while pressing with constant f_d.",
+   "probes": [
+    "The tip slides up the wall at constant speed; predict whether the wall force stays constant without force control.",
+    "Pick which joint torques change the push on the wall but not the tip height."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "concepts": [
+  {
+   "id": "calculus.mixed-partials",
+   "title": "Mixed partials commute",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.partial",
+    "calculus.second-derivative"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.1.4–6.2.1",
+     "pages": [
+      276
+     ]
+    }
+   ],
+   "gist": "For a smooth f(x, y), differentiating in x then y gives the same result as y then x; so a vector field (a, b) can only be a gradient if ∂a/∂y = ∂b/∂x.",
+   "probes": [
+    "Given f = x²y³, predict ∂²f/∂x∂y before computing it both ways.",
+    "A field (a, b) is drawn; pick whether it can be the gradient of some height function by comparing ∂a/∂y with ∂b/∂x."
+   ]
+  },
+  {
+   "id": "physics.cable-pulley",
+   "title": "Cables over pulleys",
+   "layer": "physics",
+   "prereqs": [
+    "physics.torque",
+    "physics.work",
+    "geometry.pi"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.4.1",
+     "pages": [
+      294
+     ]
+    }
+   ],
+   "gist": "A taut cable only pulls, with the same tension along its length; wrapped on a pulley of radius r, turning by θ pays out rθ of cable and the tension T gives torque rT.",
+   "probes": [
+    "A pulley of radius 2 turns a quarter turn; predict how much cable winds on.",
+    "Slide the tension on a cable around a pulley; predict the torque on the pulley.",
+    "Try to push with a cable; pick what the cable can actually transmit."
+   ]
+  }
+ ]
+}

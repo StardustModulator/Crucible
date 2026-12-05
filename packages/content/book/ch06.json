@@ -1,0 +1,664 @@
+{
+ "range": [
+  283,
+  334
+ ],
+ "pages": [
+  {
+   "pdf": 283,
+   "book": 265,
+   "ch": 6,
+   "sec": "6 intro–6.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.coupled-robot-systems",
+    "grasp.multifingered-hand",
+    "grasp.grasping-constraint",
+    "dynamics.generalized-coordinates",
+    "dynamics.lagrange-equations"
+   ]
+  },
+  {
+   "pdf": 284,
+   "book": 266,
+   "ch": 6,
+   "sec": "6.1.1",
+   "kind": "content",
+   "concepts": [
+    "dynamics.holonomic-constraint",
+    "constraints.independent-constraints",
+    "dynamics.constraint-forces",
+    "calculus.jacobian-matrix",
+    "constraints.eliminate-holonomic"
+   ]
+  },
+  {
+   "pdf": 285,
+   "book": 267,
+   "ch": 6,
+   "sec": "6.1.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.eliminate-holonomic",
+    "constraints.holonomic-forces-workless",
+    "constraints.pfaffian-constraint",
+    "constraints.allowed-velocities",
+    "constraints.grasp-as-pfaffian",
+    "grasp.grasping-constraint",
+    "constraints.integrable-constraint"
+   ]
+  },
+  {
+   "pdf": 286,
+   "book": 268,
+   "ch": 6,
+   "sec": "6.1.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.integrable-constraint",
+    "constraints.nonholonomic-constraint",
+    "constraints.allowed-velocities",
+    "constraints.pfaffian-constraint-forces",
+    "constraints.dalembert-principle",
+    "physics.friction",
+    "physics.rolling-without-slipping"
+   ]
+  },
+  {
+   "pdf": 287,
+   "book": 269,
+   "ch": 6,
+   "sec": "6.1.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.constrained-lagrange",
+    "constraints.constrained-manipulator-form",
+    "constraints.acceleration-constraint",
+    "constraints.multiplier-formula",
+    "dynamics.manipulator-equation"
+   ]
+  },
+  {
+   "pdf": 288,
+   "book": 270,
+   "ch": 6,
+   "sec": "6.1.2 Ex 6.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.multiplier-formula",
+    "constraints.pendulum-cartesian",
+    "constraints.holonomic-to-pfaffian",
+    "physics.pendulum"
+   ]
+  },
+  {
+   "pdf": 289,
+   "book": 271,
+   "ch": 6,
+   "sec": "6.1.2 Ex 6.1–6.1.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.pendulum-cartesian",
+    "constraints.rod-tension",
+    "constraints.virtual-displacement",
+    "constraints.virtual-work",
+    "constraints.dalembert-principle"
+   ]
+  },
+  {
+   "pdf": 290,
+   "book": 272,
+   "ch": 6,
+   "sec": "6.1.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.lagrange-dalembert",
+    "constraints.split-dependent-velocities",
+    "constraints.reduced-equations"
+   ]
+  },
+  {
+   "pdf": 291,
+   "book": 273,
+   "ch": 6,
+   "sec": "6.1.3 Ex 6.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.rolling-disk-constraints",
+    "constraints.lagrange-dalembert",
+    "constraints.split-dependent-velocities",
+    "physics.rolling-without-slipping",
+    "physics.moment-of-inertia"
+   ]
+  },
+  {
+   "pdf": 292,
+   "book": 274,
+   "ch": 6,
+   "sec": "6.1.3 Ex 6.2–6.1.4",
+   "kind": "content",
+   "concepts": [
+    "constraints.rolling-disk-dynamics",
+    "constraints.reduced-equations",
+    "constraints.second-plus-first-order",
+    "constraints.nonholonomic-constraint"
+   ]
+  },
+  {
+   "pdf": 293,
+   "book": 275,
+   "ch": 6,
+   "sec": "6.1.4",
+   "kind": "content",
+   "concepts": [
+    "constraints.substitution-mistake",
+    "constraints.spurious-terms",
+    "calculus.chain-rule"
+   ]
+  },
+  {
+   "pdf": 294,
+   "book": 276,
+   "ch": 6,
+   "sec": "6.1.4–6.2.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.spurious-terms",
+    "constraints.holonomic-substitution-ok",
+    "calculus.mixed-partials",
+    "constraints.gradient-row-test",
+    "constraints.stacked-finger-dynamics",
+    "dynamics.newton-euler"
+   ]
+  },
+  {
+   "pdf": 295,
+   "book": 277,
+   "ch": 6,
+   "sec": "6.2.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.object-dynamics-local",
+    "dynamics.newton-euler-mc",
+    "constraints.hand-grasp-assumptions",
+    "grasp.force-closure",
+    "grasp.manipulable-grasp",
+    "grasp.friction-cone"
+   ]
+  },
+  {
+   "pdf": 296,
+   "book": 278,
+   "ch": 6,
+   "sec": "6.2.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.hand-lagrangian",
+    "constraints.hand-dalembert",
+    "constraints.effective-object-dynamics"
+   ]
+  },
+  {
+   "pdf": 297,
+   "book": 279,
+   "ch": 6,
+   "sec": "6.2.1–6.2.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.effective-mass",
+    "constraints.structural-properties",
+    "constraints.global-object-dynamics",
+    "grasp.internal-force"
+   ]
+  },
+  {
+   "pdf": 298,
+   "book": 280,
+   "ch": 6,
+   "sec": "6.2.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.torque-internal-force",
+    "constraints.multipliers-are-contact-forces",
+    "constraints.dynamic-internal-forces",
+    "constraints.multiplier-formula"
+   ]
+  },
+  {
+   "pdf": 299,
+   "book": 281,
+   "ch": 6,
+   "sec": "6.2.2–6.2.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.model-validity-cone",
+    "constraints.general-jg-system",
+    "constraints.coordinated-lifting-dynamics",
+    "grasp.coordinated-lifting"
+   ]
+  },
+  {
+   "pdf": 300,
+   "book": 282,
+   "ch": 6,
+   "sec": "6.2.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.coordinated-lifting-dynamics",
+    "constraints.workspace-as-constraint",
+    "control.workspace-coordinates"
+   ]
+  },
+  {
+   "pdf": 301,
+   "book": 283,
+   "ch": 6,
+   "sec": "6.2.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.workspace-as-constraint",
+    "control.workspace-singular-inertia",
+    "constraints.structural-properties"
+   ]
+  },
+  {
+   "pdf": 302,
+   "book": 284,
+   "ch": 6,
+   "sec": "6.2.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.hybrid-surface-dynamics",
+    "control.hybrid-position-force",
+    "constraints.holonomic-to-pfaffian"
+   ]
+  },
+  {
+   "pdf": 303,
+   "book": 285,
+   "ch": 6,
+   "sec": "6.2.3–6.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.hybrid-surface-dynamics",
+    "constraints.dof-mismatch",
+    "grasp.hand-internal-motion"
+   ]
+  },
+  {
+   "pdf": 304,
+   "book": 286,
+   "ch": 6,
+   "sec": "6.3.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.kinematic-vs-actuator-redundancy",
+    "constraints.augmented-jacobian",
+    "kinematics.redundant-manipulator"
+   ]
+  },
+  {
+   "pdf": 305,
+   "book": 287,
+   "ch": 6,
+   "sec": "6.3.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.augmented-jacobian",
+    "constraints.redundant-arm-dynamics",
+    "constraints.orthonormal-completion",
+    "constraints.internal-velocity-not-coordinate",
+    "constraints.gradient-row-test"
+   ]
+  },
+  {
+   "pdf": 306,
+   "book": 288,
+   "ch": 6,
+   "sec": "6.3.1 Ex 6.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.three-link-redundancy",
+    "constraints.redundant-arm-dynamics",
+    "jacobian.planar-arm-jacobian"
+   ]
+  },
+  {
+   "pdf": 307,
+   "book": 289,
+   "ch": 6,
+   "sec": "6.3.1 Ex 6.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.three-link-redundancy",
+    "constraints.redundant-grasp-dynamics"
+   ]
+  },
+  {
+   "pdf": 308,
+   "book": 290,
+   "ch": 6,
+   "sec": "6.3.1–6.3.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.redundant-statics-caveat",
+    "constraints.nonmanipulable-dynamics",
+    "grasp.structural-forces"
+   ]
+  },
+  {
+   "pdf": 309,
+   "book": 291,
+   "ch": 6,
+   "sec": "6.3.2–6.3.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.allowed-object-velocities",
+    "constraints.nonmanipulable-dynamics",
+    "constraints.model-validity-cone"
+   ]
+  },
+  {
+   "pdf": 310,
+   "book": 292,
+   "ch": 6,
+   "sec": "6.3.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.scara-grasp-dynamics",
+    "grasp.scara-fingers-box"
+   ]
+  },
+  {
+   "pdf": 311,
+   "book": 293,
+   "ch": 6,
+   "sec": "6.3.3–6.4",
+   "kind": "content",
+   "concepts": [
+    "constraints.scara-grasp-dynamics",
+    "constraints.tendon-transmission"
+   ]
+  },
+  {
+   "pdf": 312,
+   "book": 294,
+   "ch": 6,
+   "sec": "6.4.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.tendon-transmission",
+    "constraints.extension-function",
+    "constraints.nonlinear-extension",
+    "physics.cable-pulley"
+   ]
+  },
+  {
+   "pdf": 313,
+   "book": 295,
+   "ch": 6,
+   "sec": "6.4.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.nonlinear-extension",
+    "constraints.coupling-matrix",
+    "constraints.tendon-dynamics"
+   ]
+  },
+  {
+   "pdf": 314,
+   "book": 296,
+   "ch": 6,
+   "sec": "6.4.1 Ex 6.4–6.4.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.two-link-tendon-finger",
+    "constraints.coupling-matrix",
+    "constraints.position-controlled-tendon"
+   ]
+  },
+  {
+   "pdf": 315,
+   "book": 297,
+   "ch": 6,
+   "sec": "6.4.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.position-controlled-tendon",
+    "physics.springs-dampers"
+   ]
+  },
+  {
+   "pdf": 316,
+   "book": 298,
+   "ch": 6,
+   "sec": "6.4.2 Ex 6.5–6.4.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.tendon-stiffness-example",
+    "constraints.position-controlled-tendon",
+    "constraints.tendon-positive-tension"
+   ]
+  },
+  {
+   "pdf": 317,
+   "book": 299,
+   "ch": 6,
+   "sec": "6.4.3",
+   "kind": "content",
+   "concepts": [
+    "constraints.tendon-positive-tension",
+    "constraints.tendon-force-closure",
+    "constraints.tendon-count",
+    "constraints.tendon-force-distribution"
+   ]
+  },
+  {
+   "pdf": 318,
+   "book": 300,
+   "ch": 6,
+   "sec": "6.4.3–6.5.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.tendon-force-distribution",
+    "constraints.control-split",
+    "constraints.structural-properties",
+    "constraints.general-jg-system"
+   ]
+  },
+  {
+   "pdf": 319,
+   "book": 301,
+   "ch": 6,
+   "sec": "6.5.1",
+   "kind": "content",
+   "concepts": [
+    "constraints.constrained-computed-torque",
+    "constraints.torque-from-object-force",
+    "constraints.internal-force-choice"
+   ]
+  },
+  {
+   "pdf": 320,
+   "book": 302,
+   "ch": 6,
+   "sec": "6.5.1–6.5.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.internal-force-choice",
+    "constraints.force-algebraic-loop",
+    "constraints.integral-force-control",
+    "constraints.hierarchical-controller"
+   ]
+  },
+  {
+   "pdf": 321,
+   "book": 303,
+   "ch": 6,
+   "sec": "6.5.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.control-complexity",
+    "constraints.robot-object"
+   ]
+  },
+  {
+   "pdf": 322,
+   "book": 304,
+   "ch": 6,
+   "sec": "6.5.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.robot-object",
+    "constraints.attach-operation"
+   ]
+  },
+  {
+   "pdf": 323,
+   "book": 305,
+   "ch": 6,
+   "sec": "6.5.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.attach-operation",
+    "constraints.control-operation"
+   ]
+  },
+  {
+   "pdf": 324,
+   "book": 306,
+   "ch": 6,
+   "sec": "6.5.2",
+   "kind": "content",
+   "concepts": [
+    "constraints.attach-operation",
+    "constraints.control-operation",
+    "constraints.hierarchical-controller"
+   ]
+  },
+  {
+   "pdf": 325,
+   "book": 307,
+   "ch": 6,
+   "sec": "6.5.2 Ex 6.6",
+   "kind": "content",
+   "concepts": [
+    "constraints.hierarchical-controller",
+    "constraints.biological-motor-hierarchy"
+   ]
+  },
+  {
+   "pdf": 326,
+   "book": 308,
+   "ch": 6,
+   "sec": "6.5.2 Ex 6.6–6.7",
+   "kind": "content",
+   "concepts": [
+    "constraints.biological-motor-hierarchy",
+    "constraints.two-finger-hierarchy",
+    "control.pd-control"
+   ]
+  },
+  {
+   "pdf": 327,
+   "book": 309,
+   "ch": 6,
+   "sec": "6.5.2 Ex 6.7",
+   "kind": "content",
+   "concepts": [
+    "constraints.two-finger-hierarchy",
+    "control.feedforward-feedback"
+   ]
+  },
+  {
+   "pdf": 328,
+   "book": 310,
+   "ch": 6,
+   "sec": "6.5.2 Ex 6.7",
+   "kind": "content",
+   "concepts": [
+    "constraints.two-finger-hierarchy",
+    "constraints.hierarchical-controller",
+    "constraints.control-complexity"
+   ]
+  },
+  {
+   "pdf": 329,
+   "book": 311,
+   "ch": 6,
+   "sec": "6.6",
+   "kind": "summary",
+   "concepts": [
+    "constraints.constrained-lagrange",
+    "constraints.multiplier-formula",
+    "constraints.lagrange-dalembert",
+    "constraints.reduced-equations",
+    "constraints.holonomic-substitution-ok",
+    "constraints.effective-object-dynamics"
+   ]
+  },
+  {
+   "pdf": 330,
+   "book": 312,
+   "ch": 6,
+   "sec": "6.6",
+   "kind": "summary",
+   "concepts": [
+    "constraints.general-jg-system",
+    "constraints.redundant-grasp-dynamics",
+    "constraints.nonmanipulable-dynamics",
+    "constraints.coupling-matrix",
+    "constraints.tendon-force-closure",
+    "constraints.structural-properties"
+   ]
+  },
+  {
+   "pdf": 331,
+   "book": 313,
+   "ch": 6,
+   "sec": "6.6–6.7",
+   "kind": "summary",
+   "concepts": [
+    "constraints.torque-from-object-force",
+    "constraints.internal-force-choice",
+    "constraints.second-plus-first-order"
+   ]
+  },
+  {
+   "pdf": 332,
+   "book": 314,
+   "ch": 6,
+   "sec": "6.8 Ex 1–5",
+   "kind": "exercises",
+   "concepts": [
+    "constraints.lagrange-dalembert",
+    "dynamics.spherical-pendulum",
+    "constraints.substitution-mistake",
+    "constraints.rolling-disk-forces",
+    "constraints.object-dynamics-local",
+    "constraints.four-bar-dynamics"
+   ]
+  },
+  {
+   "pdf": 333,
+   "book": 315,
+   "ch": 6,
+   "sec": "6.8 Ex 5–7",
+   "kind": "exercises",
+   "concepts": [
+    "constraints.four-bar-dynamics",
+    "constraints.coupling-matrix",
+    "constraints.position-controlled-tendon",
+    "constraints.wall-contact-arm"
+   ]
+  },
+  {
+   "pdf": 334,
+   "book": 316,
+   "ch": 6,
+   "sec": "6.8",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}
