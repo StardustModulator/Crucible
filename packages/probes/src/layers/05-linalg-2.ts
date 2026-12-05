@@ -1157,7 +1157,7 @@ const colsBeforeAfter = defineProbe<{ c1: V2; c2: V2 }, number>({
     const c2: V2 = dep ? sc2(c1, r.pick([1, 2, -1])) : r.pick(([[2, 0], [0, 2], [-1, 1], [1, -1], [2, 2]] as V2[]).filter((v) => Math.abs(v[0] * c1[1] - v[1] * c1[0]) > 0.5));
     return { c1, c2 };
   },
-  scene: ({ c1, c2 }) => scene2([-4.6, -3.4, 13, 4],
+  scene: ({ c1, c2 }) => scene2([-4.8, -4.6, 13.2, 4.2],
     ...panelGrid([0, 0], 3), arr([0, 0], c1, 'x', 'c₁'), arr([0, 0], c2, 'y', 'c₂'), txt([0, 3.6], 'before'),
     ...panelGrid([8.4, 0], 3), arr([8.4, 0], add2([8.4, 0], c1), 'x', 'c₁'), arr([8.4, 0], add2([8.4, 0], sub2(c2, c1)), 'accent', 'c₂ − c₁'), dot2([8.4, 0], 'given', undefined, 4), txt([8.4, 3.6], 'after'),
     arr([3.6, 0], [4.8, 0], 'accent')),
@@ -1363,7 +1363,7 @@ const nullDir = defineProbe<{ c1: V2; k: number }, number>({
   generate: (r) => {
     for (;;) {
       const c1 = r.pick<V2>([[1, 1], [2, 1], [1, -1], [-1, 2], [2, 0], [1, 2]]), k = r.pick([-2, -1, -0.5, 0.5, 1, 2]);
-      if (lineDiff(ang([k, -1]), ang(c1)) < 15 * DEG) continue;
+      if (lineDiff(ang([k, -1]), ang(c1)) < 15 * DEG || Math.max(...sc2(c1, k).map(Math.abs)) > 2.6) continue;
       return { c1, k };
     }
   },
@@ -1754,7 +1754,7 @@ const SYMS: Mx[] = [[[2, 1], [1, 2]], [[3, 1], [1, 1]], [[1, 2], [2, 1]], [[2, -
 const whichPerp = defineProbe<{ A: Mx; options: number[]; answer: number; skew: number }, number>({
   id: 'linalg.spectral-theorem/eigen-lines', concept: 'linalg.spectral-theorem', pattern: 'pick-picture', prompt: 'Which picture shows A’s eigen-lines?', difficulty: 3,
   generate: (r) => ({ A: r.pick(SYMS), skew: r.sign() * 35 * DEG, ...shuffled(r, 0, [1, 2]) }),
-  scene: ({ A }) => grid(2.6, arr([0, 0], ap(A, [1, 0]), 'x', 'Ae₁'), arr([0, 0], ap(A, [0, 1]), 'y', 'Ae₂'), mat([-2.5, 2.5], A, 'given', 24), txt([1.3, -2.2], 'A = Aᵀ', 'accent')),
+  scene: ({ A }) => grid(3.4, arr([0, 0], ap(A, [1, 0]), 'x', 'Ae₁'), arr([0, 0], ap(A, [0, 1]), 'y', 'Ae₂'), mat([-3.3, 3.3], A, 'given', 24), txt([2, -3], 'A = Aᵀ', 'accent')),
   widget: ({ A, skew, options }) => {
     const V = symEig(A).vectors, t1 = ang([V[0]![0]!, V[1]![0]!]), t2 = ang([V[0]![1]!, V[1]![1]!]);
     const cand: [number, number][] = [[t1, t2], [t1, t2 + skew], [t1 + PI / 6, t2 + PI / 6]];
@@ -1765,13 +1765,13 @@ const whichPerp = defineProbe<{ A: Mx; options: number[]; answer: number; skew: 
   hints: ({ A }) => {
     const V = symEig(A).vectors, u: V2 = [V[0]![0]!, V[1]![0]!];
     return [
-      [ring([1.3, -2.2], 0.6)],
-      [note([-1.3, -2.2], 'symmetric: ⟂ axes')],
-      [note([-1.3, -1.6], 'check Av ∥ v')],
+      [ring([2, -3], 0.7)],
+      [note([-1.8, -3], 'symmetric: ⟂ axes')],
+      [note([-1.8, -2.4], 'check Av ∥ v')],
       [arr([0, 0], u, 'hint', 'v'), arr([0, 0], ap(A, u), 'hint', 'Av')],
     ];
   },
-  misconceptions: [{ test: (p, { options }) => options[p] === 1, hint: () => [note([1.3, 2.2], 'not perpendicular')] }],
+  misconceptions: [{ test: (p, { options }) => options[p] === 1, hint: () => [note([1.8, 3], 'not perpendicular')] }],
 });
 
 const spectralImage = defineProbe<{ phi: number; l1: number; l2: number; v: V2 }, V2>({
