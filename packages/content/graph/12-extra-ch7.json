@@ -1,0 +1,27 @@
+{
+ "concepts": [
+  {
+   "id": "dynamics.cyclic-coordinate",
+   "title": "Ignorable coordinates conserve momentum",
+   "layer": "dynamics",
+   "prereqs": [
+    "dynamics.lagrange-equations",
+    "dynamics.generalized-momentum"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.3",
+     "pages": [
+      335
+     ]
+    }
+   ],
+   "gist": "When the Lagrangian contains a coordinate only through its rate (∂L/∂θ = 0), Lagrange's equation says the matching momentum ∂L/∂θ̇ never changes; for a free-floating body that momentum is the total angular momentum.",
+   "probes": [
+    "L = ½(a θ̇² + b θ̇ ψ̇) with no θ anywhere; sketch ∂L/∂θ̇ over time while ψ is wiggled.",
+    "Pick which coordinates of a free-floating robot are ignorable from a list of where the kinetic energy depends on each."
+   ]
+  }
+ ]
+}

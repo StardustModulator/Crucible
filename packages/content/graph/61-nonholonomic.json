@@ -1,0 +1,2569 @@
+{
+ "concepts": [
+  {
+   "id": "nonholonomic.nonholonomic-sources",
+   "title": "Where nonholonomy comes from",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "constraints.nonholonomic-constraint",
+    "physics.angular-momentum",
+    "physics.rolling-without-slipping"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7 intro–7.1",
+     "pages": [
+      317
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.1–7.2",
+     "pages": [
+      321
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.3–7.3",
+     "pages": [
+      332
+     ]
+    }
+   ],
+   "gist": "Velocity constraints that cannot be integrated show up in two ways: bodies rolling without slipping (fingers on objects, wheels on floors) and conservation of angular momentum in a free multibody system (satellites with arms, divers, gymnasts).",
+   "probes": [
+    "Sort pictures (wheelchair, astronaut swinging arms, sliding block, ball in a hand) into rolling, momentum, or neither.",
+    "An astronaut floating with zero spin waves both arms; predict whether her body orientation can change."
+   ]
+  },
+  {
+   "id": "nonholonomic.reachable-set",
+   "title": "Reachable set from q₀",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "constraints.allowed-velocities",
+    "algebra.sets",
+    "algebra.parametric-paths"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      318
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "The reachable set of q₀ is every configuration joined to q₀ by some path whose velocity obeys all the constraints at every instant; the central question is when it is the whole space.",
+   "probes": [
+    "A point may only move along arrows of a drawn field (either direction); shade the set of points it can reach.",
+    "Two constraint fields are drawn on the plane; predict whether a marked target lies in the reachable set of the start."
+   ]
+  },
+  {
+   "id": "nonholonomic.holonomic-confines",
+   "title": "Holonomic means stuck on a level set",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.reachable-set",
+    "constraints.integrable-constraint",
+    "calculus.level-sets"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      318
+     ]
+    }
+   ],
+   "gist": "If the constraints are equivalent to hᵢ(q) = 0 then every allowed path keeps h(q) = h(q₀), so the reachable set sits inside one level set and configurations on other level sets can never be reached.",
+   "probes": [
+    "Contours of h are drawn and a start point marked; shade where an h-preserving motion can go.",
+    "Drag the start to another contour; predict how the reachable region changes."
+   ]
+  },
+  {
+   "id": "nonholonomic.parking-car-intro",
+   "title": "A car can still be parked anywhere",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.holonomic-confines",
+    "constraints.nonholonomic-constraint"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      318,
+      319
+     ]
+    }
+   ],
+   "gist": "Wheels forbid a car from sliding sideways or spinning in place, yet by driving and steering it reaches any position and heading; since nothing is confined, those wheel constraints cannot be holonomic.",
+   "probes": [
+    "A car must end one car-width to its left, same heading; sketch a path of forward/back arcs that gets it there.",
+    "Predict whether any function of (x, y, θ) stays constant along every legal car path."
+   ]
+  },
+  {
+   "id": "nonholonomic.integrating-factor",
+   "title": "Integrating factor",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "constraints.holonomic-to-pfaffian",
+    "constraints.integrable-constraint",
+    "calculus.gradient"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      319
+     ]
+    }
+   ],
+   "gist": "A single constraint ω(q)q̇ = 0 is holonomic exactly when some nonzero multiplier α(q) turns αω into a gradient ∂h/∂q; rescaling never changes which velocities are allowed.",
+   "probes": [
+    "The row ω = (y, −x) is drawn as arrows; guess a multiplier α(x, y) that makes αω a gradient.",
+    "Scale a constraint row by 3 everywhere; predict whether the allowed velocity directions change."
+   ]
+  },
+  {
+   "id": "nonholonomic.integrating-factor-test",
+   "title": "Cross-partial test with a factor",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.integrating-factor",
+    "calculus.mixed-partials",
+    "constraints.gradient-row-test"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      319
+     ]
+    }
+   ],
+   "gist": "Because second partials of h commute, αω is a gradient only if ∂(αωⱼ)/∂qᵢ = ∂(αωᵢ)/∂qⱼ for all i, j; the test is concrete but still needs the unknown α to be found.",
+   "probes": [
+    "For ω = (1, x) in the plane, predict whether the plain cross-partial test passes, then whether some α could fix it.",
+    "Given a row and a candidate α, set each mixed-partial pair on a dial and predict whether they match."
+   ]
+  },
+  {
+   "id": "nonholonomic.partially-holonomic",
+   "title": "Partially holonomic constraints",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.integrating-factor",
+    "constraints.independent-constraints",
+    "vectors.span"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      320
+     ]
+    }
+   ],
+   "gist": "With k constraints, some combination Σαᵢωᵢ may be integrable even if no single row is; p ≤ k such hidden functions trap motion on their level sets. p = k is holonomic, 0 < p < k is partly holonomic.",
+   "probes": [
+    "Two constraint rows in R³ are shown; predict whether some mixture of them is the gradient of a function.",
+    "Given k = 2 constraints with one hidden integral, predict the dimension of the surface the motion lives on."
+   ]
+  },
+  {
+   "id": "nonholonomic.completely-nonholonomic",
+   "title": "Completely nonholonomic",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.partially-holonomic",
+    "nonholonomic.reachable-set"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      320
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.6–7.4",
+     "pages": [
+      339
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "Constraints are completely nonholonomic when no hidden integral exists at all (p = 0): they limit velocities at each instant but leave every configuration reachable.",
+   "probes": [
+    "Label constraint sets as holonomic, partly holonomic or completely nonholonomic from the reachable regions they produce.",
+    "A rolling coin: predict how many independent quantities stay constant along every legal motion."
+   ]
+  },
+  {
+   "id": "nonholonomic.dual-control-system",
+   "title": "From constraints to q̇ = Σ gⱼuⱼ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "constraints.allowed-velocities",
+    "linalg.null-space",
+    "vectors.linear-combination"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      320
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "Instead of listing forbidden directions, pick a basis g₁…g_m (m = n − k) of the null space of the constraints; a path is feasible exactly when q̇ = g₁u₁ + … + g_m u_m for some inputs u(t).",
+   "probes": [
+    "A constraint row (sin θ, −cos θ, 0) on (x, y, θ): drag a candidate velocity and predict whether it is allowed.",
+    "Predict how many inputs a 5-variable system with 3 independent constraints needs.",
+    "Slide u₁ and u₂ and predict which way the configuration point moves."
+   ]
+  },
+  {
+   "id": "nonholonomic.reachability-as-controllability",
+   "title": "Constraints as a steering problem",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.dual-control-system",
+    "nonholonomic.completely-nonholonomic"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1–7.2",
+     "pages": [
+      321
+     ]
+    }
+   ],
+   "gist": "Asking whether constraints are completely nonholonomic is the same as asking whether the control system q̇ = Σgⱼuⱼ can be steered between any two configurations; holonomic ones can only be steered within one surface.",
+   "probes": [
+    "Given a control system, predict whether a target off the start's level set can ever be reached.",
+    "Pick which question (integrability of rows, or steerability of inputs) a picture of reachable points answers."
+   ]
+  },
+  {
+   "id": "nonholonomic.geometric-phase",
+   "title": "Shape loops give a net turn",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.nonholonomic-sources",
+    "physics.angular-momentum"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1–7.2",
+     "pages": [
+      321
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.2",
+     "pages": [
+      333
+     ]
+    }
+   ],
+   "gist": "In a system with a symmetry, cycling the shape variables around a closed loop can leave the symmetry variable (e.g. body orientation) shifted; this net change is a geometric phase and is the mechanical face of nonholonomy.",
+   "probes": [
+    "A floating diver swings arms through a closed loop; sketch her body angle over one cycle and predict whether it returns.",
+    "Run the arm loop in the opposite direction; predict the sign of the net body turn."
+   ]
+  },
+  {
+   "id": "nonholonomic.drift-free-system",
+   "title": "Drift-free control systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.dual-control-system",
+    "ode.equilibrium"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.1–7.2",
+     "pages": [
+      321
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329
+     ]
+    }
+   ],
+   "gist": "A drift-free system q̇ = Σgⱼ(q)uⱼ has no term without an input, so with u = 0 the state stays exactly where it is; every motion is caused by the inputs.",
+   "probes": [
+    "Set both inputs to zero at a marked state; predict where the state is after 5 seconds.",
+    "Pick which systems are drift-free: q̇ = g u, q̇ = Aq + bu, q̇ = f(q) + g u."
+   ]
+  },
+  {
+   "id": "nonholonomic.vector-field-rn",
+   "title": "Smooth vector fields on Rⁿ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "ode.vector-fields",
+    "calculus.smooth-functions",
+    "rigid.points-vs-vectors"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2–7.2.1",
+     "pages": [
+      322
+     ]
+    }
+   ],
+   "gist": "A vector field attaches to each point q an arrow f(q) in the tangent space at q (a copy of Rⁿ kept separate from the points); in coordinates it is a column of smooth functions and serves as the right side of q̇ = f(q).",
+   "probes": [
+    "A formula f(x, y) = (−y, x) is given; sketch arrows at four marked points.",
+    "Drag a point; predict the arrow attached there before it is drawn."
+   ]
+  },
+  {
+   "id": "nonholonomic.lie-derivative",
+   "title": "Rate of a function along a field",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.vector-field-rn",
+    "calculus.directional-derivative",
+    "calculus.path-chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2–7.2.1",
+     "pages": [
+      322
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    }
+   ],
+   "gist": "Moving with q̇ = f(q), a function V changes at rate L_f V = (∂V/∂q) f(q) = Σ (∂V/∂qᵢ) fᵢ, the Lie derivative of V along f.",
+   "probes": [
+    "Contours of V and arrows of f are drawn; mark points where V is rising, falling, or steady along the flow.",
+    "V = x² + y² with f = (−y, x): predict L_f V before computing it."
+   ]
+  },
+  {
+   "id": "nonholonomic.flow-map",
+   "title": "Flow map φₜᶠ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.vector-field-rn",
+    "ode.flows",
+    "ode.existence"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2–7.2.1",
+     "pages": [
+      322
+     ]
+    }
+   ],
+   "gist": "The flow φₜᶠ(q) is where the solution of q̇ = f(q) starting at q sits after time t, so d/dt φₜᶠ(q) = f(φₜᶠ(q)); for each t it moves the whole space.",
+   "probes": [
+    "Drag t on a slider; predict where three marked starting points will be under a rotation field.",
+    "Sketch the image of a small square after flowing for t = 1 in a shear field."
+   ]
+  },
+  {
+   "id": "nonholonomic.complete-field",
+   "title": "Complete vector fields",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.flow-map",
+    "ode.finite-escape"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2–7.2.1",
+     "pages": [
+      322
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329
+     ]
+    }
+   ],
+   "gist": "A field is complete when its flow exists for all times t, forward and backward; q̇ = q² is not, because solutions run off to infinity in finite time.",
+   "probes": [
+    "For q̇ = −q, q̇ = q², q̇ = sin q pick which flows last forever from every start.",
+    "Start q̇ = q² at q = 1; predict the time at which the solution blows up."
+   ]
+  },
+  {
+   "id": "nonholonomic.flow-diffeomorphism",
+   "title": "Flows are smoothly invertible",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.flow-map",
+    "ode.flow-composition",
+    "calculus.inverse-function-theorem"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.1–7.2.2",
+     "pages": [
+      323
+     ]
+    }
+   ],
+   "gist": "For fixed t the flow map φₜ is a smooth map with smooth inverse φ₋ₜ (locally), and composing flows adds times: φₜ ∘ φₛ = φₜ₊ₛ.",
+   "probes": [
+    "Flow a grid forward 2 s, then backward 2 s; predict what the grid looks like.",
+    "Predict the result of flowing 1 s then 1.5 s compared with flowing 2.5 s at once."
+   ]
+  },
+  {
+   "id": "nonholonomic.flows-dont-commute",
+   "title": "Order of two flows matters",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.flow-map",
+    "linalg.non-commuting"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.1–7.2.2",
+     "pages": [
+      323
+     ]
+    }
+   ],
+   "gist": "Flowing along g₂ then g₁ generally lands somewhere different from g₁ then g₂: φₜ^{g₁} ∘ φₛ^{g₂} ≠ φₛ^{g₂} ∘ φₜ^{g₁}.",
+   "probes": [
+    "A car: drive 1 m then turn 90°, versus turn 90° then drive 1 m; predict both end positions.",
+    "Two fields are drawn; pick which order of flows ends higher on the page."
+   ]
+  },
+  {
+   "id": "nonholonomic.flow-second-order",
+   "title": "Second-order step of a flow",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.flow-map",
+    "calculus.taylor",
+    "calculus.jacobian-matrix"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.1–7.2.2",
+     "pages": [
+      323
+     ]
+    }
+   ],
+   "gist": "Over a short time ε a flow moves q₀ to q₀ + ε f(q₀) + ½ε² (∂f/∂q) f(q₀) + O(ε³): the second-order term is the field changing along its own direction.",
+   "probes": [
+    "Under a rotation field from (1, 0), predict whether the true flow point after ε lies inside or outside the straight-line step.",
+    "Set ε and drag a guess for the ε² correction arrow before the Taylor term is shown."
+   ]
+  },
+  {
+   "id": "nonholonomic.bracket-loop-net-motion",
+   "title": "Square loop nets ε²[g₁, g₂]",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.flow-second-order",
+    "nonholonomic.flows-dont-commute",
+    "ode.flow-loop-gap"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.1–7.2.2",
+     "pages": [
+      323
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.2 Ex 7.1",
+     "pages": [
+      324
+     ]
+    }
+   ],
+   "gist": "Flow ε along g₁, then g₂, then −g₁, then −g₂: the first-order terms cancel and the endpoint misses q₀ by ε²((∂g₂/∂q)g₁ − (∂g₁/∂q)g₂) plus O(ε³).",
+   "probes": [
+    "Run the four-leg loop for two fields; drag where you think the loop ends before it is animated.",
+    "Halve ε; predict how much smaller the gap becomes.",
+    "Reverse the order of the loop (g₂ first); predict the direction of the gap."
+   ]
+  },
+  {
+   "id": "nonholonomic.lie-bracket",
+   "title": "Lie bracket formula [f, g]",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.bracket-loop-net-motion",
+    "calculus.jacobian-matrix"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2 Ex 7.1",
+     "pages": [
+      324
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "The Lie bracket [f, g](q) = (∂g/∂q) f(q) − (∂f/∂q) g(q) is a new vector field: the direction of the second-order drift produced by a small f, g, −f, −g loop.",
+   "probes": [
+    "f = (1, 0), g = (0, x): predict [f, g] at (2, 3) before computing it.",
+    "Arrows of f and g are drawn; pick which way the bracket points at a marked point.",
+    "For the car fields, predict whether [drive, steer] has a component along the heading."
+   ]
+  },
+  {
+   "id": "nonholonomic.commuting-fields",
+   "title": "Commuting vector fields",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2 Ex 7.1",
+     "pages": [
+      324
+     ]
+    }
+   ],
+   "gist": "When [f, g] = 0 everywhere the two flows commute and the small square loop closes exactly; constant fields, or fields acting on separate coordinates, commute.",
+   "probes": [
+    "Pick which pairs commute: (1,0)&(0,1), (1,0)&(0,x), (x,0)&(0,y).",
+    "For a commuting pair, predict where the f, g, −f, −g loop ends."
+   ]
+  },
+  {
+   "id": "nonholonomic.lie-product",
+   "title": "Lie products: nested brackets",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2 Ex 7.1",
+     "pages": [
+      324
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.11–7.4.3",
+     "pages": [
+      344
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "A Lie product nests brackets, such as [f, [f, g]] or [[f, g], [f, [f, g]]]; each nesting level reaches motions that need longer input loops.",
+   "probes": [
+    "Count the generators inside [[f, g], [f, [f, g]]] and predict how small its motion is in powers of ε.",
+    "Pick which of three expressions are Lie products of f and g."
+   ]
+  },
+  {
+   "id": "nonholonomic.linear-field-bracket",
+   "title": "Brackets of linear fields",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-bracket",
+    "linalg.commutator",
+    "ode.linear-systems"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2 Ex 7.1",
+     "pages": [
+      324
+     ]
+    }
+   ],
+   "gist": "For linear fields f = Aq and g = Bq the bracket is again linear: [f, g] = (BA − AB)q, the matrix commutator with the order flipped.",
+   "probes": [
+    "A = rotation generator, B = diag(1, −1): predict the matrix of [Aq, Bq].",
+    "Pick two matrices whose linear fields commute."
+   ]
+  },
+  {
+   "id": "nonholonomic.bracket-skew",
+   "title": "Bracket skew-symmetry",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "Swapping the fields flips the sign: [f, g] = −[g, f], so [f, f] = 0 and a single field never produces a new direction.",
+   "probes": [
+    "Given [f, g] at a point, drag the arrow for [g, f].",
+    "Predict the result of the square loop that uses f twice."
+   ]
+  },
+  {
+   "id": "nonholonomic.jacobi-identity",
+   "title": "Jacobi identity for fields",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.bracket-skew"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "For any three fields, [f, [g, h]] + [h, [f, g]] + [g, [h, f]] = 0: cyclically summed double brackets cancel, so one of them is fixed by the other two.",
+   "probes": [
+    "Two of the three double brackets are shown as arrows at a point; drag the third.",
+    "For linear fields with given matrices, predict the sum of the three cyclic double brackets."
+   ]
+  },
+  {
+   "id": "nonholonomic.bracket-chain-rule",
+   "title": "Bracket of scaled fields",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-bracket",
+    "nonholonomic.lie-derivative",
+    "calculus.product-rule"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "Scaling fields by functions adds correction terms: [αf, βg] = αβ[f, g] + α(L_f β) g − β(L_g α) f.",
+   "probes": [
+    "f and g commute but β varies along f; predict whether [f, βg] is zero.",
+    "With α = 2 constant, predict how [αf, g] compares with [f, g]."
+   ]
+  },
+  {
+   "id": "nonholonomic.bracket-as-derivation",
+   "title": "Bracket via Lie derivatives",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-derivative",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 8–12",
+     "pages": [
+      351
+     ]
+    }
+   ],
+   "gist": "The bracket can be defined by how it differentiates functions: L_{[f,g]}α = L_f(L_g α) − L_g(L_f α) for every smooth α; both definitions agree.",
+   "probes": [
+    "Take α = y, f = (1, 0), g = (0, x); predict L_f L_g α − L_g L_f α.",
+    "Pick which component of [f, g] the test function α = qᵢ reads off."
+   ]
+  },
+  {
+   "id": "nonholonomic.distribution",
+   "title": "Distributions: a subspace per point",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.vector-field-rn",
+    "vectors.span",
+    "linalg.rank"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "A distribution assigns a subspace Δ_q of the tangent space to each point smoothly; spanning fields g₁…g_m give Δ = span{gᵢ}, with coefficients allowed to be functions.",
+   "probes": [
+    "Two fields in R³ are drawn at a point; sketch the plane they span there.",
+    "Move the point; predict whether the spanned plane tilts."
+   ]
+  },
+  {
+   "id": "nonholonomic.regular-distribution",
+   "title": "Regular distribution",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.distribution"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "A distribution is regular when dim Δ_q is the same at every point; span{(1, 0), (0, x)} drops from 2 to 1 on the line x = 0, so it is not regular.",
+   "probes": [
+    "Shade where span{(1, 0), (x, x)} has dimension 1.",
+    "Pick which distributions keep the same dimension everywhere."
+   ]
+  },
+  {
+   "id": "nonholonomic.involutive",
+   "title": "Involutive distribution",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.distribution",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "A distribution is involutive when the bracket of any two of its fields stays inside it; checking the brackets of a spanning set suffices.",
+   "probes": [
+    "For span{(1, 0, 0), (0, 1, x)} predict whether the bracket leaves the plane.",
+    "Pick which spanning pairs give involutive planes in R³."
+   ]
+  },
+  {
+   "id": "nonholonomic.involutive-closure",
+   "title": "Involutive closure Δ̄",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.involutive"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      325
+     ]
+    }
+   ],
+   "gist": "The involutive closure Δ̄ is the smallest distribution containing Δ that is closed under brackets: keep adding brackets until nothing new appears.",
+   "probes": [
+    "Starting from the two car fields, predict how many new directions the closure adds.",
+    "For an involutive Δ, predict Δ̄."
+   ]
+  },
+  {
+   "id": "nonholonomic.one-dim-involutive",
+   "title": "One field is always involutive",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.involutive",
+    "nonholonomic.bracket-chain-rule",
+    "nonholonomic.bracket-skew"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 8–12",
+     "pages": [
+      351
+     ]
+    }
+   ],
+   "gist": "A distribution spanned by a single nonvanishing field f is automatically involutive, since [αf, βf] = (α L_f β − β L_f α) f is again a multiple of f.",
+   "probes": [
+    "Pick α and β; predict the direction of [αf, βf] relative to f.",
+    "Predict whether any one-input drift-free system can leave the curve it starts on."
+   ]
+  },
+  {
+   "id": "nonholonomic.lie-algebra-def",
+   "title": "Lie algebra axioms",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "linalg.vector-spaces",
+    "nonholonomic.jacobi-identity",
+    "rigid.twist-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      326
+     ]
+    }
+   ],
+   "gist": "A Lie algebra is a real vector space with a bilinear product that is skew-symmetric and obeys the Jacobi identity; smooth vector fields on Rⁿ with the bracket form one, as do matrices with the commutator.",
+   "probes": [
+    "Pick which products are Lie brackets: matrix commutator, cross product, dot product, matrix product.",
+    "Check skew-symmetry of the cross product by predicting b × a from a × b."
+   ]
+  },
+  {
+   "id": "nonholonomic.generated-lie-algebra",
+   "title": "Lie algebra generated by g₁…gₘ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-algebra-def",
+    "nonholonomic.involutive-closure",
+    "nonholonomic.lie-product"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      326
+     ]
+    }
+   ],
+   "gist": "The Lie algebra generated by g₁…g_m is the smallest Lie algebra containing them: all combinations, their brackets, combinations of those, and so on; its rank at q is dim Δ̄_q.",
+   "probes": [
+    "Starting from two fields in R³, predict the rank at a point after one round of brackets.",
+    "Pick which fields belong to the algebra generated by f and g."
+   ]
+  },
+  {
+   "id": "nonholonomic.integrable-distribution",
+   "title": "Integrable distribution",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.distribution",
+    "nonholonomic.lie-derivative",
+    "calculus.level-sets"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      326
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "A k-dimensional distribution is integrable if near each point there are n − k functions hᵢ with independent gradients that are constant along every field in it: L_f hᵢ = 0 for all f ∈ Δ.",
+   "probes": [
+    "A plane field in R³ is drawn; guess a function whose level surfaces contain every plane.",
+    "Pick which of several candidate hᵢ are constant along the given fields."
+   ]
+  },
+  {
+   "id": "nonholonomic.integral-manifold",
+   "title": "Integral manifolds",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.integrable-distribution",
+    "calculus.tangent-plane"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      326
+     ]
+    }
+   ],
+   "gist": "The level sets {h₁ = c₁, …, h_{n−k} = c_{n−k}} of an integrable distribution are its integral manifolds: surfaces whose tangent space at each point is exactly Δ_q.",
+   "probes": [
+    "Fields spanning horizontal planes everywhere: sketch the integral surface through a marked point.",
+    "Predict whether a curve following the fields can leave the integral surface it starts on."
+   ]
+  },
+  {
+   "id": "nonholonomic.frobenius",
+   "title": "Frobenius' theorem",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.integral-manifold",
+    "nonholonomic.involutive",
+    "nonholonomic.regular-distribution"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      326
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
+     ]
+    }
+   ],
+   "gist": "A regular distribution is integrable exactly when it is involutive: brackets staying inside Δ is the whole obstacle to finding surfaces tangent to it.",
+   "probes": [
+    "For span{(1, 0, 0), (0, 1, x)} predict whether integral surfaces exist.",
+    "An involutive plane field is drawn; predict the dimension of the surfaces that fill space."
+   ]
+  },
+  {
+   "id": "nonholonomic.foliation",
+   "title": "Foliation into leaves",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.frobenius"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      326
+     ]
+    }
+   ],
+   "gist": "For an involutive k-dimensional distribution the level surfaces of h = (h₁, …, h_{n−k}) stack up to fill space like pages of a book: a foliation, each surface a leaf.",
+   "probes": [
+    "Contours of h(x, y, z) = z − x² are drawn; predict which leaf a motion along the fields stays on.",
+    "Count how many numbers label the leaves for a 2-dimensional involutive distribution in R⁵."
+   ]
+  },
+  {
+   "id": "nonholonomic.one-form",
+   "title": "One-forms as row-vector fields",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "linalg.linear-functionals",
+    "nonholonomic.vector-field-rn"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      326,
+      327
+     ]
+    }
+   ],
+   "gist": "A one-form assigns to each point a covector ω(q), a linear function on tangent vectors written as a smooth row; it pairs with a field to give the function ω·f = Σ ωᵢfᵢ.",
+   "probes": [
+    "ω = (y, −x) and f = (1, 1): predict ω·f at three marked points.",
+    "Rotate a velocity arrow and predict when a given one-form reads zero on it."
+   ]
+  },
+  {
+   "id": "nonholonomic.exact-form",
+   "title": "Exact one-forms dβ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.one-form",
+    "calculus.gradient",
+    "constraints.gradient-row-test"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      327
+     ]
+    }
+   ],
+   "gist": "The differential dβ = (∂β/∂q₁, …, ∂β/∂q_n) of a function is a one-form; a one-form that is such a differential is exact, and many one-forms are not.",
+   "probes": [
+    "Pick which rows are exact: (2x, 2y), (y, x), (y, −x).",
+    "For β = xy, predict the row dβ at (1, 2)."
+   ]
+  },
+  {
+   "id": "nonholonomic.codistribution",
+   "title": "Codistributions",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.one-form",
+    "linalg.annihilator",
+    "nonholonomic.regular-distribution"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      327
+     ]
+    }
+   ],
+   "gist": "A codistribution assigns a subspace of covectors to each point, e.g. Ω = span{ω₁, …, ω_k} over smooth functions; its rank is dim Ω_q and it is regular if that rank is constant.",
+   "probes": [
+    "Two constraint rows in R⁴ are given; predict the rank of their span at a point where they become parallel.",
+    "Pick where span{(1, 0), (0, y)} is regular."
+   ]
+  },
+  {
+   "id": "nonholonomic.annihilating-distribution",
+   "title": "Fields that annihilate constraints",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.codistribution",
+    "nonholonomic.dual-control-system",
+    "linalg.rank-nullity"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      327
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.2–7.2.3",
+     "pages": [
+      328
+     ]
+    }
+   ],
+   "gist": "For k independent smooth one-forms in Rⁿ there are n − k independent smooth fields gⱼ with ωᵢ·gⱼ = 0; the distribution Δ = span{gⱼ} is Ω⊥, the allowed directions.",
+   "probes": [
+    "Given ω = (1, 0, −y) in R³, drag two arrows it reads as zero at a point.",
+    "Predict the dimension of Ω⊥ for 3 independent constraints in R⁵."
+   ]
+  },
+  {
+   "id": "nonholonomic.annihilator-construction",
+   "title": "Building gⱼ from [I | α] rows",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.annihilating-distribution",
+    "linalg.linear-systems"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2–7.2.3",
+     "pages": [
+      328
+     ]
+    }
+   ],
+   "gist": "Rewrite the constraint rows as [I_k | α(q)]; then gⱼ = (−α column j, unit vector in slot k + j) is annihilated by every row, giving n − k independent allowed fields.",
+   "probes": [
+    "Rows [1 0 a; 0 1 b] in R³: predict the single allowed field.",
+    "Change α at one entry; predict which component of gⱼ changes."
+   ]
+  },
+  {
+   "id": "nonholonomic.pfaffian-integrability-test",
+   "title": "Pfaffian integrability test",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.annihilating-distribution",
+    "nonholonomic.frobenius"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2–7.2.3",
+     "pages": [
+      328
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "A set of smooth Pfaffian constraints is integrable (holonomic) exactly when the distribution of allowed directions that annihilates them is involutive.",
+   "probes": [
+    "Rolling disk constraints: predict whether the allowed fields are closed under brackets.",
+    "One constraint (−y, x, 1)·q̇ = 0 in R³: predict holonomic or not from the bracket of its allowed fields."
+   ]
+  },
+  {
+   "id": "nonholonomic.controllable",
+   "title": "Controllable system",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.drift-free-system",
+    "nonholonomic.reachable-set"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329
+     ]
+    }
+   ],
+   "gist": "A system is controllable if for any two states there is a time T and an input u on [0, T] steering one to the other.",
+   "probes": [
+    "Pick which systems are controllable: one input on a line, two inputs on a plane, one input in a plane.",
+    "Given a reachable region, predict whether the system is controllable."
+   ]
+  },
+  {
+   "id": "nonholonomic.reachable-set-time",
+   "title": "Reachable within V by time T",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.controllable",
+    "calculus.open-sets"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329
+     ]
+    }
+   ],
+   "gist": "R^V(q₀, T) is the set of states reachable at exactly time T by paths that never leave the open set V; R^V(q₀, ≤ T) collects all times up to T.",
+   "probes": [
+    "Shrink the box V around q₀; predict how the reachable region changes.",
+    "For a single field, shade R^V(q₀, ≤ T) for a given T."
+   ]
+  },
+  {
+   "id": "nonholonomic.stlc",
+   "title": "Small-time local controllability",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.reachable-set-time",
+    "geometry.interior-boundary"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329
+     ]
+    }
+   ],
+   "gist": "A system is small-time locally controllable at q₀ if, for every neighborhood V and every T > 0, R^V(q₀, ≤ T) contains a neighborhood of q₀: nearby points are reachable quickly without wandering far.",
+   "probes": [
+    "A car parked at the origin with a tiny box V: predict whether it can reach a point 1 mm to its side.",
+    "A system that can only move forward along a field: predict whether it is locally controllable."
+   ]
+  },
+  {
+   "id": "nonholonomic.controllability-lie-algebra",
+   "title": "Controllability Lie algebra",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.generated-lie-algebra",
+    "nonholonomic.drift-free-system"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "For q̇ = Σgⱼuⱼ the controllability Lie algebra is the Lie algebra generated by the input fields g₁…g_m: every direction reachable by brackets of the inputs.",
+   "probes": [
+    "For the rolling disk fields, predict how many independent directions the algebra has.",
+    "Pick which nested brackets belong to the controllability Lie algebra of g₁, g₂."
+   ]
+  },
+  {
+   "id": "nonholonomic.bracket-input-sequence",
+   "title": "Four-step inputs that make a bracket",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.bracket-loop-net-motion",
+    "nonholonomic.drift-free-system"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329
+     ]
+    }
+   ],
+   "gist": "Inputs u = (1, 0), (0, 1), (−1, 0), (0, −1), each for ε seconds, push a drift-free system along [g₁, g₂] by about ε²; repeating such loops reaches higher brackets.",
+   "probes": [
+    "Drag input steps in a timeline to make the car slide sideways; predict the net move.",
+    "Swap the order of the middle two steps; predict the new net direction."
+   ]
+  },
+  {
+   "id": "nonholonomic.chow-theorem",
+   "title": "Chow's theorem",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.controllability-lie-algebra",
+    "nonholonomic.stlc",
+    "nonholonomic.bracket-input-sequence"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      329,
+      330
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "If the controllability Lie algebra spans the whole tangent space at q (Δ̄_q = T_qRⁿ), the drift-free system is locally controllable there; bracket directions are reachable just like input directions.",
+   "probes": [
+    "For given fields and their brackets at a point, predict whether the system is locally controllable.",
+    "Remove one field from a controllable set; predict whether Chow still applies."
+   ]
+  },
+  {
+   "id": "nonholonomic.rank-condition",
+   "title": "Controllability rank condition",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chow-theorem",
+    "linalg.rank"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      330
+     ]
+    }
+   ],
+   "gist": "The test behind Chow: stack g₁…g_m and enough brackets as columns and check whether their rank is n at the point.",
+   "probes": [
+    "Fill in the bracket column for the unicycle and predict the rank of the 3×3 matrix.",
+    "Find a point where the rank drops for given fields."
+   ]
+  },
+  {
+   "id": "nonholonomic.interior-nonempty",
+   "title": "Stacking flows fills an open set",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.rank-condition",
+    "nonholonomic.flow-map",
+    "geometry.curves-and-surfaces"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      330,
+      331
+     ]
+    }
+   ],
+   "gist": "If Δ̄ is full rank near q₀, flowing along f₁, then a field not tangent to the curve so far, and so on, sweeps out a curve, then a surface, … up to an n-dimensional piece: reachable states have nonempty interior.",
+   "probes": [
+    "Flow along f₁ for t₁ ∈ (0, ε): sketch the set. Add f₂ for t₂: sketch the new set.",
+    "Predict how many flow stages are needed to fill an open patch in R³."
+   ]
+  },
+  {
+   "id": "nonholonomic.time-reversal",
+   "title": "Retracing by reversed inputs",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.drift-free-system",
+    "nonholonomic.flow-diffeomorphism"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      331
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "In a drift-free system, playing an input backwards with its sign flipped, u'(t) = −u(T − t), retraces the path exactly back to the start.",
+   "probes": [
+    "A recorded input drives a car along a curve; predict where the reversed, negated input leaves it.",
+    "Would the same trick work for q̇ = f(q) + gu? Predict yes or no."
+   ]
+  },
+  {
+   "id": "nonholonomic.local-controllability-equiv",
+   "title": "Interior points to local control",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.interior-nonempty",
+    "nonholonomic.time-reversal",
+    "nonholonomic.stlc"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      331
+     ]
+    }
+   ],
+   "gist": "Nonempty interior of R^V(q₀, ≤ T) for every V and T is equivalent to local controllability: drive to an interior point qf, then reversing the path maps a neighborhood of qf back to one around q₀.",
+   "probes": [
+    "An open blob of reachable points sits near q₀; predict where its preimage under the reversed path lands.",
+    "Predict whether q₀ itself is inside the reachable set after concatenating the two input pieces."
+   ]
+  },
+  {
+   "id": "nonholonomic.via-point-steering",
+   "title": "Chaining local reachable sets",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.local-controllability-equiv"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.3",
+     "pages": [
+      331
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.3–7.3",
+     "pages": [
+      332
+     ]
+    }
+   ],
+   "gist": "Cover the segment from q₀ to qf by finitely many local reachable sets around via points and stitch their inputs; this proves steering is possible but gives no practical recipe for the inputs.",
+   "probes": [
+    "Place via points so their reachable disks cover a path; predict the minimum number needed.",
+    "Pick whether the proof tells you the actual inputs for a car to park."
+   ]
+  },
+  {
+   "id": "nonholonomic.time-rescaling",
+   "title": "Rescaling time in drift-free systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.drift-free-system",
+    "calculus.chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "Running a drift-free system faster with inputs scaled up by the same factor traces the same path in less time: ũ(t) = T u(Tt) on [0, 1] does in one unit what u did in T.",
+   "probes": [
+    "Double the input speed; predict the new finishing time and path.",
+    "Squash an input profile onto [0, 1]; predict how tall it must become to arrive at the same point."
+   ]
+  },
+  {
+   "id": "nonholonomic.rank-condition-necessary",
+   "title": "Rank condition is also necessary",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.rank-condition",
+    "nonholonomic.frobenius",
+    "nonholonomic.regular-distribution"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "For a regular system, if Δ̄ has rank below n near q₀ then Frobenius gives functions constant along every motion, so reachable states lie on a lower-dimensional leaf: full rank is also necessary.",
+   "probes": [
+    "A system with rank-2 involutive closure in R³: predict the shape of its reachable set.",
+    "Pick whether a system with constant rank-3 closure in R⁴ can be locally controllable."
+   ]
+  },
+  {
+   "id": "nonholonomic.momentum-constraint",
+   "title": "Conserved momentum as a constraint",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "dynamics.cyclic-coordinate",
+    "constraints.pfaffian-constraint",
+    "physics.angular-momentum"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.2",
+     "pages": [
+      333
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.3",
+     "pages": [
+      335
+     ]
+    }
+   ],
+   "gist": "For a free-floating system starting with zero angular momentum, the momentum expression stays zero; it is linear in the velocities, so it acts as a Pfaffian constraint with no rolling involved.",
+   "probes": [
+    "A floating body with zero momentum turns its arm one way; predict which way the body turns.",
+    "Pick which equation is a velocity constraint: total angular momentum = 0, or total energy = constant."
+   ]
+  },
+  {
+   "id": "nonholonomic.hopping-robot-model",
+   "title": "Hopping robot in flight",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.momentum-constraint",
+    "nonholonomic.dual-control-system"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.2",
+     "pages": [
+      333
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.2–7.3",
+     "pages": [
+      334
+     ]
+    }
+   ],
+   "gist": "A body (inertia I) with a leg of angle ψ and extension l (mass m at the foot) keeps Iθ̇ + m(l + d)²(θ̇ + ψ̇) = 0 in flight; with u₁ = ψ̇ and u₂ = l̇ the body angle obeys θ̇ = −m(l + d)²u₁/(I + m(l + d)²).",
+   "probes": [
+    "Swing the leg with it fully retracted, then fully extended; predict which gives the larger body rotation.",
+    "Extend the leg without swinging it; predict how the body angle changes."
+   ]
+  },
+  {
+   "id": "nonholonomic.space-robot-model",
+   "title": "Planar space robot",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.momentum-constraint",
+    "dynamics.rigid-body-kinetic-energy",
+    "nonholonomic.dual-control-system"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.2–7.3",
+     "pages": [
+      334
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.3",
+     "pages": [
+      335
+     ]
+    }
+   ],
+   "gist": "Two arms hinged to a floating body: kinetic energy does not depend on body angle θ, so ∂L/∂θ̇ = a₁₃ψ̇₁ + a₂₃ψ̇₂ + a₃₃θ̇ is conserved; at zero it gives θ̇ = −(a₁₃u₁ + a₂₃u₂)/a₃₃ with arm rates as inputs.",
+   "probes": [
+    "Move both arms forward by the same amount and back again; predict the net body rotation.",
+    "Swing only the left arm; predict the sign of the body's rotation."
+   ]
+  },
+  {
+   "id": "nonholonomic.rolling-disk-system",
+   "title": "Rolling disk as a control system",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "constraints.rolling-disk-constraints",
+    "nonholonomic.dual-control-system"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.4–7.5",
+     "pages": [
+      336
+     ]
+    }
+   ],
+   "gist": "For the upright disk on (x, y, θ, φ), rolling at rate φ̇ and turning at rate θ̇ as inputs gives q̇ = (ρ cos θ, ρ sin θ, 0, 1)u_roll + (0, 0, 1, 0)u_turn.",
+   "probes": [
+    "Roll 1 rad at heading 30°; predict the change in (x, y).",
+    "Turn in place, then roll; predict where the contact point ends compared with rolling first."
+   ]
+  },
+  {
+   "id": "nonholonomic.car-wheel-constraints",
+   "title": "No sideways slip at either axle",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "constraints.pfaffian-constraint",
+    "physics.rolling-without-slipping",
+    "trig.angle-sum"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.4–7.5",
+     "pages": [
+      336
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.5–7.6",
+     "pages": [
+      337
+     ]
+    }
+   ],
+   "gist": "Model each axle as one wheel: the rear wheel's sideways speed sin θ ẋ − cos θ ẏ must vanish, and so must the front wheel's, which also includes the body turning: sin(θ + φ)ẋ − cos(θ + φ)ẏ − l cos φ θ̇ = 0.",
+   "probes": [
+    "The car moves straight ahead with steering 30°; predict whether the front wheel is slipping.",
+    "Drag a velocity for the rear axle; predict whether it breaks the rear no-slip rule."
+   ]
+  },
+  {
+   "id": "nonholonomic.kinematic-car",
+   "title": "Kinematic car: drive and steer",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.car-wheel-constraints",
+    "nonholonomic.dual-control-system",
+    "trig.tan"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.5–7.6",
+     "pages": [
+      337
+     ]
+    }
+   ],
+   "gist": "With driving speed u₁ and steering rate u₂, the car on (x, y, θ, φ) obeys ẋ = cos θ u₁, ẏ = sin θ u₁, θ̇ = (tan φ / l)u₁, φ̇ = u₂.",
+   "probes": [
+    "Hold steering at 20° and drive; sketch the rear-axle path and predict its turning radius.",
+    "Steer at 0°, then 45°; predict how fast the heading changes per meter."
+   ]
+  },
+  {
+   "id": "nonholonomic.fingertip-rolling-constraints",
+   "title": "Fingertip rolling as constraints",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "contact.rolling-equations",
+    "nonholonomic.dual-control-system",
+    "contact.relative-curvature"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.5–7.6",
+     "pages": [
+      337
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.6",
+     "pages": [
+      338
+     ]
+    }
+   ],
+   "gist": "Forbidding sliding (v_x = v_y = 0) and spinning (ω_z = 0) in the contact equations leaves three Pfaffian constraints on (α_f, α_o, ψ) ∈ R⁵; the two rolling rates ω_x, ω_y become the inputs.",
+   "probes": [
+    "Count variables and constraints; predict the number of inputs for a fingertip rolling on an object.",
+    "Roll the fingertip about one tangent axis; predict which way the contact moves on each surface."
+   ]
+  },
+  {
+   "id": "nonholonomic.sphere-on-plane-system",
+   "title": "Ball-on-plane control system",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.fingertip-rolling-constraints",
+    "contact.sphere-on-plane"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.6",
+     "pages": [
+      338
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.6–7.4",
+     "pages": [
+      339
+     ]
+    }
+   ],
+   "gist": "A unit ball rolling on a flat plate, with the two rolling rates as inputs, gives a five-state drift-free system whose fields involve sec q₁, tan q₁ and sin, cos of the contact angle q₅.",
+   "probes": [
+    "Roll the ball along a square on the plate; predict whether it returns with the same face on top.",
+    "Predict the speed of the contact over the ball's surface for u₁ = 1 near its equator."
+   ]
+  },
+  {
+   "id": "nonholonomic.hidden-integrals",
+   "title": "Hidden integrals from Δ̄⊥",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.frobenius",
+    "nonholonomic.partially-holonomic",
+    "nonholonomic.involutive-closure"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.3 Ex 7.6–7.4",
+     "pages": [
+      339
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.1",
+     "pages": [
+      340
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.1–7.4.2 Ex 7.7",
+     "pages": [
+      341
+     ]
+    }
+   ],
+   "gist": "If Δ̄ has constant rank n − p, Frobenius gives p functions with span{∂hᵢ/∂q} = (Δ̄)⊥, and motion is trapped on their level sets; p ≤ k, and p = 0 means steering anywhere is possible.",
+   "probes": [
+    "Given the rank of Δ̄ in R⁵ and k = 3 constraints, predict how many quantities are conserved.",
+    "Pick whether p can exceed the number of constraints k."
+   ]
+  },
+  {
+   "id": "nonholonomic.filtration",
+   "title": "Filtration Δ¹ ⊂ Δ² ⊂ …",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.involutive-closure",
+    "nonholonomic.lie-product"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1",
+     "pages": [
+      340
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "Set Δ¹ = Δ and Δⁱ = Δⁱ⁻¹ + [Δ¹, Δⁱ⁻¹]: each step adds brackets of one more input field, so Δⁱ holds products of up to i generators.",
+   "probes": [
+    "For the car fields, predict which brackets appear first in Δ² and Δ³.",
+    "Predict the rank of Δ² for the rolling disk."
+   ]
+  },
+  {
+   "id": "nonholonomic.filtration-bracket-inclusion",
+   "title": "Brackets climb the filtration",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.filtration",
+    "nonholonomic.jacobi-identity"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1",
+     "pages": [
+      340
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 8–12",
+     "pages": [
+      351
+     ]
+    }
+   ],
+   "gist": "By the Jacobi identity and induction, [Δⁱ, Δʲ] ⊂ [Δ¹, Δⁱ⁺ʲ⁻¹] ⊂ Δⁱ⁺ʲ: bracketing level i with level j lands no higher than level i + j.",
+   "probes": [
+    "Predict the lowest filtration level containing [[g₁, g₂], [g₁, [g₁, g₂]]].",
+    "Rewrite [[g₁, g₂], g₃] with Jacobi and predict which level it sits in."
+   ]
+  },
+  {
+   "id": "nonholonomic.regular-filtration",
+   "title": "Regular filtration",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.filtration",
+    "nonholonomic.regular-distribution"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1",
+     "pages": [
+      340
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "A filtration is regular near q₀ when each Δⁱ keeps the same rank there; then every step either adds dimension or stops, so the construction ends after fewer than n steps.",
+   "probes": [
+    "Shade where the car filtration loses rank.",
+    "For a regular filtration in R⁶ with 2 inputs, predict the maximum number of steps."
+   ]
+  },
+  {
+   "id": "nonholonomic.filtration-stalls",
+   "title": "A stalled filtration stops",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.regular-filtration",
+    "nonholonomic.filtration-bracket-inclusion",
+    "nonholonomic.involutive"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1",
+     "pages": [
+      340
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 8–12",
+     "pages": [
+      351
+     ]
+    }
+   ],
+   "gist": "If rank Δⁱ⁺¹ = rank Δⁱ then Δⁱ is involutive and every later level equals it; the filtration can never resume growing.",
+   "probes": [
+    "Ranks so far are 2, 3, 3; predict the rank of Δ⁴.",
+    "Pick whether a filtration with ranks 2, 2 could still reach full rank later."
+   ]
+  },
+  {
+   "id": "nonholonomic.degree-of-nonholonomy",
+   "title": "Degree of nonholonomy κ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.filtration-stalls"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1",
+     "pages": [
+      340
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "The degree of nonholonomy κ is the first step at which the regular filtration stops growing (rank Δ^κ = rank Δ^{κ+1}); bigger κ means longer bracket loops are needed.",
+   "probes": [
+    "Ranks 2, 3, 4, 4: predict κ.",
+    "Pick which system needs deeper brackets: hopper or car."
+   ]
+  },
+  {
+   "id": "nonholonomic.growth-vector",
+   "title": "Growth vector r",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.degree-of-nonholonomy"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1–7.4.2 Ex 7.7",
+     "pages": [
+      341
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "The growth vector lists the ranks rᵢ = rank Δⁱ for i = 1…κ, summarizing how the reachable directions build up level by level.",
+   "probes": [
+    "From a table of brackets that are independent, fill in the growth vector.",
+    "Predict the last entry of the growth vector for a completely nonholonomic system in R⁵."
+   ]
+  },
+  {
+   "id": "nonholonomic.relative-growth-vector",
+   "title": "Relative growth vector σ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.growth-vector"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1–7.4.2 Ex 7.7",
+     "pages": [
+      341
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "The relative growth vector counts the new directions gained at each level: σᵢ = rᵢ − rᵢ₋₁ with r₀ = 0.",
+   "probes": [
+    "Growth vector (2, 3, 5): predict σ.",
+    "σ = (2, 1, 1): predict the growth vector and the dimension reached."
+   ]
+  },
+  {
+   "id": "nonholonomic.irregular-filtration",
+   "title": "Irregular filtrations",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.regular-filtration",
+    "nonholonomic.chow-theorem"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1–7.4.2 Ex 7.7",
+     "pages": [
+      341
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.7–7.9",
+     "pages": [
+      342
+     ]
+    }
+   ],
+   "gist": "Ranks of Δⁱ can drop at special points, making the filtration irregular, yet Chow's theorem still applies there if higher brackets fill in the missing directions.",
+   "probes": [
+    "A bracket vanishes on a line; predict whether a higher bracket might still be nonzero there.",
+    "Pick whether irregularity at one point rules out local controllability."
+   ]
+  },
+  {
+   "id": "nonholonomic.hopper-growth",
+   "title": "Hopper: one bracket suffices",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.hopping-robot-model",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.1–7.4.2 Ex 7.7",
+     "pages": [
+      341
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.7–7.9",
+     "pages": [
+      342
+     ]
+    }
+   ],
+   "gist": "For the hopper, [g₁, g₂] points purely along body angle of size 2Im(l + d)/(I + m(l + d)²)², so the fields plus one bracket span R³: κ = 2, growth vector (2, 3), relative growth (2, 1).",
+   "probes": [
+    "Predict which coordinate the bracket of leg-swing and leg-extend moves.",
+    "Drag the leg length; predict where the bracket is largest."
+   ]
+  },
+  {
+   "id": "nonholonomic.space-robot-growth",
+   "title": "Space robot bracket can vanish",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.space-robot-model",
+    "nonholonomic.irregular-filtration",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.7–7.9",
+     "pages": [
+      342
+     ]
+    }
+   ],
+   "gist": "For the planar space robot the first bracket moves only the body angle and is zero when ψ₁ = ψ₂, so the filtration is irregular; higher brackets still give full rank near the origin, so it is controllable.",
+   "probes": [
+    "Set both arm angles equal; predict the size of the bracket there.",
+    "Wiggle the arms out of phase vs in phase; predict which turns the body more."
+   ]
+  },
+  {
+   "id": "nonholonomic.disk-growth",
+   "title": "Rolling disk growth (2, 3, 4)",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.rolling-disk-system",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.7–7.9",
+     "pages": [
+      342
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.9–7.11",
+     "pages": [
+      343
+     ]
+    }
+   ],
+   "gist": "For the rolling disk, [g_roll, g_turn] is a sideways slide and bracketing again with the turn gives motion along the heading; four independent fields everywhere: κ = 3, r = (2, 3, 4), σ = (2, 1, 1).",
+   "probes": [
+    "Predict the direction of [roll, turn] at heading θ = 0.",
+    "Predict the rank after the second level of brackets."
+   ]
+  },
+  {
+   "id": "nonholonomic.car-growth",
+   "title": "Car growth (2, 3, 4)",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.kinematic-car",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.9–7.11",
+     "pages": [
+      343
+     ]
+    }
+   ],
+   "gist": "For the car, [drive, steer] rotates the heading and [drive, [drive, steer]] slides the car sideways at rate 1/(l cos²φ); these four fields are independent wherever the model is defined: κ = 3, r = (2, 3, 4).",
+   "probes": [
+    "Predict which state [drive, steer] changes.",
+    "Drag the steering angle toward 90°; predict how the sideways bracket behaves."
+   ]
+  },
+  {
+   "id": "nonholonomic.sphere-growth",
+   "title": "Rolling ball growth (2, 3, 5)",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.sphere-on-plane-system",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.9–7.11",
+     "pages": [
+      343
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.11–7.4.3",
+     "pages": [
+      344
+     ]
+    }
+   ],
+   "gist": "For a ball rolling on a plane, one bracket of the two rolling fields plus two second-level brackets give five independent directions away from q₁ = π/2: κ = 3, r = (2, 3, 5), σ = (2, 1, 2).",
+   "probes": [
+    "Predict how many new directions the second bracket level adds for the rolling ball.",
+    "Compare with the disk: predict which reaches full rank at level 3 with more new directions."
+   ]
+  },
+  {
+   "id": "nonholonomic.lie-product-length",
+   "title": "Length of a Lie product",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-product"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.11–7.4.3",
+     "pages": [
+      344
+     ]
+    }
+   ],
+   "gist": "The length of a Lie product counts its generators: l(gᵢ) = 1 and l([A, B]) = l(A) + l(B); it equals the filtration level the product first lives in.",
+   "probes": [
+    "Predict the length of [g₁, [g₂, [g₁, g₂]]].",
+    "Pick all products of length 3 from a list."
+   ]
+  },
+  {
+   "id": "nonholonomic.nilpotent-lie-algebra",
+   "title": "Nilpotent Lie algebras",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-product-length",
+    "nonholonomic.generated-lie-algebra"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.11–7.4.3",
+     "pages": [
+      344
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "A Lie algebra is nilpotent of order k when every Lie product longer than k vanishes; then only finitely many brackets ever matter.",
+   "probes": [
+    "Fields (1, 0, 0) and (0, 1, x): predict the order of nilpotency.",
+    "Pick whether the rolling disk fields generate a nilpotent algebra."
+   ]
+  },
+  {
+   "id": "nonholonomic.philip-hall-basis",
+   "title": "Philip Hall basis rules",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-product-length",
+    "nonholonomic.jacobi-identity",
+    "nonholonomic.bracket-skew"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.11–7.4.3",
+     "pages": [
+      344
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.3 Ex 7.12",
+     "pages": [
+      345
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5–7.6",
+     "pages": [
+      347
+     ]
+    }
+   ],
+   "gist": "Skew-symmetry and Jacobi make many products redundant; a Philip Hall basis is an ordered list of products that keeps only independent ones: generators first, shorter before longer, and [Bᵢ, Bⱼ] kept only if Bᵢ < Bⱼ and Bⱼ is a generator or has left factor ≤ Bᵢ.",
+   "probes": [
+    "Pick which of [g₁, g₂], [g₂, g₁], [g₁, g₁] can appear in a Hall basis.",
+    "Given an ordered list, predict whether [g₂, [g₁, g₂]] passes the rules."
+   ]
+  },
+  {
+   "id": "nonholonomic.philip-hall-construction",
+   "title": "Building a Hall basis by length",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.philip-hall-basis",
+    "nonholonomic.nilpotent-lie-algebra"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.4.3 Ex 7.12",
+     "pages": [
+      345
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 12–14",
+     "pages": [
+      352
+     ]
+    }
+   ],
+   "gist": "Build products length by length and keep those passing the rules; for three generators up to length 3 this gives 3 + 3 + 8 elements, and [g₁, [g₂, g₃]] is dropped because Jacobi writes it via the other two.",
+   "probes": [
+    "Predict how many length-2 Hall elements three generators have.",
+    "For two generators, predict how many basis elements have length 3."
+   ]
+  },
+  {
+   "id": "nonholonomic.sphere-on-sphere",
+   "title": "Ball on ball: equal radii fail",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.sphere-on-plane-system",
+    "nonholonomic.rank-condition",
+    "contact.sphere-parameters"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    }
+   ],
+   "gist": "A unit ball rolling on a ball of radius ρ is controllable exactly when ρ ≠ 1; with equal radii the brackets never fill all five directions, so some combination of the states is conserved.",
+   "probes": [
+    "Two equal balls roll on each other; predict whether every relative orientation is reachable.",
+    "Slide ρ from 0.5 to 2; predict where controllability fails."
+   ]
+  },
+  {
+   "id": "nonholonomic.car-trailers",
+   "title": "Car pulling N trailers",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.kinematic-car",
+    "nonholonomic.car-wheel-constraints"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 6–7",
+     "pages": [
+      350
+     ]
+    }
+   ],
+   "gist": "Hitching N trailers, each to the middle of the previous rear axle, adds one heading angle per trailer: N + 4 states, still two inputs, each trailer turning at a rate set by the angle to the one ahead.",
+   "probes": [
+    "Drive straight with the trailers bent; predict how the angles evolve.",
+    "Predict the state dimension for a car with 3 trailers."
+   ]
+  },
+  {
+   "id": "nonholonomic.trailer-growth",
+   "title": "Trailer growth (2, 1, …, 1)",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.car-trailers",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.chow-theorem"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 15–17",
+     "pages": [
+      353
+     ]
+    }
+   ],
+   "gist": "For the car with N trailers the filtration gains one new direction per level after the first, σ = (2, 1, …, 1), until all N + 4 directions are filled, so it is controllable; that takes N + 3 levels, matching κ = 3 for the bare car.",
+   "probes": [
+    "Predict κ for a car with 2 trailers.",
+    "Predict how many sliding-type bracket levels each extra trailer adds."
+   ]
+  },
+  {
+   "id": "nonholonomic.firetruck",
+   "title": "Firetruck with steerable trailer",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.car-trailers"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 6–7",
+     "pages": [
+      350
+     ]
+    }
+   ],
+   "gist": "A firetruck is a car with one trailer whose rear wheels can also be steered, giving three inputs (drive, cab steer, trailer steer); it is controllable.",
+   "probes": [
+    "Predict how many inputs and states the firetruck has.",
+    "Steer the trailer opposite to the cab; predict how the trailer swings around a corner."
+   ]
+  },
+  {
+   "id": "nonholonomic.satellite-rotors",
+   "title": "Satellite steered by two rotors",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.momentum-constraint",
+    "rigid.body-angular-velocity",
+    "rigid.hat-commutator",
+    "nonholonomic.rank-condition"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 8–12",
+     "pages": [
+      351
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 12–14",
+     "pages": [
+      352
+     ]
+    }
+   ],
+   "gist": "With zero total momentum, two rotor speeds set the body angular velocity ω = b₁u₁ + b₂u₂, so Ṙ = R(b̂₁u₁ + b̂₂u₂); the bracket gives b₁ × b₂, so two non-parallel rotors reach every orientation.",
+   "probes": [
+    "Spin rotor 1, rotor 2, then both back; predict the axis of the net body rotation.",
+    "Make the rotor axes parallel; predict whether every orientation is reachable."
+   ]
+  },
+  {
+   "id": "nonholonomic.falling-cat",
+   "title": "Falling cat model",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.momentum-constraint",
+    "nonholonomic.geometric-phase",
+    "algebra.cartesian-product",
+    "geometry.spheres"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 12–14",
+     "pages": [
+      352
+     ]
+    }
+   ],
+   "gist": "A cat is modeled as two pendulums joined by a ball joint, configuration on S² × S²; zero angular momentum gives Pfaffian constraints whose shape loops can flip the body.",
+   "probes": [
+    "A falling cat bends and twists through a loop; predict whether it can land rotated 180° with zero spin.",
+    "Count the dimension of S² × S² and the number of momentum constraints."
+   ]
+  },
+  {
+   "id": "nonholonomic.drift-from-constants",
+   "title": "Constant momentum gives drift",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.dual-control-system",
+    "nonholonomic.drift-free-system",
+    "nonholonomic.momentum-constraint"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 15–17",
+     "pages": [
+      353
+     ]
+    }
+   ],
+   "gist": "Constraints ωᵢq̇ = cᵢ with cᵢ ≠ 0 dualize to q̇ = f(q) + Σgᵢuᵢ, with f a particular velocity meeting the constants; a space robot with nonzero momentum keeps turning even with the arms still.",
+   "probes": [
+    "A space robot with some spin, arms frozen; sketch the body angle over time.",
+    "Pick whether reversed, negated inputs still retrace a path once drift is present."
+   ]
+  },
+  {
+   "id": "nonholonomic.maximum-growth",
+   "title": "Maximum growth of a filtration",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.philip-hall-construction",
+    "arith.divide",
+    "arith.powers"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 15–17",
+     "pages": [
+      353
+     ]
+    }
+   ],
+   "gist": "For m inputs the most new directions possible at level i is (1/i)(mⁱ − Σ jσ̄ⱼ over divisors j of i, j < i); systems reaching it at every level have maximum growth.",
+   "probes": [
+    "For m = 2 predict the maximum new directions at levels 2 and 3.",
+    "Compare the ball-on-plane σ = (2, 1, 2) with the maximum; predict whether it has maximum growth."
+   ]
+  },
+  {
+   "id": "nonholonomic.redundant-arm-cyclicity",
+   "title": "Closed tool loops, drifting joints",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "jacobian.min-norm-rates",
+    "nonholonomic.pfaffian-integrability-test"
+   ],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.6",
+     "pages": [
+      348
+     ]
+    }
+   ],
+   "gist": "Driving a redundant arm by a velocity rule (e.g. minimum-norm joint rates) can return the tool to its start without returning the joints; whether loops close is an integrability question.",
+   "probes": [
+    "A 3-link planar arm traces a circle with minimum-norm rates; predict whether the joint angles repeat after one lap.",
+    "Pick which rule guarantees closed joint loops: a fixed inverse-kinematics map or a rate rule."
+   ]
+  }
+ ]
+}

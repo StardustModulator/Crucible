@@ -1,0 +1,610 @@
+{
+ "range": [
+  335,
+  372
+ ],
+ "pages": [
+  {
+   "pdf": 335,
+   "book": 317,
+   "ch": 7,
+   "sec": "7 intro–7.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.nonholonomic-sources",
+    "constraints.general-jg-system",
+    "constraints.pfaffian-constraint"
+   ]
+  },
+  {
+   "pdf": 336,
+   "book": 318,
+   "ch": 7,
+   "sec": "7.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.reachable-set",
+    "nonholonomic.holonomic-confines",
+    "nonholonomic.parking-car-intro",
+    "constraints.pfaffian-constraint",
+    "constraints.integrable-constraint",
+    "constraints.nonholonomic-constraint",
+    "calculus.level-sets",
+    "constraints.eliminate-holonomic"
+   ]
+  },
+  {
+   "pdf": 337,
+   "book": 319,
+   "ch": 7,
+   "sec": "7.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.parking-car-intro",
+    "nonholonomic.integrating-factor",
+    "nonholonomic.integrating-factor-test",
+    "constraints.holonomic-to-pfaffian",
+    "constraints.gradient-row-test",
+    "calculus.mixed-partials"
+   ]
+  },
+  {
+   "pdf": 338,
+   "book": 320,
+   "ch": 7,
+   "sec": "7.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.partially-holonomic",
+    "nonholonomic.completely-nonholonomic",
+    "nonholonomic.dual-control-system",
+    "constraints.allowed-velocities",
+    "linalg.null-space",
+    "calculus.level-sets"
+   ]
+  },
+  {
+   "pdf": 339,
+   "book": 321,
+   "ch": 7,
+   "sec": "7.1–7.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.nonholonomic-sources",
+    "nonholonomic.reachability-as-controllability",
+    "nonholonomic.geometric-phase",
+    "nonholonomic.drift-free-system",
+    "nonholonomic.completely-nonholonomic",
+    "nonholonomic.dual-control-system"
+   ]
+  },
+  {
+   "pdf": 340,
+   "book": 322,
+   "ch": 7,
+   "sec": "7.2–7.2.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.vector-field-rn",
+    "nonholonomic.lie-derivative",
+    "nonholonomic.flow-map",
+    "nonholonomic.complete-field",
+    "ode.vector-fields",
+    "ode.flows",
+    "rigid.points-vs-vectors",
+    "calculus.directional-derivative",
+    "ode.existence"
+   ]
+  },
+  {
+   "pdf": 341,
+   "book": 323,
+   "ch": 7,
+   "sec": "7.2.1–7.2.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.flow-diffeomorphism",
+    "nonholonomic.flows-dont-commute",
+    "nonholonomic.flow-second-order",
+    "nonholonomic.bracket-loop-net-motion",
+    "ode.flow-composition",
+    "calculus.taylor",
+    "nonholonomic.flow-map"
+   ]
+  },
+  {
+   "pdf": 342,
+   "book": 324,
+   "ch": 7,
+   "sec": "7.2.2 Ex 7.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.bracket-loop-net-motion",
+    "nonholonomic.lie-bracket",
+    "nonholonomic.commuting-fields",
+    "nonholonomic.lie-product",
+    "nonholonomic.linear-field-bracket",
+    "ode.flow-loop-gap",
+    "calculus.jacobian-matrix",
+    "linalg.commutator",
+    "nonholonomic.flow-second-order"
+   ]
+  },
+  {
+   "pdf": 343,
+   "book": 325,
+   "ch": 7,
+   "sec": "7.2.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.lie-derivative",
+    "nonholonomic.bracket-skew",
+    "nonholonomic.jacobi-identity",
+    "nonholonomic.bracket-chain-rule",
+    "nonholonomic.bracket-as-derivation",
+    "nonholonomic.distribution",
+    "nonholonomic.regular-distribution",
+    "nonholonomic.involutive",
+    "nonholonomic.involutive-closure",
+    "nonholonomic.lie-bracket",
+    "vectors.span"
+   ]
+  },
+  {
+   "pdf": 344,
+   "book": 326,
+   "ch": 7,
+   "sec": "7.2.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.lie-algebra-def",
+    "nonholonomic.generated-lie-algebra",
+    "nonholonomic.integrable-distribution",
+    "nonholonomic.integral-manifold",
+    "nonholonomic.frobenius",
+    "nonholonomic.foliation",
+    "nonholonomic.one-form",
+    "nonholonomic.involutive-closure",
+    "nonholonomic.distribution",
+    "linalg.vector-spaces",
+    "calculus.level-sets",
+    "nonholonomic.lie-derivative"
+   ]
+  },
+  {
+   "pdf": 345,
+   "book": 327,
+   "ch": 7,
+   "sec": "7.2.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.one-form",
+    "nonholonomic.exact-form",
+    "nonholonomic.codistribution",
+    "nonholonomic.annihilating-distribution",
+    "linalg.linear-functionals",
+    "calculus.gradient",
+    "constraints.pfaffian-constraint"
+   ]
+  },
+  {
+   "pdf": 346,
+   "book": 328,
+   "ch": 7,
+   "sec": "7.2.2–7.2.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.annihilating-distribution",
+    "nonholonomic.annihilator-construction",
+    "nonholonomic.pfaffian-integrability-test",
+    "nonholonomic.codistribution",
+    "nonholonomic.involutive",
+    "nonholonomic.frobenius",
+    "nonholonomic.dual-control-system"
+   ]
+  },
+  {
+   "pdf": 347,
+   "book": 329,
+   "ch": 7,
+   "sec": "7.2.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.drift-free-system",
+    "nonholonomic.complete-field",
+    "nonholonomic.controllable",
+    "nonholonomic.reachable-set-time",
+    "nonholonomic.stlc",
+    "nonholonomic.controllability-lie-algebra",
+    "nonholonomic.bracket-input-sequence",
+    "nonholonomic.chow-theorem",
+    "nonholonomic.generated-lie-algebra",
+    "nonholonomic.bracket-loop-net-motion"
+   ]
+  },
+  {
+   "pdf": 348,
+   "book": 330,
+   "ch": 7,
+   "sec": "7.2.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.chow-theorem",
+    "nonholonomic.rank-condition",
+    "nonholonomic.interior-nonempty",
+    "nonholonomic.controllability-lie-algebra",
+    "nonholonomic.reachable-set-time",
+    "nonholonomic.stlc",
+    "nonholonomic.flow-map"
+   ]
+  },
+  {
+   "pdf": 349,
+   "book": 331,
+   "ch": 7,
+   "sec": "7.2.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.interior-nonempty",
+    "nonholonomic.time-reversal",
+    "nonholonomic.local-controllability-equiv",
+    "nonholonomic.via-point-steering",
+    "nonholonomic.stlc",
+    "nonholonomic.drift-free-system"
+   ]
+  },
+  {
+   "pdf": 350,
+   "book": 332,
+   "ch": 7,
+   "sec": "7.2.3–7.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.nonholonomic-sources",
+    "nonholonomic.via-point-steering",
+    "nonholonomic.rank-condition",
+    "nonholonomic.dual-control-system",
+    "nonholonomic.reachable-set-time"
+   ]
+  },
+  {
+   "pdf": 351,
+   "book": 333,
+   "ch": 7,
+   "sec": "7.3 Ex 7.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.geometric-phase",
+    "nonholonomic.momentum-constraint",
+    "nonholonomic.hopping-robot-model",
+    "physics.angular-momentum",
+    "physics.moment-of-inertia",
+    "nonholonomic.dual-control-system"
+   ]
+  },
+  {
+   "pdf": 352,
+   "book": 334,
+   "ch": 7,
+   "sec": "7.3 Ex 7.2–7.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.hopping-robot-model",
+    "nonholonomic.space-robot-model",
+    "nonholonomic.momentum-constraint",
+    "nonholonomic.dual-control-system"
+   ]
+  },
+  {
+   "pdf": 353,
+   "book": 335,
+   "ch": 7,
+   "sec": "7.3 Ex 7.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.cyclic-coordinate",
+    "nonholonomic.momentum-constraint",
+    "nonholonomic.space-robot-model",
+    "dynamics.lagrange-equations",
+    "dynamics.rigid-body-kinetic-energy",
+    "nonholonomic.dual-control-system"
+   ]
+  },
+  {
+   "pdf": 354,
+   "book": 336,
+   "ch": 7,
+   "sec": "7.3 Ex 7.4–7.5",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.rolling-disk-system",
+    "nonholonomic.car-wheel-constraints",
+    "constraints.rolling-disk-constraints",
+    "nonholonomic.dual-control-system"
+   ]
+  },
+  {
+   "pdf": 355,
+   "book": 337,
+   "ch": 7,
+   "sec": "7.3 Ex 7.5–7.6",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.car-wheel-constraints",
+    "nonholonomic.kinematic-car",
+    "nonholonomic.fingertip-rolling-constraints",
+    "contact.rolling-equations",
+    "nonholonomic.dual-control-system"
+   ]
+  },
+  {
+   "pdf": 356,
+   "book": 338,
+   "ch": 7,
+   "sec": "7.3 Ex 7.6",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.fingertip-rolling-constraints",
+    "nonholonomic.sphere-on-plane-system",
+    "contact.contact-equations",
+    "contact.sphere-parameters",
+    "contact.rolling-contact"
+   ]
+  },
+  {
+   "pdf": 357,
+   "book": 339,
+   "ch": 7,
+   "sec": "7.3 Ex 7.6–7.4",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.completely-nonholonomic",
+    "nonholonomic.sphere-on-plane-system",
+    "nonholonomic.hidden-integrals",
+    "contact.sphere-on-plane",
+    "nonholonomic.dual-control-system",
+    "nonholonomic.rank-condition",
+    "nonholonomic.frobenius"
+   ]
+  },
+  {
+   "pdf": 358,
+   "book": 340,
+   "ch": 7,
+   "sec": "7.4.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.hidden-integrals",
+    "nonholonomic.filtration",
+    "nonholonomic.filtration-bracket-inclusion",
+    "nonholonomic.regular-filtration",
+    "nonholonomic.filtration-stalls",
+    "nonholonomic.degree-of-nonholonomy",
+    "nonholonomic.jacobi-identity",
+    "nonholonomic.involutive",
+    "nonholonomic.frobenius"
+   ]
+  },
+  {
+   "pdf": 359,
+   "book": 341,
+   "ch": 7,
+   "sec": "7.4.1–7.4.2 Ex 7.7",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.hidden-integrals",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.irregular-filtration",
+    "nonholonomic.hopper-growth",
+    "nonholonomic.chow-theorem",
+    "nonholonomic.degree-of-nonholonomy",
+    "nonholonomic.lie-bracket"
+   ]
+  },
+  {
+   "pdf": 360,
+   "book": 342,
+   "ch": 7,
+   "sec": "7.4.2 Ex 7.7–7.9",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.irregular-filtration",
+    "nonholonomic.hopper-growth",
+    "nonholonomic.space-robot-growth",
+    "nonholonomic.disk-growth",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.space-robot-model",
+    "nonholonomic.rolling-disk-system",
+    "nonholonomic.lie-bracket"
+   ]
+  },
+  {
+   "pdf": 361,
+   "book": 343,
+   "ch": 7,
+   "sec": "7.4.2 Ex 7.9–7.11",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.disk-growth",
+    "nonholonomic.car-growth",
+    "nonholonomic.sphere-growth",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.degree-of-nonholonomy",
+    "nonholonomic.kinematic-car",
+    "nonholonomic.sphere-on-plane-system"
+   ]
+  },
+  {
+   "pdf": 362,
+   "book": 344,
+   "ch": 7,
+   "sec": "7.4.2 Ex 7.11–7.4.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.lie-product",
+    "nonholonomic.sphere-growth",
+    "nonholonomic.lie-product-length",
+    "nonholonomic.nilpotent-lie-algebra",
+    "nonholonomic.philip-hall-basis",
+    "nonholonomic.generated-lie-algebra",
+    "nonholonomic.bracket-skew",
+    "nonholonomic.jacobi-identity"
+   ]
+  },
+  {
+   "pdf": 363,
+   "book": 345,
+   "ch": 7,
+   "sec": "7.4.3 Ex 7.12",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.philip-hall-basis",
+    "nonholonomic.philip-hall-construction",
+    "nonholonomic.jacobi-identity",
+    "nonholonomic.nilpotent-lie-algebra"
+   ]
+  },
+  {
+   "pdf": 364,
+   "book": 346,
+   "ch": 7,
+   "sec": "7.5",
+   "kind": "summary",
+   "concepts": [
+    "nonholonomic.reachable-set",
+    "nonholonomic.completely-nonholonomic",
+    "nonholonomic.dual-control-system",
+    "nonholonomic.lie-bracket",
+    "nonholonomic.distribution",
+    "nonholonomic.regular-distribution",
+    "nonholonomic.involutive",
+    "nonholonomic.integrable-distribution",
+    "nonholonomic.frobenius"
+   ]
+  },
+  {
+   "pdf": 365,
+   "book": 347,
+   "ch": 7,
+   "sec": "7.5–7.6",
+   "kind": "summary",
+   "concepts": [
+    "nonholonomic.lie-product",
+    "nonholonomic.controllability-lie-algebra",
+    "nonholonomic.chow-theorem",
+    "nonholonomic.filtration",
+    "nonholonomic.regular-filtration",
+    "nonholonomic.degree-of-nonholonomy",
+    "nonholonomic.growth-vector",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.nilpotent-lie-algebra",
+    "nonholonomic.philip-hall-basis",
+    "constraints.independent-constraints"
+   ]
+  },
+  {
+   "pdf": 366,
+   "book": 348,
+   "ch": 7,
+   "sec": "7.6",
+   "kind": "references",
+   "concepts": [
+    "nonholonomic.redundant-arm-cyclicity"
+   ]
+  },
+  {
+   "pdf": 367,
+   "book": 349,
+   "ch": 7,
+   "sec": "7.7 Ex 1–6",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.bracket-skew",
+    "nonholonomic.jacobi-identity",
+    "nonholonomic.bracket-chain-rule",
+    "nonholonomic.pfaffian-integrability-test",
+    "nonholonomic.time-reversal",
+    "nonholonomic.time-rescaling",
+    "nonholonomic.rank-condition-necessary",
+    "nonholonomic.sphere-on-sphere",
+    "nonholonomic.car-trailers",
+    "nonholonomic.chow-theorem",
+    "nonholonomic.frobenius",
+    "nonholonomic.sphere-on-plane-system",
+    "nonholonomic.kinematic-car"
+   ]
+  },
+  {
+   "pdf": 368,
+   "book": 350,
+   "ch": 7,
+   "sec": "7.7 Ex 6–7",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.car-trailers",
+    "nonholonomic.firetruck",
+    "nonholonomic.car-wheel-constraints",
+    "nonholonomic.kinematic-car",
+    "nonholonomic.rank-condition"
+   ]
+  },
+  {
+   "pdf": 369,
+   "book": 351,
+   "ch": 7,
+   "sec": "7.7 Ex 8–12",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.bracket-as-derivation",
+    "nonholonomic.one-dim-involutive",
+    "nonholonomic.filtration-bracket-inclusion",
+    "nonholonomic.filtration-stalls",
+    "nonholonomic.satellite-rotors",
+    "nonholonomic.momentum-constraint",
+    "rigid.unit-quaternion",
+    "nonholonomic.rank-condition"
+   ]
+  },
+  {
+   "pdf": 370,
+   "book": 352,
+   "ch": 7,
+   "sec": "7.7 Ex 12–14",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.philip-hall-construction",
+    "nonholonomic.satellite-rotors",
+    "nonholonomic.falling-cat",
+    "nonholonomic.momentum-constraint",
+    "nonholonomic.dual-control-system",
+    "nonholonomic.rank-condition"
+   ]
+  },
+  {
+   "pdf": 371,
+   "book": 353,
+   "ch": 7,
+   "sec": "7.7 Ex 15–17",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.trailer-growth",
+    "nonholonomic.drift-from-constants",
+    "nonholonomic.maximum-growth",
+    "nonholonomic.filtration",
+    "nonholonomic.relative-growth-vector",
+    "nonholonomic.space-robot-model"
+   ]
+  },
+  {
+   "pdf": 372,
+   "book": 354,
+   "ch": 7,
+   "sec": "7.7",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}
