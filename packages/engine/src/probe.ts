@@ -60,7 +60,7 @@ export interface ProbeDef<I = any, P extends Prediction = any> {
   /** Four cumulative visual hint levels: H1 focus · H2 direction · H3 bracket · H4 sub-step. */
   hints(i: I): [El[], El[], El[], El[]];
   /** Specific wrong-answer patterns → targeted hint (and an optional detour concept). */
-  misconceptions?: { test(p: P, i: I): boolean; hint(i: I): El[]; detour?: string }[];
+  misconceptions?: { test(p: P, i: I): boolean; hint(i: I, p?: P): El[]; detour?: string }[];  // hint may see the learner's answer
 }
 
 export const defineProbe = <I, P extends Prediction>(p: ProbeDef<I, P>): ProbeDef<I, P> => p;

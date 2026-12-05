@@ -153,7 +153,7 @@ function check(p: ProbeDef) {
     const rev = p.reveal(i);
     expect(rev.some((e: El) => e.role === 'truth'), `${tag}: reveal needs a role 'truth' element`).toBe(true);
     expect(finite(rev), `${tag}: non-finite in reveal`).toBe(null);
-    for (const m of p.misconceptions ?? []) expect(m.hint(i).length, `${tag}: empty misconception hint`).toBeGreaterThan(0);
+    for (const m of p.misconceptions ?? []) expect(m.hint(i, wrongValue(w, t)).length, `${tag}: empty misconception hint`).toBeGreaterThan(0);
 
     const all = [...texts(sc), ...texts(hints), ...texts(rev), ...(w.k === 'order' ? w.tiles : [])];
     for (const s2 of all) expect(wordsIn(s2), `${tag}: text "${s2}" > 3 words`).toBeLessThanOrEqual(3);

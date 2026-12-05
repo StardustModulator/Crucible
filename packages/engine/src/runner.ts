@@ -39,7 +39,7 @@ export class AttemptRunner<I = unknown> {
     const k = mis.findIndex((m, idx) => !this.shownMisconceptions.has(idx) && m.test(p as never, this.instance));
     if (k >= 0) {
       this.shownMisconceptions.add(k);
-      this.extraHints.push(...mis[k]!.hint(this.instance));
+      this.extraHints.push(...mis[k]!.hint(this.instance, p as never));
       this.level = Math.max(this.level, 1);
       const detour = mis[k]!.detour;
       return { kind: 'wrong', judged, hint: this.visibleHints(), level: this.level, ...(detour ? { detour } : {}) };
