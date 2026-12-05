@@ -1726,18 +1726,6 @@ const polPts = ({ S, D, phi, psi }: PolI) => {
   const d1 = scale(dir(phi), S), d2 = scale(dir(phi + psi), D), a = scale(add(d1, d2), 0.5), b = scale(sub(d1, d2), 0.5), o = scale(d1, -0.5);
   return { o: P2(o), A: P2(add(o, a)), B: P2(add(o, b)), C: P2(add(add(o, a), b)) };
 };
-/** A label for diagonal p→q of parallelogram o, A, B, C: the spot near it that keeps clear of every other line. */
-function diagLabel(p: V2, q: V2, o: V2, A: V2, B: V2, C: V2, avoid: V2[] = []): V2 {
-  const segD = (x: V2, a: V2, b: V2) => { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(x, a), ab) / dot(ab, ab))); return dist(x, add(a, scale(ab, t))); };
-  const others: [V2, V2][] = [[o, A], [o, B], [A, C], [B, C], ...([[o, C], [A, B]] as [V2, V2][]).filter(([a, b]) => !(near(a, p, 1e-9) && near(b, q, 1e-9)) && !(near(a, q, 1e-9) && near(b, p, 1e-9)))];
-  let best: V2 = P2(add(scale(p, 0.2), scale(q, 0.8))), bs = -1;
-  for (const f of [0.8, 0.7, 0.6, 0.85]) for (const sg of [1, -1]) {
-    const c = P2(add(add(scale(p, 1 - f), scale(q, f)), scale(perp2(normalize(sub(q, p))), 0.45 * sg)));
-    const sc = Math.min(...others.map(([a, b]) => segD(c, a, b)), ...avoid.map((x) => Math.abs(x[1] - c[1]) < 0.5 ? Math.abs(x[0] - c[0]) / 3 : 9));
-    if (sc > bs + 0.05) { bs = sc; best = c; }
-  }
-  return best;
-}
 const lsPolar = defineProbe<PolI, number>({
   id: 'vectors.length-of-sum/two-rulers', concept: 'vectors.length-of-sum', pattern: 'set-value', prompt: 'From the two diagonals, find a·b.', difficulty: 4,
   generate: (r) => {
@@ -1751,8 +1739,7 @@ const lsPolar = defineProbe<PolI, number>({
     const { o, A, B, C } = polPts(i);
     return scene2([-7.5, -4.5, 7.5, 4.5], arr(o, A, 'given', 'a'), arr(o, B, 'given', 'b'), seg(A, C, 'fixed', true, 1.5), seg(B, C, 'fixed', true, 1.5),
       seg(o, C, 'accent', false, 3), seg(B, A, 'y', false, 3),
-      txt([-5.6, 3.6], `‖a + b‖ = ${i.S}`, 'accent', 18), txt([-5.6, 2.8], `‖a − b‖ = ${i.D}`, 'y', 18),
-      txt(diagLabel(o, C, o, A, B, C), 'a + b', 'accent', 15), txt(diagLabel(B, A, o, A, B, C, [diagLabel(o, C, o, A, B, C)]), 'a − b', 'y', 15));
+      txt([-5.6, 3.6], `‖a + b‖ = ${i.S}`, 'accent', 18), txt([-5.6, 2.8], `‖a − b‖ = ${i.D}`, 'y', 18));
   },
   widget: () => ({ k: 'value', min: -12, max: 12, step: 1, start: 0, display: 'slider' }),
   truth: ({ S, D }) => (S * S - D * D) / 4,

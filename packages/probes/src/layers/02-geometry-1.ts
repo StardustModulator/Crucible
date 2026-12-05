@@ -1383,7 +1383,7 @@ const whatShape = defineProbe<{ nU: number; eqs: string[]; options: number[]; an
     return { nU, eqs, options, answer };
   },
   scene: ({ nU, eqs }) => scene2([-5, -3, 5, 3], txt([0, 2.2], nU === 3 ? 'unknowns: x, y, z' : 'unknowns: x, y', 'given', 20),
-    ...eqs.map((e, i) => txt([0, 1 - i * 0.9], e, 'accent', 24))),
+    ...eqs.map((e, i) => txt([0, 1 - i * 0.9], e, 'given', 24))),
   widget: ({ options }) => ({ k: 'choice', options: options.map(dimIcon) }),
   truth: ({ answer }) => answer,
   reveal: ({ nU, eqs }) => [truthText([0, -2.4], `${nU} − ${eqs.length} = ${nU - eqs.length} free`, 20)],
