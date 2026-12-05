@@ -1003,10 +1003,749 @@ const ccPlace = defineProbe<{ M: V2; C2: V2; r2: number; M2: V2 }, V2>({
   misconceptions: [{ test: (p, { M2 }) => d2(p, M2) < 0.4, hint: () => [note([0, 6.6], 'the upper one', 14)] }],
 });
 
+// ═════════════════════════ Perpendicular ═════════════════════════
+const PERP_D: V2[] = [[1, 1], [1, -1], [2, 1], [1, 2], [-1, 2], [2, -1], [1, 0], [0, 1]];
+const dropFoot = defineProbe<{ F: V2; d: V2; m: number }, V2>({
+  id: 'geometry.perpendicular/drop-foot', concept: 'geometry.perpendicular', pattern: 'place-point', prompt: 'Where is the line closest to P?', difficulty: 2,
+  generate: (r) => until(r, (r) => ({ F: [r.int(-2, 2), r.int(-2, 2)] as V2, d: r.pick(PERP_D), m: r.sign() * r.pick([1, 2, 3]) }), ({ F, d, m }) => {
+    const P = pl(F, sc(perpL(d), m)), off = len2(sc(perpL(d), m));
+    return off >= 2 && off <= 4.5 && Math.abs(P[0]) <= 5 && Math.abs(P[1]) <= 5;
+  }),
+  scene: ({ F, d, m }) => {
+    const P = pl(F, sc(perpL(d), m)), u = unit2(d);
+    return gridScene(6, seg(pl(F, sc(u, -12)), pl(F, sc(u, 12)), 'given', 3), dot2(P, 'accent', 'P', 8));
+  },
+  widget: () => ({ k: 'point', snap: 0.5 }),
+  truth: ({ F }) => F,
+  reveal: ({ F, d, m }) => { const P = pl(F, sc(perpL(d), m)); return [seg(P, F, 'truth', 3), rightMark(F, unit2(d), unit2(mi(P, F)), 0.4, 'truth'), truthPoint(F, 'foot')]; },
+  hints: ({ F, d, m }) => {
+    const P = pl(F, sc(perpL(d), m)), u = unit2(d), n0 = unit2(mi(P, F)), E = pl(F, sc(u, F[0] + 3 * u[0] > 5 || F[1] + 3 * u[1] > 5 ? -3 : 3));
+    return [
+      [ring(P)],
+      [rightMark(E, u, n0, 0.4, 'hint'), arrow(E, pl(E, sc(n0, 1.6)), 'hint', 2.5, 'square corner')],
+      [seg(pl(F, sc(u, -1.3)), pl(F, sc(u, 1.3)), 'hint', 8)],
+      [arrow(P, pl(P, sc(n0, -len2(mi(P, F)) / 2)), 'hint', 2.5, 'square to line')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { F, d, m }) => { const P = pl(F, sc(perpL(d), m)); if (d[0] === 0 || d[1] === 0) return false; const t = (P[0] - F[0]) / d[0], V = pl(F, sc(d, t)); return d2(p, V) < 0.3; },
+      hint: () => [note([0, 5.4], 'meet line at 90°', 15)] },
+  ],
+});
+
+const SLOPES = [2, -2, 0.5, -0.5, 1, -1, 4, -4, 0.25, -0.25];
+const stair = (at: V2, run: number, rise: number, role: Role): El2[] => [arrow(at, pl(at, [run, 0]), role, 2.5), arrow(pl(at, [run, 0]), pl(at, [run, rise]), role, 2.5)];
+const slopeFlip = defineProbe<{ m: number }, number>({
+  id: 'geometry.perpendicular/slope-flip', concept: 'geometry.perpendicular', pattern: 'set-value', prompt: 'Slope of the line at right angles?', difficulty: 3,
+  generate: (r) => ({ m: r.pick(SLOPES) }),
+  scene: ({ m }) => {
+    const run = Math.abs(m) > 1 ? 1 : 1 / Math.abs(m) > 4 ? 4 : 1 / Math.abs(m), rise = m * run, L = 5.5 / Math.max(1, Math.abs(m));
+    return gridScene(5, seg([-L, -m * L], [L, m * L], 'given', 3), ...stair([0, 0], run, rise, 'fixed'),
+      txt([run / 2, rise > 0 ? -0.45 : 0.45], `${n(run)}`, 'given', 15), txt([run + 0.45, rise / 2], `${n(rise)}`, 'given', 15), txt([-3.4, 4.4], `slope ${n(m)}`, 'given', 18));
+  },
+  widget: () => ({ k: 'value', min: -4, max: 4, step: 0.25, start: 0, display: 'slider' }),
+  truth: ({ m }) => -1 / m,
+  reveal: ({ m }) => { const p = -1 / m, L = 5.5 / Math.max(1, Math.abs(p)); return [seg([-L, -p * L], [L, p * L], 'truth', 3), rightMark([0, 0], unit2([1, m]), unit2([-m, 1]), 0.45, 'truth'), truthText([3.2, -4.4], `slope ${n(p)}`, 18)]; },
+  hints: ({ m }) => {
+    const run = Math.abs(m) > 1 ? 1 : 1 / Math.abs(m), rise = m * run;
+    return [
+      [ring([run, rise / 2], 0.6)],
+      [note([3.2, -4.4], 'turn a quarter', 15)],
+      [note([-3.2, -4.4], m > 0 ? 'downhill: negative' : 'uphill: positive', 15)],
+      [...stair([0, 0], -rise, run, 'hint'), note([-rise / 2, run > 0 ? -0.5 : 0.5], 'turned stair', 13)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { m }) => Math.abs(p - -m) < 0.13 && Math.abs(m) !== 1, hint: () => [note([0, -3.6], 'swap run, rise', 15)] },
+    { test: (p, { m }) => Math.abs(p - 1 / m) < 0.13 && Math.abs(m) !== 1, hint: () => [note([0, -3.6], 'and flip sign', 15)] },
+    { test: (p, { m }) => Math.abs(m) === 1 && Math.abs(p - m) < 0.13, hint: () => [note([0, -3.6], 'flip the sign', 15)] },
+  ],
+});
+
+// ═════════════════════════ Torus of two angles ═════════════════════════
+/** The angle square 0..4 (quarter turns) with glued edges. */
+const angleSquare = (): El2[] => [
+  ...[1, 2, 3].flatMap((k) => [seg([k, 0], [k, 4], 'fixed', 1), seg([0, k], [4, k], 'fixed', 1)]),
+  poly([[0, 0], [4, 0], [4, 4], [0, 4]], 'given', false, 2.5),
+  arrow([0, 1.7], [0, 2.35], 'x', 3.5), arrow([4, 1.7], [4, 2.35], 'x', 3.5),
+  arrow([1.7, 0], [2.35, 0], 'y', 3.5), arrow([1.7, 4], [2.35, 4], 'y', 3.5),
+  ...[0, 2, 4].map((k) => txt([k, -0.3], `${k * 90}°`, 'fixed', 12)), ...[0, 2, 4].map((k) => txt([-0.45, k], `${k * 90}°`, 'fixed', 12)),
+  txt([2, -0.75], 'θ₁', 'given', 17), txt([-1.0, 2], 'θ₂', 'given', 17),
+];
+const wrap4 = (x: number) => ((x % 4) + 4) % 4;
+/** Where the straight move from S along D first meets the square's edge (t ∈ (0, 1]). */
+const edgeHit = (S: V2, D: V2): { t: number; E: V2; E2: V2 } => {
+  let t = 1;
+  for (const i of [0, 1] as const) if (D[i] !== 0) { const lim = D[i] > 0 ? (4 - S[i]) / D[i] : -S[i] / D[i]; if (lim < t) t = lim; }
+  const E = pl(S, sc(D, t)), E2: V2 = [E[0] >= 4 - 1e-9 ? 0 : E[0] <= 1e-9 ? 4 : E[0], E[1] >= 4 - 1e-9 ? 0 : E[1] <= 1e-9 ? 4 : E[1]];
+  return { t, E, E2 };
+};
+
+const wrapEdge = defineProbe<{ S: V2; D: V2 }, V2>({
+  id: 'geometry.torus/wrap-edge', concept: 'geometry.torus', pattern: 'place-point', prompt: 'The dot runs off: where does it reappear?', difficulty: 2,
+  generate: (r) => until(r, (r) => {
+    let S: V2 = [r.pick([3, 3.5]), r.int(1, 7) * 0.5], D: V2 = [r.pick([1, 1.5]), r.pick([0, 0, 0.5, -0.5])];
+    if (r() < 0.5) { S = [4 - S[0], S[1]]; D = [-D[0], D[1]]; }
+    if (r() < 0.4) { S = [S[1], S[0]]; D = [D[1], D[0]]; }
+    return { S, D };
+  }, ({ S, D }) => { const T: V2 = [S[0] + D[0], S[1] + D[1]]; return [0, 1].every((i) => { const w = wrap4(T[i]!); return w >= 0.4 && w <= 3.6; }) && (T[0] < 0 || T[0] > 4 || T[1] < 0 || T[1] > 4); }),
+  scene: ({ S, D }) => scene2([-1.6, -1.3, 5.6, 4.9], ...angleSquare(), arrow(S, pl(S, D), 'accent', 3), dot2(S, 'given', undefined, 8)),
+  widget: ({ S }) => ({ k: 'point', start: S, snap: 0.25 }),
+  truth: ({ S, D }) => [wrap4(S[0] + D[0]), wrap4(S[1] + D[1])],
+  reveal: ({ S, D }) => { const { E, E2 } = edgeHit(S, D), T: V2 = [wrap4(S[0] + D[0]), wrap4(S[1] + D[1])]; return [arrow(S, E, 'truth', 2.5), arrow(E2, T, 'truth', 2.5), truthPoint(T)]; },
+  hints: ({ S, D }) => {
+    const { t, E, E2 } = edgeHit(S, D), rest = sc(D, 1 - t), into = unit2(rest), along: V2 = Math.abs(E2[0]) < 1e-9 || Math.abs(E2[0] - 4) < 1e-9 ? [0, 1] : [1, 0];
+    return [
+      [ring(E, 0.35)],
+      [nudge(E2, pl(E2, sc(into, 0.7))), note(pl(E2, along[0] === 0 ? [E2[0] < 2 ? -1.3 : 1.3, -0.45] : [0.9, E2[1] < 2 ? -0.75 : 0.45]), 'comes back here', 13)],
+      [seg(pl(E2, sc(along, -0.6)), pl(E2, sc(along, 0.6)), 'hint', 7)],
+      [arrow(S, E, 'hint', 2.5), arrow(E2, pl(E2, sc(rest, 0.5)), 'hint', 2.5)],
+    ];
+  },
+  misconceptions: [{ test: (p, { S, D }) => d2(p, pl(S, D)) < 0.3, hint: ({ S, D }) => [note(pl(pl(S, D), [0, 0.5]), 'no outside: wraps')] }],
+});
+
+const diagPath = defineProbe<{ y0: number; k: number }, number[]>({
+  id: 'geometry.torus/diagonal-path', concept: 'geometry.torus', pattern: 'sketch-curve', prompt: 'Sketch the dot’s path on the square.', difficulty: 3,
+  generate: (r) => { const k = r.pick([1, 1, 0.5]); return { k, y0: k === 1 ? r.int(1, 7) * 0.5 : r.pick([2.5, 3, 3.5]) }; },
+  scene: ({ y0, k }) => scene2([-1.6, -1.3, 5.6, 4.9], ...angleSquare(), dot2([0, y0], 'accent', 'start', 8),
+    txt([2, 4.5], k === 1 ? 'θ₁, θ₂ same rate' : 'θ₂ half as fast', 'accent', 15)),
+  widget: () => ({ k: 'sketch', from: 0, to: 4, samples: 33, yMin: 0, yMax: 4 }),
+  truth: ({ y0, k }) => range(33).map((i) => wrap4(y0 + (k * 4 * i) / 32)),
+  judge: (p, { y0, k }) => {
+    const t = range(33).map((i) => wrap4(y0 + (k * 4 * i) / 32));
+    const rms = Math.sqrt(p.reduce((s, y, i) => { const e = Math.abs(y - t[i]!) % 4; return s + Math.min(e, 4 - e) ** 2; }, 0) / p.length);
+    return { ok: rms <= 0.45, err: rms };
+  },
+  reveal: ({ y0, k }) => { const xe = (4 - y0) / k; return [seg([0, y0], [Math.min(4, xe), Math.min(4, y0 + 4 * k)], 'truth', 3.5), ...(xe < 4 ? [seg([xe, 0], [4, k * (4 - xe)], 'truth', 3.5)] : [])]; },
+  hints: ({ y0, k }) => {
+    const xe = (4 - y0) / k;
+    return [
+      [ring([0, y0], 0.35)],
+      [nudge([0, y0], pl([0, y0], sc(unit2([1, k]), 1.2)), k === 1 ? 'up 1, right 1' : 'up 1, right 2')],
+      [mark([xe, 4], 'top edge')],
+      [seg([0, y0], [xe, 4], 'hint', 2.5, undefined, true), mark([xe, 0], 'back in')],
+    ];
+  },
+});
+
+type LoopT = 'around' | 'tube' | 'diag' | 'blob';
+const LOOPS: LoopT[] = ['around', 'tube', 'diag', 'blob'];
+const tproj = (a: number, b: number): V2 => { const [x, y, z] = torusPt(2, 0.75, a, b); return [x, 0.42 * y + 0.85 * z]; };
+const donut = (t: LoopT): Scene2 => {
+  const loop = (s: number): V2 => t === 'around' ? tproj(s, PI / 2) : t === 'tube' ? tproj(-PI / 3, s) : t === 'diag' ? tproj(s, s) : tproj(-PI / 2 + 0.35 * Math.cos(s), PI / 2 + 0.5 * Math.sin(s));
+  return scene2([-3, -1.9, 3, 1.9],
+    { k: 'param', f: (s) => tproj(s, 0), from: 0, to: 2 * PI, role: 'given', width: 1.5 },
+    { k: 'param', f: (s) => tproj(s, PI), from: 0, to: 2 * PI, role: 'fixed', width: 1.2 },
+    { k: 'param', f: (s) => tproj(s, -PI / 2), from: 0, to: 2 * PI, role: 'fixed', width: 1, opacity: 0.5 },
+    ...range(8).map((k): El2 => ({ k: 'param', f: (s) => tproj((k * PI) / 4, s), from: 0, to: 2 * PI, role: 'fixed', width: 1, opacity: 0.45 })),
+    { k: 'param', f: loop, from: 0, to: 2 * PI, role: 'accent', width: 3.5 });
+};
+const squareLoop = (t: LoopT, c: number, role: Role): El2[] =>
+  t === 'around' ? [seg([0, c], [4, c], role, 3.5)] : t === 'tube' ? [seg([c, 0], [c, 4], role, 3.5)]
+    : t === 'diag' ? [seg([0, c], [4 - c, 4], role, 3.5), seg([4 - c, 0], [4, c], role, 3.5)] : [circ([c, 1.2], 0.45, role)];
+
+const donutLoop = defineProbe<{ t: LoopT; c: number; options: number[]; answer: number }, number>({
+  id: 'geometry.torus/donut-loop', concept: 'geometry.torus', pattern: 'pick-picture', prompt: 'Which donut shows the same loop?', difficulty: 3,
+  generate: (r) => {
+    const ti = r.int(0, 3), { options, answer } = shuffled(r, ti, [0, 1, 2, 3].filter((k) => k !== ti));
+    return { t: LOOPS[ti]!, c: r.pick([1, 1.5, 2.5, 3]), options, answer };
+  },
+  scene: ({ t, c }) => scene2([-1.6, -1.3, 7.6, 4.6], ...angleSquare(), ...squareLoop(t, c, 'accent'),
+    txt([6, 3], 'θ₁: around hole', 'given', 14), txt([6, 2.4], 'θ₂: around tube', 'given', 14)),
+  widget: ({ options }) => ({ k: 'choice', options: options.map((k) => donut(LOOPS[k]!)) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ t, c }) => [...squareLoop(t, c, 'truth'), truthText([6, 1.4], t === 'around' ? 'around the hole' : t === 'tube' ? 'around the tube' : t === 'diag' ? 'around both' : 'no wrapping', 15)],
+  hints: ({ t, c }) => {
+    const edges: El2[] = t === 'around' ? [seg([0, 0], [0, 4], 'hint', 6), seg([4, 0], [4, 4], 'hint', 6)] : t === 'tube' ? [seg([0, 0], [4, 0], 'hint', 6), seg([0, 4], [4, 4], 'hint', 6)]
+      : t === 'diag' ? [seg([0, 0], [0, 4], 'hint', 6), seg([4, 0], [4, 4], 'hint', 6), seg([0, 0], [4, 0], 'hint', 6), seg([0, 4], [4, 4], 'hint', 6)] : [note([2, 4.35], 'no edge crossed', 14)];
+    return [
+      [t === 'around' ? ring([2, c], 0.5) : t === 'tube' ? ring([c, 2], 0.5) : t === 'diag' ? ring([2 - c / 2, 2 + c / 2], 0.5) : ring([c, 1.2], 0.7)],
+      [note([6, 1.4], t === 'around' ? 'only θ₁ changes' : t === 'tube' ? 'only θ₂ changes' : t === 'diag' ? 'both change' : 'nothing wraps', 14)],
+      edges,
+      [note([6, 0.8], t === 'around' ? 'once round hole' : t === 'tube' ? 'once round tube' : t === 'diag' ? 'once round each' : 'a small patch', 14)],
+    ];
+  },
+});
+
+// ═════════════════════════ Where spheres meet ═════════════════════════
+type SS = { R1: number; R2: number; d: number; kind: number };
+const SS_ICON = ['a circle', 'one point', 'two points', 'nothing'];
+const ssIcon = (k: number): Scene2 => scene2([-2, -1.3, 2, 1.3],
+  ...(k === 0 ? [{ k: 'param', f: (s: number) => [1.1 * Math.cos(s), 0.45 * Math.sin(s) + 0.15] as V2, from: 0, to: 2 * PI, role: 'accent', width: 3.5 } as El2]
+    : k === 1 ? [dot2([0, 0.15], 'accent', undefined, 9)] : k === 2 ? [dot2([-0.7, 0.15], 'accent', undefined, 9), dot2([0.7, 0.15], 'accent', undefined, 9)] : [txt([0, 0.2], '∅', 'accent', 34)]),
+  txt([0, -0.95], SS_ICON[k]!, 'given', 15));
+const twoSpheres = defineProbe<SS & { options: number[]; answer: number }, number>({
+  id: 'geometry.sphere-intersections/two-spheres', concept: 'geometry.sphere-intersections', pattern: 'pick-picture', prompt: 'Where do the two surfaces meet?', difficulty: 3,
+  generate: (r) => {
+    const kind = r.int(0, 3);
+    const ss: SS = kind === 0 ? { R1: 2, R2: 1.5, d: r.pick([2, 2.5]), kind } : kind === 1 ? { R1: 2, R2: r.pick([1, 1.5]), d: 0, kind } : kind === 2 ? { R1: 1.5, R2: r.pick([1, 1.5]), d: 0, kind } : { R1: 2.2, R2: 0.8, d: 0.6, kind };
+    if (kind === 1) ss.d = ss.R1 + ss.R2;
+    if (kind === 2) ss.d = ss.R1 + ss.R2 + r.pick([0.8, 1.2]);
+    const ti = kind === 0 ? 0 : kind === 1 ? 1 : 3, { options, answer } = shuffled(r, ti, [0, 1, 2, 3].filter((k) => k !== ti));
+    return { ...ss, options, answer };
+  },
+  scene: ({ R1, R2, d }) => scene3([
+    { k: 'sphere3', c: [0, 0, 0], r: R1, role: 'given', opacity: 0.16 }, { k: 'sphere3', c: [d, 0, 0], r: R2, role: 'accent', opacity: 0.16 },
+    pt3([0, 0, 0], 'given', undefined, 0.06), pt3([d, 0, 0], 'accent', undefined, 0.06),
+    s3([0, 0, 0], [Math.max(d, 0.001), 0, 0], 'fixed', true, `d = ${n(d)}`),
+    s3([0, 0, 0], [0, 0, R1], 'given', false, `R₁ = ${n(R1)}`), s3([d, 0, 0], [d, -R2 * 0.7071, -R2 * 0.7071], 'accent', false, `R₂ = ${n(R2)}`),
+  ], { distance: 3 * Math.max(R1, R2) + d + 3, target: [d / 2, 0, 0], yaw: -1.35, pitch: 0.35 }),
+  widget: ({ options }) => ({ k: 'choice', options: options.map(ssIcon) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ R1, R2, d, kind }) => {
+    if (kind === 0) { const x = (d * d + R1 * R1 - R2 * R2) / (2 * d), rho = Math.sqrt(R1 * R1 - x * x); return [{ k: 'path3', role: 'truth', pts: circle3([x, 0, 0], rho, [0, 1, 0], [0, 0, 1]) }, t3([x, 0, rho + 0.4], 'a circle', 'truth')]; }
+    if (kind === 1) return [pt3([R1, 0, 0], 'truth', 'one point', 0.12)];
+    return [t3([d / 2, 0, Math.max(R1, R2) + 0.5], 'they never meet', 'truth')];
+  },
+  hints: ({ R1, R2, d }) => [
+    [ring3([d / 2, 0, 0], 0.35)],
+    [note3([d / 2, 0, -Math.max(R1, R2) - 0.5], 'compare d with R₁ + R₂')],
+    [note3([d / 2, 0, -Math.max(R1, R2) - 1.1], `R₁ + R₂ = ${n(R1 + R2)}, R₁ − R₂ = ${n(R1 - R2)}`)],
+    [{ k: 'path3', role: 'hint', pts: circle3([0, 0, 0], R1, [1, 0, 0], [0, 0, 1]) }, { k: 'path3', role: 'hint', pts: circle3([d, 0, 0], R2, [1, 0, 0], [0, 0, 1]) }, note3([d / 2, 0, Math.max(R1, R2) + 0.6], 'spin around axis')],
+  ],
+  misconceptions: [{ test: (p, { options, kind }) => kind === 0 && options[p] === 2, hint: ({ R1, R2, d }) => [note3([d / 2, 0, Math.max(R1, R2) + 1.1], 'spin the slice')] }],
+});
+
+const CS_P: V2[] = [[1.5, 2], [2, 1.5], [-1.5, 2], [-2, 1.5], [0, 2.5]];
+const circleSphere = defineProbe<{ P: V2; c: V3 }, V3>({
+  id: 'geometry.sphere-intersections/circle-and-sphere', concept: 'geometry.sphere-intersections', pattern: 'place-point', prompt: 'Place the shared point on the +y side.', difficulty: 3,
+  generate: (r) => ({ P: r.pick(CS_P), c: [r.pick([-2, -1, 1, 2]), 0, r.pick([0, 0.5, 1])] as V3 }),
+  scene: ({ P, c }) => {
+    const R = dist([P[0], P[1], 0], c);
+    return scene3([...axes3(3.4), { k: 'path3', role: 'given', pts: circle3([0, 0, 0], 2.5, [1, 0, 0], [0, 1, 0]) },
+      { k: 'sphere3', c, r: R, role: 'accent', opacity: 0.14 }, pt3(c, 'accent', `R = ${f1(R)}`, 0.07), pt3([0, 0, 0], 'given', undefined, 0.05),
+      t3([0, -2.5, 0.3], 'circle r = 2.5')], { distance: 11, target: [0, 0, 0.6], yaw: -1.2, pitch: 0.85 });
+  },
+  widget: () => ({ k: 'point3', start: [0, 0, 0] }),
+  truth: ({ P }) => [P[0], P[1], 0],
+  tolerance: 0.3,
+  reveal: ({ P }) => [pt3([P[0], P[1], 0], 'truth', 'shared', 0.11), pt3([P[0], -P[1], 0], 'truth', 'and its twin', 0.08)],
+  hints: ({ P, c }) => {
+    const R = dist([P[0], P[1], 0], c), t = Math.atan2(P[1], P[0]), rr = Math.sqrt(Math.max(0, R * R - c[2] * c[2]));
+    return [
+      [ring3(c, 0.3)],
+      [nudge3([0, 0, 0.05], [0, 1.4, 0.05], '+y side')],
+      [{ k: 'path3', role: 'hint', pts: circle3([0, 0, 0], 2.5, [1, 0, 0], [0, 1, 0], 24, t - 0.5, t + 0.5) }],
+      [{ k: 'path3', role: 'hint', pts: circle3([c[0], 0, 0], rr, [1, 0, 0], [0, 1, 0]) }, note3([c[0], -rr, 0], 'sphere’s slice')],
+    ];
+  },
+  misconceptions: [{ test: (q, { P }) => dist(q, [P[0], -P[1], 0]) < 0.3, hint: () => [note3([0, 2.8, 0.4], 'the +y one')] }],
+});
+
+type TS = { C: V3[]; R: number[] };
+const tsCircle = ({ C, R }: TS) => {
+  const D = dist(C[0]!, C[1]!), e = scale(sub(C[1]!, C[0]!), 1 / D), x = (D * D + R[0]! ** 2 - R[1]! ** 2) / (2 * D);
+  const Q = add(C[0]!, scale(e, x)), rho = Math.sqrt(Math.max(0, R[0]! ** 2 - x * x)), w: V3 = [-e[1]!, e[0]!, 0];
+  const a = dot(w, sub(C[2]!, Q)), base = dot(sub(Q, C[2]!), sub(Q, C[2]!)) + rho * rho;
+  return { Q: p3(Q), rho, w, a, dmin: Math.sqrt(base - 2 * rho * Math.abs(a)), dmax: Math.sqrt(base + 2 * rho * Math.abs(a)) };
+};
+const tsCount = (ts: TS) => {
+  const { dmin, dmax } = tsCircle(ts), R3 = ts.R[2]!;
+  if (Math.abs(R3 - dmin) < 1e-6 || Math.abs(R3 - dmax) < 1e-6) return 1;
+  return R3 > dmin && R3 < dmax ? 2 : 0;
+};
+const tsPoints = (ts: TS): P3[] => {
+  const { Q, rho, w, a } = tsCircle(ts), R3 = ts.R[2]!, C3 = ts.C[2]!, k = tsCount(ts);
+  if (!k) return [];
+  const cos = Math.max(-1, Math.min(1, (dot(sub(Q, C3), sub(Q, C3)) + rho * rho - R3 * R3) / (2 * rho * a))), sin = Math.sqrt(1 - cos * cos);
+  const pts = [p3(add(Q, add(scale(w, rho * cos), [0, 0, rho * sin])))];
+  if (k === 2) pts.push(p3(add(Q, add(scale(w, rho * cos), [0, 0, -rho * sin]))));
+  return pts;
+};
+const threeSpheres = defineProbe<TS, number>({
+  id: 'geometry.sphere-intersections/three-spheres', concept: 'geometry.sphere-intersections', pattern: 'count', prompt: 'How many points lie on all three?', difficulty: 4,
+  generate: (r) => {
+    const j = () => r.int(-2, 2) * 0.1, kind = r.int(0, 2);
+    const C: V3[] = [[-1.3 + j(), -0.9 + j(), 0], [1.4 + j(), -0.7 + j(), 0], [0.1 + j(), 1.4 + j(), 0]];
+    const P: V3 = [r.int(-3, 3) * 0.1, r.int(-2, 3) * 0.1, kind === 1 ? 0 : 1.1];
+    const R = C.map((c) => dist(c, P));
+    if (kind === 0) { const { dmin, dmax } = tsCircle({ C, R }); R[2] = dmin - 0.45 > 0.4 && r() < 0.5 ? dmin - 0.45 : dmax + 0.45; }
+    return { C, R };
+  },
+  scene: ({ C, R }) => scene3([
+    ...C.map((c, i): El3 => ({ k: 'sphere3', c, r: R[i]!, role: (['given', 'fixed', 'accent'] as const)[i]!, opacity: 0.13 })),
+    ...C.map((c, i) => pt3(c, (['given', 'fixed', 'accent'] as const)[i]!, String(i + 1), 0.06)),
+  ], { distance: 10.5, target: [0, 0, 0], yaw: -1.1, pitch: 0.5 }),
+  widget: () => ({ k: 'count', max: 3, start: 3 }),
+  truth: (ts) => tsCount(ts),
+  reveal: (ts) => [...tsPoints(ts).map((p) => pt3(p, 'truth', undefined, 0.12)), t3([0, 0, 3.2], `${tsCount(ts)} on all three`, 'truth')],
+  hints: (ts) => {
+    const { Q, rho, w, dmin, dmax } = tsCircle(ts), sgn = Math.sign(dot(w, sub(ts.C[2]!, Q))) || 1;
+    return [
+      [ring3(p3(scale(add(ts.C[0]!, ts.C[1]!), 0.5)), 0.35)],
+      [note3([0, -2.6, -1.4], 'two meet: circle')],
+      [{ k: 'path3', role: 'hint', pts: circle3(Q, rho, w, [0, 0, 1]) }],
+      [pt3(p3(add(Q, scale(w, rho * sgn))), 'hint', `near ${f1(dmin)}`, 0.07), pt3(p3(add(Q, scale(w, -rho * sgn))), 'hint', `far ${f1(dmax)}`, 0.07), note3(p3(add(ts.C[2]!, [0, 0, 0.5])), `R₃ = ${f1(ts.R[2]!)}`)],
+    ];
+  },
+});
+
+// ═════════════════════════ Triangle inequality ═════════════════════════
+const reachRange = defineProbe<{ a: number; b: number }, [number, number]>({
+  id: 'geometry.triangle-inequality/reach-range', concept: 'geometry.triangle-inequality', pattern: 'mark-interval', prompt: 'Mark every distance the free end can reach.', difficulty: 2,
+  generate: (r) => until(r, (r) => ({ a: r.int(3, 6), b: r.int(1, 4) }), ({ a, b }) => b < a && a + b <= 9),
+  scene: ({ a, b }) => {
+    const H = pol(a, 35 * DEG), T = pl(H, pol(b, -40 * DEG));
+    return scene2([-0.8, -2, 10.8, 4.4], { k: 'numberline', from: 0, to: 10, step: 1, role: 'fixed' },
+      { k: 'arm', pts: [[0, 0], H, T], width: 10, role: 'given' }, txt(pl(sc(H, 0.5), [-0.35, 0.4]), `${a}`, 'given', 18), txt(pl(mid(H, T), [0.35, 0.35]), `${b}`, 'given', 18),
+      txt([0, -1.5], 'pin', 'fixed', 14));
+  },
+  widget: () => ({ k: 'interval', min: 0, max: 10, step: 0.5 }),
+  truth: ({ a, b }) => [a - b, a + b],
+  reveal: ({ a, b }) => [{ k: 'interval', a: a - b, b: a + b, y: 0, role: 'truth' }, truthText([(2 * a) / 2, -1.5], `${a - b} to ${a + b}`, 16)],
+  hints: ({ a, b }) => {
+    const H = pol(a, 35 * DEG);
+    return [
+      [ring(H, 0.4)],
+      [note([7.5, 3.9], 'longest: straight out', 14), note([7.5, 3.3], 'shortest: folded back', 14)],
+      [mark([a, 0], `${a}`), nudge([a, -1.2], [a + 1.2, -1.2]), nudge([a, -1.2], [a - 1.2, -1.2])],
+      [seg([0, 0.35], [a, 0.35], 'hint', 5), seg([a, 0.35], [a + b, 0.35], 'hint', 3), note([a + b + 0.5, 0.75], 'straight out', 13)],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => p[0] === 0, hint: ({ a, b }) => [note([5, -1.7], `can’t fold to 0: ${a} > ${b}`, 14)] },
+    { test: (p, { a, b }) => p[0] === a && p[1] === a + b, hint: () => [note([5, -1.7], 'it can fold back', 14)] },
+  ],
+});
+
+const ringIcon = (r0: number, r1: number, R: number, kind: 'ring' | 'disk' | 'circle'): Scene2 => scene2([-R - 0.4, -R - 0.4, R + 0.4, R + 0.4],
+  ...(kind === 'circle' ? [circ([0, 0], r1, 'accent')] : kind === 'disk' ? [circ([0, 0], r1, 'accent', true)] : ringFill([0, 0], r0, r1, 'accent')), dot2([0, 0], 'given', undefined, 5));
+const reachRing = defineProbe<{ a: number; b: number; th: number; options: number[]; answer: number }, number>({
+  id: 'geometry.triangle-inequality/reach-region', concept: 'geometry.triangle-inequality', pattern: 'pick-picture', prompt: 'Where can the free end reach?', difficulty: 3,
+  generate: (r) => { const a = r.int(2, 4), b = r.int(1, a - 1), { options, answer } = shuffled(r, 0, [1, 2, 3]); return { a, b, th: r.int(0, 7) * 45, options, answer }; },
+  scene: ({ a, b, th }) => {
+    const R = a + b, H = pol(a, th * DEG), T = pl(H, pol(b, (th + 70) * DEG));
+    return scene2([-R - 0.6, -R - 0.6, R + 0.6, R + 0.6], { k: 'grid', step: 1, role: 'fixed' }, { k: 'arm', pts: [[0, 0], H, T], width: 10, role: 'given' },
+      txt(pl(sc(H, 0.5), pol(0.45, (th + 90) * DEG)), `${a}`, 'given', 17), txt(pl(mid(H, T), pol(0.45, (th - 20) * DEG)), `${b}`, 'given', 17), txt([0, -0.55], 'pin', 'fixed', 13));
+  },
+  widget: ({ a, b, options }) => ({ k: 'choice', options: options.map((k) => k === 0 ? ringIcon(a - b, a + b, a + b, 'ring') : k === 1 ? ringIcon(0, a + b, a + b, 'disk') : k === 2 ? ringIcon(0, a + b, a + b, 'circle') : ringIcon(a, a + b, a + b, 'ring')) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ a, b }) => [circ([0, 0], a + b, 'truth'), circ([0, 0], a - b, 'truth')],
+  hints: ({ a, b, th }) => {
+    const H = pol(a, th * DEG), T = pl(H, pol(b, (th + 70) * DEG));
+    return [
+      [ring(T, 0.4)],
+      [note([0, a + b + 0.25], 'spin both rods', 14)],
+      [circ([0, 0], a + b, 'hint', false, true), note(pol(a + b - 0.4, -0.5), `${a + b}`, 13)],
+      [circ([0, 0], a - b, 'hint', false, true), note([0, a - b - 0.35], `${a - b}`, 13)],
+    ];
+  },
+  misconceptions: [{ test: (p, { options }) => options[p] === 1, hint: ({ a, b }) => [note([0, -a - b + 0.2], `can’t get closer than ${a - b}`, 13)] }],
+});
+
+const tripleRow = (t: number[], y: number, role: Role = 'given'): El2[] => {
+  let x = 0.6; const out: El2[] = [];
+  for (const L of t) { out.push(seg([x, y], [x + L, y], role, 7), txt([x + L / 2, y + 0.38], String(L), role, 14)); x += L + 0.7; }
+  return out;
+};
+const whichTriple = defineProbe<{ ts: number[][]; answer: number }, number>({
+  id: 'geometry.triangle-inequality/which-triple', concept: 'geometry.triangle-inequality', pattern: 'pick-picture', prompt: 'Which three rods can make a triangle?', difficulty: 2,
+  generate: (r) => {
+    const sorted = (ok: boolean): number[] => until(r, (r) => [r.int(1, 6), r.int(1, 6), r.int(2, 7)], (t) => { const [x, y, z] = [...t].sort((p, q) => p - q) as [number, number, number]; return ok ? z <= x + y - 1 : z >= x + y + 1; });
+    const answer = r.int(0, 3);
+    const ts = range(4).map((k) => r.shuffle([...sorted(k === answer)]));
+    return { ts, answer };
+  },
+  scene: ({ ts }) => scene2([-1, -1.3, 22, 6.3], ...ts.flatMap((t, k) => [txt([-0.4, 5.3 - k * 1.6], 'ABCD'[k]!, 'given', 16), ...tripleRow(t, 5.3 - k * 1.6)])),
+  widget: ({ ts }) => ({ k: 'choice', options: ts.map((t) => scene2([-0.3, -0.4, 8.6, 3.5], ...t.flatMap((L, i) => [seg([0.3, 2.7 - i * 1.15], [0.3 + L, 2.7 - i * 1.15], 'given', 7), txt([0.3 + L + 0.5, 2.7 - i * 1.15], String(L), 'given', 15)]))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ ts, answer }) => [txt([-0.4, 5.3 - answer * 1.6], 'ABCD'[answer]!, 'truth', 20), ...tripleRow(ts[answer]!, 5.3 - answer * 1.6, 'truth')],
+  hints: ({ ts }) => {
+    const longest = (t: number[]) => { let x = 0.6, best = 0, at = 0; for (const L of t) { if (L > best) { best = L; at = x; } x += L + 0.7; } return { at, L: best }; };
+    const worst = ts.map((t) => { const s = [...t].sort((p, q) => p - q); return s[2]! - s[0]! - s[1]!; }), wk = worst.indexOf(Math.max(...worst));
+    return [
+      ts.map((t, k) => { const { at, L } = longest(t); return seg([at, 5.3 - k * 1.6], [at + L, 5.3 - k * 1.6], 'hint', 9); }),
+      [note([10.5, -0.85], 'short + short > long', 14)],
+      [note([longest(ts[wk]!).at + longest(ts[wk]!).L / 2, 5.3 - wk * 1.6 + 0.85], 'too long', 13)],
+      ts.flatMap((t, k) => { const s = [...t].sort((p, q) => p - q), { at } = longest(t), y = 5.3 - k * 1.6 - 0.45; return [seg([at, y], [at + s[0]!, y], 'hint', 5), seg([at + s[0]!, y], [at + s[0]! + s[1]!, y], 'hint', 3)]; }),
+    ];
+  },
+});
+
+// ═════════════════════════ Unknowns minus equations ═════════════════════════
+const EQS: Record<string, string[][]> = {
+  '3-1': [['x + y + z = 3'], ['x² + y² + z² = 4'], ['z = 1']],
+  '3-2': [['x² + y² + z² = 4', 'z = 1'], ['x + y = 2', 'z = 1'], ['x = y', 'y = z'], ['x² + y² = 1', 'z = 2']],
+  '3-3': [['x = 1', 'y = 2', 'z = 3'], ['x + y = 2', 'x = y', 'z = 1'], ['x² + y² + z² = 9', 'x = 0', 'y = 0']],
+  '2-1': [['x² + y² = 4'], ['y = 2x']],
+  '2-2': [['x² + y² = 4', 'y = 0'], ['x + y = 3', 'x − y = 1']],
+};
+const DIM_ICON = ['a surface', 'a curve', 'separate points'];
+const dimIcon = (k: number): Scene2 => scene2([-2.2, -1.4, 2.2, 1.4],
+  ...(k === 0 ? [poly([[-1.5, -0.6], [0.7, -0.6], [1.5, 0.7], [-0.7, 0.7]], 'accent', true, 2)] : k === 1 ? [{ k: 'curve', f: (x: number) => 0.45 * Math.sin(2.2 * x) + 0.05, from: -1.6, to: 1.6, role: 'accent', width: 3.5 } as El2] : [dot2([-1, 0.3], 'accent', undefined, 8), dot2([0.2, -0.2], 'accent', undefined, 8), dot2([1.1, 0.5], 'accent', undefined, 8)]),
+  txt([0, -1.05], DIM_ICON[k]!, 'given', 14));
+const whatShape = defineProbe<{ nU: number; eqs: string[]; options: number[]; answer: number }, number>({
+  id: 'geometry.freedom-count/what-shape', concept: 'geometry.freedom-count', pattern: 'pick-picture', prompt: 'What shape do the solutions form?', difficulty: 2,
+  generate: (r) => {
+    const key = r.pick(['3-1', '3-2', '3-2', '3-3', '2-1', '2-2']), [nU, m] = key.split('-').map(Number) as [number, number], eqs = r.pick(EQS[key]!);
+    const ti = nU - m >= 2 ? 0 : nU - m === 1 ? 1 : 2, { options, answer } = shuffled(r, ti, [0, 1, 2].filter((k) => k !== ti));
+    return { nU, eqs, options, answer };
+  },
+  scene: ({ nU, eqs }) => scene2([-5, -3, 5, 3], txt([0, 2.2], nU === 3 ? 'unknowns: x, y, z' : 'unknowns: x, y', 'given', 20),
+    ...eqs.map((e, i) => txt([0, 1 - i * 0.9], e, 'accent', 24))),
+  widget: ({ options }) => ({ k: 'choice', options: options.map(dimIcon) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ nU, eqs }) => [truthText([0, -2.4], `${nU} − ${eqs.length} = ${nU - eqs.length} free`, 20)],
+  hints: ({ nU, eqs }) => [
+    [seg([-2, 1.75], [2, 1.75], 'hint', 3), ...eqs.map((_, i) => seg([-2, 0.65 - i * 0.9], [2, 0.65 - i * 0.9], 'hint', 3))],
+    [note([0, -1.8], 'each equation: −1', 14)],
+    [...eqs.map((_, i) => note([-3.6, 1 - i * 0.9], `−1`, 16)), note([-3.6, 2.2], `${nU}`, 16)],
+    [note([0, -2.4], `${nU} − ${eqs.length} = ?`, 18)],
+  ],
+});
+
+const spherePlane = defineProbe<{ R: number; h: number }, number>({
+  id: 'geometry.freedom-count/sphere-and-plane', concept: 'geometry.freedom-count', pattern: 'set-value', prompt: 'Radius of the circle where they meet?', difficulty: 3,
+  generate: (r) => { const [R, h] = r.pick([[2, 1], [2.5, 1.5], [2.5, 2], [3, 1], [2, 0], [3, 2], [2.5, 0.7], [3, 1.8]] as const); return { R, h }; },
+  scene: ({ R, h }) => scene3([pt3([0, 0, 0], 'given', undefined, 0.06),
+    { k: 'sphere3', c: [0, 0, 0], r: R, role: 'given', opacity: 0.15 },
+    { k: 'plane3', point: [0, 0, h], normal: [0, 0, 1], size: 2 * R + 2, role: 'accent', opacity: 0.18 },
+    t3([R + 0.6, R + 0.6, R + 0.8], `x² + y² + z² = ${n(R * R)}`, 'given'), t3([R + 1, -R, h + 0.2], `z = ${n(h)}`, 'accent')],
+  { distance: 4.2 * R, target: [0, 0, 0.3], yaw: -1.0, pitch: 0.45 }),
+  widget: ({ R }) => ({ k: 'value', min: 0, max: Math.ceil(R + 1), step: 0.1, display: 'slider', start: 0 }),
+  truth: ({ R, h }) => snapTo(Math.sqrt(R * R - h * h), 0.1),
+  tolerance: 0.15,
+  reveal: ({ R, h }) => [{ k: 'path3', role: 'truth', pts: circle3([0, 0, h], Math.sqrt(R * R - h * h), [1, 0, 0], [0, 1, 0]) }, t3([0, 0, h + 0.4], `radius ≈ ${f1(Math.sqrt(R * R - h * h))}`, 'truth')],
+  hints: ({ R, h }) => {
+    const rho = Math.sqrt(R * R - h * h);
+    return [
+      [ring3([0, 0, h], 0.3)],
+      [note3([0, 0, -R - 0.4], 'a circle at height z')],
+      [note3([0, 0, -R - 0.9], `less than ${n(R)}`)],
+      [s3([0, 0, 0], [0, 0, h], 'hint', false, `${n(h)}`), s3([0, 0, 0], [0.84 * rho, 0.545 * rho, h], 'hint', false, `R = ${n(R)}`), s3([0, 0, h], [0.84 * rho, 0.545 * rho, h], 'hint', true)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { R, h }) => h > 0 && Math.abs(p - (R - h)) < 0.15, hint: ({ R }) => [note3([0, 0, -R - 1.4], 'use a right triangle')] },
+    { test: (p, { R, h }) => h > 0 && Math.abs(p - R) < 0.15, hint: ({ R }) => [note3([0, 0, -R - 1.4], 'smaller than R')] },
+  ],
+});
+
+const linTxt = (cs: number[], rhs: number) => cs.map((c, i) => {
+  const v = 'xyz'[i]!, a = Math.abs(c), body = `${a === 1 ? '' : a}${v}`;
+  return i === 0 ? `${c < 0 ? '−' : ''}${body}` : `${c < 0 ? '−' : '+'} ${body}`;
+}).join(' ') + ` = ${n(rhs)}`;
+const repeatEq = defineProbe<{ c1: number[]; d1: number; c2: number[]; d2: number; rep: boolean }, number>({
+  id: 'geometry.freedom-count/repeated-equation', concept: 'geometry.freedom-count', pattern: 'count', prompt: 'How many dimensions does the solution set have?', difficulty: 3,
+  generate: (r) => {
+    const nU = r.pick([2, 3, 3]), coef = () => range(nU).map(() => r.int(1, 3) * r.sign()), c1 = coef(), d1 = r.int(-3, 6), rep = r() < 0.5;
+    if (rep) { const k = r.pick([2, 3, -1, -2]); return { c1, d1, c2: c1.map((c) => c * k), d2: d1 * k, rep }; }
+    const c2 = until(r, () => coef(), (c) => c.some((x, i) => c.some((y, j) => i < j && x * c1[j]! - y * c1[i]! !== 0)));
+    return { c1, d1, c2, d2: r.int(-3, 6), rep };
+  },
+  scene: ({ c1, d1, c2, d2 }) => scene2([-5, -3, 5, 3], txt([0, 2.2], c1.length === 3 ? 'unknowns: x, y, z' : 'unknowns: x, y', 'given', 20),
+    txt([0, 1], linTxt(c1, d1), 'given', 26), txt([0, 0], linTxt(c2, d2), 'given', 26)),
+  widget: () => ({ k: 'count', max: 3, start: 3 }),
+  truth: ({ c1, rep }) => c1.length - (rep ? 1 : 2),
+  reveal: ({ c1, rep }) => [truthText([0, -2.3], `${c1.length} − ${rep ? 1 : 2} = ${c1.length - (rep ? 1 : 2)}`, 22)],
+  hints: ({ c1, d1, c2, d2 }) => [
+    [seg([-3, -0.4], [3, -0.4], 'hint', 3)],
+    [note([0, -1.0], 'new information?', 15)],
+    [note([0, -1.5], 'repeat cuts nothing', 15)],
+    [note([0, -2.0], `ratios ${[...c2.map((c, i) => c / c1[i]!), d1 ? d2 / d1 : NaN].filter((x) => Number.isFinite(x)).map((x) => n(Math.round(x * 100) / 100)).join(', ')}`, 15)],
+  ],
+  misconceptions: [
+    { test: (p, { c1, rep }) => rep && p === c1.length - 2, hint: () => [note([0, 2.8], 'second line repeats', 15)] },
+    { test: (p, { c1, rep }) => !rep && p === c1.length - 1, hint: () => [note([0, 2.8], 'both cut', 15)] },
+  ],
+});
+
+// ═════════════════════════ Interior and boundary ═════════════════════════
+type Region = 'square' | 'disk';
+const regionEls = (rg: Region, role: Role = 'given', S = 3): El2[] => rg === 'square' ? [poly([[-S, -S], [S, -S], [S, S], [-S, S]], role, true, 2.5)] : [circ([0, 0], S, role, true)];
+const PTS_IN: Record<Region, V2[]> = { square: [[0, 0], [1, 1], [-2, 1], [2, -2], [-1, -2], [1, -1], [-2, -2], [2, 2]], disk: [[0, 0], [1, 1], [-2, 0], [1, -1], [0, 2], [-1, -1], [1.5, 0]] };
+const PTS_BD: Record<Region, V2[]> = { square: [[3, 0], [-3, 1], [1, 3], [-2, -3], [3, -2], [3, 3]], disk: [[3, 0], [0, -3], [-1.8, 2.4], [2.4, 1.8], [-2.4, -1.8], [1.8, -2.4]] };
+const PTS_OUT: Record<Region, V2[]> = { square: [[4, 1], [-4, -1], [0, 4], [2, -4], [-4, 3]], disk: [[3, 3], [-4, 0], [0, 4], [3, -3], [-3, -3]] };
+const interiorCount = defineProbe<{ rg: Region; pts: V2[]; kinds: number[] }, number>({
+  id: 'geometry.interior-boundary/count-interior', concept: 'geometry.interior-boundary', pattern: 'count', prompt: 'How many marked points are interior?', difficulty: 2,
+  generate: (r) => until(r, (r) => {
+    const rg = r.pick(['square', 'disk'] as const), nI = r.int(1, 3), nB = r.int(1, 2), nO = Math.max(0, 5 - nI - nB);
+    const sel = [...r.shuffle([...PTS_IN[rg]]).slice(0, nI).map((p) => [p, 0] as const), ...r.shuffle([...PTS_BD[rg]]).slice(0, nB).map((p) => [p, 1] as const), ...r.shuffle([...PTS_OUT[rg]]).slice(0, nO).map((p) => [p, 2] as const)];
+    const order = r.shuffle(sel.map((_, i) => i));
+    return { rg, pts: order.map((i) => sel[i]![0]), kinds: order.map((i) => sel[i]![1]) };
+  }, ({ pts }) => pts.every((p, i) => pts.every((q, j) => i >= j || d2(p, q) >= 1.2))),
+  scene: ({ rg, pts }) => scene2([-5, -5, 5, 5], ...regionEls(rg), ...pts.map((p, i) => dot2(p, 'accent', 'ABCDE'[i], 7))),
+  widget: () => ({ k: 'count', max: 5, start: 0 }),
+  truth: ({ kinds }) => kinds.filter((k) => k === 0).length,
+  reveal: ({ pts, kinds }) => pts.map((p, i) => kinds[i] === 0 ? truthPoint(p, 'interior') : dot2(p, 'fixed')).concat([truthText([0, -4.4], `${kinds.filter((k) => k === 0).length} interior`, 18)]),
+  hints: ({ pts, kinds }) => [
+    pts.map((p) => ring(p, 0.45)),
+    [note([0, 4.4], 'tiny disk test', 15)],
+    pts.map((p) => circ(p, 0.35, 'hint', true)),
+    pts.flatMap((p, i) => kinds[i] === 1 ? [note(pl(p, [0, -0.6]), 'edge', 13)] : []),
+  ],
+  misconceptions: [{ test: (p, { kinds }) => p === kinds.filter((k) => k !== 2).length && kinds.includes(1), hint: () => [note([0, -4.4], 'edge points fail', 15)] }],
+});
+
+type Shape2 = 'square' | 'disk' | 'triangle';
+const regionShape = (s: Shape2, role: Role, fill: boolean, dash: boolean): El2 => {
+  const pts: V2[] = s === 'square' ? [[-3, -1.5], [0, -1.5], [0, 1.5], [-3, 1.5]] : s === 'triangle' ? [[-3.2, -1.5], [0, -1.5], [-1.6, 1.6]] : circlePts([-1.5, 0], 1.6, 48);
+  return { k: 'polyline', pts, closed: true, fill, role, width: 2.5, ...(dash ? { dash } : {}) };
+};
+const curveEl = (c: 'segment' | 'arc', role: Role, dash: boolean, w = 3): El2 => c === 'segment'
+  ? { k: 'segment', a: [1.2, -1.2], b: [3.4, 1.2], role, width: w, ...(dash ? { dash } : {}) }
+  : { k: 'param', f: (s) => [1.3 + 2 * s, 0.9 * Math.sin(s * PI) - 0.6], from: 0, to: 1, role, width: w, ...(dash ? { dash } : {}) };
+const intPic = (s: Shape2, c: 'segment' | 'arc', k: number): Scene2 => scene2([-3.8, -2, 4, 2],
+  ...(k === 0 ? [regionShape(s, 'accent', true, true), curveEl(c, 'fixed', true, 1.5)]
+    : k === 1 ? [regionShape(s, 'accent', true, false), curveEl(c, 'accent', false)]
+      : k === 2 ? [regionShape(s, 'accent', true, true), curveEl(c, 'accent', false)]
+        : [regionShape(s, 'accent', false, false), curveEl(c, 'fixed', true, 1.5)]));
+const interiorPick = defineProbe<{ s: Shape2; c: 'segment' | 'arc'; options: number[]; answer: number }, number>({
+  id: 'geometry.interior-boundary/interior-of-each', concept: 'geometry.interior-boundary', pattern: 'pick-picture', prompt: 'Which picture shows only the interior points?', difficulty: 3,
+  generate: (r) => { const { options, answer } = shuffled(r, 0, [1, 2, 3]); return { s: r.pick(['square', 'disk', 'triangle'] as const), c: r.pick(['segment', 'arc'] as const), options, answer }; },
+  scene: ({ s, c }) => scene2([-3.8, -2.6, 4, 2.6], regionShape(s, 'given', true, false), curveEl(c, 'given', false), txt([-2.6, 2.25], 'solid: in set', 'fixed', 13), txt([2.4, 2.25], 'dashed: left out', 'fixed', 13)),
+  widget: ({ s, c, options }) => ({ k: 'choice', options: options.map((k) => intPic(s, c, k)) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ s, c }) => [regionShape(s, 'truth', true, true), curveEl(c, 'fixed', true, 1.5), truthText([0.4, -2.3], 'open inside only', 15)],
+  hints: ({ s, c }) => {
+    const onCurve: V2 = c === 'segment' ? [2.3, 0] : [2.3, 0.3], onEdge: V2 = s === 'disk' ? [0.1, 0] : s === 'square' ? [0, 0] : [-0.8, 0.05];
+    return [
+      [ring(onCurve, 0.5)],
+      [note([0.4, -2.3], 'tiny disk test', 14)],
+      [circ(onCurve, 0.35, 'hint'), note(pl(onCurve, [0.9, -0.6]), 'pokes out', 13)],
+      [circ(onEdge, 0.35, 'hint'), note(pl(onEdge, [0, 0.65]), 'edge fails too', 13)],
+    ];
+  },
+});
+
+const shrinkIcon = (fits: boolean): Scene2 => scene2([-2.4, -1.4, 2.4, 1.6], poly([[-1.6, -1], [1.6, -1], [1.6, 1], [-1.6, 1]], 'given', true, 2),
+  circ(fits ? [0, 0] : [1.6, 0], 0.45, 'accent'), dot2(fits ? [0, 0] : [1.6, 0], 'accent', undefined, 4), txt([0, 1.35], fits ? 'fits inside' : 'always pokes out', 'given', 14));
+const shrinkDisk = defineProbe<{ rg: Region; Q: V2; kind: number; options: number[]; answer: number }, number>({
+  id: 'geometry.interior-boundary/shrink-disk', concept: 'geometry.interior-boundary', pattern: 'pick-picture', prompt: 'Can a small enough disk fit inside?', difficulty: 2,
+  generate: (r) => {
+    const rg = r.pick(['square', 'disk'] as const), kind = r.pick([1, 1, 0, 0, 2]), t = r.pick([-0.6, 0, 0.5]);
+    const off = kind === 1 ? 0 : kind === 0 ? -r.pick([0.6, 0.8]) : r.pick([0.5, 0.7]);
+    const Q: V2 = rg === 'square' ? [3 + off, t] : pol(3 + off, t);
+    const ti = kind === 0 ? 0 : 1, { options, answer } = shuffled(r, ti, [1 - ti]);
+    return { rg, Q, kind, options, answer };
+  },
+  scene: ({ rg, Q }) => scene2([-4.5, -4.6, 6.5, 4.6], ...regionEls(rg), ...[1.3, 0.9, 0.55, 0.3].map((rr, i) => circ(Q, rr, 'fixed', false, i > 0)), dot2(Q, 'accent', 'Q', 7),
+    arrow(pl(Q, [1.9, 1.4]), pl(Q, [0.95, 0.7]), 'given', 2, 'shrink')),
+  widget: ({ options }) => ({ k: 'choice', options: options.map((k) => shrinkIcon(k === 0)) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ Q, kind }) => [kind === 0 ? circ(Q, 0.25, 'truth', true) : circ(Q, 0.25, 'truth'), truthText([0, -4.2], kind === 0 ? 'Q is interior' : kind === 1 ? 'Q on edge' : 'Q is outside', 16)],
+  hints: ({ rg, Q, kind }) => {
+    const nrm: V2 = rg === 'square' ? [1, 0] : unit2(Q), E = sc(nrm, 3), foot: V2 = rg === 'square' ? [3, Q[1]] : E;
+    return [
+      [ring(Q, 0.4)],
+      [note([-2, 4.2], 'smaller and smaller', 15)],
+      [circ(Q, 0.15, 'hint', true)],
+      kind === 1 ? [seg(pl(Q, sc(perpL(nrm), -1.5)), pl(Q, sc(perpL(nrm), 1.5)), 'hint', 2), note([3, 4.2], 'half always outside', 14)]
+        : [seg(Q, foot, 'hint', 4), note([3, 4.2], kind === 0 ? `gap ${f1(d2(Q, foot))}` : 'already outside', 14)],
+    ];
+  },
+});
+
+// ═════════════════════════ Convex sets ═════════════════════════
+type CShape = { pts: V2[]; hole?: number; convex: boolean; fail?: [V2, V2] };
+const crescent = (): V2[] => [...range(29).map((i) => pol(1, (40 + (280 * i) / 28) * DEG)), ...range(21).map((i) => pol(0.716, (296.2 - (232.4 * i) / 20) * DEG, [0.45, 0]))];
+const starPts = (R = 1, r0 = 0.42, rot = 90): V2[] => range(10).map((i) => pol(i % 2 ? r0 : R, (rot + i * 36) * DEG));
+const SHAPES_C: Record<string, CShape> = {
+  disk: { pts: circlePts([0, 0], 1, 40).slice(0, 40), convex: true },
+  triangle: { pts: [[-1, -0.85], [1, -0.85], [0.1, 1]], convex: true },
+  square: { pts: [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]], convex: true },
+  hexagon: { pts: range(6).map((i) => pol(1, (i * 60) * DEG)), convex: true },
+  halfdisk: { pts: circlePts([0, -0.4], 1.1, 24, 0, PI), convex: true },
+  star: { pts: starPts(), convex: false, fail: [pol(0.85, 90 * DEG), pol(0.85, 162 * DEG)] },
+  crescent: { pts: crescent(), convex: false, fail: [[0.35, 0.8], [0.35, -0.8]] },
+  ring: { pts: circlePts([0, 0], 1, 40).slice(0, 40), hole: 0.5, convex: false, fail: [[-0.75, 0], [0.75, 0]] },
+  lshape: { pts: [[-1, -1], [1, -1], [1, -0.3], [-0.3, -0.3], [-0.3, 1], [-1, 1]], convex: false, fail: [[0.8, -0.65], [-0.65, 0.8]] },
+  pacman: { pts: [[0, 0], ...circlePts([0, 0], 1, 30, 35 * DEG, 325 * DEG)], convex: false, fail: [pol(0.85, 50 * DEG), pol(0.85, -50 * DEG)] },
+};
+const shapeEls = (name: string, at: V2, role: Role = 'given'): El2[] => {
+  const s = SHAPES_C[name]!, P = s.pts.map((p) => pl(p, at));
+  return s.hole ? ringFill(at, s.hole, 1, role) : [poly(P, role, true, 2)];
+};
+const convexCount = defineProbe<{ names: string[] }, number>({
+  id: 'geometry.convex-set/count-convex', concept: 'geometry.convex-set', pattern: 'count', prompt: 'How many of these shapes are convex?', difficulty: 2,
+  generate: (r) => ({ names: until(r, (r) => r.shuffle(Object.keys(SHAPES_C)).slice(0, 5), (ns) => ns.some((k) => SHAPES_C[k]!.convex) && ns.some((k) => !SHAPES_C[k]!.convex)) }),
+  scene: ({ names }) => scene2([-0.4, -1.9, 13.4, 1.9], ...names.flatMap((k, i) => [...shapeEls(k, [1.3 + 2.6 * i, 0.1]), txt([1.3 + 2.6 * i, -1.45], 'ABCDE'[i]!, 'given', 15)])),
+  widget: () => ({ k: 'count', max: 5, start: 0 }),
+  truth: ({ names }) => names.filter((k) => SHAPES_C[k]!.convex).length,
+  reveal: ({ names }) => names.flatMap((k, i) => SHAPES_C[k]!.convex ? [txt([1.3 + 2.6 * i, 1.5], 'convex', 'truth', 14)] : []),
+  hints: ({ names }) => {
+    const fails = names.flatMap((k, i) => { const f = SHAPES_C[k]!.fail; return f ? [seg(pl(f[0], [1.3 + 2.6 * i, 0.1]), pl(f[1], [1.3 + 2.6 * i, 0.1]), 'hint', 3)] : []; });
+    return [
+      names.map((_, i) => ring([1.3 + 2.6 * i, 0.1], 1.2)),
+      [note([6.5, 1.6], 'segment stays inside?', 14)],
+      [fails[0]!, note([6.5, -1.75], 'this one leaves', 13)],
+      fails,
+    ];
+  },
+  misconceptions: [{ test: (p, { names }) => p === names.length, hint: () => [note([6.5, -1.75], 'look for dents', 13)] }],
+});
+
+const starLeak = defineProbe<{ rot: number; i: number; j: number }, V2>({
+  id: 'geometry.convex-set/star-leak', concept: 'geometry.convex-set', pattern: 'place-point', prompt: 'Place Q so segment PQ leaves the star.', difficulty: 2,
+  generate: (r) => {
+    const rot = r.int(0, 7) * 9, tips = range(5).map((k) => rot + 90 + 72 * k);
+    const j = tips.reduce((best, t, k) => (angleDiff(t * DEG, -45 * DEG) < angleDiff(tips[best]! * DEG, -45 * DEG) ? k : best), 0);
+    return { rot, j, i: (j + r.pick([1, 4])) % 5 };
+  },
+  scene: ({ rot, i }) => { const S = starPts(3, 1.25, rot + 90); return scene2([-4.5, -4, 4.5, 4], poly(S, 'given', true, 2.5), dot2(pol(2.4, (rot + 90 + 72 * i) * DEG), 'accent', 'P', 8)); },
+  widget: () => ({ k: 'point', start: [0, 0], snap: 0.25 }),
+  truth: ({ rot, j }) => { const p = pol(2.4, (rot + 90 + 72 * j) * DEG); return [snapTo(p[0], 0.25), snapTo(p[1], 0.25)]; },
+  judge: (q, { rot, i }) => {
+    const S = starPts(3, 1.25, rot + 90), P = pol(2.4, (rot + 90 + 72 * i) * DEG);
+    const inside = inPoly(q, S);
+    const leaves = range(41).some((k) => { const x = pl(P, sc(mi(q, P), k / 40)); return !inPoly(x, S) && polyDist(x, S) > 0.05; });
+    return { ok: inside && leaves, err: (inside ? 0 : 1) + (leaves ? 0 : 1) };
+  },
+  reveal: ({ rot, i, j }) => { const P = pol(2.4, (rot + 90 + 72 * i) * DEG), Q = pol(2.4, (rot + 90 + 72 * j) * DEG); return [seg(P, Q, 'truth', 3), truthPoint(Q, 'Q'), truthText([0, -3.6], 'PQ leaves star', 15)]; },
+  hints: ({ rot, i }) => {
+    const P = pol(2.4, (rot + 90 + 72 * i) * DEG), n1 = pol(1.25, (rot + 90 + 72 * i + 36) * DEG), n2 = pol(1.25, (rot + 90 + 72 * i - 36) * DEG);
+    return [
+      [ring(P)],
+      [note([0, 3.6], 'jump over a dent', 15)],
+      [ring(n1, 0.35), ring(n2, 0.35)],
+      [seg(P, pl(n1, sc(mi(n1, P), 0.6)), 'hint', 2, undefined, true), note([0, -3.6], 'Q must be inside', 14)],
+    ];
+  },
+});
+
+type Ov = { a: El2[]; b: El2[]; convex: boolean; test: [V2, V2]; c: V2 };
+const OVS: Ov[] = [
+  { a: [circ([-0.8, 0], 1.8, 'given', true)], b: [circ([0.9, 0.2], 1.6, 'accent', true)], convex: true, test: [[0.05, 1.0], [0.05, -1.0]], c: [0.05, 0] },
+  { a: [poly([[-2.5, -1.5], [1.5, -1.5], [-0.5, 2]], 'given', true)], b: [circ([0.8, 0], 1.5, 'accent', true)], convex: true, test: [[0.2, -1.2], [0.0, 1.0]], c: [0.2, -0.2] },
+  { a: [poly([[-2, -1.5], [1, -1.5], [1, 1.5], [-2, 1.5]], 'given', true)], b: [circ([1, 0.3], 1.6, 'accent', true)], convex: true, test: [[0.8, 1.4], [0.6, -1.0]], c: [0.4, 0.3] },
+  { a: ringFill([0, 0], 1, 2, 'given'), b: [poly([[-2.6, -2.6], [0.4, -2.6], [0.4, 2.6], [-2.6, 2.6]], 'accent', true)], convex: false, test: [[-0.3, 1.5], [-0.3, -1.5]], c: [-1, 0] },
+  { a: [poly(crescent().map((p) => sc(p, 2.2)), 'given', true)], b: [circ([0.6, 0], 2, 'accent', true)], convex: false, test: [[0.77, 1.76], [0.77, -1.76]], c: [-0.6, 0] },
+  { a: [poly(SHAPES_C.lshape!.pts.map((p) => sc(p, 2)), 'given', true)], b: [poly([[-2.4, -2.4], [1.2, -2.4], [1.2, 1.2], [-2.4, 1.2]], 'accent', true)], convex: false, test: [[1.0, -1.3], [-1.3, 1.0]], c: [-1, -1] },
+];
+const cvxIcon = (yes: boolean): Scene2 => scene2([-2.2, -1.5, 2.2, 1.5],
+  ...(yes ? [circ([0, 0.1], 0.95, 'given', true), seg([-0.5, -0.3], [0.55, 0.5], 'accent', 3)] : [poly(crescent().map((p) => sc(p, 0.95)).map((p) => pl(p, [0, 0.1])), 'given', true, 2), seg([0.33, 0.86], [0.33, -0.66], 'accent', 3)]),
+  txt([0, -1.2], yes ? 'convex' : 'not convex', 'given', 14));
+const overlapConvex = defineProbe<{ k: number; options: number[]; answer: number }, number>({
+  id: 'geometry.convex-set/overlap', concept: 'geometry.convex-set', pattern: 'pick-picture', prompt: 'Is the overlap of the two convex?', difficulty: 3,
+  generate: (r) => { const k = r.int(0, OVS.length - 1), ti = OVS[k]!.convex ? 0 : 1, { options, answer } = shuffled(r, ti, [1 - ti]); return { k, options, answer }; },
+  scene: ({ k }) => scene2([-3.4, -2.8, 3.4, 2.8], ...OVS[k]!.a, ...OVS[k]!.b),
+  widget: ({ options }) => ({ k: 'choice', options: options.map((o) => cvxIcon(o === 0)) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ k }) => [seg(OVS[k]!.test[0], OVS[k]!.test[1], 'truth', 3), truthText([0, -2.5], OVS[k]!.convex ? 'overlap is convex' : 'overlap not convex', 15)],
+  hints: ({ k }) => {
+    const o = OVS[k]!;
+    return [
+      [ring(o.c, 0.6)],
+      [note([0, 2.5], 'are both convex?', 14)],
+      [note([0, -2.5], 'test the overlap', 14)],
+      [seg(o.test[0], o.test[1], 'hint', 3), mark(o.test[0]), mark(o.test[1])],
+    ];
+  },
+});
+
+// ═════════════════════════ Curves and surfaces ═════════════════════════
+type Obj = 'circle' | 'helix' | 'segment' | 'sphere' | 'torus' | 'plane' | 'dots';
+const OBJ_DIM: Record<Obj, number> = { circle: 1, helix: 1, segment: 1, sphere: 2, torus: 2, plane: 2, dots: 0 };
+const helixPt = (s: number): P3 => [1.2 * Math.cos(s), 1.2 * Math.sin(s), 0.12 * s];
+/** The object, the ant's spot and the free directions there. */
+function objInfo(o: Obj): { els: El3[]; ant: P3; dirs: P3[] } {
+  switch (o) {
+    case 'circle': return { els: [{ k: 'path3', role: 'given', pts: circle3([0, 0, 1], 1.6, [1, 0, 0], [0, 1, 0]) }], ant: [0, -1.6, 1], dirs: [[1, 0, 0]] };
+    case 'helix': return { els: [{ k: 'path3', role: 'given', pts: range(121).map((i) => helixPt((i * 4 * PI) / 120)) }], ant: helixPt(2.5 * PI), dirs: [p3(normalize([-1.2 * Math.sin(2.5 * PI), 1.2 * Math.cos(2.5 * PI), 0.12]))] };
+    case 'segment': return { els: [s3([-1.5, -1, 0.3], [1.5, 1, 1.8], 'given', false, undefined, 3)], ant: [0, 0, 1.05], dirs: [p3(normalize([3, 2, 1.5]))] };
+    case 'sphere': return { els: [{ k: 'sphere3', c: [0, 0, 1], r: 1.4, role: 'given', opacity: 0.3 }], ant: p3(add([0, 0, 1], scale(normalize([0.3, -0.7, 0.65]), 1.4))), dirs: [p3(normalize(cross([0.3, -0.7, 0.65], [0, 0, 1]))), p3(normalize(cross([0.3, -0.7, 0.65], cross([0.3, -0.7, 0.65], [0, 0, 1]))))] };
+    case 'torus': return { els: torusWire(1.5, 0.55, [0, 0, 0.8], 'given'), ant: torusPt(1.5, 0.55, -PI / 2, PI / 2, [0, 0, 0.8]), dirs: [[1, 0, 0], [0, 1, 0]] };
+    case 'plane': return { els: [{ k: 'plane3', point: [0, 0, 1], normal: p3(normalize([0.3, -0.4, 1])), size: 3, role: 'given', opacity: 0.3 }], ant: [0, 0, 1], dirs: [p3(normalize(cross([0.3, -0.4, 1], [0, 0, 1]))), p3(normalize(cross([0.3, -0.4, 1], cross([0.3, -0.4, 1], [0, 0, 1]))))] };
+    case 'dots': return { els: [pt3([-1, -0.5, 0.8], 'given', undefined, 0.1), pt3([0.8, 0.6, 1.4], 'given', undefined, 0.1)], ant: [0.2, -0.8, 1.1], dirs: [] };
+  }
+}
+const objScene = (o: Obj) => { const { els, ant } = objInfo(o); return scene3([{ k: 'floor', size: 5, step: 0.5 }, ...els, ...(o === 'dots' ? [pt3(ant, 'given', undefined, 0.1)] : []), pt3(ant, 'accent', 'ant', 0.09)], { distance: 7, target: [0, 0, 1], yaw: -1.1, pitch: 0.45 }); };
+const dirArrows = (ant: P3, dirs: P3[], role: Role = 'hint'): El3[] => dirs.flatMap((d) => [{ k: 'arrow3', from: ant, to: p3(add(ant, scale(d, 0.8))), role } as El3, { k: 'arrow3', from: ant, to: p3(add(ant, scale(d, -0.8))), role } as El3]);
+
+const dimCount = defineProbe<{ o: Obj }, number>({
+  id: 'geometry.curves-and-surfaces/dimension', concept: 'geometry.curves-and-surfaces', pattern: 'count', prompt: 'How many free directions does the ant have?', difficulty: 2,
+  generate: (r) => ({ o: r.pick(['circle', 'helix', 'segment', 'sphere', 'torus', 'plane', 'circle', 'sphere', 'torus', 'dots'] as Obj[]) }),
+  scene: ({ o }) => objScene(o),
+  widget: () => ({ k: 'count', max: 3, start: 3 }),
+  truth: ({ o }) => OBJ_DIM[o],
+  reveal: ({ o }) => { const { ant, dirs } = objInfo(o); return [...dirArrows(ant, dirs, 'truth'), t3(p3(add(ant, [0, 0, 0.6])), `dimension ${OBJ_DIM[o]}`, 'truth')]; },
+  hints: ({ o }) => {
+    const { ant, dirs } = objInfo(o);
+    return [
+      [ring3(ant, 0.25)],
+      [dirs[0] ? nudge3(ant, p3(add(ant, scale(dirs[0], 0.8))), 'walk') : note3(p3(add(ant, [0, 0, 0.5])), 'stuck?')],
+      [note3([0, 0, 3.3], 'stay on shape')],
+      dirs.length ? dirArrows(ant, dirs) : [note3(p3(add(ant, [0, 0, -0.5])), 'cannot move')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { o }) => OBJ_DIM[o] === 1 && p === 2, hint: () => [note3([0, 0, 2.8], 'just the line')] },
+    { test: (p, { o }) => OBJ_DIM[o] === 2 && p === 3, hint: () => [note3([0, 0, 2.8], 'just the skin')] },
+  ],
+});
+
+const ANT_ICON = ['one line', 'a flat sheet', 'all of space', 'one way'];
+const antIcon = (k: number): Scene2 => scene2([-2.2, -1.5, 2.2, 1.5],
+  ...(k === 0 ? [arrow([0, 0.1], [1.4, 0.55], 'accent', 3), arrow([0, 0.1], [-1.4, -0.35], 'accent', 3)]
+    : k === 1 ? [{ k: 'param', f: (s: number) => [1.5 * Math.cos(s), 0.55 * Math.sin(s) + 0.1] as V2, from: 0, to: 2 * PI, role: 'fixed', width: 1.5 } as El2, ...range(6).map((i) => arrow([0, 0.1], [1.3 * Math.cos(i * PI / 3), 0.47 * Math.sin(i * PI / 3) + 0.1], 'accent', 2.5))]
+      : k === 2 ? [circ([0, 0.1], 1.1, 'fixed', false, true), ...range(8).map((i) => arrow([0, 0.1], pol(1, (i * PI) / 4, [0, 0.1]), 'accent', 2.5))]
+        : [arrow([0, 0.1], [1.4, 0.55], 'accent', 3)]),
+  dot2([0, 0.1], 'given', undefined, 5), txt([0, -1.25], ANT_ICON[k]!, 'given', 14));
+const antDirs = defineProbe<{ o: Obj; options: number[]; answer: number }, number>({
+  id: 'geometry.curves-and-surfaces/ant-directions', concept: 'geometry.curves-and-surfaces', pattern: 'pick-picture', prompt: 'Which directions can the ant walk?', difficulty: 2,
+  generate: (r) => { const o = r.pick(['sphere', 'torus', 'plane', 'circle', 'helix'] as Obj[]), ti = OBJ_DIM[o] === 2 ? 1 : 0, { options, answer } = shuffled(r, ti, [0, 1, 2, 3].filter((k) => k !== ti)); return { o, options, answer }; },
+  scene: ({ o }) => objScene(o),
+  widget: ({ options }) => ({ k: 'choice', options: options.map(antIcon) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ o }) => { const { ant, dirs } = objInfo(o); return dirArrows(ant, dirs, 'truth'); },
+  hints: ({ o }) => {
+    const { ant, dirs } = objInfo(o), nrm = dirs.length === 2 ? p3(normalize(cross(dirs[0]!, dirs[1]!))) : null;
+    return [
+      [ring3(ant, 0.25)],
+      [note3(p3(add(ant, [0, 0, 0.55])), 'never leave it')],
+      [nudge3(ant, p3(add(ant, scale(dirs[0]!, 0.9))), 'one way')],
+      nrm ? [{ k: 'plane3', point: ant, normal: nrm, size: 1.4, role: 'hint', opacity: 0.35 }] : [{ k: 'axis3', point: ant, dir: dirs[0]!, length: 2.2, role: 'hint' }],
+    ];
+  },
+});
+
+type Pic = 'circle' | 'disk' | 'square' | 'segment' | 'outline' | 'wave' | 'lollipop' | 'flag' | 'kite';
+const picEls = (p: Pic, at: V2, role: Role = 'given'): El2[] => {
+  const P = (x: number, y: number): V2 => [at[0] + x, at[1] + y];
+  switch (p) {
+    case 'circle': return [circ(at, 0.9, role)];
+    case 'disk': return [circ(at, 0.9, role, true)];
+    case 'square': return [poly([P(-0.8, -0.8), P(0.8, -0.8), P(0.8, 0.8), P(-0.8, 0.8)], role, true)];
+    case 'segment': return [seg(P(-1, -0.6), P(1, 0.7), role, 3)];
+    case 'outline': return [poly([P(-0.8, -0.8), P(0.8, -0.8), P(0.8, 0.8), P(-0.8, 0.8)], role, false, 3)];
+    case 'wave': return [{ k: 'param', f: (s) => P(-1 + 2 * s, 0.5 * Math.sin(s * 2 * PI)), from: 0, to: 1, role, width: 3 }];
+    case 'lollipop': return [circ(P(0, 0.35), 0.6, role, true), seg(P(0, -0.25), P(0, -1.1), role, 3)];
+    case 'flag': return [poly([P(-0.2, 0), P(0.9, 0), P(0.9, 0.9), P(-0.2, 0.9)], role, true), seg(P(-0.2, 0), P(-1, -0.9), role, 3)];
+    case 'kite': return [poly([P(0, 1), P(0.6, 0.3), P(0, -0.2), P(-0.6, 0.3)], role, true), { k: 'param', f: (s) => P(0.25 * Math.sin(s * 3 * PI), -0.2 - s), from: 0, to: 0.95, role, width: 3 }];
+  }
+};
+const PURE: Pic[] = ['circle', 'disk', 'square', 'segment', 'outline', 'wave'], MIXED: Pic[] = ['lollipop', 'flag', 'kite'];
+const oddDim = defineProbe<{ pics: Pic[]; answer: number }, number>({
+  id: 'geometry.curves-and-surfaces/odd-one-out', concept: 'geometry.curves-and-surfaces', pattern: 'pick-picture', prompt: 'Which shape mixes two dimensions?', difficulty: 3,
+  generate: (r) => { const answer = r.int(0, 3), pure = r.shuffle([...PURE]).slice(0, 3), pics = [...pure]; pics.splice(answer, 0, r.pick(MIXED)); return { pics, answer }; },
+  scene: ({ pics }) => scene2([-0.3, -1.9, 11.3, 1.7], ...pics.flatMap((p, i) => [...picEls(p, [1.4 + 2.85 * i, 0.15]), txt([1.4 + 2.85 * i, -1.55], 'ABCD'[i]!, 'given', 15)])),
+  widget: ({ pics }) => ({ k: 'choice', options: pics.map((p) => scene2([-2.2, -1.4, 2.2, 1.4], ...picEls(p, [0, 0]))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ pics, answer }) => [...picEls(pics[answer]!, [1.4 + 2.85 * answer, 0.15], 'truth'), truthText([1.4 + 2.85 * answer, 1.5], 'parts 2D and 1D', 13)],
+  hints: ({ pics }) => {
+    const spots = (p: Pic, at: V2): V2[] => {
+      const P = (x: number, y: number): V2 => [at[0] + x, at[1] + y];
+      return p === 'circle' ? [P(0.9, 0), P(0, -0.9)] : p === 'disk' || p === 'square' ? [P(0, 0), P(0.3, -0.3)] : p === 'segment' ? [P(0, 0.05), P(-0.6, -0.33)]
+        : p === 'outline' ? [P(0.8, 0), P(0, -0.8)] : p === 'wave' ? [P(-0.5, 0.5), P(0.5, -0.5)] : p === 'lollipop' ? [P(0, 0.35), P(0, -0.8)] : p === 'flag' ? [P(0.35, 0.45), P(-0.6, -0.45)] : [P(0, 0.4), P(0.2, -0.8)];
+    };
+    const dims = (p: Pic): string[] => p === 'disk' || p === 'square' ? ['2', '2'] : MIXED.includes(p) ? ['2', '1'] : ['1', '1'];
+    return [
+      pics.map((_, i) => ring([1.4 + 2.85 * i, 0.15], 1.25)),
+      [note([5.5, 1.45], 'zoom into parts', 14)],
+      pics.flatMap((p, i) => spots(p, [1.4 + 2.85 * i, 0.15]).map((s) => circ(s, 0.2, 'hint', true))),
+      pics.flatMap((p, i) => spots(p, [1.4 + 2.85 * i, 0.15]).map((s, k) => note(pl(s, [0.35, 0.3]), dims(p)[k]!, 13))),
+    ];
+  },
+});
+
 export const probes = [
   pyHyp, pySquares, rayExit, crossAxis, gridDist, swing, quarterTurn, measure, thirdAngle, thirdWedge, scaleCorner, missingSide,
   circleRay, topHalf, roll, arcLength, shearArea, triArea, slantBox, stacks, place3, step3, tiltSheet, linePlane,
   sphereLine, sphereRay, mirrorCorner, handed, sameShape, moveKeep, ccCount, ccPlace,
+  dropFoot, slopeFlip, wrapEdge, diagPath, donutLoop, twoSpheres, circleSphere, threeSpheres,
+  reachRange, reachRing, whichTriple, whatShape, spherePlane, repeatEq, interiorCount, interiorPick, shrinkDisk,
+  convexCount, starLeak, overlapConvex, dimCount, antDirs, oddDim,
 ];
 void [hop, hops, mark, ring3, nudge3, note3, lineScene, shuffled, norm, sub, dot, cross, normalize, homog, rotX, rotY, rotZ, mulV, rotOf, transOf, inPoly, polyDist, ringFill, circlePts, circle3, axes3, t3, pt3, s3, torusWire];
 export type { Mat, Scene2, Scene3 };

@@ -16,6 +16,8 @@ const coef = (a: number, v = 'x') => (a === 1 ? v : a === -1 ? `−${v}` : `${n(
 const lin = (a: number, b: number, v = 'x') => (a === 0 ? n(b) : b === 0 ? coef(a, v) : `${coef(a, v)}${sgn(b)}`);
 /** "x² − 2x − 8" */
 const quad = (b: number, c: number) => `x²${b === 0 ? '' : b === 1 ? ' + x' : b === -1 ? ' − x' : sgn(b) + 'x'}${c === 0 ? '' : sgn(c)}`;
+/** A bracket hint clamped to the drawn line [lo, hi]. */
+const brk = (lo: number, hi: number, a: number, b: number, y = 0) => bracket(Math.max(a, lo), Math.min(b, hi), y);
 const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0);
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -87,13 +89,13 @@ const varShift = defineProbe<{ x: number; k: number }, number>({
     { k: 'point', at: [x, 0], role: 'accent', size: 8, label: 'x' },
     { k: 'text', at: [-6, 1.9], text: `x = ${n(x)}` },
     { k: 'text', at: [6, 1.9], text: `x ${k > 0 ? '+' : '−'} ${Math.abs(k)} = ?` }),
-  widget: ({ x }) => ({ k: 'value', min: -10, max: 10, step: 1, start: x, display: 'numberline' }),
+  widget: ({ x }) => ({ k: 'value', min: -10, max: 10, step: 1, start: x > 0 ? -10 : 10, display: 'numberline' }),
   truth: ({ x, k }) => x + k,
   reveal: ({ x, k }) => [...hop(x, x + k, 'truth'), truthPoint([x + k, 0], n(x + k))],
   hints: ({ x, k }) => [
     [ring([x, 0])],
     [nudge([x, -0.9], [x + Math.sign(k) * 2.2, -0.9], k > 0 ? 'right' : 'left')],
-    [bracket(x + k - 2, x + k + 2)],
+    [brk(-10, 10, x + k - 2, x + k + 2)],
     hops(x, Math.sign(k), Math.abs(k), 'hint'),
   ],
   misconceptions: [
@@ -120,13 +122,13 @@ const varFollow = defineProbe<{ a: number; b: number; k: number }, number>({
       { k: 'point', at: [x, 0], role: 'accent', size: 8, label: 'x' },
       { k: 'text', at: [-8, 2.0], text: `k = ${n(k)}` });
   },
-  widget: ({ b }) => ({ k: 'value', min: -10, max: 10, step: 1, start: b, display: 'numberline' }),
+  widget: ({ b }) => ({ k: 'value', min: -10, max: 10, step: 1, start: b > 0 ? -10 : 10, display: 'numberline' }),
   truth: ({ b, k }) => b + k,
   reveal: ({ b, k }) => [...hop(b, b + k, 'truth'), truthPoint([b + k, 0], n(b + k))],
   hints: ({ a, b, k }) => [
     [ring([b, 0])],
     [{ k: 'interval', a: Math.min(a, a + k), b: Math.max(a, a + k), y: -0.8, role: 'hint' }, note([a + k / 2, -1.5], 'same gap')],
-    [bracket(b + k - 2, b + k + 2)],
+    [brk(-10, 10, b + k - 2, b + k + 2)],
     hops(b, Math.sign(k), Math.abs(k), 'hint'),
   ],
   misconceptions: [
@@ -148,13 +150,13 @@ const exprLine = defineProbe<{ a: number; b: number; x: number }, number>({
     { k: 'point', at: [x, 0], role: 'accent', size: 8, label: 'x' },
     { k: 'text', at: [-6, 1.9], text: `x = ${n(x)}` },
     { k: 'text', at: [6, 1.9], text: lin(a, b) }),
-  widget: ({ x }) => ({ k: 'value', min: -12, max: 12, step: 1, start: x, display: 'numberline' }),
+  widget: ({ x }) => ({ k: 'value', min: -12, max: 12, step: 1, start: x > 0 ? -12 : 12, display: 'numberline' }),
   truth: ({ a, b, x }) => a * x + b,
   reveal: ({ a, b, x }) => [{ k: 'point', at: [a * x, 0], role: 'truth', size: 5, label: `${n(a)}x` }, ...hop(a * x, a * x + b, 'truth'), truthPoint([a * x + b, 0], n(a * x + b))],
   hints: ({ a, b, x }) => [
     [ring([6, 1.9], 1.4)],
     [note([6, 1.0], '× before +'), nudge([0, -0.9], [Math.sign(a * x) * 3, -0.9], a * x < 0 ? `${n(a)}x < 0` : `${n(a)}x > 0`)],
-    [bracket(a * x + b - 3, a * x + b + 3)],
+    [brk(-12, 12, a * x + b - 3, a * x + b + 3)],
     [mark([a * x, 0], `${n(a)} × ${n(x)}`)],
   ],
   misconceptions: [
@@ -284,7 +286,7 @@ const solveUndo = defineProbe<{ a: number; x: number; b: number }, number>({
   hints: ({ a, x, b }) => [
     [ring([2.2, 1.9], 1.3)],
     [note([0, 1.0], b > 0 ? `− ${b} both sides` : `+ ${-b} both sides`)],
-    [bracket(x - 2, x + 2)],
+    [brk(-10, 10, x - 2, x + 2)],
     [note([0, -1.6], `${n(a)}x = ${n(a * x)}`)],
   ],
   misconceptions: [
@@ -306,7 +308,7 @@ const ineqPaint = defineProbe<{ a: number; b: number; t: number; op: '>' | '<' }
     return [
       [ring([0, 1.9], 1.8)],
       [note([0, 1.0], a < 0 ? '÷ negative flips' : 'boundary first')],
-      [bracket(t - 1, t + 1)],
+      [brk(-10, 10, t - 1, t + 1)],
       [mark([tp, 0], `x = ${tp}: ${n(val)}`), note([tp, -1.6], (op === '>' ? val > a * t + b : val < a * t + b) ? 'true here' : 'false here')],
     ];
   },
@@ -373,7 +375,7 @@ const sumStack = defineProbe<{ term: number; n: number }, number>({
     return [
       [ring([f(1) / 2, 0.8], Math.max(0.6, f(1) / 2))],
       [note([20, 4.4], 'add every bar')],
-      [bracket(s - 3, s + 3)],
+      [brk(0, 30, s - 3, s + 3)],
       [...hop(0, f(1), 'hint'), ...hop(f(1), f(1) + f(2), 'hint'), note([f(1) + f(2), -1.6], `${f(1)} + ${f(2)} + …`)],
     ];
   },
@@ -466,7 +468,7 @@ const setsDrop = defineProbe<{ A: number[]; B: number[]; e: number; target: Reg;
   judge: (p, { target }) => { const ok = regionOf(p) === target; return { ok, err: ok ? 0 : 1 }; },
   reveal: ({ e, target }) => [truthPoint(SLOTS[target][0]!, String(e)), { k: 'circle', c: regionCentre[target], r: 0.55, role: 'truth' }],
   hints: ({ e, A, B }) => [
-    [ring([-5.9, 1.4], 1.6), ring([-5.9, -1.4], 1.6)],
+    [box(-7.5, 0.95, -4.3, 1.85, 'hint'), box(-7.5, -1.85, -4.3, -0.95, 'hint')],
     [note([-5.9, 2.5], A.includes(e) ? `${e} ∈ A` : `${e} ∉ A`)],
     [note([-5.9, -2.5], B.includes(e) ? `${e} ∈ B` : `${e} ∉ B`)],
     [A.includes(e) ? { k: 'circle', c: VA, r: VR + 0.08, role: 'hint' } : note([-2.6, 3.2], 'outside A'),
@@ -529,7 +531,7 @@ const coordRead = defineProbe<{ x: number; y: number }, number>({
   hints: ({ x, y }) => [
     [ring([x, y])],
     [nudge([x, y], [x, y - Math.sign(y) * 1.5], y > 0 ? 'straight down' : 'straight up')],
-    [bracket(x - 1, x + 1)],
+    [brk(-6, 6, x - 1, x + 1)],
     [seg([x, y], [x, 0], 'hint', true)],
   ],
   misconceptions: [{ test: (p, { y }) => p === y, hint: ({ x, y }) => [note([x, y + Math.sign(y) * 0.9], 'that is y'), nudge([x, y], [x, y - Math.sign(y) * 1.5])] }],
@@ -549,7 +551,7 @@ const fnMachine = defineProbe<{ a: number; b: number; x: number }, number>({
   hints: ({ a, b, x }) => [
     [ring([-8.6, 3.8], 0.8)],
     [note([0, 5.7], `first × ${n(a)}`)],
-    [bracket(a * x + b - 3, a * x + b + 3)],
+    [brk(-12, 12, a * x + b - 3, a * x + b + 3)],
     [mark([a * x, 0], `${n(a)} × ${n(x)}`), ...hop(a * x, a * x + b, 'hint')],
   ],
   misconceptions: [
@@ -899,7 +901,7 @@ const qfRoot = defineProbe<{ r1: number; r2: number }, number>({
     return [
       [mark([-b / 2, 0], `−b/2 = ${n(-b / 2)}`)],
       [nudge([-b / 2, -0.9], [-b / 2 + 2, -0.9], 'larger: right')],
-      [bracket(r2 - 2, r2 + 2)],
+      [brk(-8, 8, r2 - 2, r2 + 2)],
       [note([0, 1.0], `b² − 4c = ${D}`)],
     ];
   },
@@ -1000,7 +1002,7 @@ const compMachines = defineProbe<{ ops: [Op, Op]; x: number }, number>({
     return [
       [ring([-4.5, 3.9], 1.6)],
       [note([-4.5, 5.8], 'this box first')],
-      [bracket(o - 3, o + 3)],
+      [brk(-15, 15, o - 3, o + 3)],
       [mark([m, 0], `middle ${n(m)}`)],
     ];
   },
@@ -1048,7 +1050,7 @@ const invInput = defineProbe<{ a: number; b: number; x: number }, number>({
   hints: ({ a, b, x }) => [
     [ring([7.8, 3.9], 0.9)],
     [nudge([6.6, 5.6], [-6.6, 5.6], 'run it backwards')],
-    [bracket(x - 2, x + 2)],
+    [brk(-10, 10, x - 2, x + 2)],
     [note([0, 1.6], `${n(a)}x = ${n(a * x)}`)],
   ],
   misconceptions: [
@@ -1166,7 +1168,7 @@ const mapArrow = defineProbe<{ rule: number; dom: number[]; e: number }, number>
   hints: ({ rule, e }) => [
     [ring([e, 3.6])],
     [note([7, 3.6], `f(${n(e)}) = ?`)],
-    [bracket(MAPRULES[rule]!.f(e) - 2, MAPRULES[rule]!.f(e) + 2)],
+    [brk(-4, 10, MAPRULES[rule]!.f(e) - 2, MAPRULES[rule]!.f(e) + 2)],
     [note([7, 2.6], MAPRULES[rule]!.t.replace('f(x)', `f(${n(e)})`).replace(/x/g, `(${n(e)})`))],
   ],
   misconceptions: [{ test: (p, { e }) => p === e, hint: () => [note([7, 1.6], 'apply the rule')] }],
@@ -1774,7 +1776,7 @@ const psSub = defineProbe<{ x1: number; x2: number }, number>({
     return [
       [ring([3.4, 4.9], 1.5)],
       [clipCurve((x) => x + m, -5.5, 5.5, -5.5, 5.5, 'hint')],
-      [bracket(x1 - 1, x1 + 1)],
+      [brk(-5, 5, x1 - 1, x1 + 1)],
       [note([0, -4.9], `2x²${m === 0 ? '' : ` ${m > 0 ? '+' : '−'} ${Math.abs(2 * m)}x`} − ${Math.abs(m * m - R)} = 0`)],
     ];
   },
@@ -1945,7 +1947,7 @@ const logProduct = defineProbe<{ a: number; b: number }, number>({
   hints: ({ a, b }) => [
     [mark([a, 0], `ln e${sup(a)} = ${a}`)],
     [note([3.5, 1.2], '× becomes +')],
-    [bracket(a + b - 2, a + b + 2)],
+    [brk(-3, 10, a + b - 2, a + b + 2)],
     hop(a, a + b, 'hint'),
   ],
   misconceptions: [
