@@ -38,6 +38,7 @@ function wrongValue(w, t) {
 }
 
 const server = process.env.URL ? null : spawn(process.execPath, [`${root}/apps/web/node_modules/vite/bin/vite.js`, '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: `${root}/apps/web`, stdio: 'pipe' });
+process.on('exit', () => server?.kill());
 const base = process.env.URL ?? `http://localhost:${PORT}/`;
 if (server) await new Promise((ok, fail) => {
   const to = setTimeout(() => fail(new Error('dev server did not start')), 60000);

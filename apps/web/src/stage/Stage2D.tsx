@@ -132,7 +132,7 @@ function Element({ e, v }: { e: El2; v: View }) {
       return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={cls(e, 'stroke')} strokeWidth={7} strokeLinecap="butt" />
         <circle cx={a[0]} cy={a[1]} r={7} className={cls(e, e.openA ? 'openend' : 'dot')} /><circle cx={b[0]} cy={b[1]} r={7} className={cls(e, e.openB ? 'openend' : 'dot')} /></g>;
     }
-    case 'text': { const [x, y] = v.S(e.at); return <text x={x} y={y} className={`lbl big r-${e.role ?? 'given'}`} fontSize={e.size ?? 16} textAnchor="middle" dominantBaseline="middle" opacity={op}>{e.text}</text>; }
+    case 'text': { const [x, y] = v.S(e.at); return <text x={x} y={y} className={`lbl big r-${e.role ?? 'given'}`} style={{ fontSize: e.size ?? 20 }} textAnchor="middle" dominantBaseline="middle" opacity={op}>{e.text}</text>; }
     case 'matrix': {
       const c = e.cell ?? 34, rows = e.rows, [x, y] = v.S(e.at), h = rows.length * c, w = (rows[0]?.length ?? 1) * c * 1.4;
       return <g opacity={op} className={`matrix r-${e.role ?? 'given'}`}>

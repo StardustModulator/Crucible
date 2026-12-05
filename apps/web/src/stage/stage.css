@@ -15,7 +15,7 @@
 .stage2d .tick { stroke: var(--ink); stroke-width: 1.4; }
 .stage2d .ticklbl { font: 500 13px var(--mono); fill: var(--ink-2); text-anchor: middle; }
 .stage2d .lbl { font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
-.stage2d .lbl.big { font: 700 22px var(--display); letter-spacing: -0.02em; }
+.stage2d .lbl.big { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; } /* size comes from the element */
 .stage2d .cellnum { font: 500 15px var(--mono); fill: var(--ink); }
 .stage2d .bracket { fill: none; stroke: var(--ink); stroke-width: 1.6; }
 .stage2d .armbase { fill: var(--silver-2); stroke: var(--ink-2); stroke-width: 1.2; }

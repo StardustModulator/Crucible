@@ -21,7 +21,7 @@ const linePlace = defineProbe<{ L: number; x: number }, number>({
     { k: 'numberline', from: L, to: L + 10, step: 1, role: 'fixed', labels: false },
     { k: 'text', at: [L, -0.55], text: String(L), size: 18 },
     { k: 'text', at: [L + 10, -0.55], text: String(L + 10), size: 18 },
-    { k: 'text', at: [L + 5, 1.9], text: String(x), size: 30, role: 'accent' }),
+    { k: 'text', at: [L + 5, 1.9], text: String(x), size: 30 }),
   widget: ({ L }) => ({ k: 'value', min: L, max: L + 10, step: 1, start: L, display: 'numberline' }),
   truth: ({ x }) => x,
   reveal: ({ L, x }) => [{ k: 'interval', a: L, b: x, y: 0.8, role: 'truth' }, truthText([(L + x) / 2, 1.3], `+${x - L}`, 16), truthPoint([x, 0], String(x))],
@@ -51,14 +51,14 @@ const absOrder = defineProbe<{ xs: number[]; shown: number[] }, number[]>({
   },
   scene: ({ xs }) => lineScene(-10, 10,
     ...xs.map((x): El2 => ({ k: 'point', at: [x, 0], role: 'given', size: 8, label: n(x) })),
-    { k: 'text', at: [0, 2.0], text: '|x|', size: 24 }),
+    { k: 'text', at: [0, 2.25], text: '|x|', size: 24 }),
   widget: ({ xs, shown }) => ({ k: 'order', tiles: shown.map((k) => n(xs[k]!)) }),
   truth: ({ xs, shown }) => shown.map((_, j) => j).sort((a, b) => Math.abs(xs[shown[a]!]!) - Math.abs(xs[shown[b]!]!)),
   reveal: ({ xs }) => {
     const rank = [...xs].sort((a, b) => Math.abs(a) - Math.abs(b));
     return rank.flatMap((x, k): El2[] => [
-      { k: 'interval', a: Math.min(0, x), b: Math.max(0, x), y: 0.7 + k * 0.4, role: 'truth' },
-      truthText([x + Math.sign(x) * 0.6, 0.7 + k * 0.4], String(Math.abs(x)), 13),
+      { k: 'interval', a: Math.min(0, x), b: Math.max(0, x), y: 0.6 + k * 0.3, role: 'truth' },
+      truthText([x + Math.sign(x) * 0.6, 0.6 + k * 0.3], String(Math.abs(x)), 13),
     ]);
   },
   hints: ({ xs }) => {
@@ -121,7 +121,7 @@ const divHops = defineProbe<{ d: number; q: number; hi: number }, number>({
   },
   scene: ({ d, q, hi }) => lineScene(0, hi,
     ...hop(0, d, 'given', `+${d}`),
-    { k: 'point', at: [d * q, 0], role: 'accent', size: 9 },
+    { k: 'point', at: [d * q, 0], role: 'given', size: 9, label: 'here' },
     { k: 'text', at: [hi / 2, 2.2], text: `${d * q} ÷ ${d}`, size: 24 }),
   widget: () => ({ k: 'count', max: 15, start: 0 }),
   truth: ({ q }) => q,
@@ -130,7 +130,7 @@ const divHops = defineProbe<{ d: number; q: number; hi: number }, number>({
     [ring([d * q, 0])],
     [nudge([0, -0.9], [Math.min(2 * d, d * q), -0.9], 'same hops')],
     [note([hi / 2, -1.5], `${d} × ? = ${d * q}`)],
-    [...hops(0, d, Math.min(2, q - 1), 'hint'), mark([d, 0], String(d)), mark([2 * d, 0], String(2 * d))],
+    [...hops(d, d, Math.min(2, q - 2), 'hint'), mark([d, 0]), mark([2 * d, 0])],
   ],
   misconceptions: [
     { test: (v, { d, q }) => v === d * q - d, hint: ({ hi }) => [note([hi / 2, -2.0], 'count the hops')] },
@@ -214,7 +214,7 @@ const decGrid = defineProbe<{ a: number; b: number }, number>({
   widget: () => ({ k: 'value', min: 0, max: 1, step: 0.01, display: 'slider', start: 0 }),
   truth: ({ a, b }) => Number(((10 * a + b) / 100).toFixed(2)),
   tolerance: 0.004,
-  reveal: ({ a, b }) => [truthText([5, 10.75], `${10 * a + b}/100 = ${((10 * a + b) / 100).toFixed(2)}`, 22)],
+  reveal: ({ a, b }) => [truthText([5, 10.6], `${10 * a + b}/100 = ${((10 * a + b) / 100).toFixed(2)}`, 22)],
   hints: ({ a, b }) => [
     [rect(0, 0, 1, 10, 'hint', false, 3.5)],
     [note([5, -1.45], '1 column = 0.1')],
@@ -308,7 +308,7 @@ const powGrowth = defineProbe<PowI, number>({
     return [
       [ring([x(k - 1), last], 0.6)],
       Array.from({ length: k - 2 }, (_, j): El2 => nudge([x(j + 1) + 0.15, h(j + 1) + 0.5], [x(j + 2) - 0.25, h(j + 2) + 0.9], `×${b}`)),
-      [{ k: 'segment', a: [x(k - 1) - 0.45, last], b: [x(k) + 0.45, last], role: 'hint', width: 2, dash: true }, note([x(k), last + 0.45], 'taller than this', 13)],
+      [{ k: 'segment', a: [x(k - 1) - 0.45, last], b: [x(k) + 0.6, last], role: 'hint', width: 2, dash: true }, note([x(k) + 2.0, last], 'taller than this', 13)],
       Array.from({ length: b }, (_, j): El2 => ({ k: 'bar', x: x(k), y0: j * last, h: last, w: 0.9, role: 'hint', label: String(b ** (k - 1)) })),
     ];
   },
@@ -324,7 +324,7 @@ const rootTiles = defineProbe<{ s: number }, number>({
   generate: (r) => ({ s: r.int(3, 9) }),
   scene: ({ s }) => scene2([-0.6, -1.8, 11.6, 5.8],
     pile(s * s, [0.2, 4.8], 'given', 10, 0.42),
-    { k: 'text', at: [2.1, 0.7], text: `${s * s} tiles`, size: 20 },
+    { k: 'text', at: [2.1, 4.8 - (Math.ceil((s * s) / 10) - 1) * 0.42 - 0.75], text: `${s * s} tiles`, size: 20 },
     { k: 'arrow', from: [4.6, 3.0], to: [5.6, 3.0], role: 'fixed', width: 2.5 },
     { ...rect(6, 0.6, 10.4, 5.0, 'fixed', false, 2), dash: true },
     { k: 'text', at: [8.2, 5.4], text: 'make a square', size: 16 },
@@ -340,7 +340,7 @@ const rootTiles = defineProbe<{ s: number }, number>({
     const A = s * s, rows = Math.ceil(A / 10), g = 4.4 / s, pts: V2[] = [];
     for (let i = 0; i < s - 1; i++) for (let j = 0; j < s - 1; j++) pts.push([6 + g * (i + 0.5), 0.6 + g * (j + 0.5)]);
     return [
-      [ring([0.2 + (Math.min(A, 10) - 1) * 0.21, 4.8 - (rows - 1) * 0.21], 0.6 + Math.max(Math.min(A, 10) * 0.21, rows * 0.21))],
+      [ring([0.2 + (Math.min(A, 10) - 1) * 0.21, 4.8 - (rows - 1) * 0.21], 0.45 + Math.max((Math.min(A, 10) - 1) * 0.21, (rows - 1) * 0.21))],
       [note([8.2, -0.5], 'side × side')],
       [note([8.2, -1.2], `between ${s - 2} and ${s + 2}`)],
       [{ k: 'dots', pts, role: 'hint', size: 5 }, note([2.1, -0.5], `${s - 1}×${s - 1} = ${(s - 1) ** 2} < ${A}`, 16)],
@@ -367,7 +367,7 @@ const ratioSplit = defineProbe<{ a: number; b: number; k: number }, number>({
   truth: ({ a, k }) => a * k,
   reveal: ({ a, b, k }) => { const L = (a + b) * k; return [
     rect(0, 0.45, a * k, 0.95, 'truth', true, 2.5),
-    { k: 'segment', a: [a * k, -0.2], b: [a * k, 1.2], role: 'truth', width: 3 },
+    { k: 'segment', a: [a * k, 0.2], b: [a * k, 1.2], role: 'truth', width: 3 },
     truthText([L / 2, -1.3], `${a * k} : ${b * k}`, 20),
   ]; },
   hints: ({ a, b, k }) => { const L = (a + b) * k; return [

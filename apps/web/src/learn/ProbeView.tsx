@@ -56,7 +56,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
 
   const check = () => {
     if (finished) { onNext(); return; }
-    if (value === null) { setFlash('Move the ? first'); setShake((k) => k + 1); return; }
+    if (value === null) { setFlash(widget.k === 'choice' ? 'Pick a card first' : widget.k === 'count' ? 'Set a number first' : 'Move the ? first'); setShake((k) => k + 1); return; }
     const v = runner.commit(value);
     if (v.kind === 'correct') {
       setPhase('correct'); setOverlays(probe.reveal(inst));
@@ -71,6 +71,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
   const reveal = () => {
     if (revealBlocked) return;
     setOverlays(runner.reveal()); setPhase('revealed'); setFlash('Here is the answer');
+    if (widget.k === 'order') setValue(probe.truth(inst)); // tiles slide into the right order
     onFinish(runner.toAttempt(Date.now(), task.kind === 'review'));
   };
   const takeDetour = () => { if (detour && onDetour) onDetour(detour, runner.toAttempt(Date.now(), task.kind === 'review')); };
