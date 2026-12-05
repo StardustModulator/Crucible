@@ -101,3 +101,9 @@
 .stage3d { position: relative; }
 .labels3 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .labels3 > span { position: absolute; left: 0; top: 0; will-change: transform; }
+
+/* arms take their role colour when not the default given/fixed */
+.stage2d .arm.r-truth .link { stroke: var(--r-truth); stroke-opacity: .8; }
+.stage2d .arm.r-hint .link { stroke: var(--r-hint); stroke-opacity: .8; }
+.stage2d .arm.r-ghost .link, .stage2d .arm.r-pred .link, .stage2d .arm.r-accent .link { stroke: var(--r-accent); stroke-opacity: .7; }
+.stage2d .arm.r-truth .tip { fill: var(--r-truth); } .stage2d .arm.r-hint .tip { fill: var(--r-hint); }

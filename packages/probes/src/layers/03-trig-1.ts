@@ -56,11 +56,11 @@ const radWalk = defineProbe<{ s: number }, number>({
   generate: (r) => ({ s: r.pick([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]) }),
   scene: ({ s }) => scene2([-2.9, -2.25, 2.9, 1.55],
     circ(1), seg([0, 0], [1, 0], 'fixed', 2, false, 'r = 1'),
-    pt([1, 0], 'given', 'start'),
+    pt([1, 0], 'given'), txt([1.35, -0.28], 'start', 'given', 15),
     seg([-s / 2, -1.72], [s / 2, -1.72], 'accent', 5),
     ...range(0, Math.floor(s), 1).map((k) => seg([-s / 2 + k, -1.6], [-s / 2 + k, -1.84], 'accent', 2)),
-    txt([0, -2.05], `rope = ${n(s)}`, 'accent', 16),
-    { k: 'text', at: [-2.1, 1.25], text: 'walk ↺', role: 'given', size: 16 }),
+    txt([0, -2.05], `rope = ${n(s)}`, 'accent', 16), txt([-s / 2 + 0.5, -1.45], '1', 'accent', 14),
+    { k: 'text', at: [-1.45, 1.2], text: 'walk ↺', role: 'given', size: 16 }),
   widget: () => ({ k: 'angle', center: [0, 0], radius: 1, start: 0 }),
   truth: ({ s }) => wrap(s),
   reveal: ({ s }) => [arcEl(0, s, 1, 'truth', `${n(s)} rad`), { k: 'arrow', from: [0, 0], to: P(s), role: 'truth', width: 3 }, truthPoint(P(s))],
@@ -68,11 +68,11 @@ const radWalk = defineProbe<{ s: number }, number>({
     [ring([1, 0], 0.22)],
     [...turnHint(0.05, 1, 1.25, 0.9), note([1.95, 0.75], 'counter-clockwise', 14)],
     [wedge(s - 0.5, s + 0.5, 1.05, 'hint')],
-    [arcEl(0, 1, 1, 'hint', '1 rad'), mark(P(1)), note([0, 0.35], `${n(s)} of these`, 14)],
+    [arcEl(0, 1, 1, 'hint'), wedge(0, 1, 0.25, 'hint'), mark(P(1)), note(P(0.5, 0.62), '1 rad', 14), note([0, -0.4], `${n(s)} of these`, 14)],
   ],
   misconceptions: [
     { test: (p, { s }) => nearAng(p, -s) && !nearAng(s, -s), hint: () => [...turnHint(0.05, 1, 1.25, 0.9), note([1.95, 0.75], 'counter-clockwise', 14)] },
-    { test: (p, { s }) => nearAng(p, (s * PI) / 2), hint: () => [arcEl(0, 1, 1, 'hint', '1 rad'), note([0, 0.35], '1 rad ≈ 57°', 14)] },
+    { test: (p, { s }) => nearAng(p, (s * PI) / 2), hint: () => [arcEl(0, 1, 1, 'hint'), note(P(0.5, 0.62), '1 rad ≈ 57°', 14)] },
     { test: (p, { s }) => nearAng(p, s * DEG, 4 * DEG), hint: () => [note([0, 0.35], 'radians, not degrees', 14)] },
   ],
 });
@@ -121,14 +121,14 @@ const ucPlace = defineProbe<{ d: number }, V2>({
   truth: ({ d }) => P(d * DEG),
   reveal: ({ d }) => [{ k: 'arrow', from: [0, 0], to: P(d * DEG), role: 'truth', width: 3 }, wedge(0, d * DEG, 0.3, 'truth'), truthPoint(P(d * DEG), `${d}°`)],
   hints: ({ d }) => {
-    const q = Math.floor(d / 90) * 90;
+    const q = Math.ceil(d / 90) * 90 - 90;
     return [
       [ring([1, 0], 0.2)],
       [...turnHint(0.05, 1), note([1.45, 0.95], '↺', 22)],
       [wedge((d - 20) * DEG, (d + 20) * DEG, 1.1, 'hint')],
       q > 0
         ? [hseg([0, 0], P(q * DEG), true), wedge(0, q * DEG, 0.35, 'hint'), note([-1.3, 0.85], `${q}° + ${d - q}°`, 15)]
-        : [hseg([0, 0], P(PI / 4, 1.3), true), note([-1.3, 0.85], '45° line', 15)],
+        : d === 90 ? [wedge(0, PI / 4, 0.35, 'hint'), note([-1.3, 0.85], 'quarter turn', 15)] : [hseg([0, 0], P(PI / 4, 1.3), true), note([-1.3, 0.85], '45° line', 15)],
     ];
   },
   misconceptions: [
@@ -161,7 +161,7 @@ const ucWrap = defineProbe<{ k: number; d: number }, number>({
       [wedge(wrap(th) - 25 * DEG, wrap(th) + 25 * DEG, 1.1, 'hint')],
       neg
         ? [1, 2, 3].map((j) => hseg([0, 0], P((-j * PI) / 2, 1.2), true)).concat([note([-1.3, 0.85], 'quarter = π/2', 14)])
-        : [note([-1.25, 0.85], `${piLabel(k, d)} − 2π`, 15), hseg([0, 0], [1.2, 0], true)],
+        : [note([1.2, -1.2], `${piLabel(k, d)} − 2π`, 15), hseg([0, 0], [1.2, 0], true)],
     ];
   },
   misconceptions: [
@@ -206,8 +206,9 @@ const cosShadow = defineProbe<{ d: number }, number>({
 /** Where is sin θ (or cos θ) positive / negative? Pick the shaded half. */
 type Half = 0 | 1 | 2 | 3; // upper, lower, right, left
 const HALF_ARC: Record<Half, [number, number]> = { 0: [0, PI], 1: [PI, 2 * PI], 2: [-PI / 2, PI / 2], 3: [PI / 2, 1.5 * PI] };
+const halfDisk = (h: Half, role: Role): El2 => ({ k: 'polyline', pts: range(0, 36, 1).map((j) => P(HALF_ARC[h][0] + ((HALF_ARC[h][1] - HALF_ARC[h][0]) * j) / 36)), closed: true, fill: true, role, width: 2 });
 const halfScene = (h: Half): Scene2 => scene2([-1.35, -1.35, 1.35, 1.35],
-  { k: 'grid', step: 0.5, role: 'fixed' }, wedge(HALF_ARC[h][0], HALF_ARC[h][1], 1, 'accent'), circ(1, 'given'));
+  { k: 'grid', step: 0.5, role: 'fixed' }, halfDisk(h, 'accent'), circ(1, 'given'));
 const signHalf = defineProbe<{ fn: 'sin' | 'cos'; sg: 1 | -1; d: number; options: Half[]; answer: number }, number>({
   id: 'trig.sin-cos/sign-half', concept: 'trig.sin-cos', pattern: 'pick-picture', prompt: 'Which shaded half makes it true?', difficulty: 2,
   generate: (r) => {
@@ -229,7 +230,7 @@ const signHalf = defineProbe<{ fn: 'sin' | 'cos'; sg: 1 | -1; d: number; options
   truth: ({ answer }) => answer,
   reveal: ({ fn, sg }) => {
     const h: Half = fn === 'sin' ? (sg > 0 ? 0 : 1) : (sg > 0 ? 2 : 3);
-    return [wedge(HALF_ARC[h][0], HALF_ARC[h][1], 1, 'truth'), truthText([1.8, -1.15], `${fn} θ ${sg > 0 ? '>' : '<'} 0`, 18)];
+    return [halfDisk(h, 'truth'), truthText([1.8, -1.15], `${fn} θ ${sg > 0 ? '>' : '<'} 0`, 18)];
   },
   hints: ({ fn, sg, d }) => {
     const p = P(d * DEG);
@@ -253,35 +254,34 @@ const signHalf = defineProbe<{ fn: 'sin' | 'cos'; sg: 1 | -1; d: number; options
 });
 
 // ═════════════ trig.identity ═════════════
-const ID_DEGS = [16, 20, 30, 37, 45, 53, 60, 70, 74] as const;
+const ID_LEGS: readonly [number, number][] = [[0.6, 0.8], [0.8, 0.6], [0.28, 0.96], [0.96, 0.28], [0.352, 0.936], [0.936, 0.352]];
 /** The two shadows of the point are given; how long is the slanted side? */
-const idHyp = defineProbe<{ d: number; sx: 1 | -1; sy: 1 | -1 }, number>({
+const idHyp = defineProbe<{ a: number; b: number; sx: 1 | -1; sy: 1 | -1 }, number>({
   id: 'trig.identity/hypotenuse', concept: 'trig.identity', pattern: 'set-value', prompt: 'How long is the slanted side?', difficulty: 1,
-  generate: (r) => ({ d: r.pick(ID_DEGS), sx: r.sign(), sy: r.sign() }),
-  scene: ({ d, sx, sy }) => {
-    const a = snapTo(Math.cos(d * DEG), 0.01), b = snapTo(Math.sin(d * DEG), 0.01), x = sx * a, y = sy * b;
+  generate: (r) => { const [a, b] = r.pick(ID_LEGS); return { a, b, sx: r.sign(), sy: r.sign() }; },
+  scene: ({ a, b, sx, sy }) => {
+    const x = sx * a, y = sy * b;
     return scene2([-1.6, -1.45, 1.6, 1.45], GRID,
       seg([0, 0], [x, 0], 'accent', 4), seg([x, 0], [x, y], 'accent', 4), seg([0, 0], [x, y], 'given', 2.5, true),
       pt([x, y], 'given', 'P'),
-      txt([x / 2, -sy * 0.2], n(a, 2), 'accent', 18), txt([x + sx * 0.32, y / 2], n(b, 2), 'accent', 18),
+      txt([x / 2, -sy * 0.2], n(a, 3), 'accent', 18), txt([x + sx * 0.35, y / 2], n(b, 3), 'accent', 18),
       txt([x / 2 - sx * 0.22, y / 2 + sy * 0.18], '?', 'ghost', 22));
   },
   widget: () => ({ k: 'value', min: 0, max: 2, step: 0.05, start: 0, display: 'slider' }),
-  truth: () => 1,
-  reveal: ({ d, sx, sy }) => [seg([0, 0], [sx * Math.cos(d * DEG), sy * Math.sin(d * DEG)], 'truth', 3, false, '1'), circ(1, 'truth', [0, 0], true)],
-  hints: ({ d, sx, sy }) => {
-    const a = snapTo(Math.cos(d * DEG), 0.01), b = snapTo(Math.sin(d * DEG), 0.01), x = sx * a, y = sy * b;
-    const tx = -sx * 0.9, ty = -sy * 1.05;
+  truth: ({ a, b }) => Math.hypot(a, b),
+  reveal: ({ a, b, sx, sy }) => [seg([0, 0], [sx * a, sy * b], 'truth', 3, false, '1'), circ(1, 'truth', [0, 0], true)],
+  hints: ({ a, b, sx, sy }) => {
+    const x = sx * a, y = sy * b, tx = -sx * 0.9, ty = -sy * 1.05;
     return [
       [ring([x / 2, y / 2], 0.3)],
       [note([tx, ty], 'a² + b² = c²', 16)],
-      [note([tx, ty + sy * 0.32], `${n(Math.max(a, b), 2)} < c < ${n(a + b, 2)}`, 15)],
-      [note([tx, ty + sy * 0.64], `${n(a, 2)}² + ${n(b, 2)}² = ${n(a * a + b * b, 2)}`, 15)],
+      [note([tx, ty + sy * 0.32], `${n(Math.max(a, b), 3)} < c < ${n(a + b, 3)}`, 15)],
+      [note([tx, ty + sy * 0.64], `${n(a * a, 4)} + ${n(b * b, 4)} = c²`, 15)],
     ];
   },
   misconceptions: [
-    { test: (v, { d }) => Math.abs(v - snapTo(Math.cos(d * DEG) + Math.sin(d * DEG), 0.05)) < 0.04, hint: ({ sx, sy }) => [note([-sx * 0.9, -sy * 1.05], 'square, then add', 15)] },
-    { test: (v, { d }) => Math.abs(v - Math.max(Math.cos(d * DEG), Math.sin(d * DEG))) < 0.04, hint: ({ sx, sy }) => [note([-sx * 0.9, -sy * 1.05], 'slant is longest', 15)] },
+    { test: (v, { a, b }) => Math.abs(v - (a + b)) < 0.04, hint: ({ sx, sy }) => [note([-sx * 0.9, -sy * 1.05], 'square, then add', 15)] },
+    { test: (v, { a, b }) => Math.abs(v - Math.max(a, b)) < 0.04, hint: ({ sx, sy }) => [note([-sx * 0.9, -sy * 1.05], 'slant is longest', 15)] },
   ],
 });
 
@@ -295,7 +295,7 @@ const idHeight = defineProbe<{ c: number; sx: 1 | -1 }, number>({
       seg([0, 0], [x, 0], 'accent', 4), seg([0, 0], [x, h], 'given', 2.5), seg([x, 0], [x, h], 'ghost', 3, true),
       pt([x, h], 'given', 'P'),
       txt([x / 2, -0.22], `cos θ = ${n(c, 2)}`, 'accent', 16), txt([x / 2 - sx * 0.12, h / 2 + 0.2], '1', 'given', 18),
-      txt([x + sx * 0.25, h / 2], '?', 'ghost', 22));
+      txt([x + sx * 0.15, h / 2], '?', 'ghost', 22));
   },
   widget: () => ({ k: 'value', min: 0, max: 1, step: 0.01, start: 0, display: 'slider' }),
   truth: ({ c }) => snapTo(Math.sqrt(1 - c * c), 0.01),
@@ -333,7 +333,7 @@ const twoMirror = defineProbe<{ d: number }, number>({
   hints: ({ d }) => {
     const c = Math.cos(d * DEG), s = Math.sin(d * DEG);
     return [
-      [hseg([c, -1.3], [c, 1.3]), note([c + (c > 0 ? -0.45 : 0.45), 0.2], 'same x', 15)],
+      [hseg([c, -1.3], [c, 1.3]), note([c + (c > 0 ? 0.4 : -0.4), 1.25], 'same x', 15)],
       [nudge([c + 0.12, s - 0.1], [c + 0.12, -s + 0.25], 'mirror')],
       [wedge(-(d + 25) * DEG, -(d - 25) * DEG, 1.1, 'hint')],
       [wedge(0, d * DEG, 0.55, 'hint'), note([-1.2, -0.95], 'flip below', 15)],
@@ -358,8 +358,8 @@ const twoElbow = defineProbe<{ L1: number; L2: number; phi: number; d: number; u
     const a = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)), E = polar(L1, phi + (up ? a : -a)) as V2, T = polar(d, phi) as V2;
     return scene2([-4.6, -4.6, 4.6, 4.6], { k: 'grid', step: 1, role: 'fixed' },
       { k: 'arm', pts: [[0, 0], E, T], role: 'given' },
-      { k: 'circle', c: T, r: 0.22, role: 'accent' }, pt(T, 'accent', 'target'),
-      txt([-3.3, 4.1], `${n(L1)} and ${n(L2)}`, 'given', 16));
+      { k: 'circle', c: T, r: 0.22, role: 'accent' }, pt(T, 'accent'), txt([T[0], T[1] + 0.5], 'target', 'accent', 15),
+      txt([E[0] / 2 + 0.3, E[1] / 2 - 0.3], n(L1), 'given', 15), txt([(E[0] + T[0]) / 2 + 0.35, (E[1] + T[1]) / 2], n(L2), 'given', 15));
   },
   widget: ({ L1, L2, phi, d, up }) => {
     const a = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
@@ -375,7 +375,7 @@ const twoElbow = defineProbe<{ L1: number; L2: number; phi: number; d: number; u
     const T = polar(d, phi) as V2;
     return [
       [ring([0, 0], 0.35), ring(T, 0.35)],
-      [hseg([0, 0], polar(d + 0.8, phi) as V2, true, 'mirror line')],
+      [hseg([0, 0], polar(d + 0.8, phi) as V2, true), note(polar(d + 1.4, phi) as V2, 'mirror line', 14)],
       [circ(L1, 'hint'), note(polar(L1 + 0.45, phi + PI) as V2, 'elbow circle', 14)],
       [circ(L2, 'hint', T), note([T[0], T[1] - L2 - 0.3], 'forearm reach', 14)],
     ];
@@ -440,7 +440,7 @@ const tanDraw = defineProbe<{ m: number }, V2>({
   },
   reveal: ({ m }) => [{ k: 'arrow', from: [0, 0], to: [1, m], role: 'truth', width: 3 }, seg([-3.3 / Math.max(1, Math.abs(m)), (-3.3 * m) / Math.max(1, Math.abs(m))], [3.3 / Math.max(1, Math.abs(m)), (3.3 * m) / Math.max(1, Math.abs(m))], 'truth', 1.5, true), seg([0, 0], [1, 0], 'truth', 2, false, 'run 1'), seg([1, 0], [1, m], 'truth', 2, false, `rise ${n(m)}`)],
   hints: ({ m }) => [
-    [ring([1, 0], 0.22), note([1, -0.45], 'run 1', 15)],
+    [ring([1, 0], 0.22), note([1, Math.sign(m) * -0.45], 'run 1', 15)],
     [nudge([1.35, 0], [1.35, Math.sign(m) * 1], m > 0 ? 'up' : 'down')],
     [hseg([1, m - 0.5], [1, m + 0.5])],
     [hseg([0, 0], [1, 0]), note([2.3, -2.9], `rise = ${n(m)} × 1`, 15)],
@@ -555,8 +555,8 @@ const atanPick = defineProbe<{ d: number; pts: V2[]; answer: number }, number>({
   hints: ({ d }) => [
     [ring([1, 0], 0.2)],
     [...turnHint(d > 0 ? 0.05 : -0.05, d > 0 ? 1 : -1), note([1.6, d > 0 ? 0.95 : -0.95], d > 0 ? '↺' : '↻', 22)],
-    [wedge(Math.sign(d) * (Math.abs(d) > 90 ? 90 : 0) * DEG, Math.sign(d) * (Math.abs(d) > 90 ? 180 : 90) * DEG, 1, 'hint')],
-    [note([1.7, -1.3], `${Math.abs(d) > 90 ? 'x < 0' : 'x > 0'}, ${d > 0 ? 'y > 0' : 'y < 0'}`, 15)],
+    [halfDisk(d > 0 ? 0 : 1, 'hint'), note([1.7, -1.3], d > 0 ? 'y > 0: above' : 'y < 0: below', 15)],
+    [note([1.7, 1.3], Math.abs(d) > 90 ? 'x < 0: left' : 'x > 0: right', 15)],
   ],
   misconceptions: [
     {
@@ -647,7 +647,7 @@ const locReach = defineProbe<{ a: number; b: number; C: number }, number>({
       [ring([a, 0], 0.5)],
       [note([3.4, 2.9], C > 90 ? 'more than √(a² + b²)' : C < 90 ? 'less than √(a² + b²)' : 'right angle!', 15)],
       [note([3.4, 2.5], `${n(lo)} < c < ${n(lo + 0.5)}`, 15)],
-      [note([3.4, 2.1], `c² = ${n(a * a + b * b, 2)} − ${n(2 * a * b * Math.cos(C * DEG), 2)}`, 15)],
+      [note([3.4, 2.1], `c² = ${n(a * a + b * b, 2)} ${Math.cos(C * DEG) >= 0 ? '−' : '+'} ${n(Math.abs(2 * a * b * Math.cos(C * DEG)), 2)}`, 15)],
     ];
   },
   misconceptions: [
@@ -665,7 +665,7 @@ const locElbow = defineProbe<{ a: number; b: number; C: number }, number>({
     seg([-a, 0], [0, 0], 'given', 10), pt([-a, 0], 'given', undefined, 8), pt([0, 0], 'accent', undefined, 6),
     txt([-a / 2, -0.4], `a = ${n(a)}`, 'given', 16), { k: 'text', at: [-a, -0.45], text: 'shoulder', role: 'fixed', size: 13 },
     txt([-a / 2 + 0.2, b + 0.5], `forearm b = ${n(b)}`, 'given', 16), txt([-a / 2 + 0.2, b + 0.05], `reach c = ${n(locC(a, b, C), 2)}`, 'accent', 16)),
-  widget: () => ({ k: 'angle', center: [0, 0], radius: 1, start: 0 }),
+  widget: ({ b }) => ({ k: 'angle', center: [0, 0], radius: b, start: 0 }),
   truth: ({ C }) => PI - C * DEG,
   judge: (p, { C }) => { const e = Math.abs(Math.abs(wrap(p)) - (PI - C * DEG)); return { ok: e <= 8 * DEG, err: e }; },
   reveal: ({ a, b, C }) => { const H = P(PI - C * DEG, b); return [seg([0, 0], H, 'truth', 6), seg([-a, 0], H, 'truth', 2, true, `c`), wedge(PI - C * DEG, PI, 0.4, 'truth', `C = ${C}°`)]; },
@@ -721,7 +721,7 @@ const waveTrace = defineProbe<{ p0: number }, number[]>({
 const wavePeak = defineProbe<{ tp: number }, number>({
   id: 'trig.waves/next-peak', concept: 'trig.waves', pattern: 'place-point', prompt: 'Where is the next peak?', difficulty: 2,
   generate: (r) => ({ tp: r.pick([0.5, 0.8, 1, 1.3, 1.6, 2, 2.4, 2.8]) }),
-  scene: ({ tp }) => scene2([-0.8, -2.0, 10.8, 1.9],
+  scene: ({ tp }) => scene2([-0.8, -2.0, 10.8, 2.3],
     { k: 'numberline', from: 0, to: 10, step: 0.5, role: 'fixed' },
     seg([PI, -0.45], [PI, -0.75], 'fixed', 2), txt([PI, -1.05], 'π', 'fixed', 14),
     seg([2 * PI, -0.45], [2 * PI, -0.75], 'fixed', 2), txt([2 * PI, -1.05], '2π', 'fixed', 14),
@@ -731,49 +731,53 @@ const wavePeak = defineProbe<{ tp: number }, number>({
   widget: () => ({ k: 'value', min: 0, max: 10, step: 0.05, start: 0, display: 'numberline' }),
   truth: ({ tp }) => tp + 2 * PI,
   tolerance: 0.2,
-  reveal: ({ tp }) => [{ k: 'curve', f: (t) => Math.cos(t - tp), from: tp + PI / 2, to: 10, role: 'truth', width: 3 }, truthPoint([tp + 2 * PI, 1], 'next peak'), { k: 'interval', a: tp, b: tp + 2 * PI, y: 1.45, role: 'truth' }],
+  reveal: ({ tp }) => [{ k: 'curve', f: (t) => Math.cos(t - tp), from: tp + PI / 2, to: 10, role: 'truth', width: 3 }, truthPoint([tp + 2 * PI, 1], 'next peak'), { k: 'interval', a: tp, b: tp + 2 * PI, y: 1.7, role: 'truth' }],
   hints: ({ tp }) => [
     [ring([tp, 1], 0.3)],
-    [nudge([tp + 0.3, 1.3], [tp + 2, 1.3], 'one full turn')],
+    [nudge([tp + 0.3, 1.25], [tp + 2, 1.25], 'one full turn')],
     [bracket(tp + 2 * PI - 0.6, tp + 2 * PI + 0.6)],
-    [{ k: 'interval', a: tp, b: tp + PI, y: 1.45, role: 'hint' }, note([tp + PI / 2, 1.75], 'half turn = π', 14)],
+    [{ k: 'interval', a: tp, b: tp + PI, y: 1.7, role: 'hint' }, note([tp + PI / 2, 2.0], 'half turn = π', 14)],
   ],
   misconceptions: [
-    { test: (v, { tp }) => Math.abs(v - (tp + PI)) < 0.25, hint: ({ tp }) => [mark([tp + PI, -1], 'trough'), note([tp + PI, 1.75], 'a trough, not peak', 14)] },
+    { test: (v, { tp }) => Math.abs(v - (tp + PI)) < 0.25, hint: ({ tp }) => [mark([tp + PI, -1], 'trough'), note([tp + PI, -1.5], 'a trough, not peak', 14)] },
     { test: (v, { tp }) => Math.abs(v - (tp + 2)) < 0.25 || Math.abs(v - 2 * tp) < 0.25, hint: () => [note([7.5, -1.6], 'period is 2π', 15)] },
   ],
 });
 
 // ═════════════ trig.small-angle ═════════════
 /** Near θ = 0 the arc and the height almost agree (and the x barely moves from 1). */
+const ZOOM: readonly [number, number, number, number] = [0.3, -0.21, 1.3, 0.36];
+const zoomBase = (th: number, arcLabel: string): El2[] => [
+  { k: 'grid', step: 0.05, role: 'fixed' },
+  arcEl(-0.25, 0.4, 1, 'fixed'), seg([0, 0], [1.25, 0], 'fixed', 1.4), seg([0, 0], P(th), 'given', 2),
+  arcEl(0, th, 1, 'accent'), txt([1.1, Math.max(th / 2, 0.035)], arcLabel, 'accent', 14), pt(P(th), 'given'),
+];
 const smallHeight = defineProbe<{ th: number; fn: 'sin' | 'cos' }, number>({
   id: 'trig.small-angle/height', concept: 'trig.small-angle', pattern: 'set-value', prompt: 'Estimate it for this small angle.', difficulty: 2,
-  generate: (r) => { const fn = r.pick(['sin', 'sin', 'cos'] as const); return { fn, th: snapTo(fn === 'sin' ? r.uniform(0.05, 0.25) : r.uniform(0.05, 0.15), 0.01) }; },
+  generate: (r) => { const fn = r.pick(['sin', 'sin', 'cos'] as const); return { fn, th: snapTo(fn === 'sin' ? r.uniform(0.08, 0.25) : r.uniform(0.05, 0.15), 0.01) }; },
   scene: ({ th, fn }) => {
     const p = P(th);
-    return scene2([-0.15, -0.25, 1.3, 0.48], { k: 'grid', step: 0.1, role: 'fixed' },
-      arcEl(-0.2, 0.5, 1, 'fixed'), seg([0, 0], [1.2, 0], 'fixed', 1.4), seg([0, 0], p, 'given', 2),
-      arcEl(0, th, 1, 'accent', `arc ${n(th)}`), pt([0, 0], 'given', undefined, 4), pt(p, 'given'),
-      fn === 'sin' ? seg([p[0], 0], p, 'ghost', 3, true) : seg([0, -0.06], [p[0], -0.06], 'ghost', 3, true),
-      txt([0.32, 0.36], `θ = ${n(th)} rad`, 'given', 18), txt([0.32, 0.24], `${fn} θ = ?`, 'accent', 18));
+    return scene2(ZOOM, ...zoomBase(th, `arc ${n(th)}`),
+      fn === 'sin' ? seg([p[0], 0], p, 'ghost', 3, true) : seg([0, -0.04], [p[0], -0.04], 'ghost', 3, true),
+      txt([0.55, 0.3], `θ = ${n(th)} rad`, 'given', 18), txt([0.55, 0.23], `${fn} θ = ?`, 'accent', 18));
   },
   widget: () => ({ k: 'value', min: 0, max: 1, step: 0.01, start: 0, display: 'slider' }),
   truth: ({ th, fn }) => snapTo(fn === 'sin' ? Math.sin(th) : Math.cos(th), 0.01),
   tolerance: 0.015,
-  reveal: ({ th, fn }) => { const p = P(th); return fn === 'sin' ? [seg([p[0], 0], p, 'truth', 3), truthText([p[0] + 0.12, p[1] / 2], n(Math.sin(th), 3), 16)] : [seg([0, -0.06], [p[0], -0.06], 'truth', 3), truthText([p[0] / 2, -0.15], n(Math.cos(th), 3), 16)]; },
+  reveal: ({ th, fn }) => { const p = P(th); return fn === 'sin' ? [seg([p[0], 0], p, 'truth', 3), truthText([p[0] - 0.09, p[1] / 2 + 0.01], n(Math.sin(th), 3), 16)] : [seg([0, -0.04], [p[0], -0.04], 'truth', 3), truthText([0.5, -0.12], n(Math.cos(th), 3), 16)]; },
   hints: ({ th, fn }) => {
     const p = P(th), v = fn === 'sin' ? Math.sin(th) : Math.cos(th), lo = Math.floor(v * 20) / 20;
     return [
-      fn === 'sin' ? [ring([p[0], p[1] / 2], Math.max(0.06, th * 0.6))] : [ring([p[0] / 2, -0.06], 0.12)],
-      fn === 'sin' ? [nudge([1.12, 0.02], [1.12, th], 'like the arc')] : [nudge([0.5, -0.17], [p[0] - 0.02, -0.17], 'nearly 1')],
-      [note([0.75, 0.42], `${n(lo, 2)} to ${n(lo + 0.05, 2)}`, 15)],
-      [note([0.75, 0.32], fn === 'sin' ? 'sin θ ≈ θ' : 'cos θ ≈ 1', 15)],
+      fn === 'sin' ? [ring([p[0], p[1] / 2], Math.max(0.06, th * 0.6))] : [ring([0.85, -0.04], 0.07)],
+      fn === 'sin' ? [nudge([1.17, 0.005], [1.17, th], 'like the arc')] : [nudge([0.6, -0.075], [p[0] - 0.01, -0.075], 'nearly 1')],
+      [note([0.5, -0.12], `${n(lo, 2)} to ${n(lo + 0.05, 2)}`, 15)],
+      [note([0.5, -0.175], fn === 'sin' ? 'sin θ ≈ θ' : 'cos θ ≈ 1', 15)],
     ];
   },
   misconceptions: [
-    { test: (v, { fn }) => fn === 'sin' && v < 0.02, hint: () => [note([0.75, 0.42], 'small, not zero', 15)] },
-    { test: (v, { th, fn }) => fn === 'cos' && Math.abs(v - th) < 0.02, hint: () => [note([0.75, 0.42], 'that is sin θ', 15)] },
-    { test: (v, { th, fn }) => fn === 'sin' && Math.abs(v - Math.cos(th)) < 0.02, hint: () => [note([0.75, 0.42], 'that is cos θ', 15)] },
+    { test: (v, { fn }) => fn === 'sin' && v < 0.02, hint: () => [note([1.05, 0.3], 'small, not zero', 15)] },
+    { test: (v, { th, fn }) => fn === 'cos' && Math.abs(v - th) < 0.02, hint: () => [note([1.05, 0.3], 'that is sin θ', 15)] },
+    { test: (v, { th, fn }) => fn === 'sin' && Math.abs(v - Math.cos(th)) < 0.02, hint: () => [note([1.05, 0.3], 'that is cos θ', 15)] },
   ],
 });
 
@@ -794,23 +798,21 @@ const smallPick = defineProbe<{ fn: 'sin' | 'cos'; options: SmallCurve[]; answer
     const { options, answer } = fn === 'sin' ? shuffled<SmallCurve>(r, 'sin', ['half', 'double', 'square']) : shuffled<SmallCurve>(r, 'cos', ['line', 'drop', 'zero']);
     return { fn, options, answer };
   },
-  scene: ({ fn }) => scene2([-0.15, -0.25, 1.3, 0.55], { k: 'grid', step: 0.1, role: 'fixed' },
-    arcEl(-0.2, 0.55, 1, 'fixed'), seg([0, 0], [1.2, 0], 'fixed', 1.4), seg([0, 0], P(0.3), 'given', 2),
-    arcEl(0, 0.3, 1, 'accent', 'arc θ'), pt(P(0.3), 'given'),
-    fn === 'sin' ? seg([Math.cos(0.3), 0], P(0.3), 'given', 3) : seg([0, -0.06], [Math.cos(0.3), -0.06], 'given', 3),
-    txt([0.3, 0.4], fn === 'sin' ? 'graph of sin θ' : 'graph of cos θ', 'accent', 18),
-    txt([0.3, 0.28], fn === 'sin' ? 'dashed: y = θ' : 'dashed: y = 1', 'fixed', 14)),
+  scene: ({ fn }) => scene2(ZOOM, ...zoomBase(0.3, 'arc θ'),
+    fn === 'sin' ? seg([Math.cos(0.3), 0], P(0.3), 'given', 3) : seg([0, -0.04], [Math.cos(0.3), -0.04], 'given', 3),
+    txt([0.55, 0.3], fn === 'sin' ? 'graph of sin θ' : 'graph of cos θ', 'accent', 18),
+    txt([0.55, 0.23], fn === 'sin' ? 'dashed: y = θ' : 'dashed: y = 1', 'fixed', 14)),
   widget: ({ fn, options }) => ({ k: 'choice', options: options.map((c) => smallGraph(fn, c)) }),
   truth: ({ answer }) => answer,
   reveal: ({ fn }) => fn === 'sin'
-    ? [seg([Math.cos(0.3), 0], P(0.3), 'truth', 4), truthText([0.75, 0.4], 'sin 0.3 ≈ 0.296', 16)]
-    : [seg([0, -0.06], [Math.cos(0.3), -0.06], 'truth', 4), truthText([0.75, 0.4], 'cos 0.3 ≈ 0.955', 16)],
+    ? [seg([Math.cos(0.3), 0], P(0.3), 'truth', 4), truthText([0.5, -0.12], 'sin 0.3 ≈ 0.296', 16)]
+    : [seg([0, -0.04], [Math.cos(0.3), -0.04], 'truth', 4), truthText([0.5, -0.12], 'cos 0.3 ≈ 0.955', 16)],
   hints: ({ fn }) => fn === 'sin'
-    ? [[ring([Math.cos(0.3), 0.15], 0.13)], [nudge([1.15, 0.0], [1.15, 0.3], 'height ≈ arc')], [note([0.85, 0.47], 'arc nearly straight', 14)], [note([0.85, -0.18], 'sin 0.3 ≈ 0.30', 14)]]
-    : [[ring([0.48, -0.06], 0.14)], [nudge([0.4, -0.17], [0.94, -0.17], 'x ≈ 1')], [note([0.85, 0.47], 'x barely shrinks', 14)], [note([0.85, -0.18], 'cos 0.3 ≈ 0.96', 14)]],
+    ? [[ring([Math.cos(0.3), 0.15], 0.17)], [nudge([1.17, 0.005], [1.17, 0.3], 'height ≈ arc')], [note([0.5, -0.12], 'arc nearly straight', 14)], [note([0.5, -0.175], 'sin 0.3 ≈ 0.30', 14)]]
+    : [[ring([0.8, -0.04], 0.08)], [nudge([0.6, -0.075], [0.94, -0.075], 'x ≈ 1')], [note([0.5, -0.12], 'x barely shrinks', 14)], [note([0.5, -0.175], 'cos 0.3 ≈ 0.96', 14)]],
   misconceptions: [
-    { test: (p, { fn, options }) => fn === 'cos' && options[p] === 'line', hint: () => [note([0.85, 0.12], 'that one is sin', 14)] },
-    { test: (p, { fn, options }) => fn === 'sin' && (options[p] === 'half' || options[p] === 'double'), hint: () => [note([0.85, 0.12], 'height ≈ arc', 14)] },
+    { test: (p, { fn, options }) => fn === 'cos' && options[p] === 'line', hint: () => [note([1.05, 0.3], 'that one is sin', 14)] },
+    { test: (p, { fn, options }) => fn === 'sin' && (options[p] === 'half' || options[p] === 'double'), hint: () => [note([1.05, 0.3], 'height ≈ arc', 14)] },
   ],
 });
 
@@ -961,16 +963,16 @@ const HALF_N = 30;
 const halfSketchXs = (A: number) => range(-A / 40, A / 40, (2 * A) / 40 / (HALF_N - 1)).slice(0, HALF_N);
 const halfSketch = defineProbe<{ A: number }, number[]>({
   id: 'trig.tan-half-angle/sketch-x', concept: 'trig.tan-half-angle', pattern: 'sketch-curve', prompt: 'Sketch x = tan(θ/2).', difficulty: 3,
-  generate: (r) => ({ A: r.pick([120, 135, 150]) }),
-  scene: ({ A }) => scene2([-4.4, -4.4, 4.4, 4.4],
-    seg([-A / 40 - 0.2, 0], [A / 40 + 0.2, 0], 'fixed', 1.6), seg([0, -4.1], [0, 4.1], 'fixed', 1.6),
+  generate: (r) => ({ A: r.pick([150, 155]) }),
+  scene: ({ A }) => scene2([-4.6, -5.4, 4.6, 5.4],
+    seg([-A / 40 - 0.2, 0], [A / 40 + 0.2, 0], 'fixed', 1.6), seg([0, -5.1], [0, 5.1], 'fixed', 1.6),
     ...[-90, -45, 45, 90].map((a) => seg([a / 40, -0.1], [a / 40, 0.1], 'fixed', 1.6)),
     ...[-90, 90].map((a) => txt([a / 40, -0.4], dg(a), 'fixed', 13)), txt([A / 40, -0.4], dg(A), 'fixed', 13), txt([-A / 40, -0.4], dg(-A), 'fixed', 13),
-    ...[-3, -2, -1, 1, 2, 3].map((y) => seg([-0.1, y], [0.1, y], 'fixed', 1.6)),
-    ...[-2, -1, 1, 2].map((y) => txt([-0.38, y], n(y), 'fixed', 13)),
-    txt([A / 40 + 0.05, 0.4], 'θ', 'fixed', 15), txt([0.35, 4.1], 'x', 'fixed', 15),
-    txt([-2.6, 3.6], 'x = tan(θ/2)', 'accent', 20)),
-  widget: ({ A }) => ({ k: 'sketch', from: -A / 40, to: A / 40, samples: HALF_N, yMin: -4, yMax: 4 }),
+    ...[-4, -3, -2, -1, 1, 2, 3, 4].map((y) => seg([-0.1, y], [0.1, y], 'fixed', 1.6)),
+    ...[-4, -2, -1, 1, 2, 4].map((y) => txt([-0.38, y], n(y), 'fixed', 13)),
+    txt([A / 40 + 0.05, 0.4], 'θ', 'fixed', 15), txt([0.35, 5.1], 'x', 'fixed', 15),
+    txt([-2.6, 4.6], 'x = tan(θ/2)', 'accent', 20)),
+  widget: ({ A }) => ({ k: 'sketch', from: -A / 40, to: A / 40, samples: HALF_N, yMin: -5, yMax: 5 }),
   truth: ({ A }) => halfSketchXs(A).map((w) => Math.tan((w * 40 * DEG) / 2)),
   tolerance: 0.4,
   reveal: ({ A }) => [{ k: 'curve', f: (w) => Math.tan((w * 40 * DEG) / 2), from: -A / 40, to: A / 40, role: 'truth', width: 3 }, truthPoint([90 / 40, 1], '(90°, 1)'), truthPoint([-90 / 40, -1])],
@@ -978,10 +980,10 @@ const halfSketch = defineProbe<{ A: number }, number[]>({
     [ring([0, 0], 0.3), note([1.1, -0.75], 'θ = 0: x = 0', 14)],
     [nudge([-1.2, -0.9], [1.2, 0.9], 'rises')],
     [mark([90 / 40, 1], 'tan 45° = 1'), mark([-90 / 40, -1])],
-    [{ k: 'curve', f: (w) => Math.tan((w * 40 * DEG) / 2), from: -60 / 40, to: 60 / 40, role: 'hint', width: 3 }, note([A / 40 - 0.6, 3.6], 'steep near 180°', 14)],
+    [{ k: 'curve', f: (w) => Math.tan((w * 40 * DEG) / 2), from: -60 / 40, to: 60 / 40, role: 'hint', width: 3 }, note([2.4, -4.6], 'steep near 180°', 14)],
   ],
   misconceptions: [
-    { test: (p, { A }) => rmsOf(p, halfSketchXs(A).map((w) => w / (90 / 40))) < rmsOf(p, halfSketchXs(A).map((w) => Math.tan((w * 40 * DEG) / 2))), hint: ({ A }) => [note([A / 40 - 0.6, 3.6], 'steep near 180°', 14)] },
+    { test: (p, { A }) => rmsOf(p, halfSketchXs(A).map((w) => w / (90 / 40))) < rmsOf(p, halfSketchXs(A).map((w) => Math.tan((w * 40 * DEG) / 2))), hint: () => [note([2.4, -4.6], 'steep near 180°', 14)] },
   ],
 });
 
@@ -990,7 +992,7 @@ const halfPlace = defineProbe<{ x: number }, V2>({
   id: 'trig.tan-half-angle/x-to-point', concept: 'trig.tan-half-angle', pattern: 'place-point', prompt: 'Place the circle point for this x.', difficulty: 3,
   generate: (r) => ({ x: r.pick([0.25, 0.5, 0.75, 1, 1.5, 2, -0.25, -0.5, -0.75, -1, -1.5, -2]) }),
   scene: ({ x }) => scene2([-2.3, -2.4, 2.3, 2.4], GRID, circ(1), seg([0, -2.3], [0, 2.3], 'fixed', 1.4),
-    pt([-1, 0], 'given', '(−1, 0)'), pt([0, x], 'accent', `x = ${n(x)}`, 8), txt([-1.55, x > 0 ? -2.05 : 2.05], 'x = tan(θ/2)', 'given', 16)),
+    pt([-1, 0], 'given', 'S (−1, 0)'), pt([0, x], 'accent', `x = ${n(x)}`, 8), txt([-1.55, x > 0 ? -2.05 : 2.05], 'x = tan(θ/2)', 'given', 16)),
   widget: () => ({ k: 'point', start: [0.5, 0], snap: 0.05 }),
   truth: ({ x }) => halfPt(x),
   reveal: ({ x }) => { const p = halfPt(x), far = Math.max(1, p[0]) + 0.3; return [seg([-1, 0], [far, x * (far + 1)], 'truth', 2), wedge(0, 2 * Math.atan(x), 0.3, 'truth', `θ = ${dg((2 * Math.atan(x)) / DEG)}`), truthPoint(p)]; },
@@ -1027,10 +1029,10 @@ const sphPlace = defineProbe<{ rho: number; u: number; v: number }, V3>({
   generate: (r) => ({ rho: r.pick([1, 1.5]), u: r.pick([-60, -30, 30, 60]), v: r.pick([45, 90, 135, -45, -90, 0, 180]) }),
   scene: ({ rho, u, v }) => scene3([
     ...globe(rho),
-    { k: 'text3', at: [0, 0, rho + 1.0], text: `u = ${dg(u)}, v = ${dg(v)}`, role: 'accent' },
+    { k: 'text3', at: [0, 0, -rho - 0.45], text: `u = ${dg(u)}, v = ${dg(v)}`, role: 'accent' },
     { k: 'text3', at: sph(rho + 0.25, 0, 0), text: 'v = 0', role: 'fixed' },
-  ], { distance: 4.8 * rho + 1.5, target: [0, 0, 0], yaw: v * DEG + 0.55, pitch: 0.35 }),
-  widget: ({ rho }) => ({ k: 'point3', start: [0, 0, rho + 0.5], snap: 0.05 }),
+  ], { distance: 3.8 * rho + 1.6, target: [0, 0, 0.1], yaw: v * DEG + 0.55, pitch: 0.35 }),
+  widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.05 }),
   truth: ({ rho, u, v }) => sph(rho, u * DEG, v * DEG),
   tolerance: 0.25,
   reveal: ({ rho, u, v }) => [
@@ -1098,13 +1100,13 @@ const sphDegree = defineProbe<{ L: number }, number[]>({
     txt([3.35, 0.25], 'lat', 'fixed', 14), txt([3, -0.55], 'pole', 'fixed', 13), txt([0, -0.55], 'equator', 'fixed', 13),
     seg([-0.12, L], [0.12, L], 'accent', 3), txt([-0.45, L], n(L), 'accent', 15),
     txt([1.6, 2.5], '1° of longitude', 'given', 18)),
-  widget: () => ({ k: 'sketch', from: 0, to: 3, samples: DEG_N, yMin: 0, yMax: 2.4 }),
+  widget: ({ L }) => ({ k: 'sketch', from: 0, to: 3, samples: DEG_N, yMin: 0, yMax: 1.25 * L }),
   truth: ({ L }) => degXs.map((x) => L * Math.cos(x * 30 * DEG)),
-  tolerance: 0.15,
+  judge: (p, { L }) => { const e = rmsOf(p, degXs.map((x) => L * Math.cos(x * 30 * DEG))); return { ok: e <= 0.1 * L, err: e }; },
   reveal: ({ L }) => [{ k: 'curve', f: (x) => L * Math.cos(x * 30 * DEG), from: 0, to: 3, role: 'truth', width: 3 }, truthPoint([2, L / 2], 'half at 60°')],
   hints: ({ L }) => [
     [ring([0, L], 0.18), ring([3, 0], 0.18)],
-    [nudge([0.6, L + 0.2], [2.4, 0.5], 'shrinks to 0')],
+    [nudge([2.45, L * 0.85], [2.95, 0.2], 'shrinks to 0')],
     [mark([2, L / 2], '60°: half')],
     [{ k: 'curve', f: (x) => L * Math.cos(x * 30 * DEG), from: 0, to: 1, role: 'hint', width: 3 }, note([1.3, L + 0.25], 'flat near equator', 14)],
   ],
@@ -1151,8 +1153,8 @@ const globeSide = (meridians: number[], role: Role = 'fixed'): El2[] => [
 ];
 const poleOptScene = (o: PoleOpt): Scene2 => {
   const dots: V2[] = o === 'poles' ? [[0, 1], [0, -1]]
-    : o === 'equator' ? range(0, 330, 30).map((a) => [Math.cos(a * DEG), 0.22 * Math.sin(a * DEG)] as V2).filter((p) => p[1] <= 0.001)
-      : o === 'midlat' ? range(180, 360, 30).map((a) => [0.71 * Math.cos(a * DEG), 0.71 + 0.16 * Math.sin(a * DEG)] as V2)
+    : o === 'equator' ? [200, 240, 270, 300, 340].map((a) => [Math.cos(a * DEG), 0.22 * Math.sin(a * DEG)] as V2)
+      : o === 'midlat' ? [210, 250, 290, 330].map((a) => [0.71 * Math.cos(a * DEG), 0.71 + 0.16 * Math.sin(a * DEG)] as V2)
         : [[-1, 0], [1, 0]];
   return scene2([-1.35, -1.3, 1.35, 1.3], ...globeSide([0, 45, -45]), { k: 'dots', pts: dots, role: 'accent', size: 8 });
 };
