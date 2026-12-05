@@ -48,7 +48,7 @@ export const probes = [
 ```
 
 ### The hint ladder (cumulative — later levels add to earlier ones)
-1. **H1 focus** — ring the thing that matters (`ring`, `ring3`).
+1. **H1 focus** — ring the thing that matters (`ring`, `ring3`; `box` around text or a formula).
 2. **H2 direction** — which way / which sign / which axis (`nudge`, `nudge3`, a short `note`).
 3. **H3 bracket** — narrow the answer (`bracket` on a line, a shaded region, "between 7 and 9").
 4. **H4 sub-step** — show the first step of the work (unit hops, the intermediate frame, the partial product).

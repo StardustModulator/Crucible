@@ -67,6 +67,9 @@ export const bracket = (a: number, b: number, y = 0): El2 => ({ k: 'interval', a
 /** A short amber note (≤ 3 words / symbols). */
 export const note = (at: V2, text: string, size = 16): El2 => ({ k: 'text', at, text, role: 'hint', size });
 /** Amber tick / marker point. */
+/** H1 for text or a formula: an amber box centred on `at`, w × h world units. */
+export const box = (at: V2, w: number, h = 0.6): El2 => ({ k: 'polyline', closed: true, role: 'hint', width: 2.5,
+  pts: [[at[0] - w / 2, at[1] - h / 2], [at[0] + w / 2, at[1] - h / 2], [at[0] + w / 2, at[1] + h / 2], [at[0] - w / 2, at[1] + h / 2]] });
 export const mark = (at: V2, label?: string): El2 => ({ k: 'point', at, role: 'hint', ...(label ? { label } : {}) });
 
 export const ring3 = (at: V3, r = 0.25): El3 => ({ k: 'sphere3', c: at, r, role: 'hint', opacity: 0.25 });
