@@ -15,7 +15,7 @@ Introduction to Robotic Manipulation* (Murray, Li, Sastry, 1994; "MLS"). They do
 3. **No ambiguity.** At every moment exactly one thing is asked: the prompt names it and the stage highlights it.
 4. **First principles, no gaps.** Every concept traces back through prerequisites to addition and subtraction, and a test proves it.
 5. **Real math.** Every truth shown is computed by a tested math core, never hand-drawn.
-6. **Never forget.** Mastery means unaided correct predictions across varied cases, kept alive by spaced review.
+6. **Never forget.** A concept is *learned* after unaided correct predictions on fresh cases, *mastered* when they hold on a second day, and kept alive by spaced review.
 7. **Answers are allowed, never the habit.** "Show answer" always exists. Every use is logged, shown back to you, and can be limited by you.
 
 ## 2. Text policy
@@ -25,7 +25,7 @@ Introduction to Robotic Manipulation* (Murray, Li, Sastry, 1994; "MLS"). They do
 | prompt (the one question on screen) | ≤ 8 words | "Where does the dot land?" |
 | labels (axes, frames, buttons) | ≤ 3 words | "Base frame", "Commit", "Hint" |
 | math symbols and numbers | as needed | θ, ω, g_st, 0.5, R ∈ SO(3) |
-| formula card | revealed after mastery, as a reward | g_so = g_st · g_to |
+| formula card (planned) | revealed after mastery, as a reward | g_so = g_st · g_to |
 | paragraphs, explanations, definitions | **never** | — |
 
 Every prompt comes from a small, fixed vocabulary of question patterns (§4.3). Learners
@@ -76,11 +76,12 @@ Each detector maps to the hint that addresses that specific mistake, and if it r
 
 - **Logged:** every reveal event `{probe, concept, attempt#, hintsSeen, timestamp}`.
 - **Visible:** each concept shows its reveal count on the graph map, as a small mark on the node, and in your progress view.
-- **Self-limits** (Settings, your choice; all off by default):
-  - Show answer only after *k* hints, with *k* = 0–5.
-  - Daily reveal budget, *n* per day.
-  - Lock reveals on mastered concepts, so reviews must be honest.
-  - Any concept with ≥ 3 reveals is flagged and gets extra spaced review.
+- **Self-limits** (Settings, your choice):
+  - Show answer only after *k* hints, with *k* = 0–4 (default 0).
+  - Daily reveal budget, *n* per day (default none).
+  - Lock reveals during reviews, so reviews must be honest (default off).
+  - Press and hold to reveal (default on), so a reveal is never an accidental click.
+  - Any concept with ≥ 3 reveals is flagged; a reveal rates the card *Again*, so it comes back soon.
 
 ## 4. Content model
 
@@ -177,16 +178,19 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
 - **Evidence:**
   - Recorded per probe attempt: correct without hints, correct after hints, or revealed.
   - Also recorded: error magnitude and time.
-- **Mastery of a concept:**
-  - Its probes must be correct, unaided, on fresh instances: at least 3 of its probes, at least 2 times each.
-  - The successes must fall on 2 different days.
-- **Unlocking:** a concept opens when all its prerequisites are mastered. Everyone starts at addition.
+- **Two levels per concept** (`packages/engine/src/learner.ts`):
+  - **Learned:** each of min(3, number of probes) probes solved unaided once, on a fresh instance.
+  - **Mastered:** each of those solved unaided on 2 different days.
+  - **Soon:** a concept whose probes are not written yet. It never blocks the path and is never served.
+- **Unlocking:** a concept opens (becomes *frontier*) when all its prerequisites are learned. Everyone starts at addition.
+- **Order of new material:** book order. A concept comes up at the earliest book page that needs it,
+  deepest prerequisites first, so the path walks the book from page 1 while always standing on addition.
 - **Retention:**
   - Each (concept × probe) is a card in **FSRS** (via `ts-fsrs`), the current best open spaced-repetition scheduler.
-  - The rating depends on how you got it: unaided correct = Good, quick and precise = Easy, needed hints = Hard, revealed = Again.
+  - The rating depends on how you got it: unaided in under 8 s = Easy, unaided = Good, needed hints or a second try = Hard, revealed or wrong = Again.
   - Each session opens with the reviews that are due, mixed in with new material.
 - **Decay propagation:** if a review fails, its dependents are scheduled for an early check. If a prerequisite slips, the system notices before you build on it.
-- **Session shape:** about 20 minutes. Due reviews come first, then the next 1–3 frontier concepts, with interleaving.
+- **Session shape:** an endless queue you can stop at any time. Due reviews are interleaved (at most every 3rd task) with new learning in book order.
 
 ## 7. Screens
 
@@ -195,7 +199,7 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
    - There is no mobile layout.
 2. **Map.** The concept graph as the home screen.
    - **Layout:** layered top-down, from Arithmetic up to Nonholonomic.
-   - **Node states:** locked (faint), frontier (cardinal outline, pulsing), mastered (solid black), due for review (cardinal dot), revealed ≥ 3 times (gray flag).
+   - **Node states:** locked (faint), frontier (cardinal outline), learned, mastered (solid black), soon (dashed), revealed ≥ 3 times (flag).
    - **Navigation:** zoom by layer. Clicking a node opens its probes, and hovering it highlights its full prerequisite chain.
    - **Today:** one primary button, "Today's session".
 3. **Probe stage**, the main screen.
@@ -244,60 +248,57 @@ crucible/                      pnpm workspace, TypeScript strict everywhere
 │  ├─ math/        @crucible/math     pure functions: arithmetic → linear algebra → SO(3)/SE(3),
 │  │                                  exp/log, PoE, Jacobians, dynamics, ODE integrators.
 │  │                                  Zero deps. Unit + property tests (fast-check).
-│  ├─ content/     @crucible/content  concept graph, probes, hint ladders, book page map.
+│  ├─ content/     @crucible/content  concept graph + book page map (every page → concepts).
 │  │                                  Validated by zod schemas + graph-invariant tests.
-│  ├─ engine/      @crucible/engine   the loop: probe runtime, judging, hint selection,
-│  │                                  misconception routing, mastery, FSRS scheduling,
-│  │                                  session planner. Pure TS, UI-agnostic, fully tested.
-│  ├─ widgets/     @crucible/widgets  prediction widgets (React + SVG; three.js for 3D).
-│  └─ store/       @crucible/store    Dexie (IndexedDB): append-only attempt log + derived
-│                                     state, versioned migrations; export/import JSON.
+│  ├─ engine/      @crucible/engine   probe/scene/widget types, judging, attempt runner
+│  │                                  (hint ladder, reveal), learner model, FSRS, planner.
+│  │                                  Pure TS, UI-agnostic, fully tested.
+│  └─ probes/      @crucible/probes   every probe, one file per batch under src/layers/,
+│                                     plus the authoring kit and the quality gate
+│                                     (docs/PROBES.md).
 └─ apps/
-   └─ web/                            React 19 + Vite app: desktop gate, map, stage,
-                                      progress, settings. Code-split by layer/chapter.
+   └─ web/                            React 19 + Vite app: desktop gate, home, session,
+                                      2D (SVG) and 3D (three.js) stages, DOM widgets,
+                                      map, progress, settings. Dexie store in src/store/.
 ```
 
 | concern | choice | why |
 |---|---|---|
-| language | TypeScript 7 (strict) | types across content, engine and UI catch whole classes of bugs |
+| language | TypeScript 5.9 (strict) | types across content, engine and UI catch whole classes of bugs |
 | UI | React 19 + Vite 8 | most widely supported, stable, fast builds, code splitting |
 | 2D stage | SVG via React | crisp, precise hit-testing, easy to animate, accessible |
 | 3D stage | three.js + react-three-fiber + drei | the standard for WebGL; orbit/gizmo widgets built in |
-| state | Zustand | small, predictable, no boilerplate |
+| state | a small `useSyncExternalStore` store | no dependency, predictable |
 | storage | Dexie over IndexedDB | robust, transactional, schema-versioned |
 | scheduling | ts-fsrs | proven spaced-repetition algorithm, maintained |
 | validation | zod | content schemas checked at build/test time |
-| tests | Vitest + fast-check + Playwright | unit, property-based math, end-to-end + visual regression |
+| tests | Vitest + fast-check + Playwright | unit, property-based math, the probe quality gate, end-to-end |
 | quality | ESLint, Prettier, CI on every push | the main branch is always green |
 | hosting | GitHub Pages (static) | free, CDN, zero ops |
 
 **Data model in IndexedDB:**
 - **`attempts`:** append-only `{id, probe, concept, seed, prediction, error, correct, hintsSeen[], revealed, ms, at}`.
-- **`cards`:** FSRS state per (concept, probe).
-- **`mastery`:** derived per concept, rebuildable from `attempts`.
-- **`settings`:** self-limits, theme.
+- **`cards`:** FSRS state per probe.
+- **`meta`:** settings (self-limits) and onboarding state.
+- Learned/mastered status is derived from `attempts`, never stored.
 - **Export and import:** one JSON file, so progress is never trapped.
 
 **Performance:**
 - The graph layout is precomputed at build time.
-- Probe modules load lazily per layer.
+- The 3D stage (three.js) loads only when a 3D probe is on screen.
 - 3D is used only where the concept is 3D.
 - Target: 60 fps on the stage, under 2 s to first map paint.
 
 ## 10. Roadmap
 
-| milestone | delivers | done when |
+| milestone | delivers | state |
 |---|---|---|
-| **M0 · Graph for Ch 2–4** | pass A on Ch 2–4 pages + pass B/C down to addition; reviewed with you as a visual map | invariants green; you sign off the map |
-| **M1 · Platform** | repo scaffold, math core, engine loop, store, 4 core widgets, desktop gate, theme | tests + e2e green |
-| **M2 · Vertical slice** | addition → … → composing rigid transforms (base → tool → object), fully playable | a full chain playable end to end, hints + reveal log working |
-| **M3 · Chapter 2** | all of rigid-body motion: rotations, exp coords, SE(3), twists, screws, velocities, wrenches | every Ch 2 concept mastered-able |
-| **M4 · Chapter 3** | forward/inverse kinematics, Paden–Kahan, Jacobians, singularities, redundant & parallel | same |
-| **M5 · Chapter 4** | Lagrangian dynamics, Lyapunov stability, computed torque, PD, constrained control | same |
-| **M6 · Ch 1, 5–9, App. A–B** | page sweep of the rest + grasping, contact, constraints, nonholonomic, Lie groups | whole book covered; page-coverage test over all pages |
+| **M0 · Graph** | every book page mapped to concepts; every concept reaches addition | ✅ Ch 1–7, 9, App. A–B; Ch 8 in progress |
+| **M1 · Platform** | math core, engine loop, store, all widgets (2D + 3D), desktop gate, theme, home, session, map, progress, settings | ✅ |
+| **M2 · Probes** | ≥ 2 probes per concept (3 where sketched), each passing the quality gate | in progress, layer by layer from arithmetic up |
+| **M3 · Whole book** | page-coverage test over all pages; automated play-through of every probe right and wrong in the browser | planned |
 
 ## 11. Open questions
 
-1. **What "restricted" means for Show answer.** §3.2 proposes self-limits that are all off by default. Confirm or adjust.
-2. **Review of the concept map at M0.** Review in the app (an interactive graph), or also as a document?
-3. **Mastery threshold.** Is "3 probes × 2 unaided successes on 2 different days" right, or should it be stricter?
+1. **Mastery threshold.** Learned = each probe once unaided; mastered = again on a second day. Stricter (e.g. three days) is a one-line change in `learner.ts` if retention data says so.
+2. **Formula shelf.** Formula cards as a reward after mastery are designed (§2) but not built yet.

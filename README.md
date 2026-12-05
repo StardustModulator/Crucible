@@ -10,17 +10,22 @@ before seeing the answer.
 
 | milestone | state |
 |---|---|
-| M0 · Concept graph for Chapters 2–4 | ✅ 592 concepts, every page 19–210 mapped, every concept reaches addition |
-| M1 · Platform (prediction engine, widgets, storage) | next |
-| M2 · First playable path (addition → base/tool/object frames) | planned |
+| M0 · Concept graph | ✅ every page of Ch 1–7, 9 and App. A–B mapped; every concept reaches addition. Ch 8 in progress |
+| M1 · Platform | ✅ predict → hints → show answer loop, 2D + 3D stages, spaced review (FSRS), local progress, self-limits |
+| M2 · Probes for every concept | in progress, from arithmetic upward |
 
-Design: [docs/DESIGN.md](docs/DESIGN.md). The previous version of this project lives on the `previous/older` branch.
+How to use it: open the app on a desktop, press **Start**, and predict. Wrong predictions get visual hints
+until you get it; **Show answer** is always there but logged. Your progress stays in your browser
+(Settings → Backup to save a copy).
+
+Design: [docs/DESIGN.md](docs/DESIGN.md). Writing probes: [docs/PROBES.md](docs/PROBES.md). The previous version of this project lives on the `previous/older` branch.
 
 ## Develop
 
 ```bash
 pnpm install
 pnpm graph:check   # validate the concept graph
-pnpm test          # tests
+pnpm test          # tests (includes the probe quality gate)
+pnpm typecheck
 pnpm dev           # run the app locally
 ```
