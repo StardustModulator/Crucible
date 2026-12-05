@@ -135,7 +135,8 @@ function wire(q: (x: number, y: number) => number, c: V2, s: number, role: Role)
   const out: El2[] = [];
   for (let k = -3; k <= 3; k++) {
     const u = k / 3;
-    out.push({ k: 'param', f: (t) => P(u, -1 + 2 * t), from: 0, to: 1, role, width: 1.6 }, { k: 'param', f: (t) => P(-1 + 2 * t, u), from: 0, to: 1, role, width: 1.6 });
+    const ts = Array.from({ length: 21 }, (_, j) => -1 + j / 10);
+    out.push({ k: 'polyline', pts: ts.map((v) => P(u, v)), role, width: 1.6 }, { k: 'polyline', pts: ts.map((v) => P(v, u)), role, width: 1.6 });
   }
   return out;
 }
@@ -279,8 +280,8 @@ const warpF = (kind: WK, A: Mat) => (p: V2): V2 => {
 };
 const warpLines = (F: (p: V2) => V2, role: Role, r = 3, width = 1.6): El2[] =>
   Array.from({ length: 2 * r + 1 }, (_, k) => k - r).flatMap((i): El2[] => [
-    { k: 'param', f: (s) => F([i, s]), from: -r, to: r, role, width },
-    { k: 'param', f: (s) => F([s, i]), from: -r, to: r, role, width },
+    { k: 'polyline', pts: Array.from({ length: 25 }, (_, j) => F([i, -r + (2 * r * j) / 24])), role, width },
+    { k: 'polyline', pts: Array.from({ length: 25 }, (_, j) => F([-r + (2 * r * j) / 24, i])), role, width },
   ]);
 const lmWhich = defineProbe<{ A: M2; order: WK[] }, number>({
   id: 'linalg.linear-maps/which-warp', concept: 'linalg.linear-maps', pattern: 'pick-picture', prompt: 'Which warp could a matrix make?', difficulty: 1,

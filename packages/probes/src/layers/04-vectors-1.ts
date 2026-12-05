@@ -1287,7 +1287,7 @@ const cfRead = defineProbe<CfI, number>({
     const ax = rot2v(k ? [0, 1] : [1, 0], th), c = rnd2(rot2v(sub(p, o), -th))[k], lo = c - 1 - (Math.abs(c) % 2);
     return [
       [ring(o), ring(p)],
-      [nudge(o, P2(add(o, scale(ax, 1.3 * Math.sign(c)))), `B’s ${k ? 'y' : 'x'}`)],
+      [nudge(o, P2(add(o, scale(ax, 1.3 * Math.sign(c)))), `${c < 0 ? 'against' : 'along'} B’s ${k ? 'y' : 'x'}`)],
       [note([-3.8, -3.9], `${n(lo)} to ${n(lo + 3)}`, 15)],
       [arr(o, p, 'hint', 'p − o', 2)],
     ];
@@ -2338,7 +2338,7 @@ const sepSeparate = defineProbe<SpI, number>({
     const cq = closestOn(pg, p), mid = (lo + hi) / 2;
     return [
       [ring(p), ring(m, 0.35)],
-      [nudge(cq, P2(add(cq, scale(sub(p, cq), 0.8)))), note(P2(add(scale(add(cq, p), 0.5), [0, -0.5])), 'the gap')],
+      [nudge(cq, P2(add(cq, scale(sub(p, cq), 0.8)))), note(P2(add(scale(add(cq, p), 0.5), [0.3, 0.6])), 'the gap')],
       [poly(sectorPts(m, 3, mid - 12 * DEG, 20 * DEG), 'hint', true), poly(sectorPts(m, 3, mid + PI - 8 * DEG, 20 * DEG), 'hint', true)],
       [seg(cq, p, 'hint', true, 2), note([m[0], m[1] - 0.8], 'cut across it', 13)],
     ];
