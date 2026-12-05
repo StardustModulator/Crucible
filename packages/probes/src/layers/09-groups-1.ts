@@ -37,7 +37,8 @@ function turnArrow(c: P2, r: number, a0: number, a1: number, role: Role = 'given
 const wedge = (c: P2, r: number, a0: number, a1: number): El2 => ({ k: 'arc', c: v2(c), r, a0, a1, wedge: true, role: 'hint' });
 const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 const L = (k: number) => String.fromCharCode(65 + k);
-const sgnDeg = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}°`;
+const plural = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+const sgnDeg = (d: number) => (Math.abs(d) === 180 ? '180°' : `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}°`);
 
 // ───────────── the 8 moves of a square (as matrices) ─────────────
 interface Move { M: Mx; kind: 'stay' | 'turn' | 'flip'; deg: number } // deg: turn angle, or mirror-line angle
@@ -86,7 +87,7 @@ const tile = (M: Mat, c: P2, s: number, role: Role = 'given'): El2[] => [sqr(c, 
 function moveIcon(i: number, c: P2, s: number, role: Role = 'accent', fs = 15): El2[] {
   const m = D4[i]!, box = sqr(c, s, role === 'hint' ? 'hint' : 'fixed', false, 1.5);
   if (m.kind === 'stay') return [box, txt(c, 'stay', role, fs)];
-  if (m.kind === 'flip') { const u = unit(m.deg * DEG), Lh = s * (m.deg % 90 === 0 ? 1.3 : 1.55); return [box, seg(add2(c, sc2(u, -Lh)), add2(c, sc2(u, Lh)), role, 3, true)]; }
+  if (m.kind === 'flip') { const u = unit(m.deg * DEG), Lh = s * (m.deg % 90 === 0 ? 1.15 : 1.5); return [box, seg(add2(c, sc2(u, -Lh)), add2(c, sc2(u, Lh)), role, 3, true)]; }
   const a0 = (90 - m.deg / 2) * DEG, a1 = a0 + m.deg * DEG;
   return [box, ...turnArrow(c, s * 0.72, a0, a1, role), txt(add2(c, [0, -s * 0.12]), sgnDeg(m.deg), role, fs)];
 }
@@ -112,7 +113,7 @@ const combineTurns = defineProbe<{ a: number; b: number; k: number }, V2>({
     return { a, b, k: r.int(0, 3) };
   },
   scene: ({ a, b, k }) => scene2([-5.2, -3.3, 6.6, 3.1],
-    sqr(GC, GS, 'given', false, 2.5, true), fShape(D4[E]!.M, GC, GS, 'fixed', false),
+    sqr(GC, GS, 'given', false, 2.5, true), dot(GC, 'fixed', undefined, 4),
     dot(corner(k), 'accent', 'A', 9),
     ...moveIcon(idx(rot2(a * DEG)), [2.6, 0.4], 0.95, 'accent', 16), txt([2.6, 1.85], '1st', 'given', 16),
     arr([3.75, 0.4], [4.35, 0.4], 'fixed'),
@@ -121,14 +122,14 @@ const combineTurns = defineProbe<{ a: number; b: number; k: number }, V2>({
   truth: ({ a, b, k }) => add2(GC, ap(mul(rot2(b * DEG), rot2(a * DEG)), sub2(corner(k), GC))),
   reveal: ({ a, b, k }) => {
     const t = add2(GC, ap(mul(rot2(b * DEG), rot2(a * DEG)), sub2(corner(k), GC)));
-    return [...turnArrow(GC, GS * 1.75, (45 + 90 * k) * DEG, (45 + 90 * k + a + b) * DEG, 'truth'), truthPoint(t, 'A'), truthText([GC[0], -2.85], `${sgnDeg(a)} then ${sgnDeg(b)}`, 18)];
+    return [...turnArrow(GC, GS * 1.6, (45 + 90 * k) * DEG, (45 + 90 * k + a + b) * DEG, 'truth'), truthPoint(t, 'A'), truthText([GC[0], -2.85], `${sgnDeg(a)} then ${sgnDeg(b)} = ${sgnDeg(((a + b + 540) % 360) - 180)}`, 18)];
   },
   hints: ({ a, b, k }) => {
     const t = add2(GC, ap(mul(rot2(b * DEG), rot2(a * DEG)), sub2(corner(k), GC)));
     const side = k % 2 === 0 ? 1 : -1, tk = Math.round((Math.atan2(t[1] - GC[1], t[0] - GC[0]) / DEG - 45) / 90);
     return [
       [ring(corner(k), 0.5)],
-      [...turnArrow(GC, GS * 1.75, (45 + 90 * k) * DEG, (45 + 90 * k + Math.sign(a) * 40) * DEG, 'hint'), note([GC[0], -2.85], a > 0 ? '+ is ↺' : a === 180 ? 'half turn' : '− is ↻')],
+      [...turnArrow(GC, GS * 1.6, (45 + 90 * k) * DEG, (45 + 90 * k + Math.sign(a) * 40) * DEG, 'hint'), note([GC[0], -2.85], a > 0 ? '+ is ↺' : a === 180 ? 'half turn' : '− is ↻')],
       [seg(corner(tk), corner(tk + side), 'hint', 6)],
       [mark(corner(k, a), 'after 1st')],
     ];
@@ -189,8 +190,8 @@ const backHome = defineProbe<{ nG: number; k: number }, number>({
     const st = stepOf(nG, k), deg = (360 * st) / nG;
     return scene2([-4.6, -3, 5.2, 3],
       { k: 'polyline', pts: Array.from({ length: nG }, (_, j) => vtx(nG, j)), closed: true, fill: true, role: 'given', width: 2.5 },
-      { k: 'dots', pts: Array.from({ length: nG }, (_, j) => vtx(nG, j)), role: 'fixed', size: 4 },
-      dot(vtx(nG, 0), 'accent', undefined, 9), txt(add2(vtx(nG, 0), [0, 0.5]), 'home', 'accent', 15),
+      ...Array.from({ length: nG }, (_, j) => dot(vtx(nG, j), 'fixed', undefined, 4)),
+      dot(vtx(nG, 0), 'accent', undefined, 9), txt(add2(vtx(nG, 0), [0, -0.5]), 'home', 'accent', 15),
       ...turnArrow(PC, PR + 0.35, 90 * DEG, (90 + deg) * DEG, 'accent'),
       txt([3.4, 0.5], `turn ${sgnDeg(deg)}`, 'accent', 24), txt([3.4, -0.4], 'again and again', 'given', 16));
   },
@@ -198,7 +199,7 @@ const backHome = defineProbe<{ nG: number; k: number }, number>({
   truth: ({ nG, k }) => nG / gcd(nG, k),
   reveal: ({ nG, k }) => {
     const T = nG / gcd(nG, k), st = stepOf(nG, k);
-    return [...Array.from({ length: T }, (_, j) => txt(add2(PC, sc2(unit((90 + (360 * st * (j + 1)) / nG) * DEG), PR + 0.95)), String(j + 1), 'truth', 16)),
+    return [...Array.from({ length: T }, (_, j) => txt(add2(PC, sc2(unit((90 + (360 * st * (j + 1)) / nG) * DEG), PR + 0.5)), String(j + 1), 'truth', 16)),
       truthText([3.4, -1.6], `${T} turns`, 22)];
   },
   hints: ({ nG, k }) => {
@@ -228,12 +229,12 @@ const missing = (S: readonly Mat[]): Mx | null => { for (const A of S) for (cons
 const closedSet = (S: readonly Mat[]) => missing(S) === null;
 /** One card: the set in braces; up to 3 matrices in a row, 4 as a 2 × 2 block. */
 function setCard(S: readonly Mat[]): Scene2 {
-  const els: El2[] = [], m = S.length, cols = m === 4 ? 2 : m, rowsN = m === 4 ? 2 : 1, dx = 1.35, dy = 1.05;
+  const els: El2[] = [], m = S.length, cols = m === 4 ? 2 : m, rowsN = m === 4 ? 2 : 1, dx = 1.45;
   S.forEach((A, j) => {
     const cx = ((j % cols) - (cols - 1) / 2) * dx, cy = (rowsN === 2 ? (j < 2 ? 0.5 : -0.55) : 0);
-    els.push(mat([cx - 0.5, cy + 0.42], A, 'given', 22));
+    els.push(mat([cx - 0.55, cy + 0.42], A, 'given', 26));
   });
-  const w = ((cols - 1) * dx) / 2 + 0.85;
+  const w = ((cols - 1) * dx) / 2 + 0.9;
   els.push(txt([-w, 0], '{', 'given', rowsN === 2 ? 64 : 40), txt([w, 0], '}', 'given', rowsN === 2 ? 64 : 40));
   return scene2([-2.6, -1.4, 2.6, 1.4], ...els);
 }
@@ -249,8 +250,8 @@ const closedSets = defineProbe<{ ids: number[] }, number[]>({
   id: 'groups.matrix-groups/closed-sets', concept: 'groups.matrix-groups', pattern: 'pick-picture', prompt: 'Pick every set closed under ×', difficulty: 2,
   generate: (r) => {
     const cl = SETS.map((S, k) => (closedSet(S) ? k : -1)).filter((k) => k >= 0), op = SETS.map((S, k) => (closedSet(S) ? -1 : k)).filter((k) => k >= 0);
-    const nc = r.int(2, 3);
-    return { ids: r.shuffle([...r.shuffle([...cl]).slice(0, nc), ...r.shuffle([...op]).slice(0, 5 - nc)]) };
+    const nc = r.int(1, 3);
+    return { ids: r.shuffle([...r.shuffle([...cl]).slice(0, nc), ...r.shuffle([...op]).slice(0, 4 - nc)]) };
   },
   scene: () => scene2([-6.5, -3.1, 6.5, 3.1],
     txt([-3.2, 2.5], '{1, −1}', 'given', 24), ...numTable([-3.2, 1.0], [1, -1], false), txt([-3.2, -1.6], 'closed ✓', 'given', 18),
@@ -264,13 +265,13 @@ const closedSets = defineProbe<{ ids: number[] }, number[]>({
     return [
       [ring([3.2 + 0.9, 0.2], 0.42)],
       [note([-3.2, -2.2], 'A·A counts too', 15)],
-      [note([0, 1.6], `${ids.filter((k) => closedSet(SETS[k]!)).length} are closed`, 18)],
+      [note([0, 1.6], plural(ids.filter((k) => closedSet(SETS[k]!)).length, 'is closed', 'are closed'), 18)],
       [note([2.1, -2.2], `${L(first)}: makes`, 15), { ...mat([3.3, -1.8], P, 'hint', 22) }, note([4.6, -2.2], '∉', 20)],
     ];
   },
   misconceptions: [
     { test: (p, { ids }) => p.length > 0 && p.some((i) => !closedSet(SETS[ids[i]!]!)) && p.every((i) => SETS[ids[i]!]!.some((A) => same(A, I2))), hint: () => [note([0, 1.0], 'I alone: not enough', 16)] },
-    { test: (p) => p.length === 5, hint: () => [note([0, 1.0], 'some fail', 16)] },
+    { test: (p) => p.length === 4, hint: () => [note([0, 1.0], 'some fail', 16)] },
   ],
 });
 
@@ -322,8 +323,8 @@ const rotationProduct = defineProbe<{ a: number; b: number }, number>({
       ...turnArrow(c, 0.45, 0, d * DEG, 'accent'), txt(add2(c, [0, -1.45]), sgnDeg(d), 'accent', 16),
     ];
     return scene2([-7.4, -3.2, 7.4, 3.2],
-      txt([-6.4, 2.3], 'A =', 'given', 20), mat([-5.7, 2.75], rotEntries(a), 'given', 26), ...dial([-5.3, -0.9], a, 'A'),
-      txt([4.3, 2.3], 'B =', 'given', 20), mat([5.0, 2.75], rotEntries(b), 'given', 26), ...dial([5.4, -0.9], b, 'B'),
+      txt([-6.6, 2.35], 'A =', 'given', 20), mat([-6.05, 2.75], rotEntries(a), 'given', 34), ...dial([-5.3, -0.9], a, 'A'),
+      txt([4.3, 2.35], 'B =', 'given', 20), mat([4.85, 2.75], rotEntries(b), 'given', 34), ...dial([5.4, -0.9], b, 'B'),
       { k: 'circle', c: [0, 0], r: 2, role: 'fixed' }, arr([0, 0], [2, 0], 'given', 'x̂'), txt([0, 2.65], 'AB x̂ = ?', 'given', 22));
   },
   widget: () => ({ k: 'angle', center: [0, 0], radius: 2, start: 0, snap: 15 * DEG }),
@@ -363,14 +364,14 @@ const pickCommuting = defineProbe<{ pairs: number[] }, number[]>({
   id: 'groups.commutative/pick-commuting', concept: 'groups.commutative', pattern: 'pick-picture', prompt: 'Pick every pair where order doesn’t matter', difficulty: 2,
   generate: (r) => {
     const c = PAIRS.map((p, k) => (commutes(p) ? k : -1)).filter((k) => k >= 0), nc = PAIRS.map((p, k) => (commutes(p) ? -1 : k)).filter((k) => k >= 0);
-    const m = r.int(2, 4);
-    return { pairs: r.shuffle([...r.shuffle([...c]).slice(0, m), ...r.shuffle([...nc]).slice(0, 6 - m)]) };
+    const m = r.int(1, 3);
+    return { pairs: r.shuffle([...r.shuffle([...c]).slice(0, m), ...r.shuffle([...nc]).slice(0, 4 - m)]) };
   },
   scene: () => scene2([-5.9, -3.2, 6.1, 3.2],
     ...tile(D4[E]!.M, [-5.1, 0], 0.7), txt([-5.1, 1.05], 'start', 'given', 14),
     ...exampleRow(1.6, R1, FH), ...exampleRow(-1.6, FH, R1),
     txt([2.8, 0.05], '≠', 'accent', 34), txt([4.9, 0.05], 'order matters', 'accent', 16)),
-  widget: ({ pairs }) => ({ k: 'pick', options: pairs.map((k) => { const [i, j] = PAIRS[k]!; return scene2([-2.3, -1.25, 2.3, 1.25], ...moveIcon(i, [-1.05, 0], 0.8, 'accent', 15), txt([0, 0], '&', 'fixed', 18), ...moveIcon(j, [1.05, 0], 0.8, 'accent', 15)); }) }),
+  widget: ({ pairs }) => ({ k: 'pick', options: pairs.map((k) => { const [i, j] = PAIRS[k]!; return scene2([-2.5, -1.25, 2.5, 1.25], ...moveIcon(i, [-1.25, 0], 0.75, 'accent', 15), txt([0, 0], '&', 'fixed', 18), ...moveIcon(j, [1.25, 0], 0.75, 'accent', 15)); }) }),
   truth: ({ pairs }) => pairs.map((k, i) => (commutes(PAIRS[k]!) ? i : -1)).filter((i) => i >= 0),
   reveal: ({ pairs }) => [truthText([4.9, -1.0], pairs.map((k, i) => (commutes(PAIRS[k]!) ? L(i) : '')).filter(Boolean).join(' · '), 22)],
   hints: ({ pairs }) => {
@@ -378,12 +379,12 @@ const pickCommuting = defineProbe<{ pairs: number[] }, number[]>({
     return [
       [ring([2.8, 1.6], 1.05), ring([2.8, -1.6], 1.05)],
       [note([4.9, 1.0], 'same end: ✓', 15)],
-      [note([4.9, -2.0], `${pairs.filter((k) => commutes(PAIRS[k]!)).length} pairs commute`, 16)],
+      [note([4.9, -2.0], plural(pairs.filter((k) => commutes(PAIRS[k]!)).length, 'pair commutes', 'pairs commute'), 16)],
       [note([4.9, 2.4], `${L(first)} commutes`, 16)],
     ];
   },
   misconceptions: [
-    { test: (p) => p.length === 6, hint: () => [note([4.9, -2.7], 'not every pair', 15)] },
+    { test: (p) => p.length === 4, hint: () => [note([4.9, -2.7], 'not every pair', 15)] },
     { test: (p, { pairs }) => p.some((i) => !commutes(PAIRS[pairs[i]!]!)), hint: (i) => [note([4.9, -2.7], `${L(i.pairs.findIndex((k) => !commutes(PAIRS[k]!)))}: orders differ`, 15)] },
   ],
 });
@@ -456,14 +457,14 @@ const shiftTurn = defineProbe<{ p: V2; m1: PMove; m2: PMove }, V2>({
   },
   scene: ({ p, m1, m2 }) => {
     const legend = (m: PMove, y: number): El2[] => m.t === 'shift'
-      ? [txt([5.4, y], `${m.name}: shift`, 'accent', 16), arr([6.9 - m.v[0] * 0.3, y - m.v[1] * 0.3], [6.9 + m.v[0] * 0.3, y + m.v[1] * 0.3], 'accent')]
-      : [txt([5.9, y], `${m.name}: turn ${sgnDeg(m.deg)}`, 'accent', 16)];
+      ? [txt([5.4, y], `${m.name}: shift`, 'accent', 16), arr([8.0 - m.v[0] * 0.5, y - m.v[1] * 0.5], [8.0 + m.v[0] * 0.5, y + m.v[1] * 0.5], 'accent')]
+      : [txt([6.4, y], `${m.name}: turn ${sgnDeg(m.deg)} about O`, 'accent', 16)];
     const q1 = doMove(m1, p), q = doMove(m2, q1);
-    return scene2([-4.6, -4.6, 8.4, 4.6], ...panelGrid(4),
+    return scene2([-4.6, -4.6, 9.8, 4.6], ...panelGrid(4),
       dot([0, 0], 'fixed', 'O', 5), dot(p, 'given', 'p', 8),
       ...movePath(m1, p, 'fixed'), ...movePath(m2, q1, 'fixed'), dot(q, 'fixed', `${m1.name} then ${m2.name}`, 7),
-      ...legend(m1, 3.4), ...legend(m2, 2.4),
-      txt([6.2, 0.6], `${m2.name} then ${m1.name}`, 'given', 20), txt([6.2, -0.2], 'lands = ?', 'given', 16));
+      ...legend(m1, 3.4), ...legend(m2, 1.6),
+      txt([6.6, -0.2], `${m2.name} then ${m1.name} = ?`, 'given', 22));
   },
   widget: ({ p }) => ({ k: 'point', start: p, snap: 0.5 }),
   truth: ({ p, m1, m2 }) => doMove(m1, doMove(m2, p)),
@@ -472,15 +473,15 @@ const shiftTurn = defineProbe<{ p: V2; m1: PMove; m2: PMove }, V2>({
     const t = doMove(m1, doMove(m2, p)), cx = t[0] + (t[0] > 0 ? -0.5 : 0.5), cy = t[1] + (t[1] > 0 ? 0.5 : -0.5);
     return [
       [ring(p, 0.45)],
-      [m2.t === 'shift' ? nudge(p, add2(p, sc2(m2.v, 0.4))) : turnArrow([0, 0], Math.hypot(p[0], p[1]), Math.atan2(p[1], p[0]), Math.atan2(p[1], p[0]) + Math.sign(m2.deg) * 0.45, 'hint')[0]!, ...(m2.t === 'turn' ? [turnArrow([0, 0], Math.hypot(p[0], p[1]), Math.atan2(p[1], p[0]), Math.atan2(p[1], p[0]) + Math.sign(m2.deg) * 0.45, 'hint')[1]!] : []), note([6.2, -1.3], `${m2.name} goes first`, 15)],
+      [m2.t === 'shift' ? nudge(p, add2(p, sc2(m2.v, 0.4))) : turnArrow([0, 0], Math.hypot(p[0], p[1]), Math.atan2(p[1], p[0]), Math.atan2(p[1], p[0]) + Math.sign(m2.deg) * 0.45, 'hint')[0]!, ...(m2.t === 'turn' ? [turnArrow([0, 0], Math.hypot(p[0], p[1]), Math.atan2(p[1], p[0]), Math.atan2(p[1], p[0]) + Math.sign(m2.deg) * 0.45, 'hint')[1]!] : []), note([6.6, -1.1], `${m2.name} goes first`, 15)],
       [{ k: 'polyline', pts: [[cx - 1.5, cy - 1.5], [cx + 1.5, cy - 1.5], [cx + 1.5, cy + 1.5], [cx - 1.5, cy + 1.5]], closed: true, role: 'hint', dash: true, width: 2 }],
       [mark(doMove(m2, p), `after ${m2.name}`)],
     ];
   },
   misconceptions: [
-    { test: (q, { p, m1, m2 }) => near(q, doMove(m2, doMove(m1, p))), hint: ({ m2 }) => [note([6.2, -2.2], `${m2.name} first now`, 15)] },
-    { test: (q, { p, m2 }) => near(q, doMove(m2, p)), hint: ({ m1 }) => [note([6.2, -2.2], `then do ${m1.name}`, 15)] },
-    { test: (q, { p, m1 }) => near(q, doMove(m1, p)), hint: ({ m2 }) => [note([6.2, -2.2], `start with ${m2.name}`, 15)] },
+    { test: (q, { p, m1, m2 }) => near(q, doMove(m2, doMove(m1, p))), hint: ({ m2 }) => [note([6.6, -2.0], `${m2.name} first now`, 15)] },
+    { test: (q, { p, m2 }) => near(q, doMove(m2, p)), hint: ({ m1 }) => [note([6.6, -2.0], `then do ${m1.name}`, 15)] },
+    { test: (q, { p, m1 }) => near(q, doMove(m1, p)), hint: ({ m2 }) => [note([6.6, -2.0], `start with ${m2.name}`, 15)] },
   ],
 });
 
@@ -490,7 +491,7 @@ const PLANE = [R1, R2, R3, FH, FV, FD];
 function planeMoveEls(i: number, role: Role, label: string, rr: number): El2[] {
   const m = D4[i]!;
   if (m.kind === 'flip') { const u = unit(m.deg * DEG); return [seg(sc2(u, -4.3), sc2(u, 4.3), role, 2.5, true), txt(add2(sc2(u, 3.7), sc2(unit((m.deg + 90) * DEG), 0.4)), label, role, 15)]; }
-  return [...turnArrow([0, 0], rr, 15 * DEG, (15 + m.deg) * DEG, role), txt(add2(sc2(unit((15 + m.deg / 2) * DEG), rr + 0.45), [0, 0]), label, role, 14)];
+  return [...turnArrow([0, 0], rr, 15 * DEG, (15 + m.deg) * DEG, role), txt(sc2(unit((15 - Math.sign(m.deg) * 22) * DEG), rr + 0.1), label, role, 14)];
 }
 const twoMoves = defineProbe<{ p: V2; g: number; h: number }, V2>({
   id: 'groups.actions/two-moves', concept: 'groups.actions', pattern: 'place-point', prompt: 'Apply 1st, then 2nd: where is p?', difficulty: 2,
@@ -506,7 +507,7 @@ const twoMoves = defineProbe<{ p: V2; g: number; h: number }, V2>({
     }
   },
   scene: ({ p, g, h }) => scene2([-4.5, -4.5, 8.6, 4.5], ...panelGrid(4),
-    ...planeMoveEls(g, 'accent', '1st', 0.7), ...planeMoveEls(h, 'given', '2nd', 1.25),
+    ...planeMoveEls(g, 'accent', '1st', 0.8), ...planeMoveEls(h, 'given', '2nd', 1.6),
     dot([0, 0], 'fixed', 'O', 5), dot(p, 'given', 'p', 9),
     txt([6.4, 3.6], '1st', 'accent', 16), ...moveIcon(g, [6.4, 2.3], 0.8, 'accent', 14),
     txt([6.4, 0.6], '2nd', 'given', 16), ...moveIcon(h, [6.4, -0.7], 0.8, 'given', 14)),
@@ -541,10 +542,10 @@ const orbitSize = defineProbe<{ p: V2 }, number>({
   generate: (r) => ({ p: ap(r.pick(D4).M, r.pick(ORB_BASE)) }),
   scene: ({ p }) => scene2([-3.4, -2.9, 7.4, 2.9],
     sqr([0, 0], 2, 'given', false, 2.5, true),
-    { k: 'dots', pts: [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [x, y] as V2)), role: 'fixed', size: 2 },
+    ...[-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => dot([x, y], 'fixed', undefined, 2.5))),
     dot(p, 'accent', 'p', 9),
     txt([4.9, 2.45], 'all 8 moves', 'given', 15),
-    ...D4.flatMap((_, i) => moveIcon(i, [3.65 + (i % 4) * 1.08, 1.15 - Math.floor(i / 4) * 1.35], 0.42, 'accent', 10)),
+    ...D4.flatMap((_, i) => moveIcon(i, [3.55 + (i % 4) * 1.12, 1.15 - Math.floor(i / 4) * 1.4], 0.46, 'accent', 11)),
     txt([4.9, -1.75], 'p goes where?', 'given', 16)),
   widget: () => ({ k: 'count', max: 10, start: 0 }),
   truth: ({ p }) => orbitOf(p).length,
@@ -576,14 +577,14 @@ const fixedPoints = defineProbe<{ m: number; pts: V2[] }, number[]>({
     const m = r.pick([FH, FV, FD, FA, FD, R1, R2, R3]);
     const fix = FIXCANDS.filter((q) => fixedBy(m, q)), mov = FIXCANDS.filter((q) => !fixedBy(m, q));
     const nf = r.int(1, Math.min(3, fix.length));
-    return { m, pts: r.shuffle([...r.shuffle([...fix]).slice(0, nf), ...r.shuffle([...mov]).slice(0, 6 - nf)]) };
+    return { m, pts: r.shuffle([...r.shuffle([...fix]).slice(0, nf), ...r.shuffle([...mov]).slice(0, 4 - nf)]) };
   },
   scene: ({ m }) => scene2([-5.8, -2.8, 6.2, 2.8],
     sqr([-2.4, 0], 2, 'given', false, 2.5, true),
     fShape(D4[E]!.M, [-2.4, 0], 2, 'fixed', false, true), fShape(D4[m]!.M, [-2.4, 0], 2, 'given', true),
     ...moveOnSquare(m, 2, 'accent').map((e) => (e.k === 'segment' ? { ...e, a: add2(e.a, [-2.4, 0]), b: add2(e.b, [-2.4, 0]) } : e.k === 'arc' ? { ...e, c: add2(e.c, [-2.4, 0]) } : e.k === 'arrow' ? { ...e, from: add2(e.from, [-2.4, 0]), to: add2(e.to, [-2.4, 0]) } : e)),
     txt([3.0, 1.2], 'the move:', 'given', 16), txt([3.0, 0.2], moveName(m), 'accent', 28), txt([3.0, -1.1], 'dashed F: before', 'fixed', 14)),
-  widget: ({ m, pts }) => ({ k: 'pick', options: pts.map((q) => scene2([-2.7, -2.7, 2.7, 2.7], sqr([0, 0], 2, 'given', false, 2, true), ...moveOnSquare(m, 2, 'fixed'), dot(q, 'accent', undefined, 9))) }),
+  widget: ({ m, pts }) => ({ k: 'pick', options: pts.map((q) => scene2([-2.7, -2.7, 2.7, 2.7], sqr([0, 0], 2, 'given', false, 2, true), ...(D4[m]!.kind === 'flip' ? moveOnSquare(m, 2, 'fixed') : [seg([-0.2, 0], [0.2, 0], 'fixed', 1.5), seg([0, -0.2], [0, 0.2], 'fixed', 1.5)]), dot(q, 'accent', undefined, 9))) }),
   truth: ({ m, pts }) => pts.map((q, i) => (fixedBy(m, q) ? i : -1)).filter((i) => i >= 0),
   reveal: ({ m, pts }) => [truthText([3.0, -2.1], pts.map((q, i) => (fixedBy(m, q) ? L(i) : '')).filter(Boolean).join(' · '), 22)],
   hints: ({ m, pts }) => {
@@ -594,12 +595,12 @@ const fixedPoints = defineProbe<{ m: number; pts: V2[] }, number[]>({
     return [
       [d.kind === 'flip' ? seg(add2(C, sc2(unit(d.deg * DEG), -2.6)), add2(C, sc2(unit(d.deg * DEG), 2.6)), 'hint', 5) : ring(C, 0.4)],
       [mark(off), arr(off, offImg, 'hint', 'moves', 2)],
-      [note([3.0, 2.2], `${pts.filter((q) => fixedBy(m, q)).length} stay put`, 16)],
+      [note([3.0, 2.2], plural(pts.filter((q) => fixedBy(m, q)).length, 'stays put', 'stay put'), 16)],
       [mark(onPt, 'stays')],
     ];
   },
   misconceptions: [
-    { test: (p) => p.length === 6, hint: () => [note([3.0, -2.1], 'most points move', 15)] },
+    { test: (p) => p.length === 4, hint: () => [note([3.0, -2.1], 'most points move', 15)] },
     { test: (p, { m, pts }) => D4[m]!.kind === 'turn' && p.some((i) => !near(pts[i]!, [0, 0])), hint: () => [note([3.0, -2.1], 'only O stays', 15)] },
     { test: (p, { m, pts }) => D4[m]!.kind === 'flip' && p.some((i) => !fixedBy(m, pts[i]!)), hint: () => [note([3.0, -2.1], 'off the line: moves', 15)] },
   ],
@@ -660,7 +661,7 @@ const clockTurns = defineProbe<{ s1: number; s2: number }, number>({
   },
   scene: ({ s1, s2 }) => scene2([-3.9, -3.3, 7.4, 3.3],
     { k: 'circle', c: [0, 0], r: DR, role: 'fixed' },
-    { k: 'dots', pts: Array.from({ length: 12 }, (_, j) => tickAt(j)), role: 'given', size: 4 },
+    ...Array.from({ length: 12 }, (_, j) => dot(tickAt(j), 'given', undefined, 4)),
     dot(tickAt(0), 'accent', undefined, 9), txt(add2(tickAt(0), [0, 0.5]), '0°', 'accent', 14),
     ...turnArrow([0, 0], DR - 0.55, 90 * DEG, (90 + 30 * s1) * DEG, 'accent', sgnDeg(30 * s1)),
     ...turnArrow([0, 0], DR - 1.05, 90 * DEG, (90 + 30 * s2) * DEG, 'accent', sgnDeg(30 * s2)),
@@ -668,7 +669,7 @@ const clockTurns = defineProbe<{ s1: number; s2: number }, number>({
     txt([5.0, -0.5], '0° counts', 'fixed', 14)),
   widget: () => ({ k: 'count', max: 12, start: 0 }),
   truth: ({ s1, s2 }) => turnsMade(s1, s2),
-  reveal: ({ s1, s2 }) => { const T = turnsMade(s1, s2), st = 12 / T; return [{ k: 'dots', pts: Array.from({ length: T }, (_, j) => tickAt(j * st)), role: 'truth', size: 8 }, truthText([5.0, -1.6], `${T} turns, ${sgnDeg(30 * st).replace('+', '')} apart`, 18)]; },
+  reveal: ({ s1, s2 }) => { const T = turnsMade(s1, s2), st = 12 / T; return [...Array.from({ length: T }, (_, j) => truthPoint(tickAt(j * st))), truthText([5.0, -1.6], `${T} turns, ${sgnDeg(30 * st).replace('+', '')} apart`, 18)]; },
   hints: ({ s1, s2 }) => [
     [ring(tickAt(0), 0.45)],
     [...turnArrow([0, 0], DR + 0.4, (90 + 30 * s1) * DEG, (90 + 30 * (s1 + s2)) * DEG, 'hint'), note([5.0, -1.6], 'combine them', 15)],
@@ -709,13 +710,13 @@ const completeGroup = defineProbe<{ g: number; hid: number; opts: number[]; answ
     for (const x of shown) for (const y of shown) if (then(x, y) === hid) { pair = [x, y]; }
     return [
       [ring([3.45, 0], 1.25)],
-      [note([0, -1.6], 'combine two shown', 15)],
-      [note([0, -2.2], D4[hid]!.kind === 'flip' ? 'it is a flip' : 'it is a turn', 15)],
-      [...moveIcon(pair[0], [-1.7, -2.05], 0.4, 'hint', 9), note([-0.7, -2.05], 'then', 14), ...moveIcon(pair[1], [0.3, -2.05], 0.4, 'hint', 9), note([1.35, -2.05], '= ?', 16)],
+      [note([-4.3, -1.95], 'combine two shown', 15)],
+      [note([4.3, -1.95], D4[hid]!.kind === 'flip' ? 'it is a flip' : 'it is a turn', 15)],
+      [...moveIcon(pair[0], [-1.2, -1.95], 0.36, 'hint', 9), note([0, -1.95], 'then', 14), ...moveIcon(pair[1], [1.2, -1.95], 0.36, 'hint', 9), note([2.1, -1.95], '= ?', 16)],
     ];
   },
   misconceptions: [
-    { test: (p, { g, opts }) => g > 0 && (opts[p] === R1 || opts[p] === R3), hint: () => [note([0, 1.4], 'flip, flip = turn?', 15)] },
+    { test: (p, { g, opts }) => g > 0 && (opts[p] === R1 || opts[p] === R3), hint: () => [note([0, 1.4], '±90° breaks it', 15)] },
     { test: (p, { g, opts }) => g === 0 && D4[opts[p]!]!.kind === 'flip', hint: () => [note([0, 1.4], 'turns + turns = turns', 15)] },
   ],
 });
@@ -746,7 +747,7 @@ function mapCard(m: HMap): Scene2 {
       dot([0, f(0)], 'given', undefined, 5));
   } else {
     els.push({ k: 'circle', c: [0, 0], r: 1.6, role: 'fixed' }, arr([0, 0], [1.6, 0], 'fixed'),
-      arr([0, 0], sc2(unit((m.rotOff ?? 0) * DEG), 1.6), 'accent', 'θ = 0', 3));
+      arr([0, 0], sc2(unit((m.rotOff ?? 0) * DEG), 1.6), 'accent', 'φ(0)', 3));
   }
   return scene2([-2.4, -2.1, 2.4, 2.9], ...els);
 }
@@ -776,7 +777,7 @@ const pickHoms = defineProbe<{ ids: number[] }, number[]>({
     const bad = ids.findIndex((k) => !HMAPS[k]!.ok), m = HMAPS[ids[bad]!]!;
     const why = m.f ? (Math.abs(m.f(0)) > 1e-9 ? `${L(bad)}: φ(0) = ${n(m.f(0))}` : `${L(bad)}: φ(2) = ${n(m.f(2))}, not ${n(2 * m.f(1))}`) : `${L(bad)}: φ(0) turns`;
     return [
-      [ring([0, 2.55], 0.5), { k: 'circle', c: [2.3, 0], r: 2.6, role: 'hint' }],
+      [seg([-2.6, 2.1], [2.6, 2.1], 'hint', 3), seg([-0.15, -1.75], [4.65, -1.75], 'hint', 3)],
       [note([-4.6, -1.3], 'test a = 0 first', 15)],
       [note([-4.6, -2.0], `${ids.filter((k) => HMAPS[k]!.ok).length} keep the rule`, 16)],
       [note([4.6, -2.65], why, 15)],
@@ -796,7 +797,7 @@ const framePower = defineProbe<{ al: number; k: number }, { t: number; x: number
   id: 'groups.homomorphism/frame-power', concept: 'groups.homomorphism', pattern: 'place-frame', prompt: 'φ(1) is shown. Where is φ(n)?', difficulty: 2,
   generate: (r) => {
     for (;;) {
-      const k = r.pick([3, 3, 4, -1, -2, 2]), al = r.sign() * r.pick([25, 30, 40, 45, 50, 60, 70]);
+      const k = r.pick([3, 3, 4, -1, -2, 3]), al = r.sign() * r.pick([25, 30, 40, 45, 50, 60, 70]);
       if (Math.abs(k * al) > 170 || Math.abs(k * al) < 40) continue;
       return { al, k };
     }
@@ -815,7 +816,7 @@ const framePower = defineProbe<{ al: number; k: number }, { t: number; x: number
     truthText([4.0, -0.2], `${k} × ${sgnDeg(al)} = ${sgnDeg(k * al)}`, 18)],
   hints: ({ al, k }) => {
     const t = k * al, off = (t > 0 ? 1 : -1) * 12;
-    const step = k > 0 ? (k === 4 ? 2 : k - 1) : k === -2 ? -1 : 0;
+    const step = k === 4 ? 2 : k === 3 ? 2 : k === -2 ? -1 : 0;
     return [
       [ring(sc2(unit(al * DEG), 1.0), 0.35)],
       k > 0 ? [...turnArrow([0, 0], 1.35, al * DEG, (al + al * 0.8) * DEG, 'hint'), note([4.0, 0.2], 'same turn again', 15)]
