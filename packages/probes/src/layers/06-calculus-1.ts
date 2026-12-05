@@ -18,6 +18,10 @@ const pt = (at: V2, role: Role = 'given', size = 6, label?: string): El2 => ({ k
 const poly = (pts: readonly V2[], role: Role = 'given', width = 2, ex: Ex & { closed?: boolean; fill?: boolean } = {}): El2 => ({ k: 'polyline', pts, role, width, ...ex });
 const rectPts = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const gridEl = (step = 1): El2 => ({ k: 'grid', step, role: 'fixed' });
+/** Small tick numbers along the axes (the grid itself carries none). */
+const axisNums = (xs: number[], ys: number[], size = 12): El2[] => [
+  ...xs.map((x) => txt([x, -0.32], n(x), size, 'fixed')), ...ys.map((y) => txt([-0.3, y], n(y), size, 'fixed')),
+];
 const inBox = (p: V2, b: Box) => p[0] >= b[0] - 1e-9 && p[0] <= b[2] + 1e-9 && p[1] >= b[1] - 1e-9 && p[1] <= b[3] + 1e-9;
 const clampV = (p: V2, b: Box, m = 0.5): V2 => [clamp(p[0], b[0] + m, b[2] - m), clamp(p[1], b[1] + m, b[3] - m)];
 /** Split a polyline into the pieces that stay inside the box. */
@@ -100,7 +104,7 @@ const carSpeed = defineProbe<CarI, number>({
   },
   scene: (i) => {
     const P = P2(i.tm, carPos(i, i.tm));
-    return scene2(CAR_VIEW, gridEl(),
+    return scene2(CAR_VIEW, gridEl(), ...axisNums([2, 4, 6, 8, 10], [1, 2, 3, 4, 5, 6]),
       poly(i.knots.map((t, k) => P2(t, i.xs[k]!)), 'given', 3),
       seg([i.tm, 0], P, 'accent', 1.5, { dash: true }), pt(P, 'accent', 7),
       txt([i.tm, -0.8], `t = ${n(i.tm)}`, 15, 'accent'),
@@ -196,7 +200,7 @@ const SEC_HS = [1, 0.5, 0.25];
 const secant = (a: number, h: number, role: Role, width: number, ex: Ex = {}): El2 => {
   const p = P2(a, secY(a)), q = P2(a + h, secY(a + h)), d = normalize([q[0] - p[0], q[1] - p[1]]);
   const lo = h > 0 ? p : q, hi = h > 0 ? q : p, s = h > 0 ? 1 : -1;
-  return seg([lo[0] - s * d[0]! * 0.6, lo[1] - s * d[1]! * 0.6], [hi[0] + s * d[0]! * 0.6, hi[1] + s * d[1]! * 0.6], role, width, ex);
+  return seg([lo[0] - s * d[0]! * 0.5, lo[1] - s * d[1]! * 0.5], [hi[0] + s * d[0]! * 1.4, hi[1] + s * d[1]! * 1.4], role, width, ex);
 };
 const secantLimit = defineProbe<SecI, number>({
   id: 'calculus.limits/secant-settles', concept: 'calculus.limits', pattern: 'place-point', prompt: 'Where do the secant slopes settle?', difficulty: 2,
@@ -347,7 +351,7 @@ const sketchDerivative = defineProbe<{ k: number }, number[]>({
   generate: (r) => ({ k: r.int(0, POLYS.length - 1) }),
   scene: ({ k }) => {
     const F = POLYS[k]!, V = polyView(k);
-    return scene2(V, gridEl(), ...plot(F.f, F.x0, F.x1, [V[0], -3.7, V[2], 5], 'given', 3), txt([(F.x0 + F.x1) / 2, 4.6], F.name, 18));
+    return scene2(V, gridEl(), ...axisNums([-3, -2, -1, 1, 2, 3, 4].filter((x) => x > V[0] + 0.4 && x < V[2] - 0.4), [-3, -2, -1, 1, 2, 3, 4]), ...plot(F.f, F.x0, F.x1, [V[0], -3.7, V[2], 5], 'given', 3), txt([(F.x0 + F.x1) / 2, 4.6], F.name, 18));
   },
   widget: ({ k }) => ({ k: 'sketch', from: POLYS[k]!.x0, to: POLYS[k]!.x1, samples: SK_N, yMin: -3.5, yMax: 4.5 }),
   truth: ({ k }) => xsOf(POLYS[k]!.x0, POLYS[k]!.x1, SK_N).map(POLYS[k]!.d),
@@ -359,7 +363,7 @@ const sketchDerivative = defineProbe<{ k: number }, number[]>({
     return [
       [...z.map((x) => ring([x, F.f(x)], 0.4)), note(clampV([z[0] ?? 0, F.f(z[0] ?? 0) + 0.9], V), 'flat: slope 0', 14)],
       [stub(xl), stub(xr), note(clampV([xl, F.f(xl) + 0.8], V), F.d(xl) < 0 ? 'f′ < 0' : 'f′ > 0', 14), note(clampV([xr, F.f(xr) + 0.8], V), F.d(xr) < 0 ? 'f′ < 0' : 'f′ > 0', 14)],
-      z.map((x) => mark([x, 0], 'f′ = 0')),
+      [...z.map((x) => mark([x, 0])), note(clampV([z[0] ?? 0, -0.7], V), 'f′ = 0 here', 13)],
       [note(clampV([xl, F.f(xl) - 0.8], V), `slope ${n(F.d(xl))}`, 14), note(clampV([xr, F.f(xr) - 0.8], V), `slope ${n(F.d(xr))}`, 14)],
     ];
   },
@@ -392,7 +396,7 @@ const sumRule = defineProbe<SumI, number>({
   },
   scene: ({ x0, m, c }) => {
     const g = (x: number) => m * x + c, h = (x: number) => sumF(x) + g(x);
-    const lf = labelSpot(sumF, [3.4, 3, 2.6, -3.4], SUM_BOX), lg = labelSpot(g, [-3.4, -3, 3.4], SUM_BOX), lh = labelSpot(h, [3.3, 2.9, -3.3, -2.9], SUM_BOX);
+    const lf = labelSpot(sumF, [3.4, 3, 2.6, -3.4], SUM_BOX), lg = labelSpot(g, [-3.4, -3, 3.4], SUM_BOX), lh = labelSpot(h, Array.from({ length: 17 }, (_, k) => -3.2 + 0.4 * k).sort((p, q) => Math.abs(q - x0) - Math.abs(p - x0)), SUM_BOX);
     return scene2(SUM_VIEW, gridEl(),
       ...plot(sumF, -3.7, 3.7, SUM_BOX, 'given', 2.5), ...plot(g, -3.7, 3.7, SUM_BOX, 'y', 2.5), ...plot(h, -3.7, 3.7, SUM_BOX, 'accent', 3),
       txt([lf[0] + 0.25, lf[1] + 0.35], 'f', 18), txt([lg[0] + 0.3, lg[1] + 0.4], 'g', 18, 'y'), txt([lh[0] - 0.4, lh[1] + 0.35], 'f + g', 18, 'accent'),
@@ -458,13 +462,13 @@ const gearChain = defineProbe<GearI, number>({
     return [
       [ring([xs[2]!, 0], R[2]! + 0.35)],
       [note([0, -3.35], 'each mesh multiplies')],
-      [note([0, 3.0], `between ${n(lo)} and ${n(hi)}`)],
+      [note([-4.3, 3.1], `between ${n(lo)} and ${n(hi)}`)],
       [note([xs[1]!, -R[1]! - 1.05], `B: ${n(i.w * i.r1)} turn/s`, 15)],
     ];
   },
   misconceptions: [
-    { test: (p, { w, r1, r2 }) => p !== w * r1 * r2 && (p === w + r1 + r2 || p === w * (r1 + r2) || p === r1 + r2), hint: () => [note([0, 3.0], 'rates multiply')] },
-    { test: (p, { w, r1, r2 }) => p !== w * r1 * r2 && p === w * r1, hint: () => [note([0, 3.0], 'one more mesh')] },
+    { test: (p, { w, r1, r2 }) => p !== w * r1 * r2 && (p === w + r1 + r2 || p === w * (r1 + r2) || p === r1 + r2), hint: () => [note([-4.3, 3.1], 'rates multiply')] },
+    { test: (p, { w, r1, r2 }) => p !== w * r1 * r2 && p === w * r1, hint: () => [note([-4.3, 3.1], 'one more mesh')] },
   ],
 });
 
@@ -485,7 +489,7 @@ const stretchChain = defineProbe<StretchI, number>({
   scene: ({ x0, g1, f1, u0, y0 }) => scene2(ST_VIEW,
     { k: 'numberline', from: -8, to: 8, step: 1, y: 5, role: 'fixed' }, { k: 'numberline', from: -8, to: 8, step: 1, y: 2.6, role: 'fixed' }, { k: 'numberline', from: -8, to: 8, step: 1, role: 'fixed' },
     txt([-9.1, 5], 'x', 20), txt([-9.1, 2.6], 'u', 20), txt([-9.1, 0], 'y', 20),
-    txt([-6.4, 5.65], 'x', 14, 'fixed'), txt([-6.4, 3.25], 'u = g(x)', 14, 'fixed'), txt([-6.4, 0.65], 'y = f(u)', 14, 'fixed'),
+    txt([-6.4, 3.25], 'u = g(x)', 14, 'fixed'), txt([-6.4, 0.65], 'y = f(u)', 14, 'fixed'),
     { k: 'interval', a: x0, b: x0 + 1, y: 5, role: 'accent' },
     { k: 'interval', a: Math.min(u0, u0 + g1), b: Math.max(u0, u0 + g1), y: 2.6, role: 'given' },
     seg([x0, 5], [u0, 2.6], 'fixed', 1.2, { dash: true }), seg([x0 + 1, 5], [u0 + g1, 2.6], 'fixed', 1.2, { dash: true }),
@@ -683,7 +687,7 @@ const bendWhere = defineProbe<BendI, [number, number]>({
     const flips = i.quartic ? [i.m - i.u0, i.m + i.u0] : [i.p];
     return [
       [ring([9.5, 5.35], 0.95), ring([mid, f(mid)], 0.6)],
-      [...xs.map((x) => slopeSeg([x, f(x)], dnum(f, x), 0.55, 'hint', 3)), note(clampV([mid, f(mid) + 1.1], BEND_BOX, 0.4), i.up ? 'slope rising' : 'slope falling', 14)],
+      [...xs.map((x) => slopeSeg([x, f(x)], dnum(f, x), 0.55, 'hint', 3)), note(clampV([mid, f(mid) + (i.up ? -1.0 : 1.0)], BEND_BOX, 0.4), i.up ? 'slope rising' : 'slope falling', 14)],
       [bracket(Math.max(0, a - 0.5), Math.min(8, b + 0.5), -0.75)],
       flips.map((x) => mark([x, f(x)], 'bend flips')),
     ];
@@ -805,7 +809,7 @@ const surfacePost = defineProbe<PostI, V3>({
     [ring3([i.x0, i.y0, 0], 0.25)],
     [nudge3([i.x0, i.y0, 0.05], [i.x0, i.y0, 1.1], 'straight up')],
     [{ ...wireY(postF(i), i.y0, 'hint') }, note3([2.3, i.y0, postF(i)(2, i.y0) + 0.3], 'this wire')],
-    [{ ...wireX(postF(i), i.x0, 'hint') }, note3([i.x0, 2.3, postF(i)(i.x0, 2) + 0.3], 'and this')],
+    [{ ...wireX(postF(i), i.x0, 'hint') }, note3([i.x0, -2.3, postF(i)(i.x0, -2) + 0.3], 'and this')],
   ],
   misconceptions: [{
     test: (p, i) => Math.abs(p[2] - postF(i)(i.x0, i.y0)) < 0.25 && Math.hypot(p[0] - i.x0, p[1] - i.y0) > 0.3,
@@ -1051,8 +1055,8 @@ const paraEls = (M: number[], role: Role, fill = true): El2[] => {
 const jchView = (J: number[]): Box => {
   const xs = [0], ys = [0];
   for (let k = 0; k < 3; k++) { const M = jOpt(J, k); xs.push(M[0]!, M[1]!, M[0]! + M[1]!); ys.push(M[2]!, M[3]!, M[2]! + M[3]!); }
-  const x0 = Math.min(...xs) - 0.7, x1 = Math.max(...xs) + 0.7, y0 = Math.min(...ys) - 0.7, y1 = Math.max(...ys) + 0.7, s = Math.max(x1 - x0, y1 - y0);
-  return [(x0 + x1 - s) / 2, (y0 + y1 - s) / 2, (x0 + x1 + s) / 2, (y0 + y1 + s) / 2];
+  const x0 = Math.min(...xs) - 0.45, x1 = Math.max(...xs) + 0.45, y0 = Math.min(...ys) - 0.35, y1 = Math.max(...ys) + 0.35;
+  return [x0, y0, x1, y1];
 };
 const JCH_VIEW: Box = [-1.3, -1.4, 7.3, 2.9];
 const jacobianPick = defineProbe<JchI, number>({
@@ -1193,7 +1197,7 @@ const spinProbe = (axis: 0 | 1) => {
       return scene2(SPIN_VIEW, gridEl(), { k: 'frame', pose: { t: i.th * DEG, x: 0, y: 0 }, len: SPIN_L, role: 'given' },
         { k: 'arc', c: [0, 0], r: 0.75, a0, a1, role: 'given' },
         arr([0.75 * Math.cos(a1 - i.w * 0.1), 0.75 * Math.sin(a1 - i.w * 0.1)], [0.75 * Math.cos(a1 + i.w * 0.05), 0.75 * Math.sin(a1 + i.w * 0.05)], 'given', 2),
-        txt([4.8, 2.95], `ω = ${n(i.w)} rad/s`, 16), txt([3.9, 1.75], 'R =', 18), { k: 'matrix', at: [4.35, 2.3], rows: [[c, -s], [s, c]] },
+        txt([4.8, 2.95], `ω = ${n(i.w)} rad/s`, 16), txt([3.9, 1.75], 'R =', 18), { k: 'matrix', at: [4.35, 2.3], rows: [[c, -s], [s, c]].map((r) => r.map((v) => Math.round(v * 10) / 10)) },
         txt([4.8, -2.9], 'axis length 2', 14, 'fixed'),
         pt(tipOf(i), 'accent', 7, name));
     },
@@ -1202,7 +1206,7 @@ const spinProbe = (axis: 0 | 1) => {
     tolerance: 0.3,
     reveal: (i) => {
       const T = tipOf(i), v = velOf(i), c = Math.cos(i.th * DEG), s = Math.sin(i.th * DEG);
-      return [truthArrow(T, [T[0] + v[0], T[1] + v[1]], 'v'), truthText([3.9, -0.5], 'Ṙ =', 18), { k: 'matrix', at: [4.35, 0.05], rows: [[-i.w * s, -i.w * c], [i.w * c, -i.w * s]], role: 'truth' }];
+      return [truthArrow(T, [T[0] + v[0], T[1] + v[1]], 'v'), truthText([3.9, -0.5], 'Ṙ =', 18), { k: 'matrix', at: [4.35, 0.05], rows: [[-i.w * s, -i.w * c], [i.w * c, -i.w * s]].map((r) => r.map((v) => Math.round(v * 10) / 10)), role: 'truth' }];
     },
     hints: (i) => {
       const T = tipOf(i), v = normalize(velOf(i));
@@ -1224,13 +1228,13 @@ const xTip = spinProbe(0), yTip = spinProbe(1);
 
 // ═════════════════════════ calculus.product-rule ═════════════════════════
 interface RectI { a: number; b: number; da: number; db: number }
-const RG_VIEW: Box = [-1.7, -1.5, 8.8, 7.4];
+const rgView = ({ a, b, da, db }: RectI): Box => [-1.6, -1.4, a + 0.35 * da + 3.4, b + 0.35 * db + 1.5];
 const growRect = defineProbe<RectI, number>({
   id: 'calculus.product-rule/growing-rectangle', concept: 'calculus.product-rule', pattern: 'set-value', prompt: 'How fast is the area growing?', difficulty: 2,
   generate: (r) => ({ a: r.int(2, 5), b: r.int(2, 5), da: r.pick([0.5, 1, 1.5, 2]), db: r.pick([0.5, 1, 1.5, 2]) }),
   scene: ({ a, b, da, db }) => {
     const ra = a + 0.35 * da, tb = b + 0.35 * db;
-    return scene2(RG_VIEW,
+    return scene2(rgView({ a, b, da, db }),
       poly(rectPts(0, 0, a, b), 'given', 2.5, { closed: true, fill: true }), txt([a / 2, b / 2], `A = ${a * b}`, 18),
       poly(rectPts(a, 0, ra, b), 'accent', 1.5, { closed: true, fill: true, dash: true }), poly(rectPts(0, b, a, tb), 'accent', 1.5, { closed: true, fill: true, dash: true }),
       poly(rectPts(a, b, ra, tb), 'fixed', 1, { closed: true, fill: true }),
@@ -1244,9 +1248,9 @@ const growRect = defineProbe<RectI, number>({
   hints: ({ a, b, da, db }) => {
     const t = da * b + a * db;
     return [
-      [ring([a + 0.175 * da, b / 2], Math.max(0.6, b * 0.35)), ring([a / 2, b + 0.175 * db], Math.max(0.6, a * 0.35))],
+      [ring([a + 0.175 * da, b / 2], 0.7), ring([a / 2, b + 0.175 * db], 0.7)],
       [note([a / 2, b / 2 - 0.65], 'two strips grow', 14)],
-      [note([6.6, 6.9], `between ${n(t - 2)} and ${n(t + 1.5)}`, 14)],
+      [note([a + 0.35 * da + 1.7, -0.95], `between ${n(t - 2)} and ${n(t + 1.5)}`, 14)],
       [note([a + 0.35 * da + 1.0, b / 2 - 0.55], `a′·b = ${n(da * b)}`, 14)],
     ];
   },
@@ -1303,7 +1307,7 @@ const productTangent = defineProbe<ProdI, number>({
 
 // ═════════════════════════ calculus.path-cost ═════════════════════════
 interface MudI { sy: number; ey: number; hs: number[]; mud: number[]; perm: number[] }
-const MUD_VIEW: Box = [-0.9, -1.0, 8.9, 6.3];
+const MUD_VIEW: Box = [-0.9, -1.5, 8.9, 6.3];
 const MUD_ROLES: Role[] = ['given', 'x', 'y'];
 const mudPath = (i: MudI, k: number): V2[] => { const c1 = 1 + k, c2 = 7 - k, h = i.hs[k]!; return [[0, i.sy], [c1, i.sy], [c1, h], [c2, h], [c2, i.ey], [8, i.ey]]; };
 function mudCost(i: MudI, k: number): { len: number; cost: number } {
@@ -1319,7 +1323,7 @@ function mudCost(i: MudI, k: number): { len: number; cost: number } {
 }
 const mudBase = (i: MudI): El2[] => {
   const [x0, y0, x1, y1] = i.mud as [number, number, number, number];
-  return [gridEl(), ...[0, 1, 2].map(() => poly(rectPts(x0, y0, x1, y1), 'fixed', 1.5, { closed: true, fill: true })), txt([(x0 + x1) / 2, (y0 + y1) / 2], 'mud: cost 3', 14),
+  return [gridEl(), ...[0, 1, 2].map(() => poly(rectPts(x0, y0, x1, y1), 'fixed', 1.5, { closed: true, fill: true })),
     pt([0, i.sy], 'given', 7, 'start'), pt([8, i.ey], 'given', 7, 'end')];
 };
 const drawMud = (i: MudI, k: number, role: Role, width: number): El2[] => {
@@ -1340,7 +1344,7 @@ const cheapestPath = defineProbe<MudI, number>({
       return i;
     }
   },
-  scene: (i) => scene2(MUD_VIEW, ...mudBase(i), ...[0, 1, 2].flatMap((k) => drawMud(i, k, MUD_ROLES[k]!, 3)), txt([4, 5.95], 'elsewhere: cost 1', 14, 'fixed')),
+  scene: (i) => scene2(MUD_VIEW, ...mudBase(i), ...[0, 1, 2].flatMap((k) => drawMud(i, k, MUD_ROLES[k]!, 3)), txt([1.8, 5.95], 'grey mud: cost 3', 14), txt([6.2, 5.95], 'elsewhere: cost 1', 14, 'fixed')),
   widget: (i) => ({ k: 'choice', options: i.perm.map((k) => scene2(MUD_VIEW, ...mudBase(i), ...drawMud(i, k, 'accent', 4))) }),
   truth: (i) => { const costs = [0, 1, 2].map((k) => mudCost(i, k).cost); return i.perm.indexOf(costs.indexOf(Math.min(...costs))); },
   reveal: (i) => [0, 1, 2].map((k) => truthText([4 + (k - 1) * 0.9 + 0.55, i.hs[k]! - 0.35], `${mudCost(i, k).cost}`, 15)),
@@ -1348,14 +1352,14 @@ const cheapestPath = defineProbe<MudI, number>({
     const [x0, y0, x1, y1] = i.mud as [number, number, number, number], lens = [0, 1, 2].map((k) => mudCost(i, k).len), sh = lens.indexOf(Math.min(...lens));
     return [
       [ring([(x0 + x1) / 2, (y0 + y1) / 2], Math.max(x1 - x0, y1 - y0) / 2 + 0.4)],
-      [note([4, -0.6], 'mud: 3 per step', 15)],
+      [note([1.6, -0.8], 'mud: 3 per step', 14)],
       [0, 1, 2].map((k) => note([4 + (k - 1) * 0.9 - 0.15, i.hs[k]! - 0.35], `${lens[k]} long`, 12)),
-      [note([6.6, -0.6], `${sh + 1}: costs ${mudCost(i, sh).cost}`, 14)],
+      [note([6.4, -0.8], `${sh + 1}: costs ${mudCost(i, sh).cost}`, 14)],
     ];
   },
   misconceptions: [{
     test: (p, i) => { const cs = [0, 1, 2].map((k) => mudCost(i, k)), k = i.perm[p]!, minLen = Math.min(...cs.map((c) => c.len)); return cs[k]!.len === minLen && cs[k]!.cost !== Math.min(...cs.map((c) => c.cost)); },
-    hint: () => [note([4, -0.6], 'mud triples cost', 15)],
+    hint: () => [note([4, -1.25], 'mud triples cost', 14)],
   }],
 });
 
@@ -1448,7 +1452,7 @@ const areaSwap = defineProbe<IbpI, number>({
       [ring(centroid(underPoly(i)), 0.6), ring(centroid(leftPoly(i)), 0.6)],
       [poly([[i.ga, 0], [gb, 0], [gb, fb], [0, fb], [0, i.fa], [i.ga, i.fa]], 'hint', 3, { closed: true }), note([gb / 2, fb + 0.45], 'together: the box', 14)],
       [note([gb / 2, fb + 0.9], `less than ${gb * fb}`, 14)],
-      [note([gb / 2, fb + 0.9], `${gb}·${fb} − ${i.ga}·${i.fa} = ${n(tot)}`, 14)],
+      [note([gb / 2, fb + 1.35], `${gb}·${fb} − ${i.ga}·${i.fa} = ${n(tot)}`, 14)],
     ];
   },
   misconceptions: [
@@ -1510,7 +1514,7 @@ const speedDistance = defineProbe<SpeedI, number>({
       return i;
     }
   },
-  scene: (i) => scene2(SPD_VIEW, gridEl(), poly(i.knots.map((t, k) => P2(t, i.v[k]!)), 'given', 3),
+  scene: (i) => scene2(SPD_VIEW, gridEl(), ...axisNums([2, 4, 6, 8], [1, 2, 3, 4]), poly(i.knots.map((t, k) => P2(t, i.v[k]!)), 'given', 3),
     txt([8.85, 0.4], 't (s)', 14, 'fixed'), txt([-0.55, 5.35], 'v (m/s)', 14, 'fixed')),
   widget: () => ({ k: 'value', min: 0, max: 32, step: 0.5, start: 0, display: 'slider' }),
   truth: speedArea,
@@ -1777,7 +1781,7 @@ const ballRoll = defineProbe<BallI, number>({
 
 interface FieldI { cx: number; cy: number; h1: number; h2: number; h12: number }
 const fieldG = (i: FieldI) => (p: V2): V2 => [i.h1 * (p[0] - i.cx) + i.h12 * (p[1] - i.cy), i.h12 * (p[0] - i.cx) + i.h2 * (p[1] - i.cy)];
-const FIELD_VIEW: Box = [-4, -3, 4, 3];
+const FIELD_VIEW: Box = [-4, -3.45, 4, 3.45];
 const fieldStart = (i: FieldI): V2 => [i.cx >= 0 ? -3.5 : 3.5, i.cy >= 0 ? -2.5 : 2.5];
 const fieldRest = defineProbe<FieldI, V2>({
   id: 'calculus.extrema/field-rest', concept: 'calculus.extrema', pattern: 'place-point', prompt: 'Where is the lowest point?', difficulty: 2,
@@ -1788,7 +1792,7 @@ const fieldRest = defineProbe<FieldI, V2>({
       return i;
     }
   },
-  scene: (i) => scene2(FIELD_VIEW, gridEl(), { k: 'field', f: fieldG(i), step: 1, role: 'given' }, txt([0, 2.72], 'arrows point uphill', 15, 'accent')),
+  scene: (i) => scene2(FIELD_VIEW, gridEl(), { k: 'field', f: fieldG(i), step: 1, role: 'given' }, txt([-2.3, 3.2], 'arrows point uphill', 15, 'accent')),
   widget: (i) => ({ k: 'point', start: fieldStart(i), snap: 0.25 }),
   truth: (i) => [i.cx, i.cy],
   tolerance: 0.35,
@@ -1796,13 +1800,13 @@ const fieldRest = defineProbe<FieldI, V2>({
   hints: (i) => {
     const c = P2(i.cx, i.cy), Q = fieldStart(i), g = normalize(fieldG(i)(Q)), gl = normalize(fieldG(i)([i.cx - 0.75, i.cy])), gr = normalize(fieldG(i)([i.cx + 0.75, i.cy]));
     return [
-      [ring([c[0] + 0.5, c[1] - 0.4], 1.6)],
+      [ring([c[0] + 0.5, c[1] - 0.4], 1.3)],
       [nudge([Q[0] - g[0]! * 0.2, Q[1] - g[1]! * 0.2], [Q[0] - g[0]! * 1.4, Q[1] - g[1]! * 1.4], 'go against')],
       [poly(rectPts(c[0] - 0.5, c[1] - 1.0, c[0] + 1.0, c[1] + 0.5), 'hint', 2.5, { closed: true })],
       [arr([c[0] - 0.75, c[1]], [c[0] - 0.75 + gl[0]! * 0.6, c[1] + gl[1]! * 0.6], 'hint', 2.5), arr([c[0] + 0.75, c[1]], [c[0] + 0.75 + gr[0]! * 0.6, c[1] + gr[1]! * 0.6], 'hint', 2.5), note([c[0], c[1] - 1.35], 'flips between', 14)],
     ];
   },
-  misconceptions: [{ test: (p, i) => dist(p, [i.cx, i.cy]) > 1.5, hint: () => [note([0, -2.7], 'where arrows shrink', 15)] }],
+  misconceptions: [{ test: (p, i) => dist(p, [i.cx, i.cy]) > 1.5, hint: () => [note([2.3, 3.2], 'where arrows shrink', 15)] }],
 });
 
 // ═════════════════════════ calculus.level-sets ═════════════════════════
@@ -1862,7 +1866,7 @@ const hillMap = defineProbe<HillI, number>({
   scene: (i) => {
     const f = hillF(i), ks = Array.from({ length: 11 }, (_, k) => -2.5 + k * 0.5);
     return scene3([{ k: 'floor', size: 6, step: 0.5 }, ...axes3().map((e) => ({ ...e, from: [-3, -3, 0] as V3, to: (e.k === 'arrow3' && e.role === 'x' ? [-1.6, -3, 0] : [-3, -1.6, 0]) as V3 }) as El3),
-      ...ks.flatMap((k) => [{ ...wireX(f, k, 'given', -2.5, 2.5), opacity: 0.6 }, { ...wireY(f, k, 'given', -2.5, 2.5), opacity: 0.6 }])], { distance: 8.5, target: [0, 0, 0.7] });
+      ...ks.flatMap((k) => [{ ...wireX(f, k, 'given', -2.5, 2.5), opacity: 0.6 }, { ...wireY(f, k, 'given', -2.5, 2.5), opacity: 0.6 }])], { distance: 8.5, target: [0, 0, 0.7], yaw: -PI / 4, pitch: 0.62 });
   },
   widget: (i) => ({ k: 'choice', options: i.perm.map((k) => hillOption(HILL_OPTS[k]!(i))) }),
   truth: (i) => i.perm.indexOf(0),
@@ -1956,7 +1960,7 @@ const lineConstrained = defineProbe<LineI, V2>({
   },
   scene: (i) => {
     const d = lineDir(i), L = lineInBox(-d[1], d[0], -d[1] * i.ox + d[0] * i.oy, LAG_BOX)!;
-    return scene2(LAG_VIEW, gridEl(), ...lagContours(i), pt([i.cx, i.cy], 'given', 5, 'peak'), seg(L[0], L[1], 'accent', 3.5), txt([L[1][0] - d[0] * 0.7 + 0.3, L[1][1] - d[1] * 0.7 + 0.3], 'path', 15, 'accent'));
+    return scene2(LAG_VIEW, gridEl(), ...lagContours(i), pt([i.cx, i.cy], 'given', 5, 'peak'), seg(L[0], L[1], 'accent', 3.5), txt([L[0][0] + (L[1][0] - L[0][0]) * 0.1 - d[1] * 0.4, L[0][1] + (L[1][1] - L[0][1]) * 0.1 + d[0] * 0.4], 'path', 15, 'accent'));
   },
   widget: (i) => ({ k: 'point', start: lineStart(i), snap: 0.1 }),
   truth: lineBest,
@@ -2041,7 +2045,7 @@ const firstOrder = defineProbe<{ kind: number; perm: number[] }, number>({
     const b = BOW[kind]!;
     return [
       [ring([4, b], 0.6)],
-      [note([6.6, 2.4], 'straight = shortest', 14)],
+      [note([6.6, -1.95], 'straight = shortest', 14)],
       [note([6.6, -2.4], kind === 0 ? 'both ways longer' : kind === 1 ? 'ε > 0 straightens' : 'ε < 0 straightens', 14)],
       [note([6.4, b + 0.8 + 0.3], `L = ${n(bowLen(b + 0.8))}`, 13), note([6.4, b - 0.8 - 0.3], `L = ${n(bowLen(b - 0.8))}`, 13)],
     ];
