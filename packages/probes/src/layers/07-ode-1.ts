@@ -247,7 +247,7 @@ const eulerOrder = defineProbe<OrdI, number[]>({
   },
   misconceptions: [{
     test: (p, i) => p.map((k) => i.shown[k]!)[1] === 2 && ordTruth(i).map((k) => i.shown[k]!)[1] !== 2,
-    hint: () => [note([8, 5.9], 'smaller h hugs curve')],
+    hint: () => [note([8, 5.9], 'small h hugs')],
   }],
 });
 
@@ -276,7 +276,7 @@ const fatePick = defineProbe<FateI, number>({
     [note([6.5, 3.3], 'rate ∝ x', 15), note([6.5, 2.6], a === 0 ? 'ẋ = 0 always' : a > 0 ? 'bigger x, faster' : 'smaller x, slower', 14)],
   ],
   misconceptions: [
-    { test: (p, i) => i.order[p] === 'line', hint: () => [note([0, -2.1], 'rate shrinks with x')] },
+    { test: (p, i) => i.order[p] === 'line', hint: () => [note([0, -2.1], 'rate ∝ x')] },
     { test: (p, i) => i.order[p] === 'stay' && i.a !== 0, hint: () => [note([0, -2.1], 'a ≠ 0: it moves')] },
     { test: (p, i) => (i.order[p] === 'grow' && i.a < 0) || (i.order[p] === 'decay' && i.a > 0), hint: () => [note([0, -2.1], 'check sign of a')] },
   ],
@@ -407,7 +407,7 @@ const drawArrow = defineProbe<FvI, V2>({
   },
   misconceptions: [
     { test: (q, i) => { const d = FV[i.f]!.f(i.p); return d[0] !== d[1] && Math.hypot(q[0] - i.p[0] - d[1], q[1] - i.p[1] - d[0]) < 0.2; }, hint: () => [note([-4.6, 1.6], 'components swapped')] },
-    { test: (q, i) => { const d = FV[i.f]!.f(i.p); return Math.hypot(q[0] - d[0], q[1] - d[1]) < 0.2 && Math.hypot(i.p[0], i.p[1]) > 0.5; }, hint: () => [note([-4.6, 1.6], 'start at the dot')] },
+    { test: (q, i) => { const d = FV[i.f]!.f(i.p); return Math.hypot(q[0] - d[0], q[1] - d[1]) < 0.2 && Math.hypot(i.p[0], i.p[1]) > 0.5; }, hint: () => [note([-4.6, 1.6], 'start at dot')] },
     { test: (q, i) => { const d = FV[i.f]!.f(i.p); return Math.hypot(q[0] - i.p[0] + d[0], q[1] - i.p[1] + d[1]) < 0.2; }, hint: () => [note([-4.6, 1.6], 'check the signs')] },
   ],
 });
@@ -708,7 +708,7 @@ const pendArc = defineProbe<PendI, number[]>({
   },
   misconceptions: [
     { test: (p) => p.reduce((s, x) => s + x, 0) < 0, hint: () => [note([0, -2.1], 'moving right: ω > 0', 14)] },
-    { test: (p, { th0 }) => rms(p, xsOf(-th0, th0, 25).map((t) => omegaOf(th0)(0) * (1 - Math.abs(t) / th0))) < 0.15, hint: () => [note([0, -2.1], 'rounded, not a tent', 14)] },
+    { test: (p, { th0 }) => rms(p, xsOf(-th0, th0, 25).map((t) => omegaOf(th0)(0) * (1 - Math.abs(t) / th0))) < 0.15, hint: () => [note([0, -2.1], 'rounded, no tent', 14)] },
   ],
 });
 
@@ -738,7 +738,7 @@ const nextStop = defineProbe<StopI, V2>({
   },
   misconceptions: [
     { test: (q, { th0 }) => Math.abs(q[0]) < 0.3 && Math.abs(q[1]) > 0.5 && Math.abs(th0) > 0, hint: () => [note([0, -2.3], 'stopped means ω = 0', 14)] },
-    { test: (q, { th0 }) => Math.hypot(q[0] - th0, q[1]) < 0.2, hint: () => [note([0, -2.3], 'swing to the far side', 14)] },
+    { test: (q, { th0 }) => Math.hypot(q[0] - th0, q[1]) < 0.2, hint: () => [note([0, -2.3], 'other side', 14)] },
   ],
 });
 
@@ -820,7 +820,7 @@ const phaseArrow = defineProbe<PaI, V2>({
   },
   misconceptions: [
     { test: (q, i) => { const d = paVec(i); return d[0] !== d[1] && Math.hypot(q[0] - i.s[0] - d[1], q[1] - i.s[1] - d[0]) < 0.2; }, hint: () => [note([-4.6, 0.8], 'across = ẋ = v', 14)] },
-    { test: (q, i) => Math.hypot(q[0] - 2 * i.s[0], q[1] - 2 * i.s[1]) < 0.2 && Math.hypot(...i.s) > 0, hint: () => [note([-4.6, 0.8], 'arrow is the change', 14)] },
+    { test: (q, i) => Math.hypot(q[0] - 2 * i.s[0], q[1] - 2 * i.s[1]) < 0.2 && Math.hypot(...i.s) > 0, hint: () => [note([-4.6, 0.8], 'arrow = change', 14)] },
   ],
 });
 
@@ -941,7 +941,7 @@ const pickDamp = defineProbe<DcI, number>({
     [note([5, -1.6], c > 4 ? 'past 4: slower' : c === 4 ? 'just enough' : 'below 4: swings', 15)],
   ],
   misconceptions: [
-    { test: (p, i) => (i.c === 10 && DAMP_CS[i.order[p]!] === 4) || (i.c === 4 && DAMP_CS[i.order[p]!] === 10), hint: () => [note([8.5, 1.6], 'too much c is slow', 14)] },
+    { test: (p, i) => (i.c === 10 && DAMP_CS[i.order[p]!] === 4) || (i.c === 4 && DAMP_CS[i.order[p]!] === 10), hint: () => [note([8.5, 1.6], 'big c: slow', 14)] },
     { test: (p, i) => i.c >= 4 && DAMP_CS[i.order[p]!]! < 4, hint: () => [note([8.5, 1.6], 'c ≥ 4: no swing', 14)] },
     { test: (p, i) => i.c === 0 && DAMP_CS[i.order[p]!] !== 0, hint: () => [note([8.5, 1.6], 'c = 0: no loss', 14)] },
   ],
@@ -987,7 +987,7 @@ const pairPick = defineProbe<PairI, number>({
   misconceptions: [
     { test: (p, i) => i.order[p] === 'cross', hint: () => [note([4.4, -2.7], 'crossing: two arrows?', 14)] },
     { test: (p, i) => i.order[p] === 'merge', hint: () => [note([4.4, -2.7], 'run it backward', 14)] },
-    { test: (p, i) => i.order[p] === 'split', hint: () => [note([4.4, -2.7], 'one start, one future', 14)] },
+    { test: (p, i) => i.order[p] === 'split', hint: () => [note([4.4, -2.7], 'one future only', 14)] },
   ],
 });
 
@@ -1097,7 +1097,7 @@ const laterStart = defineProbe<LtI, number>({
   misconceptions: [
     { test: (p, i) => i.order[p] === 'shifted', hint: () => [note([10.8, 1.1], 'rule follows clock', 14)] },
     { test: (p, i) => i.order[p] === 'early', hint: (i) => [note([10.8, 1.1], `heat waits for t = ${i.tau}`, 14)] },
-    { test: (p, i) => i.order[p] === 'never', hint: () => [note([10.8, 1.1], 'heat does come on', 14)] },
+    { test: (p, i) => i.order[p] === 'never', hint: () => [note([10.8, 1.1], 'heat comes on', 14)] },
   ],
 });
 
@@ -1187,9 +1187,473 @@ const slowTwice = defineProbe<SlI, number>({
   ],
   misconceptions: [
     { test: (p, i) => Math.abs(p - 2 * i.s1) < 0.3, hint: () => [note([-4, -2.7], 'left = faster', 14)] },
-    { test: (p, i) => Math.abs(p - i.s2 / 2) < 0.3 && i.s2 / 2 < i.s1, hint: () => [note([-4, -2.7], 'slowest sets the pace', 14)] },
+    { test: (p, i) => Math.abs(p - i.s2 / 2) < 0.3 && i.s2 / 2 < i.s1, hint: () => [note([-4, -2.7], 'slowest sets pace', 14)] },
   ],
 });
 
+// ═════════════════════════ ode.lipschitz ═════════════════════════
+type ConeK = 'sinIn' | 'lineIn' | 'waveIn' | 'sqrt' | 'steep' | 'square' | 'cubic';
+const CONE_F: Record<ConeK, (L: number) => (x: number) => number> = {
+  sinIn: (L) => (x) => 0.8 * L * Math.sin(x), lineIn: (L) => (x) => -0.5 * L * x, waveIn: (L) => (x) => 0.6 * L * x * Math.cos(x),
+  sqrt: (L) => (x) => Math.sign(x) * Math.sqrt(Math.abs(x)) * Math.max(1.2, L), steep: (L) => (x) => 1.7 * L * x,
+  square: (L) => (x) => 0.7 * L * x * x, cubic: (L) => (x) => -0.3 * L * x ** 3,
+};
+const CONE_IN: ConeK[] = ['sinIn', 'lineIn', 'waveIn'], CONE_OUT: ConeK[] = ['sqrt', 'steep', 'square', 'cubic'];
+/** The double cone |y| ≤ L|x| around the origin, cut to a square of half-size R. */
+const conePts = (L: number, R: number, side: 1 | -1): V2[] => L <= 1
+  ? [[0, 0], [side * R, R * L], [side * R, -R * L]]
+  : [[0, 0], [(side * R) / L, R], [side * R, R], [side * R, -R], [(side * R) / L, -R]];
+const coneEls = (L: number, R: number, c: V2 = [0, 0]): El2[] => ([1, -1] as const).map((sd) => poly(conePts(L, R, sd).map((p) => P2(p[0] + c[0], p[1] + c[1])), 'fixed', 1, { closed: true, fill: true, opacity: 0.5 }));
+interface ConeI { L: number; good: ConeK; opts: ConeK[] }
+const CONE_MINI: Box = [-2.6, -2.6, 2.6, 2.6];
+const coneStay = defineProbe<ConeI, number>({
+  id: 'ode.lipschitz/cone', concept: 'ode.lipschitz', pattern: 'pick-picture', prompt: 'Which graph stays inside the cone?', difficulty: 3,
+  generate: (r) => { const good = r.pick(CONE_IN); return { L: r.pick([1, 1.5]), good, opts: r.shuffle([good, ...r.shuffle([...CONE_OUT]).slice(0, 3)]) }; },
+  scene: ({ L }) => scene2([-6.5, -3, 6.5, 3],
+    ...coneEls(L, 2.8), seg([-3, 0], [3, 0], 'fixed', 1), seg([0, -3], [0, 3], 'fixed', 1),
+    seg([0, 0], [2.8 / Math.max(L, 1), 2.8 * Math.min(L, 1)], 'given', 2), pt([0, 0], 'accent', 7),
+    txt([-4.6, 2.2], `slope ±${n(L)}`, 20), txt([4.6, 2.2], '|f(x) − f(0)| ≤ L|x|', 17)),
+  widget: ({ L, opts }) => ({ k: 'choice', options: opts.map((o) => scene2(CONE_MINI, ...coneEls(L, 2.6), seg([-2.6, 0], [2.6, 0], 'fixed', 1), ...plot(CONE_F[o](L), -2.6, 2.6, CONE_MINI, 'given', 2.5))) }),
+  truth: ({ good, opts }) => opts.indexOf(good),
+  reveal: ({ L, good }) => [...plot(CONE_F[good](L), -2.8, 2.8, [-2.8, -3, 2.8, 3], 'truth', 3), truthText([4.6, -2.2], 'never leaves', 18)],
+  hints: ({ L }) => [
+    [ring([0, 0], 0.6), note([1.6, -0.6], 'look near 0', 14)],
+    [note([4.6, 1.4], `steeper than ${n(L)} leaves`, 14)],
+    [ring([2.4, 0], 0.5), ring([-2.4, 0], 0.5), note([4.6, 0.6], 'check the ends', 14)],
+    [seg([0, 0], [1, L], 'hint', 3), note([1.6, L + 0.3], `rise ${n(L)} per 1`, 13)],
+  ],
+  misconceptions: [
+    { test: (p, i) => i.opts[p] === 'sqrt', hint: () => [note([-4.6, -2.2], '√ starts vertical', 15)] },
+    { test: (p, i) => i.opts[p] === 'square' || i.opts[p] === 'cubic', hint: () => [note([-4.6, -2.2], 'escapes far out', 15)] },
+    { test: (p, i) => i.opts[p] === 'steep', hint: () => [note([-4.6, -2.2], 'steeper than L', 15)] },
+  ],
+});
+
+// ẋ = √|x| from 0: a solution may rest, then leave. Sketch the one that leaves at τ.
+interface LateI { tau: number }
+const LT_S = 2, LT_T = 6, LATE_VIEW: Box = [-1.4, -1.1, 14.4, 5.6];
+const lateX = (tau: number) => (t: number) => (t <= tau ? 0 : ((t - tau) / 2) ** 2);
+const lateTruth = ({ tau }: LateI) => xsOf(0, LT_S * LT_T, 37).map((X) => Math.min(5, lateX(tau)(X / LT_S)));
+const lateLeave = defineProbe<LateI, number[]>({
+  id: 'ode.lipschitz/late-leave', concept: 'ode.lipschitz', pattern: 'sketch-curve', prompt: 'Sketch the solution that waits, then leaves.', difficulty: 4,
+  generate: (r) => ({ tau: r.pick([1, 2, 3, 1.5, 2.5]) }),
+  scene: ({ tau }) => scene2(LATE_VIEW, ...tAxes(LT_S * LT_T, -0.6, 5.3, 't', 'x', intTicks(LT_T, LT_S)),
+    ...[1, 2, 3, 4, 5].map((y) => txt([-0.45, y], String(y), 11, 'fixed')),
+    ...plot((X) => lateX(0)(X / LT_S), 0, LT_S * LT_T, [0, -1, 14, 5.2], 'fixed', 2), txt([4.6, 4.6], 'leaves at once', 13, 'fixed'),
+    pt([0, 0], 'accent', 7), seg([LT_S * tau, -0.25], [LT_S * tau, 0.25], 'accent', 3), txt([LT_S * tau, 0.65], `leaves at t = ${n(tau)}`, 14, 'accent'),
+    txt([11, 5.0], 'ẋ = √|x|, x(0) = 0', 18)),
+  widget: () => ({ k: 'sketch', from: 0, to: LT_S * LT_T, samples: 37, yMin: -0.5, yMax: 5 }),
+  truth: lateTruth,
+  judge: sketchJudge(lateTruth, 0.4),
+  reveal: ({ tau }) => [seg([0, 0], [LT_S * tau, 0], 'truth', 4), ...plot((X) => lateX(tau)(X / LT_S), LT_S * tau, LT_S * LT_T, [0, -1, 14, 5.2], 'truth', 3)],
+  hints: ({ tau }) => [
+    [seg([0, 0], [LT_S * tau, 0], 'hint', 6, { opacity: 0.6 }), note([LT_S * tau / 2, -0.55], 'ẋ = 0 at 0', 13)],
+    [note([11, 4.2], 'resting is allowed', 15)],
+    [mark([LT_S * tau, 0])],
+    plot((X) => lateX(tau)(X / LT_S), LT_S * tau, LT_S * (tau + 1.5), [0, -1, 14, 5.2], 'hint', 3),
+  ],
+  misconceptions: [
+    { test: (p) => rms(p, lateTruth({ tau: 0 })) < 0.5, hint: () => [note([11, 3.4], 'wait first', 15)] },
+    { test: (p) => Math.max(...p) < 0.5, hint: () => [note([11, 3.4], 'then it leaves', 15)] },
+  ],
+});
+
+// Which right-hand side is NOT Lipschitz near 0?
+const LIP_OK: { t: string; f: (x: number) => number }[] = [
+  { t: 'x²', f: (x) => x * x }, { t: '|x|', f: (x) => Math.abs(x) }, { t: 'sin x', f: Math.sin }, { t: '−x/2', f: (x) => -x / 2 }, { t: 'x³/3', f: (x) => x ** 3 / 3 },
+];
+const LIP_BAD: { t: string; f: (x: number) => number }[] = [
+  { t: '√|x|', f: (x) => Math.sqrt(Math.abs(x)) }, { t: '∛x', f: Math.cbrt }, { t: '−√|x|', f: (x) => -Math.sqrt(Math.abs(x)) },
+];
+interface NlI { ok: number[]; bad: number; order: number[] }
+const NL_MINI: Box = [-2.2, -2.2, 2.2, 2.2];
+const nlOpt = (i: NlI, k: number) => (k < 3 ? LIP_OK[i.ok[k]!]! : LIP_BAD[i.bad]!);
+const notLip = defineProbe<NlI, number>({
+  id: 'ode.lipschitz/not-lipschitz', concept: 'ode.lipschitz', pattern: 'pick-picture', prompt: 'Which one is NOT Lipschitz near 0?', difficulty: 3,
+  generate: (r) => ({ ok: r.shuffle([0, 1, 2, 3, 4]).slice(0, 3), bad: r.int(0, LIP_BAD.length - 1), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: () => scene2([-6.5, -3, 6.5, 3],
+    ...coneEls(1.5, 2.6), seg([-3, 0], [3, 0], 'fixed', 1), seg([0, -3], [0, 3], 'fixed', 1), pt([0, 0], 'accent', 7),
+    txt([-4.6, 2.2], 'bounded slope', 18), txt([4.6, 2.2], '|f(x) − f(y)| ≤ L|x − y|', 16)),
+  widget: (i) => ({ k: 'choice', options: i.order.map((k) => { const o = nlOpt(i, k); return scene2(NL_MINI, seg([-2.2, 0], [2.2, 0], 'fixed', 1), seg([0, -2.2], [0, 2.2], 'fixed', 1), ...plot(o.f, -2, 2, NL_MINI, 'given', 2.5, {}, 400), txt([-1.3, 1.8], o.t, 18)); }) }),
+  truth: ({ order }) => order.indexOf(3),
+  reveal: (i) => [truthText([4.6, -2.2], `${LIP_BAD[i.bad]!.t}: vertical at 0`, 17)],
+  hints: () => [
+    [ring([0, 0], 0.6), note([-4.6, 1.4], 'zoom in at 0', 15)],
+    [note([4.6, 1.4], 'finite slope needed', 14)],
+    [note([4.6, 0.6], 'a corner is fine', 14)],
+    [seg([0, -2.8], [0, 2.8], 'hint', 3, { dash: true }), note([-1.3, -2.5], 'vertical start?', 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => nlOpt(i, i.order[p]!).t === '|x|', hint: () => [note([-4.6, -2.2], 'a kink is fine', 15)] },
+    { test: (p, i) => i.order[p]! < 3 && nlOpt(i, i.order[p]!).t !== '|x|', hint: () => [note([-4.6, -2.2], 'finite slope there', 15)] },
+  ],
+});
+
+// ═════════════════════════ ode.decay-comparison ═════════════════════════
+interface EnvI { c: number; v0: number }
+const ENV_S = 2.4, ENV_T = 5, ENV_VIEW: Box = [-1.4, -0.9, 14.2, 4.9];
+const envTruth = ({ c, v0 }: EnvI) => xsOf(0, ENV_S * ENV_T, 31).map((X) => v0 * Math.exp((-c * X) / ENV_S));
+const envelope = defineProbe<EnvI, number[]>({
+  id: 'ode.decay-comparison/envelope', concept: 'ode.decay-comparison', pattern: 'sketch-curve', prompt: 'Sketch the highest curve v(t) can follow.', difficulty: 3,
+  generate: (r) => ({ c: r.pick([0.5, 1, 0.75]), v0: r.pick([2, 3, 4]) }),
+  scene: ({ c, v0 }) => scene2(ENV_VIEW, ...tAxes(ENV_S * ENV_T, -0.3, 4.6, 't', 'v', intTicks(ENV_T, ENV_S)),
+    ...[1, 2, 3, 4].map((y) => txt([-0.45, y], String(y), 11, 'fixed')),
+    ...plot((X) => v0 * Math.exp((-1.8 * c * X) / ENV_S) * (1 + 0.15 * Math.sin(X)), 0, ENV_S * ENV_T, ENV_VIEW, 'fixed', 2), txt([3.4, 0.9], 'one allowed v', 13, 'fixed'),
+    pt([0, v0], 'accent', 7), txt([10, 4.3], c === 1 ? 'v̇ ≤ −v' : `v̇ ≤ −${n(c)} v`, 24), txt([10, 3.5], `v(0) = ${v0}`, 16)),
+  widget: () => ({ k: 'sketch', from: 0, to: ENV_S * ENV_T, samples: 31, yMin: -0.3, yMax: 4.5 }),
+  truth: envTruth,
+  judge: sketchJudge(envTruth, 0.3),
+  reveal: ({ c, v0 }) => [...plot((X) => v0 * Math.exp((-c * X) / ENV_S), 0, ENV_S * ENV_T, ENV_VIEW, 'truth', 3), truthText([10, 2.6], `${v0}·e^(−${n(c)}t)`, 18)],
+  hints: ({ c, v0 }) => {
+    const th = Math.log(2) / c;
+    return [
+      [ring([0, v0], 0.5)],
+      [nudge([0, v0], [1.2, v0 - (c * v0 * 1.2) / ENV_S]), note([10, 2.6], 'falls at least…', 14)],
+      [seg([0, v0], [ENV_S * 0.8, v0 * (1 - c * 0.8)], 'hint', 2.5, { dash: true }), note([10, 1.9], `start slope −${n(c * v0)}`, 14)],
+      [mark([ENV_S * th, v0 / 2], 'half'), mark([2 * ENV_S * th, v0 / 4], 'quarter')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => rms(p, xsOf(0, ENV_S * ENV_T, 31).map((X) => Math.max(-0.3, i.v0 * (1 - (i.c * X) / ENV_S)))) < 0.35, hint: () => [note([10, 1.0], 'rate ∝ v', 14)] },
+    { test: (p, i) => rms(p, xsOf(0, ENV_S * ENV_T, 31).map((X) => i.v0 * Math.exp((-1.8 * i.c * X) / ENV_S) * (1 + 0.15 * Math.sin(X)))) < 0.3, hint: () => [note([10, 1.0], 'the highest one', 14)] },
+  ],
+});
+
+// V ≈ ‖x‖² decays at rate c: set the rate of ‖x‖.
+interface RtI { c: number }
+const RT_S = 5, RT_VIEW: Box = [-1.4, -0.9, 13.6, 4.9];
+const rootRate = defineProbe<RtI, number>({
+  id: 'ode.decay-comparison/root-rate', concept: 'ode.decay-comparison', pattern: 'set-value', prompt: 'At what rate does ‖x‖ decay?', difficulty: 3,
+  generate: (r) => ({ c: r.pick([2, 3, 4, 6, 8, 1]) }),
+  scene: ({ c }) => scene2(RT_VIEW, ...tAxes(2 * RT_S, -0.3, 4.6, 't', '', intTicks(2, RT_S)),
+    ...[1, 2, 3, 4].map((y) => txt([-0.45, y], String(y), 11, 'fixed')),
+    ...plot((X) => 4 * Math.exp((-c * X) / RT_S), 0, 2 * RT_S, RT_VIEW, 'given', 3), txt([1.4, 3.9], 'V(t)', 15),
+    txt([9.5, 4.3], 'V = ‖x‖²', 22), txt([9.5, 3.4], `V = 4·e^(−${c}t)`, 18)),
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.5, start: 0, display: 'slider' }),
+  truth: ({ c }) => c / 2,
+  reveal: ({ c }) => [...plot((X) => 2 * Math.exp((-c * X) / (2 * RT_S)), 0, 2 * RT_S, RT_VIEW, 'truth', 3), truthText([9.5, 2.4], `‖x‖ = 2·e^(−${n(c / 2)}t)`, 18)],
+  hints: ({ c }) => {
+    const tq = Math.log(4) / c;
+    return [
+      [ring([0, 4], 0.4), note([1.4, 4.4], '‖x‖(0) = 2', 14), note([9.5, 2.6], '‖x‖ = √V', 15)],
+      [note([9.5, 1.9], '√ slows the decay', 14)],
+      [note([9.5, 1.2], `less than ${c}`, 14)],
+      [mark([RT_S * tq, 1], 'V ÷ 4'), seg([RT_S * tq, 0], [RT_S * tq, 4], 'hint', 1.5, { dash: true }), note([RT_S * tq + 1.4, 2.0], '‖x‖ ÷ 2', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { c }) => Math.abs(p - c) < 0.25, hint: () => [note([4.8, 4.3], '√ halves the rate', 14)] },
+    { test: (p, { c }) => Math.abs(p - 2 * c) < 0.25, hint: () => [note([4.8, 4.3], 'slower, not faster', 14)] },
+    { test: (p, { c }) => c !== 4 && Math.abs(p - Math.sqrt(c)) < 0.25, hint: () => [note([4.8, 4.3], 'rate halves, no √', 14)] },
+  ],
+});
+
+// Which curve breaks v̇ ≤ −v?
+type BrK = 'e1' | 'e15' | 'e2' | 'mix' | 'bump' | 'slow' | 'plateau';
+const BR_F: Record<BrK, (t: number) => number> = {
+  e1: (t) => 3 * Math.exp(-t), e15: (t) => 3 * Math.exp(-1.5 * t), e2: (t) => 3 * Math.exp(-2 * t),
+  mix: (t) => 3 * Math.exp(-t) * (1 - 0.5 * (1 - Math.exp(-t))),
+  bump: (t) => 3 * Math.exp(-1.5 * t) + 0.9 * Math.exp(-(((t - 1.6) / 0.3) ** 2)),
+  slow: (t) => 3 * Math.exp(-0.45 * t), plateau: (t) => 3 * Math.exp(-2 * Math.min(t, 0.8)),
+};
+interface BrI { good: BrK[]; bad: BrK; order: number[] }
+const BR_MINI: Box = [-0.6, -0.5, 8.6, 3.5];
+const brOpt = (i: BrI, k: number): BrK => (k < 3 ? i.good[k]! : i.bad);
+const breaksRule = defineProbe<BrI, number>({
+  id: 'ode.decay-comparison/breaks-rule', concept: 'ode.decay-comparison', pattern: 'pick-picture', prompt: 'Which curve breaks v̇ ≤ −v?', difficulty: 3,
+  generate: (r) => ({ good: r.shuffle(['e1', 'e15', 'e2', 'mix'] as BrK[]).slice(0, 3), bad: r.pick(['bump', 'slow', 'plateau'] as BrK[]), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: () => scene2([-1.2, -1, 12, 3.8], ...tAxes(10, -0.3, 3.5, 't', 'v', intTicks(4, 2.5)),
+    ...plot((X) => 3 * Math.exp(-X / 2.5), 0, 10, [-1, -1, 12, 3.6], 'fixed', 2, { dash: true }), txt([3.6, 1.6], '3e^(−t)', 15, 'fixed'),
+    txt([8, 3.2], 'v̇ ≤ −v', 26), txt([8, 2.4], 'v(0) = 3', 16)),
+  widget: (i) => ({ k: 'choice', options: i.order.map((k) => scene2(BR_MINI, ...tAxes(8, -0.3, 3.3, 't', 'v'),
+    ...plot((X) => 3 * Math.exp(-X / 2), 0, 8, BR_MINI, 'fixed', 1.5, { dash: true }), ...plot((X) => BR_F[brOpt(i, k)](X / 2), 0, 8, BR_MINI, 'given', 2.5, {}, 300))) }),
+  truth: ({ order }) => order.indexOf(3),
+  reveal: (i) => [truthText([8, 1.4], i.bad === 'bump' ? 'it rises' : i.bad === 'slow' ? 'too slow' : 'flat part', 20)],
+  hints: () => [
+    [note([8, 1.6], 'v̇ < 0 always', 15)],
+    [note([8, 1.0], 'never rises', 15)],
+    [note([8, 0.4], 'never flat', 15)],
+    [note([3.6, 2.4], 'this fast, minimum', 14), nudge([3.6, 2.1], [3.6, 1.8])],
+  ],
+  misconceptions: [
+    { test: (p, i) => brOpt(i, i.order[p]!) === 'e1', hint: () => [note([8, -0.6], 'equal is allowed', 14)] },
+    { test: (p, i) => i.order[p]! < 3 && brOpt(i, i.order[p]!) !== 'e1', hint: () => [note([8, -0.6], 'that one’s fine', 14)] },
+  ],
+});
+
+// ═════════════════════════ ode.finite-escape ═════════════════════════
+interface BlI { x0: number }
+const BL_S = 3, BL_T = 3, BL_VIEW: Box = [-1.3, -0.9, 11.4, 6.6];
+const blX = (x0: number) => (t: number) => (t < 1 / x0 ? Math.min(6, x0 / (1 - x0 * t)) : 6);
+const blTruth = ({ x0 }: BlI) => xsOf(0, BL_S * BL_T, 31).map((X) => blX(x0)(X / BL_S));
+const blowUp = defineProbe<BlI, number[]>({
+  id: 'ode.finite-escape/sketch-blowup', concept: 'ode.finite-escape', pattern: 'sketch-curve', prompt: 'Sketch x(t) for ẋ = x².', difficulty: 3,
+  generate: (r) => ({ x0: r.pick([0.5, 1, 2, 0.75]) }),
+  scene: ({ x0 }) => scene2(BL_VIEW, ...tAxes(BL_S * BL_T, -0.3, 6.3, 't', 'x', intTicks(BL_T, BL_S)),
+    ...[1, 2, 3, 4, 5].map((y) => txt([-0.45, y], String(y), 11, 'fixed')),
+    seg([0, 6], [BL_S * BL_T, 6], 'fixed', 1.2, { dash: true }), txt([BL_S * BL_T + 1.0, 6], 'off chart', 13, 'fixed'),
+    pt([0, x0], 'accent', 7, `x(0) = ${n(x0)}`), txt([7, 4.6], 'ẋ = x²', 28)),
+  widget: () => ({ k: 'sketch', from: 0, to: BL_S * BL_T, samples: 31, yMin: 0, yMax: 6 }),
+  truth: blTruth,
+  judge: sketchJudge(blTruth, 0.6),
+  reveal: ({ x0 }) => [...plot((X) => x0 / (1 - (x0 * X) / BL_S), 0, BL_S / x0 - 0.01, [0, 0, 10, 6.2], 'truth', 3, {}, 400), seg([BL_S / x0, 0], [BL_S / x0, 6.2], 'truth', 1.5, { dash: true }), truthText([BL_S / x0 + 0.2, -0.55], `gone at t = ${n(1 / x0)}`, 14)],
+  hints: ({ x0 }) => {
+    const T = 1 / x0;
+    return [
+      [ring([0, x0], 0.5)],
+      [note([7, 3.8], 'bigger x, faster', 15)],
+      [mark([(BL_S * T) / 2, 2 * x0], 'doubled'), ...(4 * x0 <= 6 ? [mark([(BL_S * 3 * T) / 4, 4 * x0], '×4')] : [])],
+      [seg([BL_S * T, 0], [BL_S * T, 6], 'hint', 2, { dash: true }), note([BL_S * T + 0.9, 3], 'wall', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { x0 }) => rms(p, xsOf(0, BL_S * BL_T, 31).map((X) => Math.min(6, x0 * Math.exp((x0 * X) / BL_S)))) < 0.6, hint: () => [note([7, 3.0], 'x² beats e^t', 15)] },
+    { test: (p, { x0 }) => rms(p, xsOf(0, BL_S * BL_T, 31).map((X) => Math.min(6, x0 + x0 * x0 * (X / BL_S)))) < 0.6, hint: () => [note([7, 3.0], 'rate ∝ x²', 15)] },
+  ],
+});
+
+// Set the escape time T = 1/(k x(0)).
+const ESC_PAIRS: [number, number][] = [[1, 2], [1, 1], [1, 0.5], [0.5, 1], [0.5, 2], [1, 0.25], [0.5, 0.5], [2, 1], [2, 0.25], [0.25, 1]];
+const kText = (k: number) => (k === 1 ? 'ẋ = x²' : k === 2 ? 'ẋ = 2x²' : k === 0.5 ? 'ẋ = x²/2' : 'ẋ = x²/4');
+interface EscI { k: number; x0: number }
+const ESC_VIEW: Box = [-0.7, -1.3, 5.7, 3.6];
+const escTime = defineProbe<EscI, number>({
+  id: 'ode.finite-escape/escape-time', concept: 'ode.finite-escape', pattern: 'place-point', prompt: 'When does the solution escape?', difficulty: 3,
+  generate: (r) => { const [k, x0] = r.pick(ESC_PAIRS); return { k, x0 }; },
+  scene: ({ k, x0 }) => {
+    const T = 1 / (k * x0), sg = 0.5 / x0;
+    return scene2(ESC_VIEW, { k: 'numberline', from: 0, to: 5, step: 0.25, role: 'fixed' }, arr([0, 0], [0, 3.2], 'fixed', 1.5), txt([5.4, -0.45], 't', 15, 'fixed'), txt([-0.35, 3.1], 'x', 15, 'fixed'),
+      ...plot((t) => sg * x0 / (1 - k * x0 * t), 0, T / 3, ESC_VIEW, 'given', 3), pt([0, 0.5], 'accent', 7, `x(0) = ${n(x0)}`),
+      txt([3.6, 3.0], kText(k), 24), txt([3.6, 2.3], 'so far', 14, 'fixed'));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 5, step: 0.25, start: 0, display: 'numberline' }),
+  truth: ({ k, x0 }) => 1 / (k * x0),
+  reveal: ({ k, x0 }) => { const T = 1 / (k * x0), sg = 0.5 / x0; return [...plot((t) => sg * x0 / (1 - k * x0 * t), 0, T * 0.995, [0, 0, 5, 3.4], 'truth', 3, {}, 400), seg([T, 0], [T, 3.4], 'truth', 1.5, { dash: true }), truthPoint([T, 0], `T = ${n(T)}`)]; },
+  hints: ({ k, x0 }) => {
+    const T = 1 / (k * x0);
+    return [
+      [ring([0, 0.5], 0.35)],
+      [note([3.6, 1.6], 'each doubling quicker', 13)],
+      [mark([T / 2, 1], 'x doubled')],
+      [mark([(3 * T) / 4, 2], '×4'), ...(7 * T / 8 <= 5 ? [mark([(7 * T) / 8, 4 * 0.5 * 2 > 3.4 ? 3.3 : 4], '×8')] : [])],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k, x0 }) => Math.abs(p - x0) < 0.13 && Math.abs(x0 - 1 / (k * x0)) > 0.2, hint: () => [note([3.6, 0.9], 'T = 1/(k·x(0))', 14)] },
+    { test: (p) => p >= 4.9, hint: () => [note([3.6, 0.9], 'it does escape', 14)] },
+  ],
+});
+
+// ═════════════════════════ ode.flow-composition ═════════════════════════
+const FC_FIELDS: { F: (p: V2) => V2; p: V2 }[] = [
+  { F: ([x, y]) => [-0.5 * y, 0.5 * x], p: [2.5, -1] },
+  { F: ([x]) => [1, 0.5 * x], p: [-4, 1] },
+  { F: ([x, y]) => [-0.25 * x - 0.6 * y, 0.6 * x - 0.25 * y], p: [3.4, 0] },
+  { F: ([, y]) => [0.5 + 0.35 * y, -0.5], p: [-4, 2] },
+];
+const FC_TASKS: [number, number][] = [[1, 2], [2, 1], [3, -2], [3, -3], [1, -1], [-1, 2]];
+interface FcI { f: number; task: number }
+const FC_VIEW: Box = [-7, -3.8, 7, 3.8];
+const fcAt = (f: number, T: number): V2 => (T === 0 ? FC_FIELDS[f]!.p : last(flowPath(FC_FIELDS[f]!.F, FC_FIELDS[f]!.p, T, 200)));
+const oneThenTwo = defineProbe<FcI, V2>({
+  id: 'ode.flow-composition/one-then-two', concept: 'ode.flow-composition', pattern: 'place-point', prompt: 'Where does the point end up?', difficulty: 2,
+  generate: (r) => ({ f: r.int(0, FC_FIELDS.length - 1), task: r.int(0, FC_TASKS.length - 1) }),
+  scene: ({ f, task }) => {
+    const [a, b] = FC_TASKS[task]!;
+    return scene2(FC_VIEW, { k: 'field', f: FC_FIELDS[f]!.F, step: 1, role: 'fixed', opacity: 0.5 },
+      poly(flowPath(FC_FIELDS[f]!.F, FC_FIELDS[f]!.p, 3, 150), 'fixed', 1.5, { dash: true }),
+      pt(fcAt(f, 0), 'given', 7, '0 s'), pt(fcAt(f, 1), 'given', 7, '1 s'), pt(fcAt(f, 3), 'given', 7, '3 s'),
+      txt([-4.6, 3.3], `flow ${n(a)} s, then ${n(b)} s`, 20, 'accent'));
+  },
+  widget: () => ({ k: 'point', start: [5.5, -3], snap: 0.1 }),
+  truth: ({ f, task }) => { const [a, b] = FC_TASKS[task]!; return fcAt(f, a + b); },
+  tolerance: 0.3,
+  reveal: ({ f, task }) => { const [a, b] = FC_TASKS[task]!; return [truthPoint(fcAt(f, a + b), `${n(a + b)} s`)]; },
+  hints: ({ f, task }) => {
+    const [a, b] = FC_TASKS[task]!, A = fcAt(f, a), path = flowPath(FC_FIELDS[f]!.F, FC_FIELDS[f]!.p, a, 100);
+    return [
+      [ring(fcAt(f, 0), 0.5), note([-4.6, 2.6], 'start at 0 s', 14)],
+      [...clipPts(path, FC_VIEW, 'hint', 3), mark(A, `after ${n(a)} s`)],
+      [note([-4.6, 1.9], `then ${n(b)} s more`, 14)],
+      [note([-4.6, 1.2], `${n(a)} + ${n(b)} = ?`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { f, task }) => { const [a, b] = FC_TASKS[task]!; const q = fcAt(f, b); return b !== a + b && Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3; }, hint: () => [note([4.6, 3.3], 'continue from there', 14)] },
+    { test: (p, { f, task }) => { const [a, b] = FC_TASKS[task]!; const q = fcAt(f, a); return Math.abs(b) > 0 && Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3; }, hint: () => [note([4.6, 3.3], 'times add', 14)] },
+  ],
+});
+
+// Which point flows onto q in 1 s?
+type BkK = 'rot' | 'shear' | 'uniform' | 'xdouble' | 'shrink';
+const BK: Record<BkK, { t: string; F: (p: V2) => V2; fwd: (p: V2) => V2; back: (p: V2) => V2 }> = {
+  rot: { t: '¼ turn per s', F: ([x, y]) => [(-PI / 2) * y, (PI / 2) * x], fwd: ([x, y]) => [-y, x], back: ([x, y]) => [y, -x] },
+  shear: { t: 'F = (y, 0)', F: ([, y]) => [y, 0], fwd: ([x, y]) => [x + y, y], back: ([x, y]) => [x - y, y] },
+  uniform: { t: 'F = (2, 1)', F: () => [2, 1], fwd: ([x, y]) => [x + 2, y + 1], back: ([x, y]) => [x - 2, y - 1] },
+  xdouble: { t: 'x doubles per s', F: ([x]) => [LN2 * x, 0], fwd: ([x, y]) => [2 * x, y], back: ([x, y]) => [x / 2, y] },
+  shrink: { t: 'halves per s', F: ([x, y]) => [-LN2 * x, -LN2 * y], fwd: ([x, y]) => [x / 2, y / 2], back: ([x, y]) => [2 * x, 2 * y] },
+};
+interface BkI { k: BkK; q: V2; r: V2 }
+const BK_VIEW: Box = [-7, -3.8, 7, 3.8];
+const okIn = (p: V2) => Math.abs(p[0]) <= 6.2 && Math.abs(p[1]) <= 3.3;
+const backOne = defineProbe<BkI, V2>({
+  id: 'ode.flow-composition/back-one', concept: 'ode.flow-composition', pattern: 'place-point', prompt: 'Which point lands here after 1 s?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const k = r.pick(Object.keys(BK) as BkK[]), q: V2 = [r.int(-4, 4), r.int(-3, 3)], p = BK[k].back(q);
+      const rr: V2 = [r.int(-5, 5), r.int(-3, 3)], rf = BK[k].fwd(rr);
+      if (!okIn(p) || !okIn(rf) || Math.hypot(p[0] - q[0], p[1] - q[1]) < 1 || Math.hypot(rr[0] - rf[0], rr[1] - rf[1]) < 1) continue;
+      if (Math.hypot(rr[0] - q[0], rr[1] - q[1]) < 1.5 || Math.hypot(rf[0] - q[0], rf[1] - q[1]) < 1.5 || Math.hypot(rr[0] - p[0], rr[1] - p[1]) < 1 || Math.hypot(rf[0] - p[0], rf[1] - p[1]) < 1) continue;
+      return { k, q, r: rr };
+    }
+  },
+  scene: ({ k, q, r }) => scene2(BK_VIEW, { k: 'grid', step: 1, role: 'fixed' }, { k: 'field', f: BK[k].F, step: 1, role: 'fixed', opacity: 0.45 },
+    pt(r, 'fixed', 6), arr(r, BK[k].fwd(r), 'fixed', 2, '1 s'),
+    pt(q, 'accent', 8, 'lands here'), txt([-4.8, 3.35], BK[k].t, 20)),
+  widget: ({ q }) => ({ k: 'point', start: q, snap: 0.5 }),
+  truth: ({ k, q }) => BK[k].back(q),
+  tolerance: 0.2,
+  reveal: ({ k, q }) => [truthPoint(BK[k].back(q), 'start'), truthArrow(BK[k].back(q), q)],
+  hints: ({ k, q }) => {
+    const C = BK[k], d = C.F(q), m = Math.hypot(d[0], d[1]) || 1, half = last(flowPath(C.F, q, -0.5, 80));
+    return [
+      [ring(q, 0.5)],
+      [nudge(q, [q[0] - (d[0] / m) * 1.3, q[1] - (d[1] / m) * 1.3]), note([-4.8, 2.6], 'run arrows backward', 14)],
+      [note([-4.8, 1.9], 'undo the 1 s move', 14)],
+      [mark(half), note([half[0], half[1] - 0.5], '−½ s', 13)],
+    ];
+  },
+  misconceptions: [{ test: (p, { k, q }) => { const f = BK[k].fwd(q); return Math.hypot(p[0] - f[0], p[1] - f[1]) < 0.2; }, hint: () => [note([4.8, 3.35], 'backward, not forward', 14)] }],
+});
+
+// ═════════════════════════ ode.flow-loop-gap ═════════════════════════
+type Leg = 'dx' | 'xdy' | 'ydx' | 'dy';
+const LEG: Record<Leg, { t: string; F: (p: V2) => V2; go: (p: V2, s: number) => V2 }> = {
+  dx: { t: '∂/∂x', F: () => [1, 0], go: ([x, y], s) => [x + s, y] },
+  xdy: { t: 'x ∂/∂y', F: ([x]) => [0, x], go: ([x, y], s) => [x, y + x * s] },
+  ydx: { t: 'y ∂/∂x', F: ([, y]) => [y, 0], go: ([x, y], s) => [x + y * s, y] },
+  dy: { t: '∂/∂y', F: () => [0, 1], go: ([x, y], s) => [x, y + s] },
+};
+const LOOP_CASES: { X: Leg; Y: Leg; first: 'X' | 'Y' }[] = [
+  { X: 'dx', Y: 'xdy', first: 'X' }, { X: 'dx', Y: 'xdy', first: 'Y' }, { X: 'ydx', Y: 'dy', first: 'X' }, { X: 'ydx', Y: 'dy', first: 'Y' },
+];
+interface FlI { c: number; t: number; p: V2 }
+const loopPts = ({ c, t, p }: FlI): V2[] => {
+  const C = LOOP_CASES[c]!, A = C.first === 'X' ? C.X : C.Y, B = C.first === 'X' ? C.Y : C.X;
+  const out: V2[] = [p];
+  ([[A, t], [B, t], [A, -t], [B, -t]] as [Leg, number][]).forEach(([L, s]) => out.push(LEG[L].go(last(out), s)));
+  return out;
+};
+const FL_VIEW: Box = [-7, -3.8, 7, 3.8];
+const fourLegs = defineProbe<FlI, V2>({
+  id: 'ode.flow-loop-gap/four-legs', concept: 'ode.flow-loop-gap', pattern: 'place-point', prompt: 'Where does the four-leg loop end?', difficulty: 4,
+  generate: (r) => {
+    for (;;) {
+      const i = { c: r.int(0, 3), t: r.pick([1, 1.5]), p: [r.int(-3, 3), r.int(-2, 2)] as V2 };
+      if (loopPts(i).every((q) => Math.abs(q[0]) <= 4.2 && Math.abs(q[1]) <= 3.3) && Math.abs(i.p[0]) + Math.abs(i.p[1]) > 0) return i;
+    }
+  },
+  scene: (i) => {
+    const C = LOOP_CASES[i.c]!, P = loopPts(i), first = C.first === 'X' ? 'X' : 'Y';
+    return scene2(FL_VIEW, { k: 'grid', step: 1, role: 'fixed' },
+      ...arrowsAt(LEG[C.X].F, gridPts([-6.5, -5.5], [-3, -2, -1, 0, 1, 2, 3]), 'x', 0.4, 2),
+      ...arrowsAt(LEG[C.Y].F, gridPts([5.5, 6.5], [-3, -2, -1, 0, 1, 2, 3]), 'y', 0.4, 2),
+      arr(P[0]!, P[1]!, 'given', 2.5), pt(P[0]!, 'accent', 8, 'start'),
+      txt([-4.6, 3.4], `X = ${LEG[C.X].t}`, 17, 'x'), txt([4.6, 3.4], `Y = ${LEG[C.Y].t}`, 17, 'y'),
+      txt([0, 3.4], `${first}, ${first === 'X' ? 'Y' : 'X'}, −${first}, −${first === 'X' ? 'Y' : 'X'}; t = ${n(i.t)}`, 17));
+  },
+  widget: (i) => ({ k: 'point', start: i.p, snap: 0.25 }),
+  truth: (i) => last(loopPts(i)),
+  tolerance: 0.2,
+  reveal: (i) => { const P = loopPts(i); return [poly(P, 'truth', 2.5), truthPoint(last(P), 'end'), truthArrow(P[0]!, last(P), 'gap')]; },
+  hints: (i) => {
+    const P = loopPts(i);
+    return [
+      [ring(P[0]!, 0.5)],
+      [arr(P[1]!, P[2]!, 'hint', 2.5), note([-2.6, -3.4], 'leg 2', 14)],
+      [arr(P[2]!, P[3]!, 'hint', 2.5), note([2.6, -3.4], 'leg 3', 14)],
+      [nudge(P[3]!, [P[3]![0] + (P[4]![0] - P[3]![0]) * 0.5, P[3]![1] + (P[4]![1] - P[3]![1]) * 0.5]), note([0, -3.4], 'leg 4 next', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => Math.hypot(q[0] - i.p[0], q[1] - i.p[1]) < 0.2, hint: () => [note([0, 2.7], 'loop stays open', 14)] },
+    { test: (q, i) => { const e = last(loopPts(i)); return Math.hypot(q[0] - (2 * i.p[0] - e[0]), q[1] - (2 * i.p[1] - e[1])) < 0.2; }, hint: () => [note([0, 2.7], 'mind each sign', 14)] },
+  ],
+});
+
+// Shrink t by k: by how much does the gap shrink?
+interface HtI { t: number; k: number }
+const htLoop = (t: number): V2[] => loopPts({ c: 0, t, p: [-t / 2, 0] });
+const halveT = defineProbe<HtI, number>({
+  id: 'ode.flow-loop-gap/halve-t', concept: 'ode.flow-loop-gap', pattern: 'count', prompt: 'How many times smaller is the new gap?', difficulty: 3,
+  generate: (r) => ({ t: r.pick([2, 3]), k: r.pick([2, 3]) }),
+  scene: ({ t, k }) => {
+    const sg = 3.4 / (t * t), big = htLoop(t).map((p): V2 => [p[0] * sg - 3.6, p[1] * sg - 1.8]), sm = htLoop(t / k).map((p): V2 => [p[0] * sg + 3.2, p[1] * sg - 1.8]);
+    return scene2([-7, -2.6, 7, 2.6],
+      poly(big, 'given', 2.5), pt(big[0]!, 'given', 6), seg([big[0]![0] - 0.35, big[0]![1]], [big[0]![0] - 0.35, last(big)[1]], 'accent', 4), txt([big[0]![0] - 1.0, (big[0]![1] + last(big)[1]) / 2], 'gap', 14, 'accent'),
+      poly(sm, 'given', 2.5), pt(sm[0]!, 'given', 6), seg([sm[0]![0] - 0.25, sm[0]![1]], [sm[0]![0] - 0.25, last(sm)[1]], 'accent', 4), txt([sm[0]![0] - 0.7, last(sm)[1] + 0.35], '?', 16, 'accent'),
+      txt([-3.6, -2.25], `t = ${n(t)}`, 18), txt([3.2, -2.25], `t = ${t % k === 0 ? n(t / k) : `${t}/${k}`}`, 18),
+      txt([0, 2.25], 'X = ∂/∂x,  Y = x ∂/∂y', 16));
+  },
+  widget: () => ({ k: 'count', max: 12, start: 0 }),
+  truth: ({ k }) => k * k,
+  reveal: ({ k }) => [truthText([0, 1.4], `${k}² = ${k * k} times`, 20)],
+  hints: ({ t, k }) => {
+    const sg = 3.4 / (t * t), sm = htLoop(t / k).map((p): V2 => [p[0] * sg + 3.2, p[1] * sg - 1.8]);
+    return [
+      [ring([sm[0]![0] - 0.25, (sm[0]![1] + last(sm)[1]) / 2], 0.6)],
+      [note([0, 1.4], 'shrinks faster than t', 15)],
+      [note([0, 0.7], `more than ${k}`, 15)],
+      [note([0, 0.0], 'gap ≈ t × t', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k }) => p === k, hint: () => [note([0, -0.7], 'both legs shrink', 14)] },
+    { test: (p, { k }) => p === k * k * k, hint: () => [note([0, -0.7], 'only t², not t³', 14)] },
+  ],
+});
+
+// Which pair of fields gives a closed loop?
+const PAIRS_OK: { X: string; Y: string; FX: (p: V2) => V2; FY: (p: V2) => V2 }[] = [
+  { X: '∂/∂x', Y: '∂/∂y', FX: () => [1, 0], FY: () => [0, 1] },
+  { X: '∂/∂x', Y: 'y ∂/∂y', FX: () => [1, 0], FY: ([, y]) => [0, y] },
+  { X: 'x ∂/∂x', Y: 'y ∂/∂y', FX: ([x]) => [x, 0], FY: ([, y]) => [0, y] },
+  { X: '∂/∂y', Y: 'x ∂/∂x', FX: () => [0, 1], FY: ([x]) => [x, 0] },
+];
+const PAIRS_NO: typeof PAIRS_OK = [
+  { X: '∂/∂x', Y: 'x ∂/∂y', FX: () => [1, 0], FY: ([x]) => [0, x] },
+  { X: 'y ∂/∂x', Y: '∂/∂y', FX: ([, y]) => [y, 0], FY: () => [0, 1] },
+  { X: '∂/∂y', Y: 'y ∂/∂y', FX: () => [0, 1], FY: ([, y]) => [0, y] },
+  { X: 'x ∂/∂x', Y: '∂/∂x', FX: ([x]) => [x, 0], FY: () => [1, 0] },
+  { X: '−y ∂/∂x + x ∂/∂y', Y: '∂/∂x', FX: ([x, y]) => [-y, x], FY: () => [1, 0] },
+];
+interface CpI { ok: number; no: number[]; order: number[] }
+const cpPair = (i: CpI, k: number) => (k === 0 ? PAIRS_OK[i.ok]! : PAIRS_NO[i.no[k - 1]!]!);
+const CP_MINI: Box = [-2.4, -2.1, 2.4, 2.7];
+const commutePick = defineProbe<CpI, number>({
+  id: 'ode.flow-loop-gap/commuting-pair', concept: 'ode.flow-loop-gap', pattern: 'pick-picture', prompt: 'Which pair of fields gives a closed loop?', difficulty: 4,
+  generate: (r) => ({ ok: r.int(0, PAIRS_OK.length - 1), no: r.shuffle([0, 1, 2, 3, 4]).slice(0, 3), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: () => {
+    const P: V2[] = [[-2, -1.6], [1, -1.6], [1, 1.2], [-2, 1.2], [-2, -0.9]];
+    return scene2([-6.5, -2.6, 6.5, 2.6],
+      arr(P[0]!, P[1]!, 'x', 2.5, 'X'), arr(P[1]!, P[2]!, 'y', 2.5, 'Y'), arr(P[2]!, P[3]!, 'x', 2.5, '−X'), arr(P[3]!, P[4]!, 'y', 2.5, '−Y'),
+      pt(P[0]!, 'accent', 7), seg(P[0]!, P[4]!, 'accent', 3, { dash: true }), txt([-2.7, -1.25], 'gap?', 15, 'accent'),
+      txt([4.2, 1.2], 'X, Y, −X, −Y', 18), txt([4.2, 0.3], 'closed when gap = 0', 15));
+  },
+  widget: (i) => ({ k: 'choice', options: i.order.map((k) => { const pr = cpPair(i, k), pts = gridPts([-1.6, 0, 1.6], [-1.5, 0, 1.5]);
+    return scene2(CP_MINI, ...arrowsAt(pr.FX, pts.map((p): V2 => [p[0] - 0.3, p[1]]), 'x', 0.55, 1.6), ...arrowsAt(pr.FY, pts.map((p): V2 => [p[0] + 0.3, p[1]]), 'y', 0.55, 1.6),
+      txt([-1.2, 2.35], `X = ${pr.X}`, 13, 'x'), txt([1.35, 2.35], `Y = ${pr.Y}`, 13, 'y')); }) }),
+  truth: ({ order }) => order.indexOf(0),
+  reveal: (i) => [truthText([4.2, -1.0], `${PAIRS_OK[i.ok]!.X} & ${PAIRS_OK[i.ok]!.Y}`, 17)],
+  hints: () => [
+    [note([4.2, -0.5], 'slide along X', 15)],
+    [note([4.2, -1.1], 'do Y arrows change?', 15)],
+    [note([4.2, -1.7], 'and X along Y?', 15)],
+    [note([4.2, -2.3], 'no change ⇒ closed', 15)],
+  ],
+  misconceptions: [{ test: (p, i) => i.order[p]! > 0, hint: () => [note([-4.4, 2.0], 'Y changes along X', 14)] }],
+});
+
 export const probes = [decSketch, turnTangent, eulerThree, eulerOrder, fatePick, readRate, leafPath, drawArrow, blobFlow, carryPoint, pickPortrait, placeFlow, findRest, countRest, pendArc, nextStop,
-  springLoop, phaseArrow, newPeriod, sketchWave, sketchDamp, pickDamp, pairPick, barrier, chaser, laterStart, eigDecaySketch, decayRegion, slowTwice];
+  springLoop, phaseArrow, newPeriod, sketchWave, sketchDamp, pickDamp, pairPick, barrier, chaser, laterStart, eigDecaySketch, decayRegion, slowTwice,
+  coneStay, lateLeave, notLip, envelope, rootRate, breaksRule, blowUp, escTime, oneThenTwo, backOne, fourLegs, halveT, commutePick];
