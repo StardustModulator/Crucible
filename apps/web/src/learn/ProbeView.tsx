@@ -25,6 +25,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
   const inst = runner.instance;
   const widget = useMemo(() => probe.widget(inst), [probe, inst]);
   const [value, setValue] = useState<Prediction | null>(null);
+  const valueRef = useRef<Prediction | null>(null); // the latest prediction, even before React re-renders
   const [phase, setPhase] = useState<Phase>('predict');
   const [overlays, setOverlays] = useState<El[]>([]);
   const [level, setLevel] = useState(0);
@@ -56,6 +57,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
 
   const check = () => {
     if (finished) { onNext(); return; }
+    const value = valueRef.current;
     if (value === null) { setFlash(widget.k === 'choice' ? 'Pick a card first' : widget.k === 'pick' ? 'Pick every card that fits' : widget.k === 'count' ? 'Set a number first' : 'Move the ? first'); setShake((k) => k + 1); return; }
     const v = runner.commit(value);
     if (v.kind === 'correct') {
@@ -71,7 +73,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
   const reveal = () => {
     if (revealBlocked) return;
     setOverlays(runner.reveal()); setPhase('revealed'); setFlash('Here is the answer');
-    if (widget.k === 'order') setValue(probe.truth(inst)); // tiles slide into the right order
+    if (widget.k === 'order') { valueRef.current = probe.truth(inst); setValue(valueRef.current); } // tiles slide into the right order
     onFinish(runner.toAttempt(Date.now(), task.kind === 'review'));
   };
   const takeDetour = () => { if (detour && onDetour) onDetour(detour, runner.toAttempt(Date.now(), task.kind === 'review')); };
@@ -84,7 +86,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   });
 
-  const onChange = (p: Prediction) => { if (!finished) { setValue(p); setFlash(null); } };
+  const onChange = (p: Prediction) => { if (!finished) { valueRef.current = p; setValue(p); setFlash(null); } };
   // Test hook (dev builds only): lets the end-to-end suite read the truth and set a prediction.
   if (import.meta.env.DEV) (window as unknown as { __probe?: unknown }).__probe = { id: probe.id, truth: probe.truth(inst), widget, set: onChange, phase };
   const inStage = isInStage(widget);
