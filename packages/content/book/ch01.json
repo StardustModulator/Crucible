@@ -1,0 +1,256 @@
+{
+ "range": [
+  19,
+  36
+ ],
+ "pages": [
+  {
+   "pdf": 19,
+   "book": 1,
+   "ch": 1,
+   "sec": "1–1.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.open-chain"
+   ]
+  },
+  {
+   "pdf": 20,
+   "book": 2,
+   "ch": 1,
+   "sec": "1.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.open-chain",
+    "kinematics.lower-pairs",
+    "control.feedback-idea"
+   ]
+  },
+  {
+   "pdf": 21,
+   "book": 3,
+   "ch": 1,
+   "sec": "1.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.open-chain",
+    "kinematics.link-transform-chain",
+    "kinematics.forward-kinematics",
+    "kinematics.workspace"
+   ]
+  },
+  {
+   "pdf": 22,
+   "book": 4,
+   "ch": 1,
+   "sec": "1.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.elbow-fk",
+    "kinematics.spherical-wrist",
+    "control.feedback-idea"
+   ]
+  },
+  {
+   "pdf": 23,
+   "book": 5,
+   "ch": 1,
+   "sec": "1.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.scara-fk",
+    "kinematics.open-chain"
+   ]
+  },
+  {
+   "pdf": 24,
+   "book": 6,
+   "ch": 1,
+   "sec": "1.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.open-chain",
+    "kinematics.elbow-fk",
+    "kinematics.scara-fk"
+   ]
+  },
+  {
+   "pdf": 25,
+   "book": 7,
+   "ch": 1,
+   "sec": "1.1",
+   "kind": "content",
+   "concepts": [
+    "dynamics.manipulator-equation",
+    "dynamics.gravity-torque",
+    "dynamics.coriolis-centrifugal",
+    "dynamics.joint-friction-and-loads",
+    "control.computed-torque",
+    "control.feedback-linearization",
+    "control.model-error",
+    "control.hybrid-position-force"
+   ]
+  },
+  {
+   "pdf": 26,
+   "book": 8,
+   "ch": 1,
+   "sec": "1.1–1.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.lower-pairs",
+    "kinematics.open-chain",
+    "rigid.dof-count",
+    "jacobian.end-effector-velocity",
+    "rigid.grasp-wrench-preview"
+   ]
+  },
+  {
+   "pdf": 27,
+   "book": 9,
+   "ch": 1,
+   "sec": "1.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.grasp-wrench-preview",
+    "kinematics.open-chain"
+   ]
+  },
+  {
+   "pdf": 28,
+   "book": 10,
+   "ch": 1,
+   "sec": "1.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.grasp-wrench-preview"
+   ]
+  },
+  {
+   "pdf": 29,
+   "book": 11,
+   "ch": 1,
+   "sec": "1.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.grasp-wrench-preview",
+    "kinematics.open-chain"
+   ]
+  },
+  {
+   "pdf": 30,
+   "book": 12,
+   "ch": 1,
+   "sec": "1.2",
+   "kind": "content",
+   "concepts": [
+    "rigid.grasp-wrench-preview",
+    "kinematics.planar-chain-fk",
+    "control.feedback-idea"
+   ]
+  },
+  {
+   "pdf": 31,
+   "book": 13,
+   "ch": 1,
+   "sec": "1.2–1.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.rigid-motion",
+    "rigid.rotation-matrix",
+    "rigid.exp-rotation",
+    "rigid.exp-coords-rotation",
+    "rigid.euler-theorem",
+    "rigid.screw-motion",
+    "rigid.twist",
+    "rigid.homogeneous-matrix",
+    "rigid.spatial-velocity"
+   ]
+  },
+  {
+   "pdf": 32,
+   "book": 14,
+   "ch": 1,
+   "sec": "1.3–1.3.1",
+   "kind": "content",
+   "concepts": [
+    "rigid.wrench",
+    "rigid.reciprocal-screws",
+    "rigid.chasles",
+    "rigid.poinsot",
+    "kinematics.forward-kinematics",
+    "kinematics.poe-formula",
+    "kinematics.denavit-hartenberg",
+    "kinematics.inverse-kinematics",
+    "kinematics.ik-by-subproblems",
+    "kinematics.general-6r-ik",
+    "jacobian.spatial-jacobian",
+    "jacobian.column-structure",
+    "jacobian.singularity"
+   ]
+  },
+  {
+   "pdf": 33,
+   "book": 15,
+   "ch": 1,
+   "sec": "1.3.1–1.3.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.parallel-manipulator",
+    "kinematics.stewart-platform",
+    "kinematics.four-bar",
+    "dynamics.lagrange-equations",
+    "dynamics.newton-euler",
+    "dynamics.robot-lagrangian",
+    "dynamics.poe-inertia-formula",
+    "stability.lyapunov-direct",
+    "control.computed-torque",
+    "control.pd-control",
+    "rigid.grasp-wrench-preview"
+   ]
+  },
+  {
+   "pdf": 34,
+   "book": 16,
+   "ch": 1,
+   "sec": "1.3.2–1.3.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.holonomic-constraint",
+    "dynamics.constraint-forces",
+    "control.constrained-dynamics",
+    "dynamics.lagrange-equations",
+    "dynamics.manipulator-equation",
+    "kinematics.redundant-manipulator",
+    "control.computed-torque",
+    "control.pd-control"
+   ]
+  },
+  {
+   "pdf": 35,
+   "book": 17,
+   "ch": 1,
+   "sec": "1.3.3",
+   "kind": "content",
+   "concepts": [
+    "dynamics.holonomic-constraint",
+    "physics.angular-momentum",
+    "rigid.configuration-space",
+    "control.tracking-problem"
+   ]
+  },
+  {
+   "pdf": 36,
+   "book": 18,
+   "ch": 1,
+   "sec": "1.4 Bibliography",
+   "kind": "references",
+   "concepts": [
+    "kinematics.forward-kinematics",
+    "dynamics.manipulator-equation",
+    "control.tracking-problem",
+    "rigid.grasp-wrench-preview"
+   ]
+  }
+ ]
+}

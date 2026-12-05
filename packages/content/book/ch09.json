@@ -1,0 +1,98 @@
+{
+ "range": [
+  413,
+  420
+ ],
+ "pages": [
+  {
+   "pdf": 413,
+   "book": 395,
+   "ch": 9,
+   "sec": "9",
+   "kind": "content",
+   "concepts": [
+    "control.feedback-idea",
+    "kinematics.open-chain"
+   ]
+  },
+  {
+   "pdf": 414,
+   "book": 396,
+   "ch": 9,
+   "sec": "9–9.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.open-chain",
+    "rigid.dof-count",
+    "control.workspace-coordinates",
+    "control.feedback-idea"
+   ]
+  },
+  {
+   "pdf": 415,
+   "book": 397,
+   "ch": 9,
+   "sec": "9.1",
+   "kind": "content",
+   "concepts": [
+    "kinematics.open-chain",
+    "rigid.grasp-wrench-preview"
+   ]
+  },
+  {
+   "pdf": 416,
+   "book": 398,
+   "ch": 9,
+   "sec": "9.1–9.2",
+   "kind": "content",
+   "concepts": [
+    "kinematics.spherical-wrist",
+    "jacobian.singularity",
+    "rigid.dof-count",
+    "kinematics.lower-pairs"
+   ]
+  },
+  {
+   "pdf": 417,
+   "book": 399,
+   "ch": 9,
+   "sec": "9.2–9.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.dof-count",
+    "rigid.grasp-wrench-preview",
+    "control.feedback-idea"
+   ]
+  },
+  {
+   "pdf": 418,
+   "book": 400,
+   "ch": 9,
+   "sec": "9.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.se2",
+    "rigid.dof-count"
+   ]
+  },
+  {
+   "pdf": 419,
+   "book": 401,
+   "ch": 9,
+   "sec": "9.3",
+   "kind": "content",
+   "concepts": [
+    "rigid.se2",
+    "kinematics.lower-pairs"
+   ]
+  },
+  {
+   "pdf": 420,
+   "book": 402,
+   "ch": 9,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}

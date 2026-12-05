@@ -1,0 +1,168 @@
+{
+ "range": [
+  1,
+  18
+ ],
+ "pages": [
+  {
+   "pdf": 1,
+   "book": null,
+   "ch": 0,
+   "sec": "Title",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 2,
+   "book": null,
+   "ch": 0,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  },
+  {
+   "pdf": 3,
+   "book": null,
+   "ch": 0,
+   "sec": "Dedication",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 4,
+   "book": null,
+   "ch": 0,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  },
+  {
+   "pdf": 5,
+   "book": null,
+   "ch": 0,
+   "sec": "Contents",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 6,
+   "book": null,
+   "ch": 0,
+   "sec": "Contents",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 7,
+   "book": null,
+   "ch": 0,
+   "sec": "Contents",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 8,
+   "book": null,
+   "ch": 0,
+   "sec": "Contents",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 9,
+   "book": null,
+   "ch": 0,
+   "sec": "Contents",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 10,
+   "book": null,
+   "ch": 0,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  },
+  {
+   "pdf": 11,
+   "book": null,
+   "ch": 0,
+   "sec": "Preface",
+   "kind": "front",
+   "concepts": [
+    "kinematics.open-chain",
+    "kinematics.forward-kinematics",
+    "dynamics.manipulator-equation",
+    "control.tracking-problem",
+    "rigid.grasp-wrench-preview"
+   ]
+  },
+  {
+   "pdf": 12,
+   "book": null,
+   "ch": 0,
+   "sec": "Preface",
+   "kind": "front",
+   "concepts": [
+    "rigid.rigid-motion",
+    "rigid.twist",
+    "rigid.exp-twist",
+    "kinematics.forward-kinematics",
+    "kinematics.inverse-kinematics",
+    "dynamics.manipulator-equation",
+    "rigid.grasp-wrench-preview"
+   ]
+  },
+  {
+   "pdf": 13,
+   "book": null,
+   "ch": 0,
+   "sec": "Preface",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 14,
+   "book": null,
+   "ch": 0,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  },
+  {
+   "pdf": 15,
+   "book": null,
+   "ch": 0,
+   "sec": "Acknowledgements",
+   "kind": "front",
+   "concepts": [
+    "kinematics.poe-formula"
+   ]
+  },
+  {
+   "pdf": 16,
+   "book": null,
+   "ch": 0,
+   "sec": "Acknowledgements",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 17,
+   "book": null,
+   "ch": 0,
+   "sec": "Acknowledgements",
+   "kind": "front",
+   "concepts": []
+  },
+  {
+   "pdf": 18,
+   "book": null,
+   "ch": 0,
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}

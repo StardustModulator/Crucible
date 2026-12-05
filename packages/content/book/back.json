@@ -1,0 +1,136 @@
+{
+ "range": [
+  459,
+  474
+ ],
+ "pages": [
+  {
+   "pdf": 459,
+   "book": 441,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 460,
+   "book": 442,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 461,
+   "book": 443,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 462,
+   "book": 444,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 463,
+   "book": 445,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 464,
+   "book": 446,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 465,
+   "book": 447,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 466,
+   "book": 448,
+   "ch": 0,
+   "sec": "Bibliography",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 467,
+   "book": 449,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  },
+  {
+   "pdf": 468,
+   "book": 450,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  },
+  {
+   "pdf": 469,
+   "book": 451,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  },
+  {
+   "pdf": 470,
+   "book": 452,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  },
+  {
+   "pdf": 471,
+   "book": 453,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  },
+  {
+   "pdf": 472,
+   "book": 454,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  },
+  {
+   "pdf": 473,
+   "book": 455,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  },
+  {
+   "pdf": 474,
+   "book": 456,
+   "ch": 0,
+   "sec": "Index",
+   "kind": "index",
+   "concepts": []
+  }
+ ]
+}

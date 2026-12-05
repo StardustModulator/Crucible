@@ -1,0 +1,99 @@
+{
+ "range": [
+  453,
+  458
+ ],
+ "pages": [
+  {
+   "pdf": 453,
+   "book": 435,
+   "ch": "B",
+   "sec": "B",
+   "kind": "content",
+   "concepts": [
+    "rigid.twist",
+    "rigid.screw-motion",
+    "rigid.wrench",
+    "rigid.homogeneous-coordinates",
+    "kinematics.open-chain",
+    "kinematics.forward-kinematics"
+   ]
+  },
+  {
+   "pdf": 454,
+   "book": 436,
+   "ch": "B",
+   "sec": "B",
+   "kind": "content",
+   "concepts": [
+    "rigid.hat-map",
+    "rigid.so3-algebra",
+    "rigid.exp-rotation",
+    "rigid.rodrigues",
+    "rigid.log-rotation",
+    "rigid.homogeneous-coordinates",
+    "rigid.homogeneous-matrix",
+    "rigid.pose",
+    "rigid.twist-coordinates",
+    "rigid.adjoint",
+    "rigid.log-se3"
+   ]
+  },
+  {
+   "pdf": 455,
+   "book": 437,
+   "ch": "B",
+   "sec": "B",
+   "kind": "content",
+   "concepts": [
+    "rigid.homogeneous-matrix",
+    "rigid.transform-vector",
+    "rigid.screw-to-twist",
+    "rigid.exp-translation-twist",
+    "rigid.twist-to-screw",
+    "rigid.exp-twist",
+    "rigid.screw-pitch",
+    "rigid.twist",
+    "rigid.twist-coordinates",
+    "kinematics.poe-formula",
+    "kinematics.forward-kinematics"
+   ]
+  },
+  {
+   "pdf": 456,
+   "book": 438,
+   "ch": "B",
+   "sec": "B",
+   "kind": "content",
+   "concepts": [
+    "rigid.joint-screws",
+    "kinematics.joint-twists",
+    "kinematics.reference-configuration",
+    "kinematics.twist-parameterization",
+    "kinematics.poe-formula",
+    "jacobian.spatial-jacobian",
+    "rigid.adjoint",
+    "kinematics.scara-fk"
+   ]
+  },
+  {
+   "pdf": 457,
+   "book": 439,
+   "ch": "B",
+   "sec": "B",
+   "kind": "content",
+   "concepts": [
+    "jacobian.spatial-jacobian",
+    "jacobian.scara-jacobian"
+   ]
+  },
+  {
+   "pdf": 458,
+   "book": 440,
+   "ch": "B",
+   "sec": "blank",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}
