@@ -125,9 +125,10 @@ function Element({ e, v }: { e: El2; v: View }) {
     }
     case 'field': {
       const st = e.step ?? niceStep(v.x1 - v.x0) * 1.5, out: JSX.Element[] = [];
-      for (let x = Math.ceil(v.x0 / st) * st; x <= v.x1; x += st) for (let y = Math.ceil(v.y0 / st) * st; y <= v.y1; y += st) {
-        const d = e.f([x, y]), n = Math.hypot(d[0], d[1]); if (n < 1e-9) continue;
-        const len = Math.min(st * 0.4, n * st * 0.4), a = v.S([x, y]), b = v.S([x + (d[0] / n) * len, y + (d[1] / n) * len]);
+      const [rx0, ry0, rx1, ry1] = e.region ?? [v.x0, v.y0, v.x1, v.y1];
+      for (let x = Math.ceil(rx0 / st) * st; x <= rx1 + 1e-9; x += st) for (let y = Math.ceil(ry0 / st) * st; y <= ry1 + 1e-9; y += st) {
+        const d = e.f([x, y]), n = Math.hypot(d[0], d[1]); if (n < 1e-9 || !Number.isFinite(n)) continue;
+        const len = e.scale ? Math.min(st * 0.9, n * e.scale) : Math.min(st * 0.4, n * st * 0.4), a = v.S([x, y]), b = v.S([x + (d[0] / n) * len, y + (d[1] / n) * len]);
         out.push(<line key={`${x},${y}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={cls(e, 'stroke field')} strokeWidth={1.4} markerEnd={`url(#ah-${e.role ?? 'fixed'})`} />);
       }
       return <g opacity={op}>{out}</g>;

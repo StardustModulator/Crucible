@@ -30,7 +30,7 @@ export type El2 =
   | ({ k: 'arm'; pts: readonly V2[]; width?: number } & Base)          // planar robot arm: base … tip
   | ({ k: 'curve'; f: (x: number) => number; from: number; to: number; width?: number } & Base)
   | ({ k: 'param'; f: (s: number) => V2; from: number; to: number; width?: number } & Base)
-  | ({ k: 'field'; f: (p: V2) => V2; step?: number } & Base)           // vector field arrows
+  | ({ k: 'field'; f: (p: V2) => V2; step?: number; scale?: number; region?: readonly [number, number, number, number] } & Base) // arrows; scale: world length per unit speed (shows speed); region: [x0, y0, x1, y1]
   | ({ k: 'bar'; x: number; h: number; w?: number; y0?: number } & Base)
   | ({ k: 'interval'; a: number; b: number; y?: number; openA?: boolean; openB?: boolean } & Base)
   | ({ k: 'text'; at: V2; text: string; size?: number } & Base)        // ≤ 3 words or math symbols
