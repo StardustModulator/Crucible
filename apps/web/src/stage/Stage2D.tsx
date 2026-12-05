@@ -134,10 +134,15 @@ function Element({ e, v }: { e: El2; v: View }) {
     }
     case 'text': { const [x, y] = v.S(e.at); return <text x={x} y={y} className={`lbl big r-${e.role ?? 'given'}`} style={{ fontSize: e.size ?? 20 }} textAnchor="middle" dominantBaseline="middle" opacity={op}>{e.text}</text>; }
     case 'matrix': {
-      const c = e.cell ?? 34, rows = e.rows, [x, y] = v.S(e.at), h = rows.length * c, w = (rows[0]?.length ?? 1) * c * 1.4;
+      // columns widen to fit their longest entry; font follows the cell size
+      const c = e.cell ?? 34, rows = e.rows, [x, y] = v.S(e.at), h = rows.length * c, fs = Math.max(11, Math.min(22, (15 * c) / 34));
+      const txt = (val: number | string) => (typeof val === 'number' ? fmt(val) : val);
+      const ncol = rows[0]?.length ?? 1;
+      const cw = Array.from({ length: ncol }, (_, j) => Math.max(c * 1.4, ...rows.map((r) => String(txt(r[j] ?? '')).length * fs * 0.55 + 6)));
+      const cx = cw.map((_, j) => cw.slice(0, j).reduce((a, b) => a + b, 0) + cw[j]! / 2), w = cw.reduce((a, b) => a + b, 0);
       return <g opacity={op} className={`matrix r-${e.role ?? 'given'}`}>
         <path d={`M${x + 6},${y} h-6 v${h} h6 M${x + w - 6},${y} h6 v${h} h-6`} className="bracket" />
-        {rows.map((r, i) => r.map((val, j) => <text key={`${i}${j}`} x={x + (j + 0.5) * c * 1.4} y={y + (i + 0.62) * c} textAnchor="middle" className="cellnum">{typeof val === 'number' ? fmt(val) : val}</text>))}
+        {rows.map((r, i) => r.map((val, j) => <text key={`${i}${j}`} x={x + cx[j]!} y={y + (i + 0.62) * c} textAnchor="middle" className="cellnum" style={{ fontSize: fs }}>{txt(val)}</text>))}
       </g>;
     }
   }
