@@ -1,0 +1,8 @@
+{
+  "name": "@crucible/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@crucible/math": "workspace:*", "ts-fsrs": "6.0.1" }
+}

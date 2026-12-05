@@ -1,0 +1,107 @@
+// A probe is one kind of prediction task for one concept. It is pure: a generator of fresh
+// instances, the truth, a declarative scene, a prediction widget, a judge and four visual hints.
+import type { Rng, V2, V3, Mat } from '@crucible/math';
+import { dist, angleDiff, maxAbsDiff, rotationAngle, mul, transpose, rotOf, transOf } from '@crucible/math';
+import type { Scene, El, Pose2 } from './scene.ts';
+
+/** The whole prompt vocabulary (DESIGN §4.3). Each pattern fixes its default prompt and widget kind. */
+export const PATTERNS = {
+  'place-point': 'Where does the point land?',
+  'place-vector': 'Draw the result.',
+  'place-frame': 'Where does the frame end up?',
+  'set-value': 'How big is it?',
+  'set-angle': 'What angle is it?',
+  'sketch-curve': 'Sketch what happens next.',
+  'pick-picture': 'Which one is right?',
+  'order-steps': 'Put the steps in order.',
+  'mark-interval': 'Where is it true?',
+  'count': 'How many?',
+} as const;
+export type Pattern = keyof typeof PATTERNS;
+
+/** Prediction widgets. Each produces a typed prediction value. */
+export type Widget =
+  | { k: 'point'; start?: V2; snap?: number }
+  | { k: 'vector'; from: V2; start?: V2; snap?: number }
+  | { k: 'frame'; start: Pose2; snap?: { pos: number; ang: number } }
+  | { k: 'value'; min: number; max: number; step: number; start?: number; display?: 'slider' | 'numberline' }
+  | { k: 'angle'; center: V2; start?: number; radius?: number; snap?: number }
+  | { k: 'count'; max: number; start?: number }
+  | { k: 'choice'; options: readonly Scene[] }
+  | { k: 'order'; tiles: readonly string[] }            // each tile ≤ 3 words or symbols
+  | { k: 'sketch'; from: number; to: number; samples: number; yMin: number; yMax: number }
+  | { k: 'interval'; min: number; max: number; step: number }
+  | { k: 'point3'; start: V3; snap?: number }
+  | { k: 'frame3'; start: Mat };                        // rotate + translate a 3D frame
+
+export type Prediction = V2 | Pose2 | number | number[] | V3 | Mat | [number, number];
+
+export interface Judged { ok: boolean; err: number }
+
+export interface ProbeDef<I = any, P extends Prediction = any> {
+  id: string;                       // "<concept-id>/<kebab>"
+  concept: string;
+  pattern: Pattern;
+  prompt?: string;                  // ≤ 8 words; defaults to the pattern's prompt
+  difficulty: 1 | 2 | 3 | 4 | 5;
+  generate(r: Rng): I;
+  /** The stage at cause-progress t ∈ [0, 1]; t = 1 is the settled state shown while predicting. */
+  scene(i: I, t: number): Scene;
+  /** Seconds the cause animation lasts (0 = static). */
+  cause?: number;
+  widget(i: I): Widget;
+  truth(i: I): P;
+  /** Tolerance for the default judge (units of the widget: distance, radians, value …). */
+  tolerance?: number;
+  judge?(p: P, i: I): Judged;
+  /** Truth overlay shown on reveal (use role 'truth'). */
+  reveal(i: I): El[];
+  /** Four cumulative visual hint levels: H1 focus · H2 direction · H3 bracket · H4 sub-step. */
+  hints(i: I): [El[], El[], El[], El[]];
+  /** Specific wrong-answer patterns → targeted hint (and an optional detour concept). */
+  misconceptions?: { test(p: P, i: I): boolean; hint(i: I): El[]; detour?: string }[];
+}
+
+export const defineProbe = <I, P extends Prediction>(p: ProbeDef<I, P>): ProbeDef<I, P> => p;
+
+const isPose = (x: unknown): x is Pose2 => typeof x === 'object' && x !== null && 't' in x && 'x' in x;
+
+/** Default judging by widget kind. */
+export function judge<I>(probe: ProbeDef<I, any>, i: I, p: Prediction): Judged {
+  if (probe.judge) return probe.judge(p, i);
+  const w = probe.widget(i), t = probe.truth(i) as Prediction, tol = probe.tolerance;
+  switch (w.k) {
+    case 'point': case 'vector': case 'point3': {
+      const e = dist(p as number[], t as number[]); return { ok: e <= (tol ?? 0.15), err: e };
+    }
+    case 'angle': { const e = angleDiff(p as number, t as number); return { ok: e <= (tol ?? (8 * Math.PI) / 180), err: e }; }
+    case 'value': { const e = Math.abs((p as number) - (t as number)); return { ok: e <= (tol ?? w.step / 2 + 1e-9), err: e }; }
+    case 'count': case 'choice': { const e = p === t ? 0 : 1; return { ok: e === 0, err: e }; }
+    case 'order': { const e = (p as number[]).filter((x, k) => x !== (t as number[])[k]).length; return { ok: e === 0, err: e }; }
+    case 'interval': {
+      const [a, b] = p as [number, number], [c, d] = t as [number, number];
+      const e = Math.max(Math.abs(a - c), Math.abs(b - d)); return { ok: e <= (tol ?? w.step / 2 + 1e-9), err: e };
+    }
+    case 'frame': {
+      if (!isPose(p) || !isPose(t)) return { ok: false, err: Infinity };
+      const ep = Math.hypot(p.x - t.x, p.y - t.y), ea = angleDiff(p.t, t.t);
+      const tp = tol ?? 0.2, ta = (10 * Math.PI) / 180;
+      return { ok: ep <= tp && ea <= ta, err: ep / tp + ea / ta };
+    }
+    case 'frame3': {
+      const P = p as Mat, T = t as Mat;
+      const ea = rotationAngle(mul(transpose(rotOf(P)), rotOf(T))), ep = dist(transOf(P), transOf(T));
+      const tp = tol ?? 0.2, ta = (12 * Math.PI) / 180;
+      return { ok: ep <= tp && ea <= ta, err: ep / tp + ea / ta };
+    }
+    case 'sketch': {
+      const a = p as number[], b = t as number[];
+      const rms = Math.sqrt(a.reduce((s, x, k) => s + (x - b[k]!) ** 2, 0) / a.length);
+      const span = w.yMax - w.yMin;
+      return { ok: rms <= (tol ?? 0.12 * span), err: rms };
+    }
+  }
+}
+
+export const promptOf = (p: ProbeDef) => p.prompt ?? PATTERNS[p.pattern];
+export { maxAbsDiff };
