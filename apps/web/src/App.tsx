@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { unaided, type Task } from '@crucible/engine';
-import { byId as probeById } from '@crucible/probes';
+import { byId as probeById, ALL as ALL_PROBES } from '@crucible/probes';
 import { ConceptMap } from './ConceptMap.tsx';
 import { ConceptPanel } from './ConceptPanel.tsx';
 import { concepts, byId } from './data.ts';
@@ -10,6 +10,9 @@ import { Home } from './pages/Home.tsx';
 import { Progress } from './pages/Progress.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { useLearner, loadLearner, probesOf, getLearner, streak } from './store/learner.ts';
+
+// Dev-only: the list of probe ids, for the browser play-through (scripts/playthrough.mjs).
+if (import.meta.env.DEV) (window as unknown as { __probeIds?: string[] }).__probeIds = ALL_PROBES.map((p) => p.id);
 
 const MIN_WIDTH = 1100;
 
