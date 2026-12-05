@@ -102,7 +102,8 @@
     "kinematics.open-chain",
     "rigid.dof-count",
     "jacobian.end-effector-velocity",
-    "rigid.grasp-wrench-preview"
+    "rigid.grasp-wrench-preview",
+    "grasp.multifingered-hand"
    ]
   },
   {
@@ -113,7 +114,8 @@
    "kind": "content",
    "concepts": [
     "rigid.grasp-wrench-preview",
-    "kinematics.open-chain"
+    "kinematics.open-chain",
+    "grasp.multifingered-hand"
    ]
   },
   {
@@ -123,7 +125,8 @@
    "sec": "1.2",
    "kind": "content",
    "concepts": [
-    "rigid.grasp-wrench-preview"
+    "rigid.grasp-wrench-preview",
+    "grasp.multifingered-hand"
    ]
   },
   {
@@ -134,7 +137,9 @@
    "kind": "content",
    "concepts": [
     "rigid.grasp-wrench-preview",
-    "kinematics.open-chain"
+    "kinematics.open-chain",
+    "grasp.multifingered-hand",
+    "constraints.tendon-transmission"
    ]
   },
   {
@@ -146,7 +151,9 @@
    "concepts": [
     "rigid.grasp-wrench-preview",
     "kinematics.planar-chain-fk",
-    "control.feedback-idea"
+    "control.feedback-idea",
+    "grasp.multifingered-hand",
+    "constraints.tendon-transmission"
    ]
   },
   {
@@ -206,7 +213,15 @@
     "stability.lyapunov-direct",
     "control.computed-torque",
     "control.pd-control",
-    "rigid.grasp-wrench-preview"
+    "rigid.grasp-wrench-preview",
+    "grasp.contact-model",
+    "grasp.grasp-map",
+    "grasp.force-closure",
+    "grasp.grasp-planning",
+    "grasp.manipulable-grasp",
+    "grasp.grasp-duality",
+    "contact.rolling-contact",
+    "grasp.multifingered-hand"
    ]
   },
   {
@@ -223,7 +238,16 @@
     "dynamics.manipulator-equation",
     "kinematics.redundant-manipulator",
     "control.computed-torque",
-    "control.pd-control"
+    "control.pd-control",
+    "constraints.pfaffian-constraint",
+    "constraints.nonholonomic-constraint",
+    "constraints.hand-lagrangian",
+    "constraints.redundant-grasp-dynamics",
+    "constraints.nonmanipulable-dynamics",
+    "constraints.constrained-computed-torque",
+    "constraints.tendon-transmission",
+    "constraints.hierarchical-controller",
+    "constraints.biological-motor-hierarchy"
    ]
   },
   {
@@ -236,7 +260,16 @@
     "dynamics.holonomic-constraint",
     "physics.angular-momentum",
     "rigid.configuration-space",
-    "control.tracking-problem"
+    "control.tracking-problem",
+    "nonholonomic.nonholonomic-sources",
+    "contact.rolling-contact",
+    "nonholonomic.kinematic-car",
+    "nonholonomic.space-robot-model",
+    "nonholonomic.hopping-robot-model",
+    "nonholonomic.controllable",
+    "nonholonomic.lie-bracket",
+    "constraints.nonholonomic-constraint",
+    "nonholonomic.chow-theorem"
    ]
   },
   {
@@ -249,7 +282,10 @@
     "kinematics.forward-kinematics",
     "dynamics.manipulator-equation",
     "control.tracking-problem",
-    "rigid.grasp-wrench-preview"
+    "rigid.grasp-wrench-preview",
+    "grasp.multifingered-hand",
+    "constraints.pfaffian-constraint",
+    "nonholonomic.nonholonomic-sources"
    ]
   }
  ]
