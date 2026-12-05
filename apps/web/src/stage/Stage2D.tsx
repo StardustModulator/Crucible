@@ -78,7 +78,7 @@ function Element({ e, v }: { e: El2; v: View }) {
       return <g opacity={op}><line x1={ax - 10} x2={bx + 10} y1={ay} y2={ay} className="nline" />{ticks}</g>;
     }
     case 'point': { const [x, y] = v.S(e.at); return <g opacity={op}><circle cx={x} cy={y} r={e.size ?? 6} className={cls(e, 'dot')} /><Label at={e.at} text={e.label} v={v} role={e.role} /></g>; }
-    case 'dots': return <g opacity={op}>{e.pts.map((p, i) => { const [x, y] = v.S(p); return <circle key={i} cx={x} cy={y} r={e.size ?? 7} className={cls(e, 'dot')} />; })}</g>;
+    case 'dots': { const r = Math.min(18, Math.max(e.size ?? 7, 0.15 * v.k)); return <g opacity={op}>{e.pts.map((p, i) => { const [x, y] = v.S(p); return <circle key={i} cx={x} cy={y} r={r} className={cls(e, 'dot')} />; })}</g>; }
     case 'segment': { const [a, b] = [v.S(e.a), v.S(e.b)]; return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={e.width ?? 2} className={cls(e, 'stroke')} /><Label at={[(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]} text={e.label} v={v} role={e.role} /></g>; }
     case 'arrow': { const [a, b] = [v.S(e.from), v.S(e.to)]; return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={e.width ?? 2.5} className={cls(e, 'stroke')} markerEnd={`url(#ah-${e.role ?? 'given'})`} /><Label at={e.to} text={e.label} v={v} role={e.role} /></g>; }
     case 'polyline': {
@@ -166,23 +166,23 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
   };
   const start = (fn: (w: [number, number]) => void) => (e: RPE) => {
     if (locked) return;
-    e.stopPropagation(); (e.target as Element).setPointerCapture(e.pointerId); drag.current = fn; fn(toWorld(e));
-  };
-  const handlers = {
-    onPointerMove: (e: RPE) => { if (drag.current) drag.current(toWorld(e)); },
-    onPointerUp: () => { drag.current = null; lastI.current = null; },
-    onPointerCancel: () => { drag.current = null; lastI.current = null; },
+    e.stopPropagation(); e.preventDefault();
+    drag.current = fn; fn(toWorld(e));
+    // Track the pointer on the window so re-renders of the handle never drop the drag.
+    const move = (ev: PointerEvent) => { if (drag.current) drag.current(toWorld(ev)); };
+    const up = () => { drag.current = null; lastI.current = null; removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   };
   const untouched = value === null;
   const snap = (x: number, s?: number) => (s ? round(x, s) : x);
-  const Handle = ({ at, onDrag, ring }: { at: V2; onDrag: (w: [number, number]) => void; ring?: boolean }) => {
+  const Handle = ({ at, onDrag, ring }: { at: V2; onDrag: (w: [number, number]) => void; ring?: boolean }): JSX.Element => {
     const [x, y] = v.S(at);
     return <g className={`handle ${untouched ? 'pulse' : ''} ${locked ? 'locked' : ''}`} onPointerDown={start(onDrag)}>
       <circle cx={x} cy={y} r={20} className="hit" />
       <circle cx={x} cy={y} r={ring ? 9 : 8} className={ring ? 'ring' : 'knob'} />
     </g>;
   };
-  const Q = ({ at }: { at: V2 }) => { if (!untouched) return null; const [x, y] = v.S(at); return <g className="qmark"><circle cx={x + 18} cy={y - 18} r={11} /><text x={x + 18} y={y - 14} textAnchor="middle">?</text></g>; };
+  const Q = ({ at }: { at: V2 }): JSX.Element | null => { if (!untouched) return null; const [x, y] = v.S(at); return <g className="qmark"><circle cx={x + 18} cy={y - 18} r={11} /><text x={x + 18} y={y - 14} textAnchor="middle">?</text></g>; };
   const role = untouched ? 'ghost' : 'pred';
   let body: JSX.Element | null = null;
   switch (widget.k) {
@@ -190,7 +190,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
       const p = (value as V2 | null) ?? widget.start ?? [(v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2];
       body = <>
         <circle cx={v.S(p)[0]} cy={v.S(p)[1]} r={7} className={`dot r-${role}`} />
-        <Handle at={p} onDrag={(w) => onChange([snap(w[0], widget.snap), snap(w[1], widget.snap)])} /><Q at={p} />
+        {Handle({ at: p, onDrag: (w) => onChange([snap(w[0], widget.snap), snap(w[1], widget.snap)]) })}{Q({ at: p })}
       </>;
       break;
     }
@@ -199,7 +199,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
       const [a, b] = [v.S(widget.from), v.S(tip)];
       body = <>
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={3} className={`stroke r-${role} ${untouched ? 'dash' : ''}`} markerEnd={`url(#ah-${role})`} />
-        <Handle at={tip} onDrag={(w) => onChange([snap(w[0], widget.snap), snap(w[1], widget.snap)])} /><Q at={tip} />
+        {Handle({ at: tip, onDrag: (w) => onChange([snap(w[0], widget.snap), snap(w[1], widget.snap)]) })}{Q({ at: tip })}
       </>;
       break;
     }
@@ -209,9 +209,9 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
       const sp = widget.snap;
       body = <>
         <Frame2 pose={p} len={L} role={role} v={v} dash={untouched} />
-        <Handle at={[p.x, p.y]} onDrag={(w) => onChange({ t: p.t, x: snap(w[0], sp?.pos), y: snap(w[1], sp?.pos) })} />
-        <Handle at={tipX} ring onDrag={(w) => onChange({ ...p, t: snap(Math.atan2(w[1] - p.y, w[0] - p.x), sp?.ang) })} />
-        <Q at={[p.x, p.y]} />
+        {Handle({ at: [p.x, p.y], onDrag: (w) => onChange({ t: p.t, x: snap(w[0], sp?.pos), y: snap(w[1], sp?.pos) }) })}
+        {Handle({ at: tipX, ring: true, onDrag: (w) => onChange({ ...p, t: snap(Math.atan2(w[1] - p.y, w[0] - p.x), sp?.ang) }) })}
+        {Q({ at: [p.x, p.y] })}
       </>;
       break;
     }
@@ -221,7 +221,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
       const [a, b] = [v.S(widget.center), v.S(tip)];
       body = <>
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={3} className={`stroke r-${role} ${untouched ? 'dash' : ''}`} />
-        <Handle at={tip} onDrag={(w) => onChange(snap(Math.atan2(w[1] - widget.center[1], w[0] - widget.center[0]), widget.snap))} /><Q at={tip} />
+        {Handle({ at: tip, onDrag: (w) => onChange(snap(Math.atan2(w[1] - widget.center[1], w[0] - widget.center[0]), widget.snap)) })}{Q({ at: tip })}
       </>;
       break;
     }
@@ -230,7 +230,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
       const x = (value as number | null) ?? widget.start ?? (widget.min + widget.max) / 2;
       body = <>
         <line x1={v.S([x, 0])[0]} x2={v.S([x, 0])[0]} y1={v.S([x, 0])[1] - 26} y2={v.S([x, 0])[1]} className={`stroke r-${role}`} strokeWidth={2.5} />
-        <Handle at={[x, 0]} onDrag={(w) => onChange(clamp(snap(w[0], widget.step), widget.min, widget.max))} /><Q at={[x, 0]} />
+        {Handle({ at: [x, 0], onDrag: (w) => onChange(clamp(snap(w[0], widget.step), widget.min, widget.max)) })}{Q({ at: [x, 0] })}
       </>;
       break;
     }
@@ -240,7 +240,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
       const [pa, pb] = [v.S([a, 0]), v.S([b, 0])];
       body = <>
         <line x1={pa[0]} y1={pa[1]} x2={pb[0]} y2={pb[1]} className={`stroke r-${role}`} strokeWidth={8} />
-        <Handle at={[a, 0]} onDrag={(w) => set(w[0], b)} /><Handle at={[b, 0]} onDrag={(w) => set(a, w[0])} /><Q at={[b, 0]} />
+        {Handle({ at: [a, 0], onDrag: (w) => set(w[0], b) })}{Handle({ at: [b, 0], onDrag: (w) => set(a, w[0]) })}{Q({ at: [b, 0] })}
       </>;
       break;
     }
@@ -268,5 +268,5 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
     }
     default: return null;
   }
-  return <g className="widget" {...handlers}>{body}</g>;
+  return <g className="widget">{body}</g>;
 }

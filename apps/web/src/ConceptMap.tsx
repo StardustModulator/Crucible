@@ -2,10 +2,11 @@ import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { computeLayout, NODE_W, NODE_H } from './layout.ts';
 import { concepts, ancestors, descendants, byId, LAYER_TITLES } from './data.ts';
 import type { Layer } from '@crucible/content/schema';
+import type { ConceptState } from '@crucible/engine';
 
 interface View { x: number; y: number; k: number }
 
-export function ConceptMap({ selected, onSelect }: { selected: string | null; onSelect: (id: string | null) => void }) {
+export function ConceptMap({ selected, onSelect, states }: { selected: string | null; onSelect: (id: string | null) => void; states?: ReadonlyMap<string, ConceptState> }) {
   const layout = useMemo(computeLayout, []);
   const wrap = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 });
@@ -49,7 +50,8 @@ export function ConceptMap({ selected, onSelect }: { selected: string | null; on
   };
   const nodeClass = (id: string) => {
     const c = byId.get(id)!;
-    const cls = ['node', `L-${c.layer}`];
+    const cls = ['node', `L-${c.layer}`, `st-${states?.get(id)?.status ?? 'locked'}`];
+    if (states?.get(id)?.flagged) cls.push('flagged');
     if (c.book.length) cls.push('book');
     if (id === selected) cls.push('selected');
     if (lit && focus) cls.push(id === focus ? 'focus' : lit.down.has(id) ? 'down' : lit.up.has(id) ? 'up' : 'dim');
@@ -91,7 +93,7 @@ export function ConceptMap({ selected, onSelect }: { selected: string | null; on
           })}
         </g>
       </svg>
-      <div className="map-hint eyebrow">Scroll to zoom · drag to pan · hover a concept to see everything beneath it</div>
+      <div className="map-hint eyebrow"><span className="key st-mastered" />mastered <span className="key st-learned" />learned <span className="key st-frontier" />ready <span className="key st-locked" />locked · scroll to zoom · drag to pan</div>
     </div>
   );
 }

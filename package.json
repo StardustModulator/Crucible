@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p packages/probes/tsconfig.json",
     "graph:check": "pnpm --filter @crucible/content check",
     "dev": "pnpm --filter @crucible/web dev"
   },

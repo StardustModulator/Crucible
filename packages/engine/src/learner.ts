@@ -15,7 +15,9 @@ export interface Attempt {
 export const unaided = (a: Attempt) => a.correct && a.tries === 1 && a.hintsSeen === 0 && !a.revealed;
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export type Status = 'locked' | 'frontier' | 'learned' | 'mastered';
+/** 'soon' = no probes built yet: passable for unlocking, never served. */
+export type Status = 'locked' | 'frontier' | 'learned' | 'mastered' | 'soon';
+export const passable = (s: Status | undefined) => s === 'learned' || s === 'mastered' || s === 'soon';
 export interface ConceptInfo { id: string; prereqs: readonly string[]; order: number }
 export interface ConceptState { status: Status; reveals: number; probesSolved: number; probesNeeded: number; flagged: boolean }
 
@@ -37,9 +39,10 @@ export function conceptStates(concepts: readonly ConceptInfo[], probesOf: (c: st
     const probes = probesOf(id), need = probesNeeded(probes.length);
     const solved = probes.filter((p) => (days.get(p)?.size ?? 0) >= 1).length;
     const twice = probes.filter((p) => (days.get(p)?.size ?? 0) >= 2).length;
-    const prereqsLearned = c.prereqs.every((p) => !byId.has(p) || ['learned', 'mastered'].includes(level(p)));
+    const prereqsLearned = c.prereqs.every((p) => !byId.has(p) || passable(level(p)));
     let status: Status = 'locked';
-    if (need > 0 && solved >= need) status = twice >= need ? 'mastered' : 'learned';
+    if (need === 0) status = prereqsLearned ? 'soon' : 'locked';
+    else if (solved >= need) status = twice >= need ? 'mastered' : 'learned';
     else if (prereqsLearned) status = 'frontier';
     out.set(id, { status, reveals: reveals.get(id) ?? 0, probesSolved: solved, probesNeeded: need, flagged: (reveals.get(id) ?? 0) >= 3 });
     return status;

@@ -14,4 +14,4 @@ jobs:
       - name: Tests
         run: pnpm test
       - name: Type-check + build
-        run: pnpm --filter @crucible/web exec tsc -p tsconfig.json && pnpm --filter @crucible/web build
+        run: pnpm typecheck && pnpm --filter @crucible/web build

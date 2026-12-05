@@ -21,7 +21,9 @@ button { font: inherit; color: inherit; }
 .gate h1 { font: 700 34px/1.05 var(--display); letter-spacing: -0.035em; margin: 0; }
 
 /* shell */
-.shell { height: 100%; display: grid; grid-template-rows: 60px 1fr 34px; }
+.shell { height: 100%; display: grid; grid-template-rows: 60px 1fr; }
+.main { min-height: 0; overflow: auto; }
+.main.page-map, .main.page-c, .main.page-learn, .main.page-practice, .main.page-probe { overflow: hidden; }
 .topbar { display: flex; align-items: center; gap: 16px; padding: 0 20px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); font: 700 19px var(--display); letter-spacing: -0.03em; }
 .spacer { flex: 1; }
@@ -29,7 +31,7 @@ button { font: inherit; color: inherit; }
 .search:focus { border-color: var(--ink); }
 .stats { display: flex; gap: 18px; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .04em; }
 .stats b { font: 600 15px var(--display); color: var(--ink); letter-spacing: -0.02em; margin-right: 4px; }
-.body { display: grid; grid-template-columns: 1fr 380px; min-height: 0; }
+.body { display: grid; grid-template-columns: 1fr 380px; height: 100%; min-height: 0; }
 .legend { display: flex; gap: 18px; align-items: center; padding: 0 20px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); overflow: hidden; white-space: nowrap; }
 
 /* map */

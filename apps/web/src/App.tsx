@@ -1,7 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { unaided, type Task } from '@crucible/engine';
+import { byId as probeById } from '@crucible/probes';
 import { ConceptMap } from './ConceptMap.tsx';
 import { ConceptPanel } from './ConceptPanel.tsx';
-import { concepts, pages, byId, usedLayers, LAYER_TITLES } from './data.ts';
+import { concepts, byId } from './data.ts';
+import { Session } from './learn/Session.tsx';
+import { ProbeView } from './learn/ProbeView.tsx';
+import { Home } from './pages/Home.tsx';
+import { Progress } from './pages/Progress.tsx';
+import { Settings } from './pages/Settings.tsx';
+import { useLearner, loadLearner, probesOf, getLearner, streak } from './store/learner.ts';
 
 const MIN_WIDTH = 1100;
 
@@ -13,52 +21,84 @@ function useIsDesktop() {
   );
 }
 
-function useHashSelection(): [string | null, (id: string | null) => void] {
-  const read = () => { const m = location.hash.match(/^#\/c\/([\w.-]+)/); return m && byId.has(m[1]!) ? m[1]! : null; };
-  const [sel, setSel] = useState<string | null>(read);
-  useEffect(() => { const f = () => setSel(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  return [sel, (id) => { location.hash = id ? `#/c/${id}` : '#/'; }];
+function useRoute(): string[] {
+  const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const [r, setR] = useState(read);
+  useEffect(() => { const f = () => setR(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  return r;
+}
+
+/** A practice task for one concept: an unsolved probe first. */
+function practiceTask(concept: string): Task | null {
+  const ids = probesOf(concept); if (!ids.length) return null;
+  const solved = new Set(getLearner().attempts.filter(unaided).map((a) => a.probe));
+  return { probe: ids.find((p) => !solved.has(p)) ?? ids[Math.floor(Math.random() * ids.length)]!, concept, kind: 'new' };
 }
 
 export function App() {
   const desktop = useIsDesktop();
-  const [selected, select] = useHashSelection();
+  const route = useRoute();
+  const L = useLearner();
   const [query, setQuery] = useState('');
+  useEffect(() => { void loadLearner(); }, []);
+
   if (!desktop) return (
     <main className="gate">
       <div className="mark" aria-hidden />
-      <h1>Crucible needs a desktop or laptop.</h1>
-      <p className="eyebrow">Open this page on a screen at least {MIN_WIDTH} px wide, with a mouse or trackpad.</p>
+      <h1>This won't open here.</h1>
+      <p>Crucible needs a desktop or laptop: a screen at least {MIN_WIDTH} px wide and a mouse or trackpad.</p>
     </main>
   );
-  const bookConcepts = concepts.filter((c) => c.book.length).length;
+
+  const [page = '', arg] = route;
+  const learned = [...L.states.values()].filter((s) => s.status === 'learned' || s.status === 'mastered').length;
+  let body: React.ReactNode;
+  switch (page) {
+    case 'learn': body = <Session key="learn" />; break;
+    case 'practice': { const t = arg && byId.has(arg) ? practiceTask(arg) : null; body = t ? <Session key={`p-${arg}`} start={t} /> : <Missing />; break; }
+    case 'probe': { // preview one probe with a fixed seed (no progress is saved)
+      const p = arg ? probeById.get(arg) : undefined, seed = Number(route[2] ?? 1);
+      body = p ? <div className="session"><ProbeView key={`${arg}:${seed}`} task={{ probe: p.id, concept: p.concept, kind: 'new' }} seed={seed} onFinish={() => {}} onNext={() => { location.hash = `#/probe/${p.id}/${seed + 1}`; }} /></div> : <Missing />;
+      break;
+    }
+    case 'map': case 'c': {
+      const sel = arg && byId.has(arg) ? arg : null;
+      body = <div className="body"><ConceptMap selected={sel} states={L.states} onSelect={(id) => { location.hash = id ? `#/map/${id}` : '#/map'; }} /><ConceptPanel id={sel} onSelect={(id) => { location.hash = `#/map/${id}`; }} /></div>;
+      break;
+    }
+    case 'progress': body = <Progress />; break;
+    case 'settings': body = <Settings />; break;
+    default: body = <Home />;
+  }
+  const nav = (href: string, label: string, on: boolean) => <a href={href} className={`nav ${on ? 'on' : ''}`}>{label}</a>;
   return (
     <div className="shell">
       <header className="topbar">
         <a className="brand" href="#/"><span className="mark" aria-hidden /><b>Crucible</b></a>
-        <span className="eyebrow">Concept map · review</span>
+        <nav>
+          {nav('#/learn', 'Learn', page === 'learn' || page === 'practice')}
+          {nav('#/map', 'Map', page === 'map' || page === 'c')}
+          {nav('#/progress', 'Progress', page === 'progress')}
+          {nav('#/settings', 'Settings', page === 'settings')}
+        </nav>
         <div className="spacer" />
-        <input className="search" placeholder="Find a concept" value={query} onChange={(e) => setQuery(e.target.value)}
+        {(page === 'map' || page === 'c') && <input className="search" placeholder="Find a concept" value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return;
             const q = query.trim().toLowerCase();
             const hit = concepts.find((c) => c.title.toLowerCase().includes(q) || c.id.includes(q));
-            if (hit) select(hit.id);
-          }} />
+            if (hit) location.hash = `#/map/${hit.id}`;
+          }} />}
         <div className="stats">
-          <span><b>{concepts.length}</b> concepts</span>
-          <span><b>{bookConcepts}</b> from the book</span>
-          <span><b>{pages.length}</b> pages mapped</span>
-          <span><b>{usedLayers.length}</b> layers</span>
+          <span title="Days in a row"><b>{streak(L.attempts)}</b>day streak</span>
+          <span><b>{learned}</b>/ {concepts.length} learned</span>
         </div>
       </header>
-      <div className="body">
-        <ConceptMap selected={selected} onSelect={select} />
-        <ConceptPanel id={selected} onSelect={select} />
-      </div>
-      <footer className="legend">
-        {usedLayers.map((l) => <span key={l}>{LAYER_TITLES[l]}</span>)}
-      </footer>
+      <main className={`main page-${page || 'home'}`}>{body}</main>
     </div>
   );
+}
+
+function Missing() {
+  return <div className="caught-up"><h1>Not found.</h1><a className="primary as-link" href="#/">Home</a></div>;
 }

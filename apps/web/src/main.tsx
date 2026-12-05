@@ -5,6 +5,8 @@ import '@fontsource-variable/inter-tight';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
+import './stage/stage.css';
+import './app.css';
 import { App } from './App.tsx';
 
 createRoot(document.getElementById('root')!).render(

@@ -1,4 +1,7 @@
 import { byId, dependents, ancestors, pathFromRoot, depth, LAYER_TITLES } from './data.ts';
+import { useLearner, probesOf } from './store/learner.ts';
+
+const STATUS: Record<string, string> = { locked: 'Locked', frontier: 'Ready to learn', learned: 'Learned', mastered: 'Mastered', soon: 'Coming soon' };
 
 function Chip({ id, onSelect }: { id: string; onSelect: (id: string) => void }) {
   const c = byId.get(id);
@@ -7,14 +10,15 @@ function Chip({ id, onSelect }: { id: string; onSelect: (id: string) => void }) 
 }
 
 export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (id: string) => void }) {
+  const learner = useLearner();
   if (!id) return (
     <aside className="panel empty">
-      <div className="eyebrow">How to review</div>
+      <div className="eyebrow">The map</div>
       <ol>
-        <li>Every box is one concept a learner masters by predicting.</li>
-        <li>Arithmetic is at the bottom; the book's chapters at the top.</li>
-        <li>Boxes with a red edge come straight from the book.</li>
-        <li>Click any concept to see what it needs and what it unlocks.</li>
+        <li>Each box is one idea.</li>
+        <li>Addition is at the bottom. The book is at the top.</li>
+        <li>Red edge: straight from the book.</li>
+        <li>Click a box to practise it.</li>
       </ol>
     </aside>
   );
@@ -22,8 +26,15 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
   const chain = pathFromRoot(id);
   const below = ancestors(id).size;
   const unlocks = dependents.get(id) ?? [];
+  const st = learner.states.get(id);
+  const nProbes = probesOf(id).length;
   return (
     <aside className="panel">
+      <div className={`status-row st-${st?.status ?? 'locked'}`}>
+        <span className="status-pill">{STATUS[st?.status ?? 'locked']}</span>
+        {st && st.probesNeeded > 0 && <span className="eyebrow">{st.probesSolved}/{st.probesNeeded} solved{st.reveals ? ` · ${st.reveals} reveal${st.reveals > 1 ? 's' : ''}` : ''}{st.flagged ? ' · flagged' : ''}</span>}
+        {nProbes > 0 && st?.status !== 'locked' && <a className="primary small as-link" href={`#/practice/${id}`}>Practise →</a>}
+      </div>
       <div className="eyebrow">{LAYER_TITLES[c.layer]} · depth {depth.get(id)} · {below} concepts beneath</div>
       <h2>{c.title}</h2>
       <p className="gist">{c.gist}</p>

@@ -12,11 +12,13 @@
     "@crucible/content": "workspace:*",
     "@crucible/engine": "workspace:*",
     "@crucible/math": "workspace:*",
+    "@crucible/probes": "workspace:*",
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource-variable/inter-tight": "5.3.0",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
+    "dexie": "4.4.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"
