@@ -9,7 +9,7 @@ import { add, scale, normalize, sub, norm } from '@crucible/math';
 
 type V3 = readonly [number, number, number];
 export const ROLE_COLOR: Record<string, string> = {
-  given: '#111111', fixed: '#8a8b8c', ghost: '#a31f34', pred: '#a31f34', truth: '#1f5fbf', hint: '#d98a00', accent: '#a31f34',
+  given: '#111111', fixed: '#8a8b8c', ghost: '#a31f34', pred: '#a31f34', truth: '#1f5fbf', hint: '#d98a00', accent: '#6d3fa6',
   x: '#c8452f', y: '#2e8b57', z: '#2d63c8',
 };
 const col = (role?: string) => ROLE_COLOR[role ?? 'given'] ?? ROLE_COLOR.given!;

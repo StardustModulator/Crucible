@@ -92,7 +92,7 @@ spins — then use `set-value` for the number once the picture is understood.
   text, matrix. See `packages/engine/src/scene.ts`.
 - 3D: `scene3([...els], { distance, target, yaw, pitch })`, z up. floor, point3, segment3, arrow3,
   path3, frame3 (4×4), box3, axis3, plane3, sphere3, arm3, text3.
-- Roles carry meaning everywhere: `given` black · `fixed` silver · `accent` cardinal · `hint` amber ·
+- Roles carry meaning everywhere: `given` black · `fixed` silver · `accent` violet (highlighted given things — forces, rates; never the learner's red) · `hint` amber ·
   `truth` blue · `x`/`y`/`z` axis colours. Never use `truth` before the reveal.
 - Math helpers: `@crucible/math` (vectors, matrices, `expSO3`, `expTwist`, `adjoint`, `poe`,
   `spatialJacobian`, `twoLinkM`, `simulate`, …). Use them for truths so they are right.

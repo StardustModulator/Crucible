@@ -1,7 +1,7 @@
-/* Stage roles: given = black, fixed = silver, ghost/pred = cardinal, truth = blue, hint = amber. */
+/* Stage roles: given = black, fixed = silver, ghost/pred = cardinal (the learner), accent = violet, truth = blue, hint = amber. */
 :root {
   --r-given: #111111; --r-fixed: #8a8b8c; --r-ghost: #a31f34; --r-pred: #a31f34; --r-truth: #1f5fbf;
-  --r-hint: #d98a00; --r-accent: #a31f34; --r-x: #c8452f; --r-y: #2e8b57; --r-z: #2d63c8;
+  --r-hint: #d98a00; --r-accent: #6d3fa6; --r-x: #c8452f; --r-y: #2e8b57; --r-z: #2d63c8;
 }
 .stage2d { display: block; width: 100%; height: 100%; user-select: none; touch-action: none; background: #fff; font-family: var(--sans); }
 .stage2d.compact { pointer-events: none; }
@@ -61,7 +61,7 @@
 
 /* 3D labels */
 .lbl3 { font: 600 13px var(--sans); color: var(--r-given); background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 3px; white-space: nowrap; margin: -24px 0 0 8px; display: inline-block; }
-.lbl3.r-truth { color: var(--r-truth); } .lbl3.r-hint { color: var(--r-hint); } .lbl3.r-pred, .lbl3.r-ghost, .lbl3.r-accent { color: var(--cardinal); } .lbl3.r-fixed { color: var(--r-fixed); }
+.lbl3.r-truth { color: var(--r-truth); } .lbl3.r-hint { color: var(--r-hint); } .lbl3.r-pred, .lbl3.r-ghost { color: var(--cardinal); } .lbl3.r-accent { color: var(--r-accent); } .lbl3.r-fixed { color: var(--r-fixed); }
 .q3 { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--cardinal); color: #fff; font: 700 14px var(--display); margin: -32px 0 0 10px; }
 
 /* DOM widgets */
