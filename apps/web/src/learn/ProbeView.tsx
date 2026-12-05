@@ -56,7 +56,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
 
   const check = () => {
     if (finished) { onNext(); return; }
-    if (value === null) { setFlash(widget.k === 'choice' ? 'Pick a card first' : widget.k === 'count' ? 'Set a number first' : 'Move the ? first'); setShake((k) => k + 1); return; }
+    if (value === null) { setFlash(widget.k === 'choice' ? 'Pick a card first' : widget.k === 'pick' ? 'Pick every card that fits' : widget.k === 'count' ? 'Set a number first' : 'Move the ? first'); setShake((k) => k + 1); return; }
     const v = runner.commit(value);
     if (v.kind === 'correct') {
       setPhase('correct'); setOverlays(probe.reveal(inst));

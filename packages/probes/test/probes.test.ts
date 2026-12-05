@@ -55,6 +55,7 @@ function startValue(w: Widget, sc: Scene): Prediction | null {
     case 'angle': return w.start ?? 0.6;
     case 'count': return w.start ?? 0;
     case 'choice': return null;
+    case 'pick': return [];
     case 'order': return w.tiles.map((_, k) => k);
     case 'interval': return [w.min + (w.max - w.min) * 0.3, w.min + (w.max - w.min) * 0.6];
     case 'sketch': return null;
@@ -74,6 +75,7 @@ function wrongValue(w: Widget, t: Prediction): Prediction {
     case 'value': { const x = t as number, d = Math.max((w.max - w.min) * 0.25, w.step * 3); return x + d <= w.max ? x + d : x - d; }
     case 'count': return (t as number) + 1 <= w.max ? (t as number) + 1 : (t as number) - 1;
     case 'choice': return ((t as number) + 1) % w.options.length;
+    case 'pick': { const s = new Set(t as number[]); s.has(0) ? s.delete(0) : s.add(0); return [...s].sort((a, b) => a - b); }
     case 'order': { const o = [...(t as number[])]; [o[0], o[1]] = [o[1]!, o[0]!]; return o; }
     case 'interval': { const [a, b] = t as [number, number], d = Math.max((w.max - w.min) * 0.25, w.step * 3); return b + d <= w.max ? [a + d, b + d] : [a - d, b - d]; }
     case 'sketch': return (t as number[]).map((y) => y + (w.yMax - w.yMin) * 0.4 * (y > (w.yMin + w.yMax) / 2 ? -1 : 1));
@@ -90,6 +92,7 @@ function reachable(w: Widget, t: Prediction, sc: Scene): string | null {
     }
     case 'count': return Number.isInteger(t) && (t as number) >= 0 && (t as number) <= w.max ? null : `count truth ${t} not in 0..${w.max}`;
     case 'choice': return Number.isInteger(t) && (t as number) >= 0 && (t as number) < w.options.length ? null : 'choice truth out of range';
+    case 'pick': { const o = t as number[]; return o.length > 0 && o.every((x) => Number.isInteger(x) && x >= 0 && x < w.options.length) && new Set(o).size === o.length ? null : 'pick truth must be distinct option indices, at least one'; }
     case 'order': { const o = t as number[]; return o.length === w.tiles.length && [...o].sort((a, b) => a - b).every((x, k) => x === k) ? null : 'order truth not a permutation'; }
     case 'interval': { const [a, b] = t as [number, number]; return a <= b && a >= w.min - 1e-9 && b <= w.max + 1e-9 ? null : 'interval truth out of range'; }
     case 'sketch': return (t as number[]).length === w.samples ? null : 'sketch truth has wrong sample count';
@@ -154,7 +157,7 @@ function check(p: ProbeDef) {
 
     const all = [...texts(sc), ...texts(hints), ...texts(rev), ...(w.k === 'order' ? w.tiles : [])];
     for (const s2 of all) expect(wordsIn(s2), `${tag}: text "${s2}" > 3 words`).toBeLessThanOrEqual(3);
-    if (w.k === 'choice') for (const o of w.options) expect(finite(o), `${tag}: non-finite in choice`).toBe(null);
+    if (w.k === 'choice' || w.k === 'pick') for (const o of w.options) expect(finite(o), `${tag}: non-finite in choice`).toBe(null);
   }
   // Committing without touching the widget must almost never be right.
   expect(startCorrect, `${p.id}: the untouched widget is already correct in ${startCorrect}/${SEEDS.length} seeds`).toBeLessThanOrEqual(3);

@@ -28,6 +28,7 @@ export type Widget =
   | { k: 'angle'; center: V2; start?: number; radius?: number; snap?: number }
   | { k: 'count'; max: number; start?: number }
   | { k: 'choice'; options: readonly Scene[] }
+  | { k: 'pick'; options: readonly Scene[] }           // pick every option that fits; truth = sorted indices
   | { k: 'order'; tiles: readonly string[] }            // each tile ≤ 3 words or symbols
   | { k: 'sketch'; from: number; to: number; samples: number; yMin: number; yMax: number }
   | { k: 'interval'; min: number; max: number; step: number }
@@ -77,6 +78,10 @@ export function judge<I>(probe: ProbeDef<I, any>, i: I, p: Prediction): Judged {
     case 'angle': { const e = angleDiff(p as number, t as number); return { ok: e <= (tol ?? (8 * Math.PI) / 180), err: e }; }
     case 'value': { const e = Math.abs((p as number) - (t as number)); return { ok: e <= (tol ?? w.step / 2 + 1e-9), err: e }; }
     case 'count': case 'choice': { const e = p === t ? 0 : 1; return { ok: e === 0, err: e }; }
+    case 'pick': {
+      const a = new Set(p as number[]), b = new Set(t as number[]);
+      const e = [...a].filter((x) => !b.has(x)).length + [...b].filter((x) => !a.has(x)).length; return { ok: e === 0, err: e };
+    }
     case 'order': { const e = (p as number[]).filter((x, k) => x !== (t as number[])[k]).length; return { ok: e === 0, err: e }; }
     case 'interval': {
       const [a, b] = p as [number, number], [c, d] = t as [number, number];
