@@ -1,0 +1,2716 @@
+{
+ "concepts": [
+  {
+   "id": "lie.smooth-map",
+   "title": "Smooth maps on open sets",
+   "layer": "lie",
+   "prereqs": [
+    "calculus.smooth-functions",
+    "calculus.open-sets",
+    "calculus.jacobian-matrix"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.1",
+     "pages": [
+      403
+     ]
+    }
+   ],
+   "gist": "A map from an open set of Rⁿ to one of Rᵐ is smooth when every partial derivative of every order exists and is continuous.",
+   "probes": [
+    "Pick which maps of the plane are smooth: (x², y), (|x|, y), (sin x, eʸ).",
+    "A grid is pushed through the map (x + y², y); place where the marked node lands."
+   ]
+  },
+  {
+   "id": "lie.diffeomorphism",
+   "title": "Diffeomorphism",
+   "layer": "lie",
+   "prereqs": [
+    "lie.smooth-map",
+    "calculus.homeomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.1",
+     "pages": [
+      403
+     ]
+    }
+   ],
+   "gist": "A diffeomorphism is a smooth one-to-one onto map whose inverse is smooth too; x ↦ x³ is a smooth bijection of the line but not a diffeomorphism, since its inverse has a vertical tangent at 0.",
+   "probes": [
+    "Pick which maps of the line are diffeomorphisms: x³, x + x³, 2x − 1.",
+    "Sketch the inverse of x ↦ x³ and mark where it stops being smooth."
+   ]
+  },
+  {
+   "id": "lie.manifold",
+   "title": "Manifold",
+   "layer": "lie",
+   "prereqs": [
+    "geometry.curves-and-surfaces",
+    "calculus.homeomorphism",
+    "rigid.configuration-space"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.1",
+     "pages": [
+      403
+     ]
+    }
+   ],
+   "gist": "An n-dimensional manifold is a set in which every point has a neighborhood that can be flattened, without tearing, onto an open piece of Rⁿ; circles, spheres, tori, SO(3) and SE(3) are examples.",
+   "probes": [
+    "Pick which shapes are manifolds: circle, figure eight, sphere, double cone.",
+    "Zoom into a point of a torus; pick the flat piece it looks like: line, plane or space.",
+    "Set the dimension of the configuration space of a door on a hinge, a bead on a hoop and a free rigid body."
+   ]
+  },
+  {
+   "id": "lie.coordinate-chart",
+   "title": "Coordinate chart",
+   "layer": "lie",
+   "prereqs": [
+    "lie.manifold",
+    "trig.latitude-longitude"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.1",
+     "pages": [
+      403
+     ]
+    }
+   ],
+   "gist": "A chart (φ, U) gives each point of a patch U of the manifold n numbers, one-to-one onto an open set of Rⁿ; latitude and longitude form a chart on the globe minus the poles and one meridian.",
+   "probes": [
+    "A chart’s grid is drawn on a patch of sphere; place the point with coordinates (0.3, 1.1).",
+    "Paint the part of the sphere this chart cannot cover."
+   ]
+  },
+  {
+   "id": "lie.chart-transition",
+   "title": "Changing charts",
+   "layer": "lie",
+   "prereqs": [
+    "lie.coordinate-chart",
+    "lie.diffeomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.1",
+     "pages": [
+      403
+     ]
+    }
+   ],
+   "gist": "Where two charts overlap, converting one set of coordinates into the other must be a diffeomorphism; that makes “smooth” mean the same thing in every chart.",
+   "probes": [
+    "A circle has two angle charts, one measured from east, one from north; set the second coordinate of a point given the first.",
+    "Sketch the conversion between the two angle charts on their overlap."
+   ]
+  },
+  {
+   "id": "lie.smooth-atlas",
+   "title": "Smooth atlas",
+   "layer": "lie",
+   "prereqs": [
+    "lie.chart-transition",
+    "rigid.no-global-chart"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.1",
+     "pages": [
+      403
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.2.4",
+     "pages": [
+      414
+     ]
+    }
+   ],
+   "gist": "An atlas is a set of smoothly related charts whose patches together cover the manifold; a sphere needs at least two, and having such an atlas makes M a smooth manifold.",
+   "probes": [
+    "Paint chart patches onto a sphere until it is covered; set the fewest charts needed.",
+    "Pick which pair of angle charts covers the whole circle."
+   ]
+  },
+  {
+   "id": "lie.smooth-map-manifolds",
+   "title": "Smooth maps between manifolds",
+   "layer": "lie",
+   "prereqs": [
+    "lie.smooth-atlas",
+    "lie.smooth-map",
+    "algebra.composition"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.1",
+     "pages": [
+      404
+     ]
+    }
+   ],
+   "gist": "F: M → N is smooth (or a diffeomorphism) when, read through charts on both sides as ψ∘F∘φ⁻¹, it is smooth (or a diffeomorphism) as a map between coordinate spaces.",
+   "probes": [
+    "The map t ↦ (cos t, sin t) wraps the line onto a circle; sketch it in the circle’s angle chart.",
+    "Pick which map of the circle to itself is a diffeomorphism: rotate by 1, double the angle, fold onto a half."
+   ]
+  },
+  {
+   "id": "lie.derivation",
+   "title": "Derivations at a point",
+   "layer": "lie",
+   "prereqs": [
+    "calculus.directional-derivative",
+    "calculus.product-rule",
+    "linalg.linear-functionals"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.2",
+     "pages": [
+      404
+     ]
+    }
+   ],
+   "gist": "Taking the rate of change of functions at p in a fixed direction is linear in the function and obeys the product rule; any rule on functions with those two properties is called a derivation.",
+   "probes": [
+    "Given the rates of f and g at p along v, set the rate of f·g.",
+    "Pick which rule is a derivation: f ↦ f(p), f ↦ ∂f/∂x(p), f ↦ (∂f/∂x(p))²."
+   ]
+  },
+  {
+   "id": "lie.tangent-space",
+   "title": "Tangent space T_pM",
+   "layer": "lie",
+   "prereqs": [
+    "lie.derivation",
+    "lie.manifold",
+    "calculus.tangent-plane",
+    "linalg.vector-spaces"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.2",
+     "pages": [
+      404
+     ]
+    }
+   ],
+   "gist": "All derivations at p form an n-dimensional vector space, the tangent space T_pM; for a surface in space it is the flat plane that just touches it at p.",
+   "probes": [
+    "A flat sheet touches a sphere at a point; tilt the ghost sheet to the tangent plane at a new point.",
+    "Set the dimension of the tangent space of a torus, of SO(3) and of SE(3).",
+    "Pick which arrows at p are tangent to the surface."
+   ]
+  },
+  {
+   "id": "lie.coordinate-basis",
+   "title": "Coordinate basis ∂/∂xᵢ",
+   "layer": "lie",
+   "prereqs": [
+    "lie.tangent-space",
+    "lie.coordinate-chart",
+    "vectors.basis"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.2",
+     "pages": [
+      404
+     ]
+    }
+   ],
+   "gist": "In a chart the n partial derivatives ∂/∂xᵢ at p form a basis of T_pM, so every tangent vector becomes a list of n numbers (X₁, …, Xₙ).",
+   "probes": [
+    "On a latitude–longitude grid, draw the arrows ∂/∂lat and ∂/∂long at the marked point.",
+    "A tangent arrow is shown; set its two coordinates in the grid’s basis."
+   ]
+  },
+  {
+   "id": "lie.curve-velocity",
+   "title": "Velocity of a curve",
+   "layer": "lie",
+   "prereqs": [
+    "lie.tangent-space",
+    "algebra.parametric-paths",
+    "calculus.vector-derivative"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.2",
+     "pages": [
+      405
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      418
+     ]
+    }
+   ],
+   "gist": "A smooth curve c(t) on M has a velocity ċ(t) in the tangent space at c(t), the derivation “rate of f along c”; every tangent vector is the velocity of some curve.",
+   "probes": [
+    "A curve runs over a sphere; draw its velocity arrow at t = 0.",
+    "Two curves pass through p; pick whether they have the same tangent vector there."
+   ]
+  },
+  {
+   "id": "lie.tangent-map",
+   "title": "Tangent map F_*",
+   "layer": "lie",
+   "prereqs": [
+    "lie.curve-velocity",
+    "lie.smooth-map-manifolds",
+    "calculus.jacobian-matrix"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.2",
+     "pages": [
+      404,
+      405
+     ]
+    }
+   ],
+   "gist": "F carries curves through p to curves through F(p), so it carries their velocities too: F_* sends ċ(0) to the velocity of F(c(t)); it is linear and in charts it is the Jacobian.",
+   "probes": [
+    "A map squashes a sphere flat onto a plane; draw where the marked tangent arrow goes.",
+    "Given the Jacobian at p, drag the image of the tangent arrow."
+   ]
+  },
+  {
+   "id": "lie.tangent-map-chain",
+   "title": "Chain rule for tangent maps",
+   "layer": "lie",
+   "prereqs": [
+    "lie.tangent-map",
+    "calculus.chain-rule"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.2",
+     "pages": [
+      404,
+      405
+     ]
+    }
+   ],
+   "gist": "The tangent map of a composite is the composite of the tangent maps, (F∘G)_* = F_*∘G_*; for a diffeomorphism F_* is invertible with inverse (F⁻¹)_*.",
+   "probes": [
+    "Push an arrow through G and then F; place its final image.",
+    "F doubles lengths along x; draw the arrow that F_* sends onto the shown one."
+   ]
+  },
+  {
+   "id": "lie.tangent-bundle",
+   "title": "Tangent bundle TM",
+   "layer": "lie",
+   "prereqs": [
+    "lie.tangent-space",
+    "algebra.cartesian-product"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.2",
+     "pages": [
+      405
+     ]
+    }
+   ],
+   "gist": "Gathering every point with every tangent vector there gives TM, a manifold of dimension 2n with a projection π back to M; for a circle it is a cylinder.",
+   "probes": [
+    "Arrows tangent to a circle are stacked into a cylinder; place the point for (angle 1, speed −0.5).",
+    "Set the dimension of the tangent bundle of a sphere and of SE(3)."
+   ]
+  },
+  {
+   "id": "lie.cotangent-space",
+   "title": "Cotangent space T*_pM",
+   "layer": "lie",
+   "prereqs": [
+    "lie.tangent-space",
+    "linalg.dual-basis"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.3",
+     "pages": [
+      405
+     ]
+    }
+   ],
+   "gist": "Covectors at p are linear functions on T_pM; they form a space of the same dimension whose dual basis dxᵢ reads off the i-th coordinate of a tangent vector.",
+   "probes": [
+    "A covector’s level lines are drawn on a tangent plane; place an arrow it reads as 1.",
+    "Set ⟨dx₂, X⟩ for the shown tangent arrow X."
+   ]
+  },
+  {
+   "id": "lie.differential",
+   "title": "Differential df",
+   "layer": "lie",
+   "prereqs": [
+    "lie.cotangent-space",
+    "calculus.gradient",
+    "lie.coordinate-basis"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.3",
+     "pages": [
+      405
+     ]
+    }
+   ],
+   "gist": "A function f gives a covector df(p) that returns the rate of f along any tangent vector; in a chart df = Σ (∂f/∂xᵢ) dxᵢ.",
+   "probes": [
+    "A height map is shown; draw the level lines of df at the marked point.",
+    "Set ⟨df, X⟩ for the shown arrow X."
+   ]
+  },
+  {
+   "id": "lie.cotangent-map",
+   "title": "Cotangent map F*",
+   "layer": "lie",
+   "prereqs": [
+    "lie.cotangent-space",
+    "lie.tangent-map",
+    "linalg.transpose-dot"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.3",
+     "pages": [
+      405
+     ]
+    }
+   ],
+   "gist": "Covectors travel backward: F* turns a covector α at F(p) into one at p by measuring F_*X with α; in charts it is the transpose of the Jacobian.",
+   "probes": [
+    "Given F’s Jacobian and a covector at F(p), set the entries of the pulled-back covector.",
+    "Pick the direction covectors move under F: forward to N or back to M."
+   ]
+  },
+  {
+   "id": "lie.cotangent-bundle",
+   "title": "Cotangent bundle T*M",
+   "layer": "lie",
+   "prereqs": [
+    "lie.cotangent-space",
+    "lie.tangent-bundle"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.3",
+     "pages": [
+      406
+     ]
+    }
+   ],
+   "gist": "All covectors at all points form T*M, a 2n-dimensional manifold of pairs (p, α_p); generalized forces and momenta live here.",
+   "probes": [
+    "Set the dimension of the cotangent bundle of SO(3).",
+    "For a pendulum, place the (angle, momentum) pair after a push."
+   ]
+  },
+  {
+   "id": "lie.vector-field",
+   "title": "Vector fields on manifolds",
+   "layer": "lie",
+   "prereqs": [
+    "lie.tangent-bundle",
+    "ode.vector-fields"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      406
+     ]
+    }
+   ],
+   "gist": "A vector field smoothly picks one tangent vector at each point of M; in a chart it is a column of n functions, and it is a differential equation on M.",
+   "probes": [
+    "Draw the arrow of “spin about the vertical axis” at the marked point of a sphere.",
+    "Pick which arrow field on a sphere is tangent everywhere."
+   ]
+  },
+  {
+   "id": "lie.integral-curve",
+   "title": "Integral curves",
+   "layer": "lie",
+   "prereqs": [
+    "lie.vector-field",
+    "ode.existence",
+    "lie.curve-velocity"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      406
+     ]
+    }
+   ],
+   "gist": "An integral curve has velocity equal to the field wherever it goes, ċ = X(c); one exists through every point, at least for a short time.",
+   "probes": [
+    "Sketch the integral curve through the marked point of a rotation field on a sphere.",
+    "Drag a point along the arrows; place where it is after 1 s."
+   ]
+  },
+  {
+   "id": "lie.complete-flow",
+   "title": "Complete fields and flows",
+   "layer": "lie",
+   "prereqs": [
+    "lie.integral-curve",
+    "ode.finite-escape",
+    "ode.flow-composition",
+    "lie.diffeomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      406
+     ]
+    }
+   ],
+   "gist": "When every integral curve lasts for all time the field is complete, and its flow Φₜ is a one-parameter family of diffeomorphisms of M.",
+   "probes": [
+    "Pick which fields on the line are complete: ẋ = 1, ẋ = x², ẋ = −x.",
+    "Place Φ₋₁ of the marked point under the shown field."
+   ]
+  },
+  {
+   "id": "lie.lie-derivative",
+   "title": "Lie derivative of a function",
+   "layer": "lie",
+   "prereqs": [
+    "lie.vector-field",
+    "stability.derivative-along-flow",
+    "lie.derivation"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      406,
+      407
+     ]
+    }
+   ],
+   "gist": "A field X turns a function f into a new function Xf, the rate of f along the arrows at each point: Xf = Σ Xᵢ ∂f/∂xᵢ.",
+   "probes": [
+    "A height map and an arrow field are shown; paint where Xf is negative.",
+    "Set Xf at (1, 1) for X = (1, 2) and f = xy."
+   ]
+  },
+  {
+   "id": "lie.vector-field-bracket",
+   "title": "Lie bracket of vector fields",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-derivative",
+    "ode.flow-loop-gap",
+    "calculus.jacobian-matrix",
+    "linalg.commutator"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      407
+     ]
+    }
+   ],
+   "gist": "[X, Y]f = X(Yf) − Y(Xf) defines a new vector field, in coordinates (∂Y/∂x)X − (∂X/∂x)Y; it measures how the two flows fail to commute.",
+   "probes": [
+    "For X = ∂/∂x and Y = x ∂/∂y, draw [X, Y] at the marked point.",
+    "Pick which pair of fields has zero bracket.",
+    "Drag the endpoint of a small X, Y, −X, −Y loop and compare with the bracket arrow."
+   ]
+  },
+  {
+   "id": "lie.push-forward-field",
+   "title": "Push-forward of a field",
+   "layer": "lie",
+   "prereqs": [
+    "lie.vector-field",
+    "lie.tangent-map",
+    "lie.diffeomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      407
+     ]
+    }
+   ],
+   "gist": "A diffeomorphism F carries a field X on M to a field F_*X on N by pushing each arrow forward to the image point, making X and F_*X F-related; pulling back is pushing forward by F⁻¹.",
+   "probes": [
+    "A map stretches the plane by 2 along x; draw the pushed-forward arrow at the image point.",
+    "Pick the field obtained by turning a whirlpool field 90° about its center."
+   ]
+  },
+  {
+   "id": "lie.bracket-naturality",
+   "title": "Brackets survive mappings",
+   "layer": "lie",
+   "prereqs": [
+    "lie.push-forward-field",
+    "lie.vector-field-bracket"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4 Prop A.1",
+     "pages": [
+      407
+     ]
+    }
+   ],
+   "gist": "Pushing two fields forward and then taking their bracket gives the same field as bracketing first and pushing forward afterward (Prop A.1).",
+   "probes": [
+    "Two fields and a rotation map are shown; draw the bracket of the rotated fields at a point.",
+    "Order the two routes (push then bracket, bracket then push) and pick whether they agree."
+   ]
+  },
+  {
+   "id": "lie.lie-algebra",
+   "title": "Lie algebra",
+   "layer": "lie",
+   "prereqs": [
+    "linalg.vector-spaces",
+    "linalg.commutator",
+    "vectors.cross",
+    "rigid.twist-bracket"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      407,
+      408
+     ]
+    }
+   ],
+   "gist": "A Lie algebra is a vector space with a bilinear bracket that is skew, [v, w] = −[w, v], and obeys the Jacobi identity; the cross product on R³ and AB − BA on matrices are examples.",
+   "probes": [
+    "With the cross product, set the three Jacobi terms for the shown arrows and check that they cancel.",
+    "Pick which operation is not skew: cross product, commutator AB − BA, matrix product AB."
+   ]
+  },
+  {
+   "id": "lie.lie-subalgebra",
+   "title": "Lie subalgebra",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-algebra"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      408
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.2.2",
+     "pages": [
+      410
+     ]
+    }
+   ],
+   "gist": "A Lie subalgebra is a subspace closed under the bracket; pure slides form one inside the twists, while spins about the x- and y-axes alone do not.",
+   "probes": [
+    "Pick which sets of twists are closed under the bracket: pure slides, spins about one fixed axis, spins about x and y.",
+    "Draw [ω₁, ω₂] for two arrows in the xy-plane and pick whether that plane is closed."
+   ]
+  },
+  {
+   "id": "lie.vector-fields-algebra",
+   "title": "All fields form a Lie algebra",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-algebra",
+    "lie.vector-field-bracket"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.4",
+     "pages": [
+      408
+     ]
+    }
+   ],
+   "gist": "Under the bracket of fields, all smooth vector fields on M form a Lie algebra, and it is infinite-dimensional.",
+   "probes": [
+    "Given [X, Y] at a point, draw [Y, X].",
+    "Pick why the space of fields on a line is infinite-dimensional: any function times ∂/∂x is a field."
+   ]
+  },
+  {
+   "id": "lie.one-form",
+   "title": "Differential one-forms",
+   "layer": "lie",
+   "prereqs": [
+    "lie.cotangent-bundle",
+    "lie.differential"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.5",
+     "pages": [
+      408
+     ]
+    }
+   ],
+   "gist": "A one-form smoothly picks a covector at every point, α = Σ αᵢ(x) dxᵢ; every df is one, but not every one-form is the differential of a function.",
+   "probes": [
+    "A one-form is drawn as local stacks of level lines; place an arrow it reads as zero.",
+    "Pick which one-form is df for some f: y dx + x dy or y dx − x dy."
+   ]
+  },
+  {
+   "id": "lie.pullback-one-form",
+   "title": "Pulling back one-forms",
+   "layer": "lie",
+   "prereqs": [
+    "lie.one-form",
+    "lie.cotangent-map"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.1.5",
+     "pages": [
+      408
+     ]
+    }
+   ],
+   "gist": "Any smooth F: M → N pulls a one-form β on N back to F*β on M by measuring pushed-forward arrows; unlike pushing fields, no inverse is needed.",
+   "probes": [
+    "The curve t ↦ (t, t²) maps the line into the plane; set the coefficient of the pulled-back form of dy at t = 1.",
+    "Pick which can be moved along a map that is not invertible: fields forward or forms back."
+   ]
+  },
+  {
+   "id": "lie.lie-group",
+   "title": "Lie group",
+   "layer": "lie",
+   "prereqs": [
+    "groups.group",
+    "lie.smooth-map-manifolds"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.1",
+     "pages": [
+      408
+     ]
+    }
+   ],
+   "gist": "A Lie group is a group that is also a smooth manifold, with multiplication and inversion smooth; SO(3) and SE(3) are the main examples.",
+   "probes": [
+    "Pick which are Lie groups: angles on a circle, the integers, SO(3), a figure eight.",
+    "Drag a rotation g slightly; pick whether gh moves smoothly or jumps."
+   ]
+  },
+  {
+   "id": "lie.translations",
+   "title": "Left and right translation",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-group",
+    "lie.diffeomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.1",
+     "pages": [
+      408,
+      409
+     ]
+    }
+   ],
+   "gist": "L_g(h) = gh and R_g(h) = hg move the whole group at once; each is a diffeomorphism undone by translating with g⁻¹, and L_g∘L_h = L_gh.",
+   "probes": [
+    "On planar poses SE(2), place where L_g sends the marked pose h.",
+    "For the same g and h, place R_g(h) and compare it with L_g(h)."
+   ]
+  },
+  {
+   "id": "lie.translations-commute",
+   "title": "Left and right translations commute",
+   "layer": "lie",
+   "prereqs": [
+    "lie.translations",
+    "groups.commutative"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.1",
+     "pages": [
+      409
+     ]
+    }
+   ],
+   "gist": "Multiplying on the left and on the right can be done in either order, L_g∘R_h = R_h∘L_g; L_g and R_g coincide only when the group is abelian.",
+   "probes": [
+    "Apply left by g then right by h, and the reverse; pick whether the final poses differ.",
+    "Pick the group in which L_g = R_g for every g: planar rotations, SO(3), SE(2)."
+   ]
+  },
+  {
+   "id": "lie.rn-group",
+   "title": "Rⁿ under addition",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-group",
+    "vectors.add"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.1 Ex A.1",
+     "pages": [
+      409
+     ]
+    }
+   ],
+   "gist": "Rⁿ with vector addition is an abelian Lie group: the identity is 0, the inverse of x is −x, and translating just shifts every point.",
+   "probes": [
+    "Drag the result of translating x by v.",
+    "Draw the inverse element of the shown arrow."
+   ]
+  },
+  {
+   "id": "lie.gl-n",
+   "title": "General linear group GL(n)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-group",
+    "groups.matrix-groups",
+    "linalg.determinant",
+    "calculus.open-sets"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.1 Ex A.2",
+     "pages": [
+      409
+     ]
+    }
+   ],
+   "gist": "Invertible n×n matrices form a Lie group under multiplication; because det ≠ 0 survives small changes, GL(n) is an open set in the n²-dimensional space of matrices.",
+   "probes": [
+    "Paint the (a, d) plane of diagonal 2×2 matrices that lie in GL(2).",
+    "Set the dimension of GL(3)."
+   ]
+  },
+  {
+   "id": "lie.so-n",
+   "title": "SO(n) and its dimension",
+   "layer": "lie",
+   "prereqs": [
+    "lie.gl-n",
+    "rigid.so3-group",
+    "rigid.dof-count"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.1 Ex A.3",
+     "pages": [
+      409
+     ]
+    }
+   ],
+   "gist": "Matrices with RRᵀ = I and det R = +1 form a subgroup SO(n) of GL(n) of dimension n(n − 1)/2: 1 in the plane, 3 in space.",
+   "probes": [
+    "Set the dimension of SO(2), SO(3) and SO(4).",
+    "Pick which 2×2 matrices lie in SO(2)."
+   ]
+  },
+  {
+   "id": "lie.se3-lie-group",
+   "title": "SE(3) as a Lie group",
+   "layer": "lie",
+   "prereqs": [
+    "lie.so-n",
+    "rigid.se3-group",
+    "rigid.homogeneous-matrix"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.1 Ex A.4",
+     "pages": [
+      409
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      416,
+      417
+     ]
+    }
+   ],
+   "gist": "Maps x ↦ Rx + p form a 6-dimensional Lie group, held as 4×4 matrices [R p; 0 1] inside GL(4); composing gives g_ac = g_ab g_bc = (p_ab + R_ab p_bc, R_ab R_bc).",
+   "probes": [
+    "Given g_ab and g_bc, place frame C relative to A.",
+    "Set the dimensions of SE(3) and SE(2)."
+   ]
+  },
+  {
+   "id": "lie.left-invariant-field",
+   "title": "Left-invariant vector field",
+   "layer": "lie",
+   "prereqs": [
+    "lie.translations",
+    "lie.push-forward-field"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2",
+     "pages": [
+      409
+     ]
+    }
+   ],
+   "gist": "A field is left-invariant when left translation leaves it unchanged: its arrow at gh is L_g’s tangent map applied to its arrow at h.",
+   "probes": [
+    "On SE(2) the arrow at e is given; draw the left-invariant arrow at pose g.",
+    "Pick which field on the circle group is unchanged by rotation."
+   ]
+  },
+  {
+   "id": "lie.field-from-identity",
+   "title": "Fields grown from one arrow",
+   "layer": "lie",
+   "prereqs": [
+    "lie.left-invariant-field",
+    "linalg.vector-space-isomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2",
+     "pages": [
+      410
+     ]
+    }
+   ],
+   "gist": "Choosing an arrow ξ at the identity and translating it, X_ξ(g) = T_eL_g ξ, gives a left-invariant field; every one arises like this, so these fields match T_eG one-to-one.",
+   "probes": [
+    "Given ξ at e on SE(2), draw X_ξ at three poses.",
+    "Set the dimension of the space of left-invariant fields on SO(3)."
+   ]
+  },
+  {
+   "id": "lie.lie-algebra-of-group",
+   "title": "Lie algebra of a Lie group",
+   "layer": "lie",
+   "prereqs": [
+    "lie.field-from-identity",
+    "lie.bracket-naturality",
+    "lie.lie-subalgebra"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2 Eq A.1",
+     "pages": [
+      410
+     ]
+    }
+   ],
+   "gist": "Brackets of left-invariant fields stay left-invariant, so bracketing their fields and reading at e makes T_eG a Lie algebra 𝔤, the group’s infinitesimal picture.",
+   "probes": [
+    "Pick the Lie algebra of the circle group: a line, a plane or a circle.",
+    "Pick the bracket of any two elements of the Lie algebra of an abelian group."
+   ]
+  },
+  {
+   "id": "lie.subgroup-subalgebra",
+   "title": "Subgroups give subalgebras",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-algebra-of-group",
+    "groups.subgroups"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2",
+     "pages": [
+      410
+     ]
+    }
+   ],
+   "gist": "If H is a Lie subgroup of G, its Lie algebra sits inside 𝔤 as a Lie subalgebra: so(3) inside gl(3), se(3) inside gl(4).",
+   "probes": [
+    "Pick the subalgebra of se(3) that belongs to rotations about a fixed point.",
+    "Mark which twists are tangent to the subgroup of motions in the xy-plane."
+   ]
+  },
+  {
+   "id": "lie.rn-algebra",
+   "title": "Lie algebra of Rⁿ",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-algebra-of-group",
+    "lie.rn-group"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2 Ex A.5",
+     "pages": [
+      410
+     ]
+    }
+   ],
+   "gist": "For Rⁿ under addition the left-invariant fields are the constant fields and every bracket is zero; the Lie algebra is Rⁿ itself.",
+   "probes": [
+    "Draw the left-invariant field on R² grown from the arrow at 0.",
+    "Set the bracket of two constant fields."
+   ]
+  },
+  {
+   "id": "lie.gl-algebra",
+   "title": "gl(n): all matrices",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-algebra-of-group",
+    "lie.gl-n"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2 Ex A.6",
+     "pages": [
+      410,
+      411
+     ]
+    }
+   ],
+   "gist": "The tangent space of GL(n) at I is all n×n matrices; left-invariant fields are g ↦ gA, and the bracket is the commutator AB − BA.",
+   "probes": [
+    "Given A and B, set the entries of [A, B].",
+    "Given A at I, set the entries of the left-invariant arrow gA at a shown g."
+   ]
+  },
+  {
+   "id": "lie.so3-lie-algebra",
+   "title": "so(3) ≅ (R³, ×)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.subgroup-subalgebra",
+    "rigid.hat-commutator",
+    "rigid.so3-algebra",
+    "linalg.vector-space-isomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2 Ex A.7",
+     "pages": [
+      411
+     ]
+    }
+   ],
+   "gist": "The Lie algebra of SO(3) is the skew matrices, and the hat map turns the cross product into the commutator, (ω₁ × ω₂)^ = [ω̂₁, ω̂₂]: a Lie algebra isomorphism.",
+   "probes": [
+    "Given two spin axes, draw the axis of their bracket.",
+    "Pick the bracket of a spin axis with itself."
+   ]
+  },
+  {
+   "id": "lie.se3-lie-algebra",
+   "title": "se(3) and its bracket",
+   "layer": "lie",
+   "prereqs": [
+    "lie.so3-lie-algebra",
+    "rigid.twist-bracket",
+    "rigid.twist"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.2 Ex A.8",
+     "pages": [
+      411
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      417
+     ]
+    }
+   ],
+   "gist": "The Lie algebra of SE(3) is the twists [ω̂ v; 0 0] ≅ R⁶, with bracket ((ω₁ × ω₂)^, ω₁ × v₂ − ω₂ × v₁); it is a Lie subalgebra of gl(4).",
+   "probes": [
+    "Given two twists, set the linear part of their bracket.",
+    "Set the bracket of two pure slides.",
+    "A pure spin and a pure slide are shown; draw the slide direction of their bracket."
+   ]
+  },
+  {
+   "id": "lie.one-parameter-subgroup",
+   "title": "One-parameter subgroups",
+   "layer": "lie",
+   "prereqs": [
+    "lie.field-from-identity",
+    "lie.complete-flow",
+    "groups.homomorphism"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3",
+     "pages": [
+      412
+     ]
+    }
+   ],
+   "gist": "The integral curve of X_ξ from e obeys φ(s + t) = φ(s)φ(t): a homomorphism from (R, +) into G that lasts for all time; every connected one-parameter subgroup arises this way.",
+   "probes": [
+    "Given φ(1) as a pose, place φ(2) and φ(−1).",
+    "Pick which curve in planar rotations is a one-parameter subgroup: steady spin or speeding-up spin."
+   ]
+  },
+  {
+   "id": "lie.exp-map",
+   "title": "Exponential map",
+   "layer": "lie",
+   "prereqs": [
+    "lie.one-parameter-subgroup"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3",
+     "pages": [
+      412
+     ]
+    }
+   ],
+   "gist": "exp(ξ) is where the one-parameter subgroup of ξ is at time 1; scaling ξ by s just runs the same curve to time s, exp(sξ) = φ_ξ(s).",
+   "probes": [
+    "Given the subgroup curve of ξ, place exp(ξ) and exp(2ξ).",
+    "Halve ξ; place exp(ξ/2)."
+   ]
+  },
+  {
+   "id": "lie.exp-local-diffeo",
+   "title": "exp is locally invertible",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-map",
+    "calculus.inverse-function-theorem"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3",
+     "pages": [
+      412,
+      413
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.2.4",
+     "pages": [
+      414
+     ]
+    }
+   ],
+   "gist": "The tangent map of exp at 0 is the identity, so exp maps a small ball around 0 in 𝔤 one-to-one and smoothly onto a neighborhood of e.",
+   "probes": [
+    "For planar rotations, paint the largest interval of angles around 0 on which exp is one-to-one.",
+    "Pick the first angle at which exp on the circle group repeats a value."
+   ]
+  },
+  {
+   "id": "lie.exp-surjective",
+   "title": "When exp reaches everything",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-local-diffeo",
+    "calculus.compact-sets"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3",
+     "pages": [
+      412
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      418
+     ]
+    }
+   ],
+   "gist": "For a compact group such as SO(3) every element is an exponential; SE(3) is not compact yet exp still reaches every rigid motion, while in GL(2) the matrix diag(−1, −2) is no exponential.",
+   "probes": [
+    "Pick which elements are exponentials: a rotation, diag(−1, −2) in GL(2), a screw motion.",
+    "Pick which groups are compact: SO(3), SE(3), R³."
+   ]
+  },
+  {
+   "id": "lie.exp-rn",
+   "title": "exp on Rⁿ",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-map",
+    "lie.rn-algebra"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3 Ex A.9",
+     "pages": [
+      412
+     ]
+    }
+   ],
+   "gist": "In Rⁿ the one-parameter subgroups are straight lines t ↦ vt through 0, so exp is the identity map.",
+   "probes": [
+    "Place exp(v) for the shown arrow v.",
+    "Sketch the subgroup generated by v."
+   ]
+  },
+  {
+   "id": "lie.exp-gl",
+   "title": "Matrix exponential is exp",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-map",
+    "lie.gl-algebra",
+    "calculus.matrix-exp-derivative"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3 Ex A.10",
+     "pages": [
+      412,
+      413
+     ]
+    }
+   ],
+   "gist": "For matrices, e^(tA) = Σ tⁿAⁿ/n! starts at I and has derivative e^(tA)A, so it is the one-parameter subgroup of A and exp(A) = e^A.",
+   "probes": [
+    "For A = [[0, −1], [1, 0]], place the frame e^(tA) at t = π/2.",
+    "Sketch the diagonal entries of e^(tA) for A = diag(1, −1)."
+   ]
+  },
+  {
+   "id": "lie.exp-so3-se3",
+   "title": "exp on SO(3) and SE(3)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-gl",
+    "rigid.rodrigues-nonunit",
+    "rigid.exp-twist",
+    "lie.se3-lie-algebra"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3 Ex A.11–A.12",
+     "pages": [
+      413
+     ]
+    }
+   ],
+   "gist": "On SO(3) exp is Rodrigues’ formula, a turn about ω by ‖ω‖; on SE(3) exp ξ̂ = [e^ω̂ Av; 0 1] with A built from ω̂ and ω̂², and a pure slide by v when ω = 0.",
+   "probes": [
+    "Set (v, ω) with sliders; place the frame exp ξ̂.",
+    "With ω = 0 and v = (1, 2, 0), place the frame."
+   ]
+  },
+  {
+   "id": "lie.log-map",
+   "title": "Logarithm near the identity",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-local-diffeo",
+    "algebra.logarithm"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3",
+     "pages": [
+      413
+     ]
+    }
+   ],
+   "gist": "Because exp is locally invertible, elements near e have a log in 𝔤 with exp(log g) = g: the generator that reaches g in unit time.",
+   "probes": [
+    "Given a pose near the identity in SE(2), draw the twist arrow of its log.",
+    "Pick which pose lies outside the neighborhood where log is defined."
+   ]
+  },
+  {
+   "id": "lie.log-gl",
+   "title": "Matrix log as a series",
+   "layer": "lie",
+   "prereqs": [
+    "lie.log-map",
+    "calculus.log-series",
+    "lie.exp-gl",
+    "linalg.matrix-norm"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3 Ex A.13",
+     "pages": [
+      413
+     ]
+    }
+   ],
+   "gist": "Near I, log A = Σ (−1)ⁿ⁺¹(A − I)ⁿ/n, the ln(1 + x) series with x = A − I; it converges when ‖A − I‖ < 1.",
+   "probes": [
+    "Add series terms for a small rotation; sketch the error after each term.",
+    "Paint the diagonal matrices diag(a, d) for which the series converges."
+   ]
+  },
+  {
+   "id": "lie.log-so3-se3",
+   "title": "Log on SO(3) and SE(3)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.log-map",
+    "rigid.log-rotation",
+    "rigid.log-se3",
+    "rigid.exp-many-to-one"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.3 Ex A.14–A.15",
+     "pages": [
+      414
+     ]
+    }
+   ],
+   "gist": "On SO(3) the angle comes from the trace and the axis from (R − Rᵀ)/(2 sin θ); on SE(3) the twist is (A⁻¹p, ω). Both logs are many-valued since θ can shift by 2π.",
+   "probes": [
+    "Given a rotated frame, set θ and draw the axis ω.",
+    "R = I: pick which axes give a valid log.",
+    "Given a pose, drag the axis of its twist."
+   ]
+  },
+  {
+   "id": "lie.canonical-first-kind",
+   "title": "Canonical coordinates, first kind",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-local-diffeo",
+    "lie.coordinate-chart",
+    "vectors.basis"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.4 Eq A.4",
+     "pages": [
+      414
+     ]
+    }
+   ],
+   "gist": "Pick a basis X₁…Xₙ of 𝔤 and write g = exp(σ₁X₁ + … + σₙXₙ) near e; the σᵢ are coordinates, like exponential coordinates of a rotation.",
+   "probes": [
+    "With basis x̂, ŷ, ẑ of so(3), place the frame for σ = (0.5, 0, 1).",
+    "Given a frame near I, set its three σ coordinates."
+   ]
+  },
+  {
+   "id": "lie.atlas-by-translation",
+   "title": "An atlas by translation",
+   "layer": "lie",
+   "prereqs": [
+    "lie.canonical-first-kind",
+    "lie.translations",
+    "lie.smooth-atlas"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.4",
+     "pages": [
+      414
+     ]
+    }
+   ],
+   "gist": "Carry the chart around e to any g by left translation, ψ_g(h) = σ(g⁻¹h); these translated charts cover the whole group and form an atlas.",
+   "probes": [
+    "On SE(2), given g and a nearby h, set h’s coordinates in the chart centered at g.",
+    "Paint the patch L_g(U) for the shown g."
+   ]
+  },
+  {
+   "id": "lie.canonical-second-kind",
+   "title": "Canonical coordinates, second kind",
+   "layer": "lie",
+   "prereqs": [
+    "lie.canonical-first-kind",
+    "kinematics.poe-formula",
+    "rigid.euler-angles-zyz"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.4 Eq A.5",
+     "pages": [
+      415
+     ]
+    }
+   ],
+   "gist": "Writing g = exp(θ₁X₁)exp(θ₂X₂)…exp(θₙXₙ) instead gives coordinates of the second kind; Euler angles and the product of exponentials are examples.",
+   "probes": [
+    "Put in order the three elementary turns that rebuild the shown frame.",
+    "Given θ = (π/2, 0, π/2) about z, y, z, place the frame.",
+    "Pick whether first- and second-kind coordinates of one frame agree."
+   ]
+  },
+  {
+   "id": "lie.lie-group-action",
+   "title": "Lie group actions",
+   "layer": "lie",
+   "prereqs": [
+    "groups.actions",
+    "lie.lie-group",
+    "lie.smooth-map-manifolds"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.5",
+     "pages": [
+      415
+     ]
+    }
+   ],
+   "gist": "A left action is a smooth Φ: G × M → M with Φ(e, x) = x and Φ(g, Φ(h, x)) = Φ(gh, x); moving points, vectors, twists and wrenches are all actions of SE(3).",
+   "probes": [
+    "Apply h and then g to a point; place the result, then place the result of gh.",
+    "Pick which rule breaks for Φ(g, x) = g⁻¹x: identity or composition."
+   ]
+  },
+  {
+   "id": "lie.orbit",
+   "title": "Orbits",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-group-action",
+    "linalg.matrix-vector"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.5 Ex A.16",
+     "pages": [
+      415
+     ]
+    }
+   ],
+   "gist": "The orbit of x is every place the group can move it; GL(n) moves any nonzero vector to any other, so that orbit is Rⁿ without 0, while SO(n) only reaches a sphere.",
+   "probes": [
+    "Paint the orbit of the shown point under planar rotations, then under GL(2).",
+    "Pick the orbit of 0 under GL(2)."
+   ]
+  },
+  {
+   "id": "lie.conjugation",
+   "title": "Conjugation g h g⁻¹",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-group-action",
+    "lie.translations-commute",
+    "linalg.similarity"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.5 Ex A.17",
+     "pages": [
+      415
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      424
+     ]
+    }
+   ],
+   "gist": "I_g(h) = ghg⁻¹ is an action of G on itself; conjugating a rotation by g gives the same turn about the moved axis, and its orbits are similarity classes.",
+   "probes": [
+    "Given a turn h about z and a rotation g, draw the axis of ghg⁻¹.",
+    "Pick which rotations are in the same similarity class as a 90° turn."
+   ]
+  },
+  {
+   "id": "lie.adjoint-action",
+   "title": "Adjoint action Ad_g",
+   "layer": "lie",
+   "prereqs": [
+    "lie.conjugation",
+    "lie.tangent-map",
+    "rigid.adjoint-twist-conjugation"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.5 Ex A.18",
+     "pages": [
+      415
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      420,
+      421
+     ]
+    }
+   ],
+   "gist": "Differentiating conjugation at e gives the action Ad_g on 𝔤; in a matrix group Ad_g ξ = gξg⁻¹, which for SE(3) is Chapter 2’s 6×6 Ad_g, relating V^s = Ad_g V^b.",
+   "probes": [
+    "Given g and a twist’s screw axis, draw the axis of Ad_g ξ.",
+    "Pick Ad_g ξ for an abelian group."
+   ]
+  },
+  {
+   "id": "lie.coadjoint-action",
+   "title": "Coadjoint action",
+   "layer": "lie",
+   "prereqs": [
+    "lie.adjoint-action",
+    "lie.cotangent-space"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.5 Ex A.19",
+     "pages": [
+      416
+     ]
+    }
+   ],
+   "gist": "The dual Ad*_g moves covectors on 𝔤 so pairings match, ⟨Ad*_g α, ξ⟩ = ⟨α, Ad_g ξ⟩; acting by Ad*_(g⁻¹) makes it a left action on 𝔤*.",
+   "probes": [
+    "Given Ad_g as a matrix, set the matrix of Ad*_g.",
+    "Apply the coadjoint action for h, then for g; pick which single element gives the same result."
+   ]
+  },
+  {
+   "id": "lie.lifted-action",
+   "title": "Lifted action on TM",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-group-action",
+    "lie.tangent-map",
+    "lie.tangent-bundle"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.2.5 Ex A.20",
+     "pages": [
+      416
+     ]
+    }
+   ],
+   "gist": "An action on M also moves arrows: (x, v) ↦ (Φ_g x, T_xΦ_g v), the point moved and its arrow carried along by the tangent map.",
+   "probes": [
+    "A rotation moves a point with a velocity arrow; draw the moved arrow.",
+    "Pick whether a pure translation changes a velocity arrow."
+   ]
+  },
+  {
+   "id": "lie.se3-acts-on-points",
+   "title": "SE(3) acts on points",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-group-action",
+    "lie.se3-lie-group",
+    "rigid.transform-point"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      417
+     ]
+    }
+   ],
+   "gist": "g_ab sends B-coordinates of a point to A-coordinates, q ↦ p + Rq; with a trailing 1 this is a 4×4 product, and associativity makes it an action.",
+   "probes": [
+    "Given g_ab and q_b, place the point in frame A.",
+    "Apply g_bc and then g_ab to q_c; place the result."
+   ]
+  },
+  {
+   "id": "lie.se3-acts-on-velocities",
+   "title": "SE(3) acts on velocities",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lifted-action",
+    "lie.se3-acts-on-points",
+    "rigid.transform-vector"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      417
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.2 Eq A.7",
+     "pages": [
+      423
+     ]
+    }
+   ],
+   "gist": "The lifted action moves a velocity at q to Rv at g(q): turned but not shifted, which a 0 in the fourth slot enforces.",
+   "probes": [
+    "A point velocity is given in B; draw it in A.",
+    "Pick the homogeneous form of a velocity: last entry 0 or 1."
+   ]
+  },
+  {
+   "id": "lie.screw-subgroup",
+   "title": "Screw motions are subgroups",
+   "layer": "lie",
+   "prereqs": [
+    "lie.one-parameter-subgroup",
+    "lie.exp-so3-se3",
+    "rigid.screw-to-twist"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      417,
+      418
+     ]
+    }
+   ],
+   "gist": "The twist (−ω × q + hω, ω) generates exp(ξ̂θ): turning about the axis through q along ω while sliding h per radian, a one-parameter subgroup of SE(3).",
+   "probes": [
+    "Given axis and pitch, place the frame at θ = π/2.",
+    "Place exp(ξ̂θ₁)exp(ξ̂θ₂) and compare it with the frame at θ₁ + θ₂."
+   ]
+  },
+  {
+   "id": "lie.se3-exp-onto",
+   "title": "Every rigid motion is an exp",
+   "layer": "lie",
+   "prereqs": [
+    "lie.exp-surjective",
+    "rigid.chasles",
+    "rigid.log-se3"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      418
+     ]
+    }
+   ],
+   "gist": "On SE(3) exp is onto: every displacement is the exponential of some twist, which restates Chasles’ theorem that every motion is a screw.",
+   "probes": [
+    "Given two frames, drag the screw axis that carries one onto the other.",
+    "Pick whether a pure slide (p, I) is the exponential of a twist."
+   ]
+  },
+  {
+   "id": "lie.exp-not-coordinates",
+   "title": "Twists are not coordinates",
+   "layer": "lie",
+   "prereqs": [
+    "lie.se3-exp-onto",
+    "rigid.exp-many-to-one"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      418
+     ]
+    }
+   ],
+   "gist": "exp on SE(3) is not one-to-one, so twists cannot serve as global coordinates: a turn by θ about ω equals a turn by 2π − θ about −ω.",
+   "probes": [
+    "For a 120° turn about z, set the angle about −z that gives the same frame.",
+    "Pick how many twists exponentiate to the identity: one or infinitely many."
+   ]
+  },
+  {
+   "id": "lie.velocity-in-algebra",
+   "title": "Velocities moved to 𝔤",
+   "layer": "lie",
+   "prereqs": [
+    "lie.curve-velocity",
+    "lie.translations",
+    "lie.lie-algebra-of-group"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      418
+     ]
+    }
+   ],
+   "gist": "A curve’s velocity ġ lies in T_gG; translating it back to e turns every velocity, at every pose, into an element of one fixed space, the Lie algebra.",
+   "probes": [
+    "A pose moves along a path in SE(2); draw its velocity translated back to the identity.",
+    "Pick whether velocities at two different poses can be compared directly before translating."
+   ]
+  },
+  {
+   "id": "lie.matrix-tangent-map",
+   "title": "Tangent map of L_h is h·",
+   "layer": "lie",
+   "prereqs": [
+    "lie.tangent-map",
+    "lie.translations",
+    "lie.se3-lie-group"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      418
+     ]
+    }
+   ],
+   "gist": "In a matrix group left translation is matrix multiplication, so its tangent map is too: T_gL_h X = hX, and right translation gives Xh.",
+   "probes": [
+    "Given h and a tangent matrix X, set the entries of T_gL_h X.",
+    "Pick the tangent map of right translation by h."
+   ]
+  },
+  {
+   "id": "lie.body-velocity-left",
+   "title": "Body velocity by left translation",
+   "layer": "lie",
+   "prereqs": [
+    "lie.matrix-tangent-map",
+    "lie.velocity-in-algebra",
+    "rigid.body-velocity"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      419
+     ]
+    }
+   ],
+   "gist": "Left-translating ġ back to the identity by g⁻¹ gives the body velocity V̂^b = g⁻¹ġ.",
+   "probes": [
+    "A frame moves; draw V^b’s spin and slide in body axes.",
+    "Pick which translation gives the body velocity: left or right."
+   ]
+  },
+  {
+   "id": "lie.spatial-velocity-right",
+   "title": "Spatial velocity by right translation",
+   "layer": "lie",
+   "prereqs": [
+    "lie.matrix-tangent-map",
+    "lie.velocity-in-algebra",
+    "rigid.spatial-velocity"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      419
+     ]
+    }
+   ],
+   "gist": "Right-translating ġ back to the identity by g⁻¹ gives the spatial velocity V̂^s = ġg⁻¹.",
+   "probes": [
+    "A frame moves; draw ω^s and the velocity of the body point now at the fixed origin.",
+    "A frame spins about its own z-axis at pose g; draw ω^s."
+   ]
+  },
+  {
+   "id": "lie.velocity-as-point-map",
+   "title": "ġ maps points to velocities",
+   "layer": "lie",
+   "prereqs": [
+    "lie.se3-acts-on-points",
+    "lie.body-velocity-left",
+    "lie.spatial-velocity-right"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1 Eq A.6 Fig A.1",
+     "pages": [
+      419,
+      420
+     ]
+    }
+   ],
+   "gist": "For a point fixed in the body, v_a = ġq_b; rewriting with q_a = gq_b gives v_a = (ġg⁻¹)q_a, so V̂^s maps spatial coordinates to spatial velocities and V̂^b does the same in body coordinates.",
+   "probes": [
+    "Given V^s and a point q_a, draw its velocity.",
+    "Given V^b and a body point, draw its velocity in body axes."
+   ]
+  },
+  {
+   "id": "lie.wrench-as-covector",
+   "title": "Wrenches are covectors",
+   "layer": "lie",
+   "prereqs": [
+    "lie.cotangent-space",
+    "lie.velocity-in-algebra",
+    "rigid.wrench-work"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      420,
+      421
+     ]
+    }
+   ],
+   "gist": "A generalized force on SE(3) is a covector; translated back to e it is a wrench in se(3)*, in body or spatial form, and pairing it with a twist in the same frame gives power without any inner product.",
+   "probes": [
+    "A body twist and a body wrench are shown; set the power.",
+    "Pick the valid pairing: V^s with F_b, V^s with F_a, V^b with F_a."
+   ]
+  },
+  {
+   "id": "lie.new-fixed-frame",
+   "title": "Velocities under a new fixed frame",
+   "layer": "lie",
+   "prereqs": [
+    "lie.adjoint-action",
+    "rigid.fixed-frames-velocity"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      421
+     ]
+    }
+   ],
+   "gist": "Rewriting a spatial velocity relative to another fixed frame applies Ad of the frame change, V^s_ac = Ad_g_ab V^s_bc; the body velocity is untouched by this change.",
+   "probes": [
+    "Given g_ab and V^s_bc, draw the screw axis of V^s_ac.",
+    "Pick which velocity stays the same when only the fixed frame changes."
+   ]
+  },
+  {
+   "id": "lie.new-body-frame",
+   "title": "Velocities under a new body frame",
+   "layer": "lie",
+   "prereqs": [
+    "lie.adjoint-action",
+    "rigid.body-velocity-chain"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      421,
+      422
+     ]
+    }
+   ],
+   "gist": "Rigidly moving the frame attached to the body leaves V^s unchanged but changes the body velocity by Ad of g_bc⁻¹.",
+   "probes": [
+    "Move the body frame 1 m along x; draw the new body velocity of a body spinning about z.",
+    "Pick which velocity stays the same when only the body frame changes."
+   ]
+  },
+  {
+   "id": "lie.wrench-coadjoint",
+   "title": "Wrenches move by coadjoint",
+   "layer": "lie",
+   "prereqs": [
+    "lie.coadjoint-action",
+    "lie.wrench-as-covector",
+    "rigid.spatial-body-wrench"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      422
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      429
+     ]
+    }
+   ],
+   "gist": "When twists change frame by V′ = Ad_g V, wrenches change by the coadjoint, F′ = Adᵀ of g⁻¹ applied to F: a transpose, chosen so that F′·V′ = F·V.",
+   "probes": [
+    "Given a frame shift and a force at the old origin, set the moment at the new origin.",
+    "Pick which matrix moves wrenches when twists move by Ad_g: Ad_g, Adᵀ_g⁻¹, Ad_g⁻¹."
+   ]
+  },
+  {
+   "id": "lie.ad-not-orthogonal",
+   "title": "Twist dot products depend on frame",
+   "layer": "lie",
+   "prereqs": [
+    "rigid.frame-invariance",
+    "lie.new-fixed-frame",
+    "linalg.orthogonal-matrices"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      422,
+      423
+     ]
+    }
+   ],
+   "gist": "Ad_gᵀAd_g ≠ I when p ≠ 0, so two twists that are perpendicular as six-vectors can stop being perpendicular in another frame: the R⁶ dot product is not frame-free.",
+   "probes": [
+    "Two perpendicular twists are shown; shift the frame by p and set their new dot product.",
+    "Pick the frame change that keeps the dot product: pure rotation or pure shift."
+   ]
+  },
+  {
+   "id": "lie.metric-rn",
+   "title": "Metrics on Rⁿ",
+   "layer": "lie",
+   "prereqs": [
+    "linalg.bilinear-forms",
+    "linalg.indefinite-forms"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      423
+     ]
+    }
+   ],
+   "gist": "A metric on Rⁿ is a symmetric, positive-definite bilinear form Ψ(v, w) = vᵀΨw; keeping nondegeneracy but dropping positivity gives a pseudo-metric.",
+   "probes": [
+    "Given Ψ, draw its unit “circle” {v : vᵀΨv = 1}.",
+    "Pick which matrices are metrics, which pseudo-metrics, which neither."
+   ]
+  },
+  {
+   "id": "lie.frame-invariant-metric",
+   "title": "Frame-invariant metrics",
+   "layer": "lie",
+   "prereqs": [
+    "lie.metric-rn",
+    "rigid.rotate-vectors"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Eq A.8–A.9",
+     "pages": [
+      423
+     ]
+    }
+   ],
+   "gist": "A metric is frame-invariant when rotating both vectors never changes it, Ψ(Rv, Rw) = Ψ(v, w); for its matrix this means ΨR = RΨ for every rotation.",
+   "probes": [
+    "Rotate the unit “circle” of Ψ; pick which Ψ look unchanged after every turn.",
+    "Set Ψ(Rv, Rv) for Ψ = diag(1, 4), v = (1, 0) and a 90° turn R."
+   ]
+  },
+  {
+   "id": "lie.commute-with-rotations",
+   "title": "Only αI commutes with rotations",
+   "layer": "lie",
+   "prereqs": [
+    "lie.frame-invariant-metric",
+    "linalg.spectral-theorem"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Lemma A.2",
+     "pages": [
+      423,
+      424
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      426
+     ]
+    }
+   ],
+   "gist": "A symmetric matrix that commutes with every rotation is a multiple of I (Lemma A.2): rotating an eigenvector gives another with the same eigenvalue, so every direction has it.",
+   "probes": [
+    "An ellipse’s axes are eigenvectors; rotate it and pick for which shapes it always matches itself.",
+    "Set α so that αI gives the shown circle."
+   ]
+  },
+  {
+   "id": "lie.unique-metric-rn",
+   "title": "One frame-free metric on Rⁿ",
+   "layer": "lie",
+   "prereqs": [
+    "lie.commute-with-rotations",
+    "rigid.length-units"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Prop A.3",
+     "pages": [
+      424
+     ]
+    }
+   ],
+   "gist": "Up to choosing a unit of length, the ordinary dot product is the only frame-invariant metric on Rⁿ (Prop A.3).",
+   "probes": [
+    "Switch meters to feet; set the new α in Ψ = αI.",
+    "Pick which unit “circle” comes from a frame-invariant metric."
+   ]
+  },
+  {
+   "id": "lie.metric-on-manifold",
+   "title": "Metrics on manifolds",
+   "layer": "lie",
+   "prereqs": [
+    "lie.metric-rn",
+    "lie.tangent-space"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      424
+     ]
+    }
+   ],
+   "gist": "A quadratic form on M gives each tangent space a symmetric bilinear form, varying smoothly from point to point; if each is positive definite it is a metric, measuring lengths of velocities.",
+   "probes": [
+    "On a sphere, draw the unit circle of a metric in the tangent plane at two points.",
+    "Set the speed of the shown velocity arrow under the given metric."
+   ]
+  },
+  {
+   "id": "lie.pullback-metric",
+   "title": "Pulling back a metric",
+   "layer": "lie",
+   "prereqs": [
+    "lie.metric-on-manifold",
+    "lie.tangent-map"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      424
+     ]
+    }
+   ],
+   "gist": "A map F pulls a form back by measuring pushed-forward arrows, (F*Ψ)(v, w) = Ψ(F_*v, F_*w); Ψ is F-invariant when this gives Ψ back.",
+   "probes": [
+    "F doubles x; draw the unit circle of the pulled-back dot product.",
+    "Pick which maps keep the plane’s dot product: rotation, stretch, shear."
+   ]
+  },
+  {
+   "id": "lie.invariant-metric-group",
+   "title": "Left-, right- and bi-invariance",
+   "layer": "lie",
+   "prereqs": [
+    "lie.pullback-metric",
+    "lie.field-from-identity"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      424
+     ]
+    }
+   ],
+   "gist": "Fixing a form at e and carrying it everywhere by left (or right) translation gives a left- (or right-) invariant metric; one that is both is bi-invariant, and left need not imply right.",
+   "probes": [
+    "On SE(2), given the unit circle at e, draw the left-invariant one at pose g.",
+    "Pick whether every left-invariant metric on SE(2) is also right-invariant."
+   ]
+  },
+  {
+   "id": "lie.bi-invariant-conjugation",
+   "title": "Bi-invariant means Ad-invariant",
+   "layer": "lie",
+   "prereqs": [
+    "lie.invariant-metric-group",
+    "lie.adjoint-action"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      424
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.2 Lemma A.4",
+     "pages": [
+      425
+     ]
+    }
+   ],
+   "gist": "Since I_h = R_(h⁻¹)∘L_h, a left-invariant form is bi-invariant exactly when, at the identity, Ψ(Ad_h ξ, Ad_h η) = Ψ(ξ, η) for every h (Lemma A.4).",
+   "probes": [
+    "Given Ψ at e and h, set Ψ(Ad_h ξ, Ad_h ξ) for the shown twist and compare with Ψ(ξ, ξ).",
+    "Put in order: left-invariant, Ad-invariant at e, right-invariant, bi-invariant."
+   ]
+  },
+  {
+   "id": "lie.bi-invariant-forms-se3",
+   "title": "Bi-invariant forms on SE(3)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.bi-invariant-conjugation",
+    "lie.commute-with-rotations",
+    "linalg.block-matrices"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Prop A.5",
+     "pages": [
+      425,
+      426
+     ]
+    }
+   ],
+   "gist": "A left-invariant quadratic form on SE(3) is bi-invariant only if its matrix at e is [0 βI; βI γI] in (v, ω) blocks: the slide–slide block must vanish (Prop A.5).",
+   "probes": [
+    "Set β and γ with sliders; shift the frame and pick whether the form’s values survive.",
+    "Pick which block of Ψ at e must be zero."
+   ]
+  },
+  {
+   "id": "lie.hyperbolic-metric",
+   "title": "Hyperbolic metric on SE(3)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.bi-invariant-forms-se3",
+    "rigid.reciprocal-product-coords",
+    "rigid.length-units"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Ex A.21 Eq A.13",
+     "pages": [
+      426
+     ]
+    }
+   ],
+   "gist": "With β = 1, γ = 0 the form v₁·ω₂ + v₂·ω₁ is the reciprocal product: nondegenerate but indefinite (eigenvalues ±1), so twists can have negative “length”, and it depends on the length unit.",
+   "probes": [
+    "Set ⟨ξ, ξ⟩_H for a right-handed and a left-handed screw.",
+    "Change units by a factor 10; set the new value.",
+    "Paint the twists with negative hyperbolic length in the (pitch, ‖ω‖) plane."
+   ]
+  },
+  {
+   "id": "lie.little-ad",
+   "title": "Bracket operator ad_ξ",
+   "layer": "lie",
+   "prereqs": [
+    "lie.lie-algebra",
+    "linalg.linear-maps"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2",
+     "pages": [
+      427
+     ]
+    }
+   ],
+   "gist": "Fixing one input of the bracket gives a linear map ad_ξ(η) = [ξ, η]; on so(3) it is ω̂, the cross product with ω.",
+   "probes": [
+    "Given ω, set the entries of the matrix of ad_ω on R³.",
+    "Draw ad_ω(η) for the shown arrows."
+   ]
+  },
+  {
+   "id": "lie.killing-form",
+   "title": "Killing form",
+   "layer": "lie",
+   "prereqs": [
+    "lie.little-ad",
+    "linalg.trace",
+    "lie.bi-invariant-forms-se3"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Ex A.22 Eq A.14",
+     "pages": [
+      427
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.3",
+     "pages": [
+      431
+     ]
+    }
+   ],
+   "gist": "trace(ad_ξ ad_η) is a bi-invariant form on any Lie algebra; on SE(3) it is −4 ω₁·ω₂, which ignores v entirely, so it is degenerate and independent of the length unit.",
+   "probes": [
+    "Set ⟨ξ, ξ⟩_K for twists with ω = (0, 0, 1) and different v.",
+    "Pick a nonzero twist whose Killing pairing with every twist is zero."
+   ]
+  },
+  {
+   "id": "lie.no-bi-invariant-metric",
+   "title": "No bi-invariant metric on SE(3)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.bi-invariant-forms-se3"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Cor A.5.1",
+     "pages": [
+      427
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.3",
+     "pages": [
+      430
+     ]
+    }
+   ],
+   "gist": "Every bi-invariant form gives pure slides (v, 0) zero length, so none is positive definite: any notion of length on SE(3) involves a choice.",
+   "probes": [
+    "Pick the twist that every bi-invariant form calls length zero.",
+    "Slide β and γ; pick whether any setting makes every nonzero twist positive."
+   ]
+  },
+  {
+   "id": "lie.left-invariant-metrics-se3",
+   "title": "Choosing a metric on SE(3)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.no-bi-invariant-metric",
+    "lie.invariant-metric-group",
+    "rigid.length-units"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Prop A.6",
+     "pages": [
+      427
+     ]
+    }
+   ],
+   "gist": "Left- (or right-) invariant metrics on SE(3) are fixed by two choices: a reference origin and a length scale that weighs slides against turns (Prop A.6).",
+   "probes": [
+    "Move the reference origin; pick which twists change length.",
+    "Set the length scale at which a 1 m slide and a 1 rad turn count equally."
+   ]
+  },
+  {
+   "id": "lie.screw-attributes-invariant",
+   "title": "Magnitude and pitch are frame-free",
+   "layer": "lie",
+   "prereqs": [
+    "lie.hyperbolic-metric",
+    "lie.killing-form",
+    "rigid.screw-pitch"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Ex A.23",
+     "pages": [
+      427,
+      428
+     ]
+    }
+   ],
+   "gist": "For ω ≠ 0 the Killing form gives the magnitude (it equals −4‖ω‖²) and the ratio −2⟨ξ,ξ⟩_H/⟨ξ,ξ⟩_K gives the pitch, so both are the same in every frame; pitch still scales with the length unit.",
+   "probes": [
+    "Move the frame; set the pitch of the shown twist.",
+    "Change meters to centimeters; set the new pitch."
+   ]
+  },
+  {
+   "id": "lie.constraint-wrenches",
+   "title": "Constraint forces as covectors",
+   "layer": "lie",
+   "prereqs": [
+    "lie.wrench-as-covector",
+    "lie.differential",
+    "dynamics.holonomic-constraint",
+    "linalg.annihilator"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Ex A.24 Eq A.15",
+     "pages": [
+      428
+     ]
+    }
+   ],
+   "gist": "Holonomic constraints fᵢ(g) = 0 give ⟨dfᵢ, ġ⟩ = 0; translated to e, the dfᵢ span the constraint wrenches and the twists they kill are the free motions, two spaces that annihilate each other in every frame.",
+   "probes": [
+    "A block rests on a table; pick its free-motion twists and its constraint wrenches.",
+    "Set the dimension of the free motions under two independent constraints."
+   ]
+  },
+  {
+   "id": "lie.constraints-not-twists",
+   "title": "Constraints are wrenches, not twists",
+   "layer": "lie",
+   "prereqs": [
+    "lie.constraint-wrenches",
+    "lie.ad-not-orthogonal",
+    "lie.wrench-coadjoint",
+    "control.hybrid-position-force"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Ex A.24",
+     "pages": [
+      428,
+      429
+     ]
+    }
+   ],
+   "gist": "Calling constraint directions twists “orthogonal” to free motions breaks when the frame changes; treated as wrenches they transform by the coadjoint and F′·V′ = F·V in every frame and unit.",
+   "probes": [
+    "Shift the frame; set the dot product of a free twist with a “constraint twist”, then with the constraint wrench.",
+    "Pick which pairing stays zero after changing the length unit."
+   ]
+  },
+  {
+   "id": "lie.left-invariant-constraint",
+   "title": "Left-invariant constraints",
+   "layer": "lie",
+   "prereqs": [
+    "lie.constraint-wrenches",
+    "lie.translations"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Ex A.25",
+     "pages": [
+      429
+     ]
+    }
+   ],
+   "gist": "A constraint is left-invariant when its pulled-back covector never changes, L*_g df(g) = df(e): the free directions stay fixed in the body frame, as when sliding flat on a table.",
+   "probes": [
+    "A puck slides on a table; draw its free twists in body axes at two poses.",
+    "Pick which constraint is left-invariant: flat on a table, or on the inside of a bowl."
+   ]
+  },
+  {
+   "id": "lie.loncaric",
+   "title": "Invariant constraints are subgroups",
+   "layer": "lie",
+   "prereqs": [
+    "lie.left-invariant-constraint",
+    "lie.subgroup-subalgebra"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Prop A.7",
+     "pages": [
+      429
+     ]
+    }
+   ],
+   "gist": "A constraint f(g) = 0 is left- (or right-) invariant exactly when its solution set is a subgroup of SE(3), such as the planar motions (Prop A.7).",
+   "probes": [
+    "Pick which constraint sets are subgroups: planar motions, rotations about a fixed point, keeping one point on a sphere around the origin.",
+    "Compose two allowed motions; pick whether the result is still allowed."
+   ]
+  },
+  {
+   "id": "lie.sigma-min-ill-posed",
+   "title": "σ_min design depends on frames",
+   "layer": "lie",
+   "prereqs": [
+    "lie.ad-not-orthogonal",
+    "jacobian.measure-frame-dependence"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.2 Ex A.26",
+     "pages": [
+      429,
+      430
+     ]
+    }
+   ],
+   "gist": "Two tool frames give J₁ = Ad_h J₂, which changes singular values, so the joint angles that maximize σ_min (or the condition number) depend on where the tool frame is drawn.",
+   "probes": [
+    "Move the tool frame; drag the joint angle at which σ_min peaks.",
+    "Pick which measure survives a change of tool frame: σ_min, condition number, det J."
+   ]
+  },
+  {
+   "id": "lie.volume-form",
+   "title": "Volume forms",
+   "layer": "lie",
+   "prereqs": [
+    "linalg.det-multilinear",
+    "lie.tangent-space",
+    "calculus.multiple-integral"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3",
+     "pages": [
+      430
+     ]
+    }
+   ],
+   "gist": "A volume form takes n tangent vectors to a signed volume, linear in each, flipping sign on a swap and never identically zero; on Rⁿ it is det[V₁ … Vₙ], and integrating it gives volume.",
+   "probes": [
+    "Drag two edge arrows; set the signed area they span.",
+    "Swap the arrows; pick the new sign."
+   ]
+  },
+  {
+   "id": "lie.volume-pullback",
+   "title": "Pulling back volume",
+   "layer": "lie",
+   "prereqs": [
+    "lie.volume-form",
+    "calculus.change-of-variables",
+    "lie.tangent-map"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3 Eq A.16",
+     "pages": [
+      431
+     ]
+    }
+   ],
+   "gist": "Pulling a volume form back by F multiplies it by det J, F*Ω = (det J)Ω: the change-of-variables rule on a manifold.",
+   "probes": [
+    "F stretches x by 3; set the factor on the pulled-back area.",
+    "Pick which map keeps every volume: shear, stretch, scaling by 2."
+   ]
+  },
+  {
+   "id": "lie.invariant-volume",
+   "title": "Invariant volume forms",
+   "layer": "lie",
+   "prereqs": [
+    "lie.volume-pullback",
+    "lie.translations"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3",
+     "pages": [
+      431
+     ]
+    }
+   ],
+   "gist": "A volume form on a group is left- (right-) invariant when left (right) translation does not change it, and bi-invariant when both hold.",
+   "probes": [
+    "On SE(2), carry a small box at e to pose g by left translation; set its volume.",
+    "Pick the condition that defines a bi-invariant volume."
+   ]
+  },
+  {
+   "id": "lie.bi-invariant-volume-se3",
+   "title": "SE(3) volume is bi-invariant",
+   "layer": "lie",
+   "prereqs": [
+    "lie.invariant-volume",
+    "lie.adjoint-action",
+    "linalg.block-triangular-det"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3 Thm A.8",
+     "pages": [
+      431
+     ]
+    }
+   ],
+   "gist": "det Ad_h = det R · det R = 1, so every left-invariant volume form on SE(3) is right-invariant too (Thm A.8): unlike lengths, volumes on SE(3) need no choice of frame.",
+   "probes": [
+    "Given h, set det Ad_h.",
+    "Pick which survives every frame change on SE(3): a metric or a volume."
+   ]
+  },
+  {
+   "id": "lie.so3-volume",
+   "title": "Volume on SO(3)",
+   "layer": "lie",
+   "prereqs": [
+    "lie.bi-invariant-volume-se3",
+    "lie.killing-form",
+    "lie.so3-lie-algebra",
+    "vectors.triple-product"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3",
+     "pages": [
+      431
+     ]
+    }
+   ],
+   "gist": "The Killing form and bracket give a volume on so(3), −¼⟨ω₁, [ω₂, ω₃]⟩_K = ω₁·(ω₂ × ω₃), the triple product; spread by translation it gives SO(3) a finite total volume.",
+   "probes": [
+    "Given three spin axes, set the value of the volume form.",
+    "Swap two of the axes; pick the new sign."
+   ]
+  },
+  {
+   "id": "lie.se3-volume-scale",
+   "title": "SE(3) volume and length unit",
+   "layer": "lie",
+   "prereqs": [
+    "lie.so3-volume",
+    "rigid.length-units"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3",
+     "pages": [
+      431,
+      432
+     ]
+    }
+   ],
+   "gist": "Multiplying ordinary volume on R³ by the SO(3) volume gives a bi-invariant volume on SE(3); a new length unit scales every volume by the same cube, so comparisons survive.",
+   "probes": [
+    "Switch from m to cm; set the factor on a workspace’s volume.",
+    "Two workspaces are measured in m and in cm; pick which is larger."
+   ]
+  },
+  {
+   "id": "lie.det-j-well-posed",
+   "title": "det J ignores frames",
+   "layer": "lie",
+   "prereqs": [
+    "lie.bi-invariant-volume-se3",
+    "jacobian.det-measure",
+    "jacobian.measure-frame-dependence"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3 Ex A.27",
+     "pages": [
+      432
+     ]
+    }
+   ],
+   "gist": "det J₁ = det Ad_h · det J₂ = det J₂, so the Jacobian-determinant measure is frame-free: it rests on the bi-invariant volume.",
+   "probes": [
+    "Move the tool frame; set the new det J.",
+    "Pick which manipulability measure is well posed."
+   ]
+  },
+  {
+   "id": "lie.manipulator-length",
+   "title": "Manipulator length L_M",
+   "layer": "lie",
+   "prereqs": [
+    "kinematics.poe-formula",
+    "vectors.skew-lines",
+    "calculus.extrema"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3 Ex A.28",
+     "pages": [
+      432
+     ]
+    }
+   ],
+   "gist": "L_M is the shortest total length of a path of segments linking each joint axis to the next; it does not depend on the reference configuration.",
+   "probes": [
+    "Drag link points along the joint axes to shorten the chain; set L_M.",
+    "Pick whether L_M changes when the home pose changes."
+   ]
+  },
+  {
+   "id": "lie.work-volume",
+   "title": "Work volume of an arm",
+   "layer": "lie",
+   "prereqs": [
+    "lie.se3-volume-scale",
+    "kinematics.workspace",
+    "geometry.torus",
+    "lie.manipulator-length"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3 Ex A.28",
+     "pages": [
+      432,
+      433
+     ]
+    }
+   ],
+   "gist": "V_M integrates the bi-invariant volume over all poses the joints reach; for six revolute joints it is at most a reach ball (4/3)π L_M³ times the volume of SO(3), whatever the base and tool frames.",
+   "probes": [
+    "Double L_M; set the factor by which the bound grows.",
+    "Pick what the bound depends on: base frame, tool frame, length unit."
+   ]
+  },
+  {
+   "id": "lie.optimal-6r-design",
+   "title": "Best 6R arm: elbow at midpoint",
+   "layer": "lie",
+   "prereqs": [
+    "lie.work-volume",
+    "kinematics.elbow-fk",
+    "kinematics.dextrous-workspace"
+   ],
+   "book": [
+    {
+     "ch": "A",
+     "sec": "A.3.3 Thm A.9 Fig A.2",
+     "pages": [
+      433
+     ]
+    }
+   ],
+   "gist": "A 6R arm of given length reaches the maximal work volume exactly when it is an elbow arm, or its inverse, with the elbow midway: the wrist gives every orientation and the midpoint elbow leaves no hole (Thm A.9).",
+   "probes": [
+    "Slide the elbow along the arm; sketch the reachable region and mark any hole.",
+    "Pick which arm of equal length has the largest work volume."
+   ]
+  }
+ ]
+}

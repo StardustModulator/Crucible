@@ -1,0 +1,627 @@
+{
+ "range": [
+  421,
+  452
+ ],
+ "pages": [
+  {
+   "pdf": 421,
+   "book": 403,
+   "ch": "A",
+   "sec": "A.1–A.1.1",
+   "kind": "content",
+   "concepts": [
+    "lie.smooth-map",
+    "lie.diffeomorphism",
+    "lie.manifold",
+    "lie.coordinate-chart",
+    "lie.chart-transition",
+    "lie.smooth-atlas",
+    "calculus.open-sets",
+    "calculus.smooth-functions",
+    "calculus.homeomorphism",
+    "calculus.partial",
+    "algebra.onto-one-to-one",
+    "geometry.curves-and-surfaces",
+    "trig.latitude-longitude",
+    "rigid.configuration-space"
+   ]
+  },
+  {
+   "pdf": 422,
+   "book": 404,
+   "ch": "A",
+   "sec": "A.1.1–A.1.2",
+   "kind": "content",
+   "concepts": [
+    "lie.smooth-map-manifolds",
+    "lie.derivation",
+    "lie.tangent-space",
+    "lie.coordinate-basis",
+    "lie.tangent-map",
+    "lie.tangent-map-chain",
+    "algebra.composition",
+    "calculus.directional-derivative",
+    "calculus.product-rule",
+    "linalg.vector-spaces",
+    "linalg.linear-functionals",
+    "calculus.tangent-plane",
+    "lie.coordinate-chart",
+    "lie.diffeomorphism"
+   ]
+  },
+  {
+   "pdf": 423,
+   "book": 405,
+   "ch": "A",
+   "sec": "A.1.2–A.1.3",
+   "kind": "content",
+   "concepts": [
+    "lie.curve-velocity",
+    "lie.tangent-map",
+    "lie.tangent-map-chain",
+    "lie.tangent-bundle",
+    "lie.cotangent-space",
+    "lie.differential",
+    "lie.cotangent-map",
+    "linalg.linear-functionals",
+    "linalg.dual-basis",
+    "calculus.gradient",
+    "calculus.jacobian-matrix",
+    "lie.diffeomorphism"
+   ]
+  },
+  {
+   "pdf": 424,
+   "book": 406,
+   "ch": "A",
+   "sec": "A.1.3–A.1.4",
+   "kind": "content",
+   "concepts": [
+    "lie.cotangent-bundle",
+    "lie.vector-field",
+    "lie.integral-curve",
+    "lie.complete-flow",
+    "lie.lie-derivative",
+    "ode.vector-fields",
+    "ode.existence",
+    "ode.flows",
+    "ode.finite-escape",
+    "ode.flow-composition",
+    "lie.diffeomorphism",
+    "lie.tangent-bundle"
+   ]
+  },
+  {
+   "pdf": 425,
+   "book": 407,
+   "ch": "A",
+   "sec": "A.1.4",
+   "kind": "content",
+   "concepts": [
+    "lie.lie-derivative",
+    "lie.vector-field-bracket",
+    "lie.push-forward-field",
+    "lie.bracket-naturality",
+    "lie.lie-algebra",
+    "calculus.partial",
+    "ode.flow-loop-gap",
+    "lie.tangent-map",
+    "lie.diffeomorphism",
+    "linalg.vector-spaces"
+   ]
+  },
+  {
+   "pdf": 426,
+   "book": 408,
+   "ch": "A",
+   "sec": "A.1.4–A.2.1",
+   "kind": "content",
+   "concepts": [
+    "lie.lie-algebra",
+    "lie.lie-subalgebra",
+    "lie.vector-fields-algebra",
+    "lie.one-form",
+    "lie.pullback-one-form",
+    "lie.lie-group",
+    "lie.translations",
+    "lie.cotangent-bundle",
+    "lie.cotangent-map",
+    "groups.group",
+    "lie.vector-field-bracket"
+   ]
+  },
+  {
+   "pdf": 427,
+   "book": 409,
+   "ch": "A",
+   "sec": "A.2.1–A.2.2",
+   "kind": "content",
+   "concepts": [
+    "lie.translations",
+    "lie.translations-commute",
+    "lie.rn-group",
+    "lie.gl-n",
+    "lie.so-n",
+    "lie.se3-lie-group",
+    "lie.left-invariant-field",
+    "groups.commutative",
+    "groups.subgroups",
+    "groups.matrix-groups",
+    "linalg.determinant",
+    "calculus.open-sets",
+    "rigid.so3",
+    "rigid.homogeneous-matrix",
+    "lie.push-forward-field"
+   ]
+  },
+  {
+   "pdf": 428,
+   "book": 410,
+   "ch": "A",
+   "sec": "A.2.2",
+   "kind": "content",
+   "concepts": [
+    "lie.lie-subalgebra",
+    "lie.field-from-identity",
+    "lie.lie-algebra-of-group",
+    "lie.subgroup-subalgebra",
+    "lie.rn-algebra",
+    "lie.gl-algebra",
+    "lie.bracket-naturality",
+    "linalg.vector-space-isomorphism",
+    "linalg.commutator",
+    "groups.subgroups"
+   ]
+  },
+  {
+   "pdf": 429,
+   "book": 411,
+   "ch": "A",
+   "sec": "A.2.2",
+   "kind": "content",
+   "concepts": [
+    "lie.gl-algebra",
+    "lie.so3-lie-algebra",
+    "lie.se3-lie-algebra",
+    "rigid.hat-map",
+    "rigid.hat-commutator",
+    "rigid.so3-algebra",
+    "rigid.twist-bracket",
+    "rigid.twist-coordinates",
+    "linalg.vector-space-isomorphism",
+    "linalg.commutator"
+   ]
+  },
+  {
+   "pdf": 430,
+   "book": 412,
+   "ch": "A",
+   "sec": "A.2.3",
+   "kind": "content",
+   "concepts": [
+    "lie.one-parameter-subgroup",
+    "lie.exp-map",
+    "lie.exp-local-diffeo",
+    "lie.exp-surjective",
+    "lie.exp-rn",
+    "lie.exp-gl",
+    "ode.existence",
+    "groups.homomorphism",
+    "calculus.inverse-function-theorem",
+    "calculus.compact-sets",
+    "linalg.matrix-exponential",
+    "lie.field-from-identity"
+   ]
+  },
+  {
+   "pdf": 431,
+   "book": 413,
+   "ch": "A",
+   "sec": "A.2.3",
+   "kind": "content",
+   "concepts": [
+    "lie.exp-local-diffeo",
+    "lie.exp-gl",
+    "lie.exp-so3-se3",
+    "lie.log-map",
+    "lie.log-gl",
+    "linalg.matrix-exponential",
+    "rigid.rodrigues-nonunit",
+    "rigid.exp-twist",
+    "algebra.logarithm",
+    "calculus.log-series",
+    "linalg.matrix-norm",
+    "lie.exp-map"
+   ]
+  },
+  {
+   "pdf": 432,
+   "book": 414,
+   "ch": "A",
+   "sec": "A.2.3–A.2.4",
+   "kind": "content",
+   "concepts": [
+    "lie.smooth-atlas",
+    "lie.exp-local-diffeo",
+    "lie.log-so3-se3",
+    "lie.canonical-first-kind",
+    "lie.atlas-by-translation",
+    "rigid.log-rotation",
+    "rigid.rotation-angle-from-trace",
+    "rigid.log-se3",
+    "rigid.exp-many-to-one",
+    "rigid.exp-coords-rotation",
+    "lie.coordinate-chart",
+    "lie.translations"
+   ]
+  },
+  {
+   "pdf": 433,
+   "book": 415,
+   "ch": "A",
+   "sec": "A.2.4–A.2.5",
+   "kind": "content",
+   "concepts": [
+    "lie.canonical-second-kind",
+    "lie.lie-group-action",
+    "lie.orbit",
+    "lie.conjugation",
+    "lie.adjoint-action",
+    "kinematics.poe-formula",
+    "rigid.euler-angles-zyz",
+    "groups.actions",
+    "linalg.similarity",
+    "rigid.adjoint-twist-conjugation",
+    "rigid.adjoint",
+    "lie.tangent-map"
+   ]
+  },
+  {
+   "pdf": 434,
+   "book": 416,
+   "ch": "A",
+   "sec": "A.2.5–A.3.1",
+   "kind": "content",
+   "concepts": [
+    "lie.se3-lie-group",
+    "lie.coadjoint-action",
+    "lie.lifted-action",
+    "linalg.linear-functionals",
+    "lie.cotangent-space",
+    "lie.tangent-bundle",
+    "rigid.se3",
+    "rigid.body-frame",
+    "rigid.compose-transforms",
+    "rigid.homogeneous-matrix"
+   ]
+  },
+  {
+   "pdf": 435,
+   "book": 417,
+   "ch": "A",
+   "sec": "A.3.1",
+   "kind": "content",
+   "concepts": [
+    "lie.se3-lie-group",
+    "lie.se3-lie-algebra",
+    "lie.se3-acts-on-points",
+    "lie.se3-acts-on-velocities",
+    "lie.screw-subgroup",
+    "rigid.homogeneous-coordinates",
+    "rigid.transform-point",
+    "rigid.transform-vector",
+    "rigid.twist",
+    "rigid.screw-motion",
+    "lie.lifted-action",
+    "lie.exp-map"
+   ]
+  },
+  {
+   "pdf": 436,
+   "book": 418,
+   "ch": "A",
+   "sec": "A.3.1",
+   "kind": "content",
+   "concepts": [
+    "lie.curve-velocity",
+    "lie.exp-surjective",
+    "lie.screw-subgroup",
+    "lie.se3-exp-onto",
+    "lie.exp-not-coordinates",
+    "lie.velocity-in-algebra",
+    "lie.matrix-tangent-map",
+    "rigid.screw-to-twist",
+    "rigid.screw-motion",
+    "rigid.chasles",
+    "rigid.exp-many-to-one",
+    "lie.translations",
+    "lie.tangent-map",
+    "lie.exp-local-diffeo"
+   ]
+  },
+  {
+   "pdf": 437,
+   "book": 419,
+   "ch": "A",
+   "sec": "A.3.1",
+   "kind": "content",
+   "concepts": [
+    "lie.body-velocity-left",
+    "lie.spatial-velocity-right",
+    "lie.velocity-as-point-map",
+    "rigid.body-velocity",
+    "rigid.spatial-velocity",
+    "rigid.homogeneous-coordinates",
+    "lie.se3-acts-on-points"
+   ]
+  },
+  {
+   "pdf": 438,
+   "book": 420,
+   "ch": "A",
+   "sec": "A.3.1",
+   "kind": "content",
+   "concepts": [
+    "lie.adjoint-action",
+    "lie.velocity-as-point-map",
+    "lie.wrench-as-covector",
+    "rigid.spatial-velocity",
+    "rigid.body-velocity",
+    "rigid.adjoint",
+    "rigid.wrench",
+    "rigid.wrench-work",
+    "rigid.twist-wrench-duality",
+    "lie.cotangent-space"
+   ]
+  },
+  {
+   "pdf": 439,
+   "book": 421,
+   "ch": "A",
+   "sec": "A.3.1",
+   "kind": "content",
+   "concepts": [
+    "lie.adjoint-action",
+    "lie.wrench-as-covector",
+    "lie.new-fixed-frame",
+    "lie.new-body-frame",
+    "rigid.wrench-work",
+    "rigid.spatial-body-wrench",
+    "rigid.fixed-frames-velocity",
+    "rigid.adjoint",
+    "rigid.compose-transforms"
+   ]
+  },
+  {
+   "pdf": 440,
+   "book": 422,
+   "ch": "A",
+   "sec": "A.3.1–A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.new-body-frame",
+    "lie.wrench-coadjoint",
+    "lie.ad-not-orthogonal",
+    "rigid.body-velocity-chain",
+    "rigid.spatial-velocity-chain",
+    "rigid.spatial-body-wrench",
+    "rigid.frame-invariance",
+    "lie.coadjoint-action",
+    "lie.adjoint-action"
+   ]
+  },
+  {
+   "pdf": 441,
+   "book": 423,
+   "ch": "A",
+   "sec": "A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.se3-acts-on-velocities",
+    "lie.ad-not-orthogonal",
+    "lie.metric-rn",
+    "lie.frame-invariant-metric",
+    "lie.commute-with-rotations",
+    "linalg.bilinear-forms",
+    "linalg.indefinite-forms",
+    "linalg.positive-definite",
+    "vectors.orthonormal",
+    "rigid.so3"
+   ]
+  },
+  {
+   "pdf": 442,
+   "book": 424,
+   "ch": "A",
+   "sec": "A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.conjugation",
+    "lie.commute-with-rotations",
+    "lie.unique-metric-rn",
+    "lie.metric-on-manifold",
+    "lie.pullback-metric",
+    "lie.invariant-metric-group",
+    "lie.bi-invariant-conjugation",
+    "linalg.eigen",
+    "rigid.length-units",
+    "lie.tangent-space",
+    "lie.tangent-map",
+    "lie.translations"
+   ]
+  },
+  {
+   "pdf": 443,
+   "book": 425,
+   "ch": "A",
+   "sec": "A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.bi-invariant-conjugation",
+    "lie.bi-invariant-forms-se3",
+    "lie.adjoint-action",
+    "lie.translations",
+    "lie.conjugation",
+    "linalg.block-matrices",
+    "linalg.symmetric"
+   ]
+  },
+  {
+   "pdf": 444,
+   "book": 426,
+   "ch": "A",
+   "sec": "A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.commute-with-rotations",
+    "lie.bi-invariant-forms-se3",
+    "lie.hyperbolic-metric",
+    "rigid.reciprocal-product-coords",
+    "rigid.reciprocal-product",
+    "linalg.indefinite-forms",
+    "rigid.length-units",
+    "linalg.eigen"
+   ]
+  },
+  {
+   "pdf": 445,
+   "book": 427,
+   "ch": "A",
+   "sec": "A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.little-ad",
+    "lie.killing-form",
+    "lie.no-bi-invariant-metric",
+    "lie.left-invariant-metrics-se3",
+    "lie.screw-attributes-invariant",
+    "linalg.trace",
+    "rigid.length-units",
+    "lie.hyperbolic-metric",
+    "rigid.screw-pitch"
+   ]
+  },
+  {
+   "pdf": 446,
+   "book": 428,
+   "ch": "A",
+   "sec": "A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.screw-attributes-invariant",
+    "lie.constraint-wrenches",
+    "lie.constraints-not-twists",
+    "rigid.screw-pitch",
+    "rigid.length-units",
+    "dynamics.holonomic-constraint",
+    "control.hybrid-position-force",
+    "lie.differential",
+    "lie.cotangent-space",
+    "linalg.annihilator",
+    "lie.translations"
+   ]
+  },
+  {
+   "pdf": 447,
+   "book": 429,
+   "ch": "A",
+   "sec": "A.3.2",
+   "kind": "content",
+   "concepts": [
+    "lie.wrench-coadjoint",
+    "lie.constraints-not-twists",
+    "lie.left-invariant-constraint",
+    "lie.loncaric",
+    "lie.sigma-min-ill-posed",
+    "groups.subgroups",
+    "lie.ad-not-orthogonal",
+    "jacobian.measure-frame-dependence",
+    "jacobian.min-singular-value",
+    "rigid.length-units",
+    "rigid.se2"
+   ]
+  },
+  {
+   "pdf": 448,
+   "book": 430,
+   "ch": "A",
+   "sec": "A.3.2–A.3.3",
+   "kind": "content",
+   "concepts": [
+    "lie.no-bi-invariant-metric",
+    "lie.sigma-min-ill-posed",
+    "lie.volume-form",
+    "jacobian.body-jacobian",
+    "jacobian.min-singular-value",
+    "jacobian.inverse-condition-number",
+    "kinematics.workspace",
+    "linalg.det-multilinear",
+    "calculus.multiple-integral"
+   ]
+  },
+  {
+   "pdf": 449,
+   "book": 431,
+   "ch": "A",
+   "sec": "A.3.3",
+   "kind": "content",
+   "concepts": [
+    "lie.killing-form",
+    "lie.volume-pullback",
+    "lie.invariant-volume",
+    "lie.bi-invariant-volume-se3",
+    "lie.so3-volume",
+    "lie.se3-volume-scale",
+    "calculus.change-of-variables",
+    "calculus.jacobian-matrix",
+    "linalg.block-triangular-det",
+    "vectors.triple-product",
+    "lie.adjoint-action",
+    "lie.so3-lie-algebra"
+   ]
+  },
+  {
+   "pdf": 450,
+   "book": 432,
+   "ch": "A",
+   "sec": "A.3.3",
+   "kind": "content",
+   "concepts": [
+    "lie.se3-volume-scale",
+    "lie.det-j-well-posed",
+    "lie.manipulator-length",
+    "lie.work-volume",
+    "jacobian.det-measure",
+    "kinematics.poe-formula",
+    "vectors.skew-lines",
+    "geometry.torus",
+    "kinematics.joint-space",
+    "kinematics.forward-kinematics"
+   ]
+  },
+  {
+   "pdf": 451,
+   "book": 433,
+   "ch": "A",
+   "sec": "A.3.3",
+   "kind": "content",
+   "concepts": [
+    "lie.work-volume",
+    "lie.optimal-6r-design",
+    "kinematics.elbow-fk",
+    "kinematics.spherical-wrist",
+    "kinematics.dextrous-workspace",
+    "kinematics.workspace"
+   ]
+  },
+  {
+   "pdf": 452,
+   "book": 434,
+   "ch": "A",
+   "sec": "A.3.3",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}

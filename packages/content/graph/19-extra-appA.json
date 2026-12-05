@@ -1,0 +1,385 @@
+{
+ "concepts": [
+  {
+   "id": "algebra.logarithm",
+   "title": "Natural logarithm",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.euler-e",
+    "algebra.inverse-functions"
+   ],
+   "book": [],
+   "gist": "ln x undoes eˣ: ln(eˣ) = x, it turns products into sums, ln(ab) = ln a + ln b, and it is only defined for positive inputs.",
+   "probes": [
+    "The graph of eˣ is shown; sketch ln x by reflecting it across the line y = x.",
+    "Set ln(e³ · e²) on a dial.",
+    "Paint the part of the number line where ln x is defined."
+   ]
+  },
+  {
+   "id": "calculus.log-series",
+   "title": "Series for ln(1 + x)",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.taylor",
+    "algebra.logarithm"
+   ],
+   "book": [],
+   "gist": "ln(1 + x) = x − x²/2 + x³/3 − …; the partial sums settle on the true curve only for −1 < x ≤ 1 and swing wildly outside.",
+   "probes": [
+    "Add terms one at a time; sketch the partial sums at x = 0.5 and at x = 1.5.",
+    "Paint the interval of x where the series settles to ln(1 + x).",
+    "Set the three-term estimate of ln(1.2) on a dial."
+   ]
+  },
+  {
+   "id": "calculus.open-sets",
+   "title": "Open sets",
+   "layer": "calculus",
+   "prereqs": [
+    "geometry.distance",
+    "algebra.sets",
+    "algebra.inequalities"
+   ],
+   "book": [],
+   "gist": "A set is open when every point in it has a small disk around it that still fits inside; an open interval or the inside of a disk is open, a disk including its rim is not.",
+   "probes": [
+    "Drag a point toward the edge of a shaded region; set the radius of the largest disk around it that stays inside.",
+    "Pick which regions are open: disk without rim, disk with rim, half-plane y > 0, a single point."
+   ]
+  },
+  {
+   "id": "calculus.compact-sets",
+   "title": "Closed and bounded sets",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.open-sets"
+   ],
+   "book": [],
+   "gist": "A set in Rⁿ is compact when it contains its own edge and fits inside some big ball; circles, spheres and filled cubes are compact, lines and planes are not.",
+   "probes": [
+    "Pick which sets are compact: circle, straight line, open square, sphere.",
+    "A point walks along a set; mark the sets on which it can walk off forever."
+   ]
+  },
+  {
+   "id": "calculus.homeomorphism",
+   "title": "Stretching without tearing",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.continuity",
+    "algebra.onto-one-to-one",
+    "calculus.open-sets"
+   ],
+   "book": [],
+   "gist": "A homeomorphism is a one-to-one, onto, continuous map whose inverse is continuous too: it may bend and stretch but never tears or glues, e.g. the open interval (−1, 1) onto the whole line.",
+   "probes": [
+    "Pick which shapes a rubber disk can be deformed into without tearing or gluing.",
+    "The map x ↦ x/(1 − x²) stretches (−1, 1) onto the line; place the image of 0.9.",
+    "Pick why a circle cannot be laid flat on a line one-to-one and continuously."
+   ]
+  },
+  {
+   "id": "calculus.smooth-functions",
+   "title": "Smooth functions",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.second-derivative",
+    "calculus.partial",
+    "calculus.continuity"
+   ],
+   "book": [],
+   "gist": "A function is smooth when derivatives of every order exist and are continuous; polynomials, sin and eˣ are smooth, |x| breaks at 0 and x|x| breaks one derivative later.",
+   "probes": [
+    "Sketch the derivative of x|x| and pick whether it has a corner.",
+    "Pick which graphs are smooth everywhere: x³, |x|, sin x, a curve with a kink."
+   ]
+  },
+  {
+   "id": "calculus.tangent-plane",
+   "title": "Tangent plane of a surface",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.partial",
+    "calculus.linearization",
+    "geometry.planes"
+   ],
+   "book": [],
+   "gist": "Zoom in on a smooth surface at a point and it looks like a plane whose slopes are the partial derivatives there: the best flat approximation.",
+   "probes": [
+    "Tilt the ghost sheet so it just touches the bowl z = x² + y² at the marked point.",
+    "Zoom in on a curved surface step by step; pick the zoom level where it looks flat."
+   ]
+  },
+  {
+   "id": "calculus.directional-derivative",
+   "title": "Directional derivative",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.gradient",
+    "vectors.dot"
+   ],
+   "book": [],
+   "gist": "Moving with velocity v, a function changes at rate ∇f · v; this rate is linear in v and obeys the product rule.",
+   "probes": [
+    "Drag an arrow at a point of a height map; set the rate of climb.",
+    "Turn the arrow full circle; sketch the climb rate against its angle."
+   ]
+  },
+  {
+   "id": "calculus.inverse-function-theorem",
+   "title": "Locally invertible maps",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.linearization",
+    "linalg.inverse",
+    "algebra.inverse-functions"
+   ],
+   "book": [],
+   "gist": "If a smooth map has an invertible Jacobian at a point, then near that point it is one-to-one with a smooth inverse, even when it is not globally invertible.",
+   "probes": [
+    "The map (r, θ) ↦ (r cos θ, r sin θ) is shown; mark the points where it fails to be locally invertible.",
+    "Paint the largest window around x = 1 where x ↦ x² can be undone."
+   ]
+  },
+  {
+   "id": "calculus.change-of-variables",
+   "title": "Change of variables",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.multiple-integral",
+    "calculus.jacobian-matrix",
+    "linalg.determinant"
+   ],
+   "book": [],
+   "gist": "When a map reshapes a region, each tiny cell’s area is multiplied by |det J|, so integrals pick up that factor; polar coordinates give r dr dθ.",
+   "probes": [
+    "A small grid cell is pushed through a map; set its new area.",
+    "Sketch how the area of polar grid cells grows with r."
+   ]
+  },
+  {
+   "id": "trig.latitude-longitude",
+   "title": "Latitude and longitude",
+   "layer": "trig",
+   "prereqs": [
+    "trig.sin-cos",
+    "geometry.spheres",
+    "trig.polar"
+   ],
+   "book": [],
+   "gist": "Two angles name each point on a globe; this flat map covers almost everything, but at the poles every longitude names the same point.",
+   "probes": [
+    "Given latitude and longitude sliders, place the point on the globe.",
+    "Mark the points of the globe where the two angles are not unique."
+   ]
+  },
+  {
+   "id": "geometry.curves-and-surfaces",
+   "title": "Curves and surfaces",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.spheres",
+    "geometry.torus",
+    "algebra.parametric-paths"
+   ],
+   "book": [],
+   "gist": "A curve allows one free direction at each point and a surface two: a circle is 1-dimensional and a sphere or torus 2-dimensional, even though they sit in 3D space.",
+   "probes": [
+    "Set the dimension of a circle, a sphere and a torus.",
+    "An ant stands on a surface; draw every direction it can walk without leaving it.",
+    "Pick which shape is not the same dimension everywhere: a figure eight, a circle, a sphere."
+   ]
+  },
+  {
+   "id": "linalg.linear-functionals",
+   "title": "Linear functionals",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.linear-maps",
+    "vectors.dot",
+    "linalg.transpose"
+   ],
+   "book": [],
+   "gist": "A linear functional turns a vector into a number linearly; on Rⁿ each one is a row vector a acting by a · v, and its level sets are evenly spaced parallel lines or planes.",
+   "probes": [
+    "A row vector’s level lines are drawn; drag an arrow tip to where it reads exactly 2.",
+    "Given its readings on two arrows, set its reading on their sum."
+   ]
+  },
+  {
+   "id": "linalg.dual-basis",
+   "title": "Dual basis",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.linear-functionals",
+    "vectors.basis"
+   ],
+   "book": [],
+   "gist": "For a basis e₁…eₙ the dual functionals read off coordinates: eⁱ(eⱼ) is 1 when i = j and 0 otherwise; for a skewed basis they are not perpendicular projections.",
+   "probes": [
+    "A skewed basis is shown; draw the level line where the first dual functional reads 1.",
+    "Set the readings of both dual functionals on the shown vector."
+   ]
+  },
+  {
+   "id": "linalg.annihilator",
+   "title": "Annihilator of a subspace",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.dual-basis",
+    "linalg.null-space",
+    "linalg.rank-nullity"
+   ],
+   "book": [],
+   "gist": "The functionals that read zero on a k-dimensional subspace of Rⁿ form an (n − k)-dimensional space: allowed directions and the constraints that block the rest pair up this way.",
+   "probes": [
+    "A line through 0 in 3D is shown; tilt the level planes of a functional that reads zero along it.",
+    "Set the dimension of the annihilator of a plane in R³."
+   ]
+  },
+  {
+   "id": "linalg.bilinear-forms",
+   "title": "Bilinear forms",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-vector",
+    "linalg.transpose",
+    "vectors.dot"
+   ],
+   "book": [],
+   "gist": "A bilinear form Ψ(v, w) = vᵀΨw is linear in each input separately; its entries are Ψ(eᵢ, eⱼ), and the dot product is the case Ψ = I.",
+   "probes": [
+    "Given Ψ and two arrows, set Ψ(v, w) on a dial.",
+    "Double one arrow; set the new value.",
+    "Pick the matrix whose form equals the dot product."
+   ]
+  },
+  {
+   "id": "linalg.indefinite-forms",
+   "title": "Indefinite and degenerate forms",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.bilinear-forms",
+    "linalg.positive-definite",
+    "linalg.null-space"
+   ],
+   "book": [],
+   "gist": "A symmetric form may give negative or zero “length” to nonzero vectors: x² − y² is indefinite but nondegenerate, while x² alone ignores y and is degenerate.",
+   "probes": [
+    "Paint the vectors with negative “length” under x² − y².",
+    "Pick which form has a nonzero vector that pairs to zero with every vector."
+   ]
+  },
+  {
+   "id": "linalg.vector-space-isomorphism",
+   "title": "Vector space isomorphism",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.vector-spaces",
+    "linalg.inverse",
+    "vectors.basis"
+   ],
+   "book": [],
+   "gist": "Two vector spaces are isomorphic when an invertible linear map matches them; 3×3 skew matrices are “the same” as arrows in R³, and 4×4 twist matrices as six-vectors.",
+   "probes": [
+    "Match each skew matrix to its arrow.",
+    "Pick which pair of spaces cannot be matched: 2×2 matrices and R⁴, skew 3×3 and R³, R² and R³."
+   ]
+  },
+  {
+   "id": "linalg.det-multilinear",
+   "title": "Determinant as signed volume",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.determinant",
+    "vectors.triple-product"
+   ],
+   "book": [],
+   "gist": "det[v₁ … vₙ] is the signed volume of the box its columns span: linear in each column, changing sign when two columns swap, zero when they are dependent.",
+   "probes": [
+    "Stretch one edge of a parallelogram; sketch its area against the stretch factor.",
+    "Swap two edges; pick the new sign of the volume."
+   ]
+  },
+  {
+   "id": "ode.finite-escape",
+   "title": "Blowing up in finite time",
+   "layer": "ode",
+   "prereqs": [
+    "ode.existence",
+    "ode.flows"
+   ],
+   "book": [],
+   "gist": "Some fields fling points to infinity in finite time: for ẋ = x² from x = 1, the solution 1/(1 − t) is gone by t = 1, so the flow does not last forever.",
+   "probes": [
+    "Sketch x(t) for ẋ = x² starting at x(0) = 1.",
+    "Set the time at which the solution from x(0) = 2 escapes."
+   ]
+  },
+  {
+   "id": "ode.flow-composition",
+   "title": "Flowing s then t",
+   "layer": "ode",
+   "prereqs": [
+    "ode.flows",
+    "ode.existence",
+    "algebra.composition"
+   ],
+   "book": [],
+   "gist": "For a field that does not change with time, flowing for s and then for t is flowing for s + t, Φₜ∘Φₛ = Φₛ₊ₜ, and flowing backward for t undoes flowing forward.",
+   "probes": [
+    "A point’s 3 s image is shown; place where it is after flowing 1 s then 2 s.",
+    "Place the point that flows onto the marked point in 1 s."
+   ]
+  },
+  {
+   "id": "ode.flow-loop-gap",
+   "title": "Flow loops that do not close",
+   "layer": "ode",
+   "prereqs": [
+    "ode.flow-composition",
+    "calculus.taylor"
+   ],
+   "book": [],
+   "gist": "Flow along X for time t, then Y, then back along X, then back along Y: the end misses the start by about t² times a new direction, and by nothing when the two flows commute.",
+   "probes": [
+    "For X = ∂/∂x and Y = x ∂/∂y, drag the endpoint of the four-leg loop.",
+    "Halve t; set how much the gap shrinks.",
+    "Pick which pair of fields gives a closed loop."
+   ]
+  },
+  {
+   "id": "groups.homomorphism",
+   "title": "Group homomorphisms",
+   "layer": "groups",
+   "prereqs": [
+    "groups.group",
+    "algebra.maps"
+   ],
+   "book": [],
+   "gist": "A homomorphism maps one group to another so products go to products, φ(ab) = φ(a)φ(b); t ↦ rotation by t turns adding angles into composing rotations.",
+   "probes": [
+    "Pick which maps respect the group rule: x ↦ 2x, x ↦ x + 1, θ ↦ rotation by θ.",
+    "Given φ(1) as a rotated frame, place φ(3)."
+   ]
+  },
+  {
+   "id": "rigid.length-units",
+   "title": "Changing the length unit",
+   "layer": "rigid",
+   "prereqs": [
+    "rigid.twist-coordinates",
+    "rigid.wrench",
+    "rigid.screw-pitch"
+   ],
+   "book": [],
+   "gist": "Switching units (say meters to centimeters) multiplies positions, linear velocities v, moments τ and pitch by the same factor while angles, ω and forces stay put.",
+   "probes": [
+    "Switch from m to cm; set the new v and ω of the shown twist.",
+    "Pick which quantity does not change: pitch, ω, v.",
+    "Set the new moment of a wrench after the unit switch."
+   ]
+  }
+ ]
+}
