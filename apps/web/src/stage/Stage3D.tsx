@@ -1,0 +1,123 @@
+// The 3D stage (z up): renders El3 elements and the 3D prediction widgets
+// (point3: drag along axes; frame3: drag + rotate a frame with an on-screen gizmo).
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, Line, Html, PivotControls, Grid } from '@react-three/drei';
+import { Matrix4, Vector3, Quaternion } from 'three';
+import { useMemo, useRef } from 'react';
+import type { El3, Scene3, Widget, Prediction } from '@crucible/engine';
+import { add, scale, normalize, cross, sub, norm } from '@crucible/math';
+
+type V3 = readonly [number, number, number];
+export const ROLE_COLOR: Record<string, string> = {
+  given: '#111111', fixed: '#8a8b8c', ghost: '#a31f34', pred: '#a31f34', truth: '#1f5fbf', hint: '#d98a00', accent: '#a31f34',
+  x: '#c8452f', y: '#2e8b57', z: '#2d63c8',
+};
+const col = (role?: string) => ROLE_COLOR[role ?? 'given'] ?? ROLE_COLOR.given!;
+
+export interface Stage3DProps {
+  scene: Scene3; overlays?: readonly El3[]; widget?: Widget | null; value?: Prediction | null;
+  onChange?: (v: Prediction) => void; locked?: boolean; compact?: boolean;
+}
+
+export function Stage3D({ scene, overlays = [], widget, value, onChange, locked, compact }: Stage3DProps) {
+  const vw = scene.view ?? {};
+  const target = (vw.target ?? [0, 0, 0.5]) as V3, d = vw.distance ?? 6, yaw = vw.yaw ?? -0.9, pitch = vw.pitch ?? 0.45;
+  const cam: [number, number, number] = [target[0] + d * Math.cos(pitch) * Math.cos(yaw), target[1] + d * Math.cos(pitch) * Math.sin(yaw), target[2] + d * Math.sin(pitch)];
+  return (
+    <div className={`stage3d ${compact ? 'compact' : ''}`}>
+      <Canvas camera={{ position: cam, fov: 40, up: [0, 0, 1], near: 0.05, far: 200 }} dpr={[1, 2]} gl={{ antialias: true, preserveDrawingBuffer: true }}>
+        <color attach="background" args={['#ffffff']} />
+        <ambientLight intensity={0.85} />
+        <directionalLight position={[3, -4, 6]} intensity={0.9} />
+        {scene.els.map((e, i) => <Element3 key={i} e={e} />)}
+        {overlays.map((e, i) => <Element3 key={`o${i}`} e={e} />)}
+        {widget && onChange && <Widget3 widget={widget} value={value ?? null} onChange={onChange} locked={!!locked} />}
+        <OrbitControls target={target as unknown as [number, number, number]} makeDefault enablePan={false} enabled={!compact} />
+      </Canvas>
+    </div>
+  );
+}
+
+const V = (p: V3) => new Vector3(p[0], p[1], p[2]);
+
+function Arrow3({ from, to, color, width = 3, dashed }: { from: V3; to: V3; color: string; width?: number; dashed?: boolean }) {
+  const dir = sub(to, from), L = norm(dir);
+  const q = useMemo(() => new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), V(normalize(dir) as unknown as V3)), [dir[0], dir[1], dir[2]]);
+  if (L < 1e-9) return null;
+  const head = Math.min(0.18, L * 0.35), base = add(from, scale(dir, (L - head) / L)) as unknown as V3;
+  const mid = add(base, scale(dir, head / 2 / L)) as unknown as V3;
+  return <group>
+    <Line points={[V(from), V(base)]} color={color} lineWidth={width} dashed={dashed} dashSize={0.08} gapSize={0.06} />
+    <mesh position={V(mid)} quaternion={q}><coneGeometry args={[head * 0.4, head, 16]} /><meshStandardMaterial color={color} /></mesh>
+  </group>;
+}
+
+function Frame3({ g, len = 1, role, label, dashed }: { g: readonly (readonly number[])[]; len?: number; role?: string; label?: string; dashed?: boolean }) {
+  const o: V3 = [g[0]![3]!, g[1]![3]!, g[2]![3]!];
+  const tint = role === 'pred' || role === 'ghost' || role === 'truth' || role === 'hint' ? col(role) : null;
+  const axes = [0, 1, 2].map((j) => [o[0] + g[0]![j]! * len, o[1] + g[1]![j]! * len, o[2] + g[2]![j]! * len] as V3);
+  return <group>
+    {axes.map((a, j) => <Arrow3 key={j} from={o} to={a} color={tint ?? col(['x', 'y', 'z'][j])} dashed={dashed} />)}
+    <mesh position={V(o)}><sphereGeometry args={[0.05, 16, 16]} /><meshStandardMaterial color={col(role)} /></mesh>
+    {label && <Html position={V(o)} center style={{ pointerEvents: 'none' }}><span className={`lbl3 r-${role ?? 'given'}`}>{label}</span></Html>}
+  </group>;
+}
+
+function Element3({ e }: { e: El3 }) {
+  const c = col(e.role), op = e.opacity ?? 1, transparent = op < 1;
+  switch (e.k) {
+    case 'floor': return <Grid args={[e.size ?? 6, e.size ?? 6]} rotation={[Math.PI / 2, 0, 0]} cellSize={e.step ?? 0.5} sectionSize={(e.step ?? 0.5) * 2} cellColor="#e3e3df" sectionColor="#c2c0bf" fadeDistance={30} infiniteGrid={false} />;
+    case 'point3': return <group><mesh position={V(e.at)}><sphereGeometry args={[e.size ?? 0.07, 20, 20]} /><meshStandardMaterial color={c} transparent={transparent} opacity={op} /></mesh>{e.label && <Html position={V(e.at)} center style={{ pointerEvents: 'none' }}><span className={`lbl3 r-${e.role ?? 'given'}`}>{e.label}</span></Html>}</group>;
+    case 'segment3': return <Line points={[V(e.a), V(e.b)]} color={c} lineWidth={e.width ?? 2.5} dashed={e.dash} dashSize={0.08} gapSize={0.06} transparent={transparent} opacity={op} />;
+    case 'arrow3': return <Arrow3 from={e.from} to={e.to} color={c} width={e.width} dashed={e.dash} />;
+    case 'path3': return <Line points={[...e.pts, ...(e.closed && e.pts.length ? [e.pts[0]!] : [])].map(V)} color={c} lineWidth={2.5} dashed={e.dash} transparent={transparent} opacity={op} />;
+    case 'frame3': return <Frame3 g={e.g} len={e.len} role={e.role} label={e.label} dashed={e.dash} />;
+    case 'axis3': { const L = e.length ?? 4, u = normalize(e.dir); return <Line points={[V(add(e.point, scale(u, -L / 2)) as unknown as V3), V(add(e.point, scale(u, L / 2)) as unknown as V3)]} color={c} lineWidth={1.5} dashed dashSize={0.12} gapSize={0.08} />; }
+    case 'box3': {
+      const m = new Matrix4().set(e.g[0]![0]!, e.g[0]![1]!, e.g[0]![2]!, e.g[0]![3]!, e.g[1]![0]!, e.g[1]![1]!, e.g[1]![2]!, e.g[1]![3]!, e.g[2]![0]!, e.g[2]![1]!, e.g[2]![2]!, e.g[2]![3]!, 0, 0, 0, 1);
+      return <mesh matrixAutoUpdate={false} matrix={m}><boxGeometry args={[e.half[0] * 2, e.half[1] * 2, e.half[2] * 2]} /><meshStandardMaterial color={c} transparent opacity={e.opacity ?? 0.35} /></mesh>;
+    }
+    case 'plane3': {
+      const q = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), V(normalize(e.normal) as unknown as V3));
+      return <mesh position={V(e.point)} quaternion={q}><planeGeometry args={[e.size ?? 3, e.size ?? 3]} /><meshStandardMaterial color={c} transparent opacity={e.opacity ?? 0.18} side={2} /></mesh>;
+    }
+    case 'sphere3': return <mesh position={V(e.c)}><sphereGeometry args={[e.r, 32, 32]} /><meshStandardMaterial color={c} transparent opacity={e.opacity ?? 0.2} /></mesh>;
+    case 'arm3': return <group>{e.joints.slice(1).map((p, i) => <Link3 key={i} a={e.joints[i]!} b={p} r={(e.width ?? 0.08)} color={c} />)}{e.joints.map((p, i) => <mesh key={`j${i}`} position={V(p)}><sphereGeometry args={[(e.width ?? 0.08) * 1.25, 20, 20]} /><meshStandardMaterial color={i === e.joints.length - 1 ? col('accent') : '#dd7a1f'} /></mesh>)}</group>;
+    case 'text3': return <Html position={V(e.at)} center style={{ pointerEvents: 'none' }}><span className={`lbl3 r-${e.role ?? 'given'}`}>{e.text}</span></Html>;
+  }
+}
+
+function Link3({ a, b, r, color }: { a: V3; b: V3; r: number; color: string }) {
+  const d = sub(b, a), L = norm(d);
+  if (L < 1e-9) return null;
+  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), V(normalize(d) as unknown as V3));
+  return <mesh position={V(add(a, scale(d, 0.5)) as unknown as V3)} quaternion={q}><cylinderGeometry args={[r, r, L, 16]} /><meshStandardMaterial color={color} /></mesh>;
+}
+
+/** 3D prediction widgets driven by an on-screen gizmo. */
+function Widget3({ widget, value, onChange, locked }: { widget: Widget; value: Prediction | null; onChange: (p: Prediction) => void; locked: boolean }) {
+  const startM = useRef<Matrix4 | null>(null);
+  const untouched = value === null;
+  if (widget.k === 'point3') {
+    const p = (value as V3 | null) ?? widget.start;
+    const m = new Matrix4().makeTranslation(p[0], p[1], p[2]);
+    return <PivotControls matrix={m} autoTransform={false} disableRotations disableScaling disableSliders={false} depthTest={false} scale={0.9} lineWidth={3} visible={!locked} enabled={!locked}
+      onDrag={(local) => { const v = new Vector3().setFromMatrixPosition(local); onChange([v.x, v.y, v.z]); }}>
+      <mesh position={[0, 0, 0]}><sphereGeometry args={[0.09, 20, 20]} /><meshStandardMaterial color={col(untouched ? 'ghost' : 'pred')} /></mesh>
+      {untouched && <Html center style={{ pointerEvents: 'none' }}><span className="q3">?</span></Html>}
+    </PivotControls>;
+  }
+  if (widget.k === 'frame3') {
+    const g = (value as readonly (readonly number[])[] | null) ?? widget.start;
+    const m = new Matrix4().set(g[0]![0]!, g[0]![1]!, g[0]![2]!, g[0]![3]!, g[1]![0]!, g[1]![1]!, g[1]![2]!, g[1]![3]!, g[2]![0]!, g[2]![1]!, g[2]![2]!, g[2]![3]!, 0, 0, 0, 1);
+    startM.current = m;
+    const id: number[][] = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
+    return <PivotControls matrix={m} autoTransform={false} disableScaling disableSliders depthTest={false} scale={1.1} lineWidth={3} visible={!locked} enabled={!locked}
+      onDrag={(local) => { const e = local.elements; onChange([[e[0]!, e[4]!, e[8]!, e[12]!], [e[1]!, e[5]!, e[9]!, e[13]!], [e[2]!, e[6]!, e[10]!, e[14]!], [0, 0, 0, 1]]); }}>
+      <Frame3 g={id} len={0.9} role={untouched ? 'ghost' : 'pred'} dashed={untouched} />
+      {untouched && <Html center style={{ pointerEvents: 'none' }}><span className="q3">?</span></Html>}
+    </PivotControls>;
+  }
+  return null;
+}
+export { cross };

@@ -1,6 +1,6 @@
 // The learner model: attempts → per-concept status, spaced review (FSRS), and what to do next.
 // Pure functions over plain data, so the store (IndexedDB) and the tests share one truth.
-import { fsrs, createEmptyCard, Rating, type Card } from 'ts-fsrs';
+import { fsrs, createEmptyCard, Rating, type Card, type Grade } from 'ts-fsrs';
 
 export interface Attempt {
   probe: string; concept: string; seed: number;
@@ -59,7 +59,7 @@ export function rate(a: Attempt): Rating {
 }
 /** Fold an attempt into its probe's card. */
 export function review(card: Card, a: Attempt): Card {
-  return scheduler.next(card, new Date(a.at), rate(a) as Exclude<Rating, Rating.Manual>).card;
+  return scheduler.next(card, new Date(a.at), rate(a) as Grade).card;
 }
 export const isDue = (card: Card, now: number) => new Date(card.due).getTime() <= now;
 
