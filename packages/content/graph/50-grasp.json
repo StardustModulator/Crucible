@@ -1,0 +1,1492 @@
+{
+ "concepts": [
+  {
+   "id": "grasp.multifingered-hand",
+   "title": "Multifingered robot hands",
+   "layer": "grasp",
+   "prereqs": [
+    "kinematics.open-chain",
+    "kinematics.parallel-manipulator",
+    "rigid.dof-count"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.1",
+     "pages": [
+      211,
+      212,
+      213,
+      214
+     ]
+    }
+   ],
+   "gist": "A hand is a set of small finger robots on a shared palm at the end of an arm; short fingers move a held object finely and adapt to many shapes, at the cost of many joints, contact constraints and harder planning. Objects and links are assumed rigid and exactly modeled.",
+   "probes": [
+    "Every joint has the same 0.1° error; drag the tip-error circle for a 1 m arm and for a 5 cm finger.",
+    "Pick which gripper holds a tetrahedron without letting it twist: parallel jaws or three fingers.",
+    "A hand with three 3-joint fingers sits on a 6-joint arm; set the total number of joints."
+   ]
+  },
+  {
+   "id": "grasp.contact-frame",
+   "title": "Contact frames on an object",
+   "layer": "grasp",
+   "prereqs": [
+    "rigid.base-tool-object",
+    "rigid.homogeneous-matrix",
+    "physics.center-of-mass",
+    "vectors.frames",
+    "geometry.planes"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Fig 5.2",
+     "pages": [
+      214,
+      215
+     ]
+    }
+   ],
+   "gist": "At each touch point a contact frame C_i sits on the object with its z-axis along the inward surface normal; g_oci places it in the object frame O (put at the center of mass), and g_po places the object in the palm frame P.",
+   "probes": [
+    "An object outline with a touch point; place the contact frame with z pointing into the object.",
+    "Given g_po and g_oc, place the contact frame as seen from the palm.",
+    "The object turns 90° in the palm; place where its contact frame ends up."
+   ]
+  },
+  {
+   "id": "grasp.wrench-basis",
+   "title": "Wrench basis of a contact",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.contact-frame",
+    "rigid.wrench",
+    "linalg.matrix-vector",
+    "vectors.basis"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Eq 5.5",
+     "pages": [
+      215,
+      217,
+      218
+     ]
+    }
+   ],
+   "gist": "A contact can transmit only certain wrench directions; the columns of a 6×m matrix B list them in the contact frame, and the wrench delivered is B times the contact's m force numbers.",
+   "probes": [
+    "A basis has columns (push along z, twist about z); for f = (2, 0.5) draw the force and moment arrows at the contact.",
+    "Pick the basis matrix of a contact that can only push along its z-axis.",
+    "A contact delivers a force with x, y, z parts but no moment; set the number of basis columns."
+   ]
+  },
+  {
+   "id": "grasp.frictionless-point-contact",
+   "title": "Frictionless point contact",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.wrench-basis",
+    "dynamics.constraint-forces",
+    "algebra.inequalities"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Eq 5.1 Fig 5.3",
+     "pages": [
+      215,
+      216,
+      219
+     ]
+    }
+   ],
+   "gist": "Without friction a fingertip can only push along the inward normal, with size f ≥ 0: never pull, never push sideways. It is a cautious model when friction is small or unknown.",
+   "probes": [
+    "A fingertip touches a slanted face; paint every force direction it can apply.",
+    "The finger tries to pull the object toward itself; pick what happens.",
+    "A sideways push of 1 N is requested at a frictionless contact; set the part it can deliver."
+   ]
+  },
+  {
+   "id": "grasp.friction-cone",
+   "title": "Friction cone",
+   "layer": "grasp",
+   "prereqs": [
+    "physics.static-friction-limit",
+    "vectors.cone",
+    "trig.inverse-trig",
+    "grasp.frictionless-point-contact",
+    "trig.tan"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Eq 5.2 Fig 5.4 Table 5.1",
+     "pages": [
+      216,
+      217,
+      218
+     ]
+    }
+   ],
+   "gist": "The rule |f_t| ≤ μ f_n means the forces a contact can apply without slipping fill a cone around the normal with half-angle atan μ; most materials have μ < 1, so cones are usually narrower than 45°, while rubber gives wide ones.",
+   "probes": [
+    "μ = 0.5 at a contact; drag the cone edge to its half-angle.",
+    "A force arrow is drawn at a contact with its cone; pick whether the finger holds or slips.",
+    "Cones for steel on steel, wood on wood and rubber on solids; pick the widest and the narrowest."
+   ]
+  },
+  {
+   "id": "grasp.point-contact-with-friction",
+   "title": "Point contact with friction",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.friction-cone",
+    "grasp.wrench-basis",
+    "vectors.length"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Eq 5.3 Table 5.2",
+     "pages": [
+      217,
+      219
+     ]
+    }
+   ],
+   "gist": "A hard fingertip with friction delivers a full 3D force but no moment: its basis is the three force columns, and the force numbers must obey √(f1² + f2²) ≤ μ f3 with f3 ≥ 0.",
+   "probes": [
+    "μ = 0.4 and f = (0.3, 0.4, 1); pick inside or outside the cone.",
+    "Normal force 2 and μ = 0.5; paint the disk of allowed tangential forces in a top view.",
+    "A hard fingertip is asked to twist the object about the normal; set the moment it can give."
+   ]
+  },
+  {
+   "id": "grasp.soft-finger-contact",
+   "title": "Soft-finger contact",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.point-contact-with-friction",
+    "physics.torque"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Eq 5.4 Table 5.2",
+     "pages": [
+      217,
+      219
+     ]
+    }
+   ],
+   "gist": "A soft fingertip flattens into a small patch, so besides a force in the friction cone it can twist the object about the normal, with the twist limited by |f4| ≤ γ f3; its basis adds a normal-moment column.",
+   "probes": [
+    "A soft finger presses with 3 N and γ = 0.1; set the largest twist about the normal before it spins.",
+    "Pick which contact can stop a coin from spinning about the contact normal: hard point or soft finger.",
+    "Raise the pressing force on a slider; sketch the allowed twist limit."
+   ]
+  },
+  {
+   "id": "grasp.contact-model",
+   "title": "Contact model: basis plus cone",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.soft-finger-contact",
+    "vectors.cone",
+    "geometry.interior-boundary"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Eq 5.5 Table 5.2",
+     "pages": [
+      218,
+      219
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      256
+     ]
+    }
+   ],
+   "gist": "Every contact is described by a wrench basis B and a set FC of allowed force numbers; FC must be closed, have a nonempty interior, and stay closed under positive combinations. Frictionless, frictional and soft contacts all fit.",
+   "probes": [
+    "Pick which sets qualify as a contact's FC: a closed wedge, a single ray, a disk away from the origin, a round cone.",
+    "Match each contact type to its number of basis columns (1, 3, 4).",
+    "Two allowed forces are drawn; place 2·f1 + 3·f2 and pick whether it is still allowed."
+   ]
+  },
+  {
+   "id": "grasp.line-plane-contact",
+   "title": "Line and face contacts",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.contact-model",
+    "physics.static-friction-limit"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1;5.9 Ex 4",
+     "pages": [
+      218,
+      259,
+      260
+     ]
+    }
+   ],
+   "gist": "A block edge lying flat on a face (line contact) also resists tipping about the axis across the line, and a face pressed on a face resists tipping both ways; their bases gain moment columns whose limits grow with the normal force and the contact's size.",
+   "probes": [
+    "A block edge presses a wall along a line; paint which moment axes it can resist.",
+    "A face of width 2 presses with 4 N; set the largest tipping moment before one edge lifts.",
+    "Match point, line and face contacts to their basis column counts."
+   ]
+  },
+  {
+   "id": "grasp.contact-map",
+   "title": "Contact map G_i",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.wrench-basis",
+    "rigid.grasp-wrench-preview",
+    "rigid.spatial-body-wrench"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2;5.2.2",
+     "pages": [
+      214,
+      218,
+      219
+     ]
+    }
+   ],
+   "gist": "G_i = Adᵀ(g_oci⁻¹) B_ci takes a contact's force numbers to the wrench felt at the object frame O: rotate the force into object axes and add the moment p_ci × f it makes about O.",
+   "probes": [
+    "A finger pushes 1 N along a normal at offset p; draw the force arrow at O and set the moment.",
+    "Slide the contact farther from O along a face; sketch the moment against distance.",
+    "Pick the contact point on a box where a push makes no moment about O."
+   ]
+  },
+  {
+   "id": "grasp.grasp-map",
+   "title": "Grasp map G",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.contact-map",
+    "grasp.contact-model",
+    "linalg.block-matrices",
+    "algebra.cartesian-product",
+    "rigid.adding-wrenches"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.2 Eq 5.6–5.7 Def 5.1",
+     "pages": [
+      219,
+      220
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      256
+     ]
+    }
+   ],
+   "gist": "Placing the contact maps side by side gives G = [G_1 … G_k]; the net object wrench is G f_c with f_c taken from FC = FC_1 × … × FC_k, and the pair (G, FC) fully describes a grasp.",
+   "probes": [
+    "Two fingers push with given forces; draw the net force at O and set the net moment.",
+    "Set the number of columns of G for three soft fingers.",
+    "Double finger 1's force only; draw the new net force arrow."
+   ]
+  },
+  {
+   "id": "grasp.frictionless-grasp-map",
+   "title": "Normals and moments as G columns",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasp-map",
+    "grasp.frictionless-point-contact",
+    "vectors.cross"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.2 Ex 5.1",
+     "pages": [
+      220
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.3.2",
+     "pages": [
+      224
+     ]
+    }
+   ],
+   "gist": "With frictionless contacts each column of G is (n_i, p_i × n_i): the inward unit normal and the moment that normal push makes about O, so G can be read straight off a picture of the pushes.",
+   "probes": [
+    "A planar push along −x at (1, 0.5); set its moment entry about O.",
+    "Drag a push along a box edge until its column has zero moment.",
+    "Four pushes are drawn; match each to its column (n, moment)."
+   ]
+  },
+  {
+   "id": "grasp.soft-finger-box",
+   "title": "Pinching a box with soft fingers",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasp-map",
+    "grasp.soft-finger-contact"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.2 Ex 5.2 Fig 5.5",
+     "pages": [
+      220,
+      221
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.5.3",
+     "pages": [
+      240
+     ]
+    }
+   ],
+   "gist": "Two soft fingers pinching a box at (0, ±r, 0) give a 6×8 grasp map: squeeze, matching tangential pushes and twists about the pinch line together reach all six wrench directions.",
+   "probes": [
+    "Both fingers push up 1 N tangentially; draw the net force and set the net moment.",
+    "Choose finger forces so the box feels a pure moment about the line joining the contacts.",
+    "Finger 1 pushes +x and finger 2 pushes −x; pick the resulting box motion tendency (turn about z)."
+   ]
+  },
+  {
+   "id": "grasp.planar-grasp-map",
+   "title": "Planar grasp map",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasp-map",
+    "rigid.se2",
+    "rigid.planar-velocity-adjoint",
+    "vectors.cross-2d"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.2 Ex 5.3 Fig 5.6",
+     "pages": [
+      218,
+      222
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 1–2",
+     "pages": [
+      259
+     ]
+    }
+   ],
+   "gist": "In the plane a wrench is (f_x, f_y, τ) and a contact force at (p_x, p_y) adds the moment p_x f_y − p_y f_x; two friction fingers on opposite sides of a rectangle give a 3×4 grasp map.",
+   "probes": [
+    "A push (0, 1) acts at (2, 0); set the moment τ about O.",
+    "Pick the grasp-map column for a push along +x at a top corner.",
+    "Move a contact along a side; sketch τ against its position."
+   ]
+  },
+  {
+   "id": "grasp.force-closure",
+   "title": "Force-closure grasp",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasp-map",
+    "linalg.range",
+    "algebra.onto-one-to-one"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.1",
+     "pages": [
+      213
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.3.1 Def 5.2 Prop 5.1",
+     "pages": [
+      223
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      256
+     ]
+    }
+   ],
+   "gist": "A grasp is force-closure when every disturbing wrench on the object can be cancelled exactly by allowed contact forces; equivalently G maps the friction cones onto all of wrench space, G(FC) = Rᵖ.",
+   "probes": [
+    "Disturbances are applied to a pinched block one at a time; pick which ones the grasp can cancel.",
+    "Drag three fingers around a disk until every push direction in the plane is resisted.",
+    "Paint, in the (f_x, f_y) plane, every force the grasp can produce with zero moment."
+   ]
+  },
+  {
+   "id": "grasp.internal-force",
+   "title": "Internal forces (squeezing)",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasp-map",
+    "linalg.null-space",
+    "geometry.interior-boundary"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.1 Def 5.3",
+     "pages": [
+      223,
+      224
+     ]
+    }
+   ],
+   "gist": "Contact forces that add up to no net wrench, G f_N = 0, yet lie in the friction cones are internal forces, a pure squeeze; if they lie strictly inside the cones they are strictly internal.",
+   "probes": [
+    "Two fingers pinch a block; draw finger 2's force so the block feels nothing.",
+    "Pick which force pairs are internal: equal and opposite on one line, equal and opposite but offset, unequal.",
+    "A squeeze direction lies on a cone edge; pick strictly internal or not."
+   ]
+  },
+  {
+   "id": "grasp.squeeze-test",
+   "title": "Closure needs a strict squeeze",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.force-closure",
+    "grasp.internal-force",
+    "linalg.rank",
+    "calculus.limits"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.1 Prop 5.2",
+     "pages": [
+      224
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      256
+     ]
+    }
+   ],
+   "gist": "Force-closure holds exactly when G reaches every wrench and some internal force lies strictly inside the cones: adding a large enough squeeze to any solution drags every contact force back inside its cone.",
+   "probes": [
+    "A needed finger force pokes outside its cone; slide the squeeze amount until it falls inside.",
+    "Sketch the angle between a finger force and its normal as the added squeeze grows.",
+    "Pick which grasp is closed: G onto but no strict squeeze, or G onto with a strict squeeze."
+   ]
+  },
+  {
+   "id": "grasp.prehensile",
+   "title": "Forces strictly inside cones",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.squeeze-test"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 6",
+     "pages": [
+      260,
+      261
+     ]
+    }
+   ],
+   "gist": "A force-closure grasp can produce every wrench with all contact forces strictly inside their cones, leaving a margin against slip; grasps with that margin are called prehensile, and the two notions coincide.",
+   "probes": [
+    "A wrench is reached with a force on a cone edge; drag in a squeeze to move it inside and check the net wrench is unchanged.",
+    "An interior force and a boundary force in one cone; paint where their sum can land.",
+    "Scale an interior force by 0.1 and by 10; pick whether each stays interior."
+   ]
+  },
+  {
+   "id": "grasp.frictionless-positive-span",
+   "title": "Frictionless closure: positive span",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.frictionless-grasp-map",
+    "grasp.force-closure",
+    "vectors.positive-span"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.2 Prop 5.3",
+     "pages": [
+      224,
+      225,
+      226,
+      228
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 1",
+     "pages": [
+      259
+     ]
+    }
+   ],
+   "gist": "With only frictionless contacts the contact forces are just nonnegative weights on G's columns, so the grasp is force-closure exactly when those columns positively span the wrench space.",
+   "probes": [
+    "Three planar push columns are drawn in (f_x, f_y, τ) space; drag a fourth push on the object so they positively span.",
+    "Pick which pusher layouts on a triangle hold it against every wrench.",
+    "Paint the wrenches reachable by positive mixes of two given columns."
+   ]
+  },
+  {
+   "id": "grasp.hull-contains-origin",
+   "title": "Hull must surround the origin",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.frictionless-positive-span",
+    "vectors.convex-hull",
+    "geometry.interior-boundary"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.2 Prop 5.3 Fig 5.7–5.8",
+     "pages": [
+      225,
+      226,
+      227,
+      228
+     ]
+    }
+   ],
+   "gist": "Equivalently, the convex hull of the wrench columns must contain a small ball around the origin; a flat hull, or one with the origin outside or on its surface, leaves some wrench unresisted.",
+   "probes": [
+    "Columns are points in (f_x, f_y, τ); pick whether their hull wraps the origin.",
+    "All four columns have τ = 0; pick the hull's shape (flat) and the wrench that escapes.",
+    "Drag one contact so the hull stops being flat."
+   ]
+  },
+  {
+   "id": "grasp.one-sided-plane-test",
+   "title": "No plane with all columns on one side",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.frictionless-positive-span",
+    "vectors.separating-hyperplane",
+    "vectors.orthogonal"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.2 Prop 5.3 Ex 5.4",
+     "pages": [
+      226,
+      227,
+      228
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 1",
+     "pages": [
+      259
+     ]
+    }
+   ],
+   "gist": "A frictionless grasp fails exactly when some nonzero v has v·G_i ≥ 0 for every column; it is enough to try each v perpendicular to p − 1 columns and check whether the other columns get mixed signs.",
+   "probes": [
+    "Turn a plane through the origin among column arrows; stop where every arrow is on one side, if you can.",
+    "For a candidate v, set the sign of v·G_i for each column and pick the verdict.",
+    "Pick how many candidate planes must be checked for four columns in 3D (six)."
+   ]
+  },
+  {
+   "id": "grasp.four-push-rectangle",
+   "title": "Offset pushes resist turning",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.one-sided-plane-test",
+    "grasp.hull-contains-origin",
+    "grasp.planar-grasp-map"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.2 Ex 5.4 Fig 5.8",
+     "pages": [
+      226,
+      227,
+      228
+     ]
+    }
+   ],
+   "gist": "Four frictionless pushes on a rectangle hold it when they are offset from the center lines so their moments come in both signs; aim all four through the center and nothing resists a pure torque.",
+   "probes": [
+    "Drag the four pushes along the sides; paint the offsets where both turning directions are resisted.",
+    "All pushes point through the center; pick the disturbance that escapes.",
+    "Pushes are offset by a, b; set the moment entry of push 1."
+   ]
+  },
+  {
+   "id": "grasp.friction-cone-edges",
+   "title": "A friction cone as two edge pushes",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.friction-cone",
+    "grasp.frictionless-positive-span",
+    "grasp.planar-grasp-map"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.2 Ex 5.5 Fig 5.9",
+     "pages": [
+      228
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 2",
+     "pages": [
+      259
+     ]
+    }
+   ],
+   "gist": "In the plane every force in a friction cone is a nonnegative mix of its two edge forces, so each frictional contact acts like two frictionless pushes along the cone edges and the positive-span test applies unchanged.",
+   "probes": [
+    "A force inside a cone; set the two edge weights that produce it.",
+    "Two fingers with μ = 0.5 on opposite faces; draw the four edge wrenches and pick whether they positively span.",
+    "Widen μ on a slider; sketch the angle between the two edge pushes."
+   ]
+  },
+  {
+   "id": "grasp.faceted-cone",
+   "title": "Pyramids inside a round cone",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.friction-cone-edges",
+    "grasp.hull-contains-origin",
+    "grasp.point-contact-with-friction"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.3.2 Fig 5.10",
+     "pages": [
+      229
+     ]
+    }
+   ],
+   "gist": "A round 3D friction cone has infinitely many edges, so it is replaced by a pyramid with a few edges inside it; closure found with the pyramid is real, but failure with it proves nothing.",
+   "probes": [
+    "A round cone holds an inscribed 4-edge pyramid; paint the forces the pyramid misses.",
+    "Sketch the share of the cone covered against the number of pyramid edges.",
+    "The pyramid test fails; pick the correct verdict about the real grasp."
+   ]
+  },
+  {
+   "id": "grasp.grasp-planning",
+   "title": "Grasp planning: where to touch",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.force-closure"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.1",
+     "pages": [
+      212,
+      213,
+      214
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.4;5.4.2",
+     "pages": [
+      229,
+      233
+     ]
+    }
+   ],
+   "gist": "Grasp planning chooses contact locations on a known object so the grasp is force-closure (and ideally manipulable); among valid choices one can maximize a quality score or stay far from the edge of the valid set.",
+   "probes": [
+    "A polygon with friction; drag two finger dots to a placement that resists every push.",
+    "Two valid grasps are shown; pick the one that survives the largest finger misplacement.",
+    "Drag a finger along an edge; paint where the grasp stays closed."
+   ]
+  },
+  {
+   "id": "grasp.exceptional-surface",
+   "title": "Shapes frictionless fingers can't hold",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.hull-contains-origin",
+    "grasp.frictionless-grasp-map",
+    "geometry.circles",
+    "geometry.perpendicular"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.1",
+     "pages": [
+      229,
+      230
+     ]
+    }
+   ],
+   "gist": "On a disk or a ball every normal passes through the center, so frictionless pushes never make a moment about it; the hull of all possible contact wrenches is flat and the object can always spin free.",
+   "probes": [
+    "Draw normals at five points on a disk; place the point they all pass through.",
+    "Pick the shapes frictionless fingers can never hold: disk, ellipse, square, ball.",
+    "Squash a disk into an ellipse on a slider; pick when frictionless closure becomes possible."
+   ]
+  },
+  {
+   "id": "grasp.min-contacts-bound",
+   "title": "At least p + 1 contacts",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.frictionless-positive-span",
+    "vectors.positive-dependence"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.1 Thm 5.4 Fig 5.11",
+     "pages": [
+      230,
+      231
+     ]
+    }
+   ],
+   "gist": "Carathéodory: positively spanning p-dimensional space needs at least p + 1 vectors, so frictionless grasps need at least 4 contacts in the plane (p = 3) and 7 in space (p = 6); having more is still no guarantee.",
+   "probes": [
+    "Two arrows in the plane; paint what their positive mixes reach and see that −(v1 + v2) is never reached.",
+    "Set the fewest arrows that can positively span the plane.",
+    "Five arrows are drawn; pick whether they positively span the plane."
+   ]
+  },
+  {
+   "id": "grasp.max-contacts-bound",
+   "title": "At most 2p contacts suffice",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.min-contacts-bound",
+    "grasp.hull-contains-origin"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.1 Thm 5.5 Fig 5.11",
+     "pages": [
+      230,
+      231
+     ]
+    }
+   ],
+   "gist": "Steinitz: if any frictionless grasp of an object closes, some 2p of its possible contact wrenches already surround the origin, so 6 contacts in the plane and 12 in space always suffice; some of those may even be spare.",
+   "probes": [
+    "Four arrows positively span the plane; pick an arrow that can be removed without losing the span, if any.",
+    "Six arrows span the plane; remove arrows one at a time until the span breaks.",
+    "Set the most contacts ever needed for a frictionless spatial grasp."
+   ]
+  },
+  {
+   "id": "grasp.contacts-needed-table",
+   "title": "Fingers needed per contact type",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.max-contacts-bound",
+    "grasp.exceptional-surface",
+    "grasp.soft-finger-contact"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.1 Table 5.3",
+     "pages": [
+      229,
+      231
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 5",
+     "pages": [
+      260
+     ]
+    }
+   ],
+   "gist": "Friction cuts the finger count: in the plane 3 frictional or soft contacts can hold any shape versus 4 frictionless, and in space 4 versus 7 (polyhedra, smooth bodies) or up to 12; a triangle or tetrahedron with a narrow cone shows fewer cannot always work.",
+   "probes": [
+    "An equilateral triangle with μ = tan 30°; drag two fingers to find a closed grasp, or pick 'impossible'.",
+    "Set how many frictionless fingers a generic polyhedron needs.",
+    "Match each contact type to the fewest fingers that can hold any planar shape."
+   ]
+  },
+  {
+   "id": "grasp.antipodal-grasp",
+   "title": "Antipodal grasp",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.friction-cone-edges",
+    "grasp.internal-force",
+    "grasp.force-closure"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.2 Thm 5.6",
+     "pages": [
+      232
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 2, 5, 7",
+     "pages": [
+      259,
+      260,
+      261
+     ]
+    }
+   ],
+   "gist": "Two friction fingers hold a planar object exactly when the segment joining the contacts lies inside both friction cones: they can then squeeze along that segment and tilt their forces to cancel any wrench.",
+   "probes": [
+    "Two fingers on a polygon with cones drawn; drag finger 2 until the joining segment lies in both cones.",
+    "Finger 1 is fixed; paint the stretch of the far edge where finger 2 makes a closed grasp.",
+    "Narrow μ on a slider; pick the moment the grasp stops being closed."
+   ]
+  },
+  {
+   "id": "grasp.antipodal-inequalities",
+   "title": "Antipodal test as inequalities",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.antipodal-grasp",
+    "vectors.cross-2d",
+    "algebra.half-plane",
+    "vectors.orthogonal"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.2 Fig 5.12",
+     "pages": [
+      232,
+      233
+     ]
+    }
+   ],
+   "gist": "With n⊥ the normal turned a quarter turn, the cone edges are n ± μn⊥; asking p2 − p1 to lie strictly between cone 1's edges and p1 − p2 between cone 2's gives four sign conditions on 2D cross products.",
+   "probes": [
+    "Cone edges and the joining arrow are drawn; set the sign of each of the four cross products.",
+    "Drag p2 until one inequality fails; pick which cone edge the segment crossed.",
+    "Draw n⊥ for a given normal n."
+   ]
+  },
+  {
+   "id": "grasp.force-closure-region",
+   "title": "Map of force-closure grasps",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.antipodal-inequalities",
+    "algebra.cartesian-product",
+    "vectors.convex-combination"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.2 Fig 5.13",
+     "pages": [
+      233,
+      234
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 8–9",
+     "pages": [
+      261
+     ]
+    }
+   ],
+   "gist": "For a pair of edges, each finger's position along its edge is one axis; the four inequalities become lines in that square and bound every two-finger closed grasp of those edges. Curved objects bend the boundaries.",
+   "probes": [
+    "Triangle edges E1, E2 with μ = 1; paint the (E1, E2) square region of closed grasps.",
+    "A circle with friction; paint the region of finger-angle pairs that close.",
+    "A point in the map is marked; place the two fingers on the triangle."
+   ]
+  },
+  {
+   "id": "grasp.independent-regions",
+   "title": "Independent contact regions",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.force-closure-region",
+    "grasp.grasp-planning"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.2 Fig 5.13",
+     "pages": [
+      233
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 8–9",
+     "pages": [
+      261
+     ]
+    }
+   ],
+   "gist": "A square inside the force-closure region picks one interval per edge such that any finger spot in one works with any spot in the other; the largest square gives the grasp most tolerant of placement error.",
+   "probes": [
+    "Drag and resize a square inside a shaded closure region to make it as large as possible.",
+    "A square is drawn in the map; paint the matching intervals on the object's edges.",
+    "Pick which of two square placements allows more finger error."
+   ]
+  },
+  {
+   "id": "grasp.spatial-antipodal",
+   "title": "Two soft fingers in 3D",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.antipodal-grasp",
+    "grasp.soft-finger-contact"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.4.2 Thm 5.7",
+     "pages": [
+      233
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 2c, 3, 5c–d",
+     "pages": [
+      259,
+      260
+     ]
+    }
+   ],
+   "gist": "In space two hard fingertips can never stop a spin about the line joining them, but two soft fingers can, since each resists twisting about its normal; with soft fingers the same line-inside-both-cones test decides closure.",
+   "probes": [
+    "Two hard fingertips pinch a ball; pick the motion they cannot resist.",
+    "Swap in soft fingers with squeeze 5 N and γ = 0.1; set the largest spin moment held.",
+    "Paint where a second soft finger may touch a ball for the pinch to close."
+   ]
+  },
+  {
+   "id": "grasp.velocity-constraint",
+   "title": "Contacts constrain relative motion",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.wrench-basis",
+    "rigid.reciprocal-twist-wrench",
+    "rigid.body-velocity"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.1",
+     "pages": [
+      212
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.5;5.5.1 Eq 5.9",
+     "pages": [
+      234,
+      235
+     ]
+    }
+   ],
+   "gist": "A fingertip held at a fixed contact may not move relative to the object in any direction the contact can push: B_ciᵀ V = 0. A frictionless point forbids only the normal speed; a soft finger also forbids sliding and twisting.",
+   "probes": [
+    "A frictionless fingertip rests on a face; paint the relative velocities that keep contact without pushing in.",
+    "Pick which relative motions a soft finger still allows (rocking about tangent axes).",
+    "Match each contact type to the number of velocity directions it forbids."
+   ]
+  },
+  {
+   "id": "grasp.finger-kinematics",
+   "title": "Fingers as arms on a palm",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.multifingered-hand",
+    "grasp.contact-frame",
+    "jacobian.body-jacobian"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.1 Eq 5.8 Fig 5.14",
+     "pages": [
+      234,
+      235
+     ]
+    }
+   ],
+   "gist": "Each finger is an open chain with base frame S_i fixed in the palm and fingertip frame F_i at the contact; F_i moves with the finger, C_i at the same spot moves with the object, and the finger Jacobian gives F_i's velocity.",
+   "probes": [
+    "A finger joint turns; pick which frame at the contact moves with it: F_i or C_i.",
+    "A two-link finger's joints turn at given rates; draw the fingertip velocity.",
+    "Place the base frame S_i of each finger on a drawn palm."
+   ]
+  },
+  {
+   "id": "grasp.contact-relative-velocity",
+   "title": "Fingertip velocity seen from object",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.finger-kinematics",
+    "rigid.body-velocity-chain",
+    "rigid.velocity-identities"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.1 Eq 5.10–5.12",
+     "pages": [
+      235,
+      236
+     ]
+    }
+   ],
+   "gist": "The fingertip's velocity relative to the object-fixed contact frame is the object's palm velocity carried to the contact minus the fingertip's palm velocity carried there; fixed contacts and fixed finger bases drop the extra terms.",
+   "probes": [
+    "Object and fingertip both slide right at 1 cm/s; draw the relative velocity.",
+    "The object turns about O; draw the contact point's velocity, then fingertip minus object.",
+    "Pick which term vanishes because the contact is fixed on the object."
+   ]
+  },
+  {
+   "id": "grasp.finger-constraint",
+   "title": "One finger's grasp constraint",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.velocity-constraint",
+    "grasp.contact-relative-velocity",
+    "grasp.contact-map",
+    "rigid.adjoint-inverse"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.1 Eq 5.13",
+     "pages": [
+      236
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 10–11",
+     "pages": [
+      261
+     ]
+    }
+   ],
+   "gist": "Writing both velocities with adjoints turns B_ciᵀ V = 0 into B_ciᵀ Ad⁻¹(g_sici) J_si θ̇_fi = G_iᵀ V_po: in the constrained directions the finger's joint rates must reproduce the object's own velocity at the contact.",
+   "probes": [
+    "The object turns slowly about O; set the finger joint rate that keeps the tip on the contact.",
+    "Put the transforms in order to build g_sc from the finger base to the contact.",
+    "The object slides along the face (allowed direction); set the joint rate required (none)."
+   ]
+  },
+  {
+   "id": "grasp.hand-jacobian",
+   "title": "Hand Jacobian J_h",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.finger-constraint",
+    "linalg.block-matrices"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.1",
+     "pages": [
+      236
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      256,
+      257
+     ]
+    }
+   ],
+   "gist": "Stacking each finger's map B_ciᵀ Ad⁻¹ J_si gives the block-diagonal hand Jacobian, from all finger joint rates to contact velocities in the constrained directions; finger i's joints only touch contact i's rows.",
+   "probes": [
+    "Pick the zero-block pattern of J_h for three fingers.",
+    "Spin one finger's joint; paint the contact rows that change.",
+    "Two 4-joint fingers with soft contacts; set the size of J_h (8 × 8)."
+   ]
+  },
+  {
+   "id": "grasp.grasping-constraint",
+   "title": "Fundamental grasping constraint",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.hand-jacobian",
+    "grasp.grasp-map",
+    "linalg.transpose"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5 intro;5.1",
+     "pages": [
+      211,
+      213
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.5.1 Eq 5.15 Def 5.4",
+     "pages": [
+      236,
+      237
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      256
+     ]
+    }
+   ],
+   "gist": "J_h θ̇ = Gᵀ V_po: finger joint rates and object velocity must agree at every contact in the directions the contacts constrain; J_h, G and FC together describe a multifingered grasp.",
+   "probes": [
+    "Two fingers hold a block; drag the block's velocity and draw each fingertip's matching velocity.",
+    "The block rises 1 cm; pick the finger joint motion that keeps contact.",
+    "Pick which side of the constraint changes when only the object moves (right side)."
+   ]
+  },
+  {
+   "id": "grasp.manipulable-grasp",
+   "title": "Manipulable grasp",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasping-constraint",
+    "linalg.range",
+    "linalg.subspace-intersection"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.1",
+     "pages": [
+      213
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.5.2 Def 5.5 Prop 5.8",
+     "pages": [
+      237,
+      238
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      257
+     ]
+    }
+   ],
+   "gist": "A grasp is manipulable when the fingers can follow any object motion without breaking the contact constraints: every contact velocity the object demands, the range of Gᵀ, lies in what the fingers can produce, the range of J_h.",
+   "probes": [
+    "A box held by two fingers; drag the box in six directions and mark which ones the fingers can follow.",
+    "Two planes through the origin (range of Gᵀ, range of J_h); pick whether the first lies inside the second.",
+    "Pick the finger design that makes a pinch manipulable."
+   ]
+  },
+  {
+   "id": "grasp.hand-internal-motion",
+   "title": "Finger motions that move nothing",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.hand-jacobian",
+    "jacobian.internal-motion"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.2",
+     "pages": [
+      238
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.5.3",
+     "pages": [
+      242
+     ]
+    }
+   ],
+   "gist": "Joint rates in the null space of J_h move fingers without moving the contacts or the object; they appear even with non-redundant fingers, because B hides motions the contact allows, such as a fingertip rocking about its contact.",
+   "probes": [
+    "A soft fingertip on a box; spin its last joint and place the box afterwards.",
+    "A small J_h is given; draw the line of joint rates it sends to zero.",
+    "Pick the contact type that creates more internal motions: hard point or soft finger."
+   ]
+  },
+  {
+   "id": "grasp.contact-joint-torques",
+   "title": "Joint torques from contact forces",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.hand-jacobian",
+    "jacobian.end-effector-forces"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.2 Eq 5.16",
+     "pages": [
+      238,
+      239
+     ]
+    }
+   ],
+   "gist": "Equating work at the joints and at the contacts gives τ = J_hᵀ f_c, the joint torques that make the fingers press with contact forces f_c; with spare joints those torques are not unique.",
+   "probes": [
+    "A two-link finger must push 1 N along a normal; set both joint torques.",
+    "Double the contact force; sketch each joint torque against force.",
+    "Pick the joint that needs no torque when the push passes through its axis."
+   ]
+  },
+  {
+   "id": "grasp.grasp-duality",
+   "title": "Velocity and force maps mirror",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.contact-joint-torques",
+    "grasp.grasping-constraint"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.2 Fig 5.15",
+     "pages": [
+      238,
+      239
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      257
+     ]
+    }
+   ],
+   "gist": "A grasp has two chains of maps: velocities go from joint rates through J_h to contact velocities, which Gᵀ ties to the object twist; forces go back through G to the object wrench and through J_hᵀ to joint torques. Each force map is the transpose of a velocity map.",
+   "probes": [
+    "Match each velocity map to its force partner (J_h ↔ J_hᵀ, Gᵀ ↔ G).",
+    "Put the steps from joint torques to the object wrench in order.",
+    "Pick the arrow direction of each map in the two-row diagram."
+   ]
+  },
+  {
+   "id": "grasp.structural-forces",
+   "title": "Contact forces the structure holds",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.contact-joint-torques",
+    "jacobian.structural-wrenches",
+    "linalg.pseudo-inverse"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.2 Table 5.4",
+     "pages": [
+      239
+     ]
+    }
+   ],
+   "gist": "Contact forces in the null space of J_hᵀ need no joint torque: the finger's links and bearings carry them, and their size depends on elasticity rather than motors. They appear when a grasp is not manipulable.",
+   "probes": [
+    "A straight finger pushes along its own length; set the joint torques needed.",
+    "Pick which pushes on a straight two-link finger need no torque.",
+    "Bend the finger on a slider; sketch the torque needed for a fixed push along the old line."
+   ]
+  },
+  {
+   "id": "grasp.closure-vs-manipulable",
+   "title": "Closure and manipulability differ",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.manipulable-grasp",
+    "grasp.force-closure",
+    "grasp.internal-force"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.2 Table 5.4 Fig 5.16",
+     "pages": [
+      239,
+      240
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      257
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 10",
+     "pages": [
+      261
+     ]
+    }
+   ],
+   "gist": "Force-closure is about resisting wrenches, manipulability about following motions; a grasp may have either, both or neither, and a force-closure grasp is manipulable exactly when J_h is onto.",
+   "probes": [
+    "Four grasp pictures; match each to closure yes/no and manipulable yes/no.",
+    "Pick the change that makes a closed but stuck grasp manipulable: add a finger joint or raise μ.",
+    "Two planar hands hold a triangle; pick which property each has."
+   ]
+  },
+  {
+   "id": "grasp.scara-fingers-box",
+   "title": "Two SCARA fingers on a box",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.closure-vs-manipulable",
+    "grasp.hand-internal-motion",
+    "grasp.soft-finger-box",
+    "jacobian.scara-jacobian"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.5.3 Fig 5.17",
+     "pages": [
+      240,
+      241,
+      242
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 11",
+     "pages": [
+      261
+     ]
+    }
+   ],
+   "gist": "Two SCARA fingers pinch a box with soft contacts: the pinch is force-closure, but with only vertical hinges the fingertips cannot twist about the horizontal pinch line, so the box cannot be tilted about it; spinning each last joint is an internal motion.",
+   "probes": [
+    "Pick the box motion two SCARA fingers cannot produce.",
+    "Spin finger 1's last joint; place the box afterwards.",
+    "Drag the box straight up; set the slide rate each finger needs."
+   ]
+  },
+  {
+   "id": "grasp.constraint-by-differentiation",
+   "title": "Constraint from touching positions",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasping-constraint",
+    "kinematics.structure-equation",
+    "calculus.path-chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 12",
+     "pages": [
+      262
+     ]
+    }
+   ],
+   "gist": "With fixed contacts, setting each fingertip position equal to its contact point on the moving object gives loop equations; differentiating them in time reproduces the velocity grasping constraint.",
+   "probes": [
+    "The box rises steadily; sketch a fingertip's height against time.",
+    "The box turns at 0.1 rad/s about O with the contact 2 away; set the fingertip speed.",
+    "Pick the equation whose time derivative is the grasping constraint."
+   ]
+  },
+  {
+   "id": "grasp.coordinated-lifting",
+   "title": "Two arms lifting as one grasp",
+   "layer": "grasp",
+   "prereqs": [
+    "grasp.grasping-constraint",
+    "jacobian.parallel-velocity"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.1",
+     "pages": [
+      213
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 18",
+     "pages": [
+      263
+     ]
+    }
+   ],
+   "gist": "Two robots gripping a shared beam act like two fingers of one hand: each robot's tool velocity must equal the beam's velocity at its grip, so beam motion and all joint rates obey a grasp constraint.",
+   "probes": [
+    "Two arms hold a beam; the left grip rises 2 cm while the right stays; place the beam's new pose.",
+    "Set the right arm's tool velocity so the beam rises straight up at 1 cm/s.",
+    "Pick which joint motions keep both grips on the beam."
+   ]
+  }
+ ]
+}

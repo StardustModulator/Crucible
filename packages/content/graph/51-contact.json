@@ -1,0 +1,822 @@
+{
+ "concepts": [
+  {
+   "id": "contact.moving-contacts",
+   "title": "Contacts that roll and slide",
+   "layer": "contact",
+   "prereqs": [
+    "grasp.grasping-constraint",
+    "physics.rolling-without-slipping"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5 intro",
+     "pages": [
+      211
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.6",
+     "pages": [
+      242,
+      243
+     ]
+    }
+   ],
+   "gist": "Real fingertips are curved, so as fingers and object move the touch point travels across both surfaces; G and J_h then depend on where the contact currently is, which needs a model of each surface's shape.",
+   "probes": [
+    "A round fingertip rocks on a flat block; place where the contact lands on each body.",
+    "Pick which model fits a ball rolling on a table: fixed contact or moving contact.",
+    "A fingertip rolls along a block edge; sketch the moment arm of its push about O over time."
+   ]
+  },
+  {
+   "id": "contact.surface-chart",
+   "title": "Surface charts c(u, v)",
+   "layer": "contact",
+   "prereqs": [
+    "algebra.parametric-paths",
+    "calculus.multivariable",
+    "algebra.maps"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Fig 5.18",
+     "pages": [
+      243
+     ]
+    }
+   ],
+   "gist": "A chart c(u, v) maps a patch of the plane onto part of a surface: each (u, v) names one surface point in object coordinates, grid lines become curves on the surface, and several charts may be needed to cover all of it.",
+   "probes": [
+    "A chart wraps a cylinder of radius 1; place the surface point for (u, v) = (π/2, 1).",
+    "Sketch, on the surface, the image of the grid line v = 0.",
+    "Pick why one chart cannot cover a whole ball (the poles or a seam)."
+   ]
+  },
+  {
+   "id": "contact.regular-surface",
+   "title": "Regular surfaces",
+   "layer": "contact",
+   "prereqs": [
+    "contact.surface-chart",
+    "calculus.partial",
+    "vectors.independence",
+    "calculus.continuity",
+    "algebra.onto-one-to-one",
+    "algebra.inverse-functions"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1",
+     "pages": [
+      243
+     ]
+    }
+   ],
+   "gist": "A surface is regular when near each point a chart is smooth, one-to-one with a continuous inverse, and has independent partial derivatives c_u, c_v, so the surface has no creases, cusps or self-crossings there.",
+   "probes": [
+    "Pick where each surface is regular: a ball, a cone's tip, a cube's edge, a plane.",
+    "On a latitude–longitude grid, place c_u and c_v at a pole and pick whether they are independent.",
+    "A chart folds two (u, v) points onto one; pick which rule it breaks."
+   ]
+  },
+  {
+   "id": "contact.tangent-plane",
+   "title": "Tangent plane",
+   "layer": "contact",
+   "prereqs": [
+    "contact.regular-surface",
+    "vectors.span",
+    "geometry.planes"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1",
+     "pages": [
+      243,
+      244
+     ]
+    }
+   ],
+   "gist": "At a surface point the partial derivatives c_u and c_v are tangent arrows, and all their combinations form the tangent plane: the flat plane that best hugs the surface there.",
+   "probes": [
+    "On a ball, draw c_u and c_v at a marked point.",
+    "Drag and tilt a plane until it just touches the ball at the marked point.",
+    "Pick which arrow lies in the tangent plane: c_u + 2c_v, the normal, or the radius."
+   ]
+  },
+  {
+   "id": "contact.orthogonal-chart",
+   "title": "Orthogonal charts",
+   "layer": "contact",
+   "prereqs": [
+    "contact.tangent-plane",
+    "vectors.orthogonal"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Thm 5.9",
+     "pages": [
+      244
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.6.1 Ex 5.6",
+     "pages": [
+      248
+     ]
+    }
+   ],
+   "gist": "A chart is orthogonal when its grid lines cross at right angles, c_u · c_v = 0, like latitude and longitude; every regular surface has such charts near each point, and they make the later formulas diagonal.",
+   "probes": [
+    "Pick which surface grids are orthogonal: globe lines, a sheared grid on a plane, a cylinder grid.",
+    "A sheared chart is shown; set c_u · c_v.",
+    "Drag the second grid direction until the chart becomes orthogonal."
+   ]
+  },
+  {
+   "id": "contact.first-fundamental-form",
+   "title": "First fundamental form",
+   "layer": "contact",
+   "prereqs": [
+    "contact.tangent-plane",
+    "linalg.quadratic-forms",
+    "linalg.positive-definite",
+    "geometry.area",
+    "calculus.multiple-integral"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Eq 5.17",
+     "pages": [
+      244
+     ]
+    }
+   ],
+   "gist": "The 2×2 matrix of dot products of c_u and c_v turns coordinate steps (du, dv) into true lengths, angles and areas on the surface; it is symmetric positive definite, and diagonal for an orthogonal chart.",
+   "probes": [
+    "On a ball of radius 2, a step du = 0.1 along a meridian; set its true length.",
+    "Pick the matrix for a cylinder chart of radius 3.",
+    "A small (du, dv) rectangle on the chart; paint its image patch and set its area."
+   ]
+  },
+  {
+   "id": "contact.metric-tensor",
+   "title": "Metric tensor M",
+   "layer": "contact",
+   "prereqs": [
+    "contact.first-fundamental-form",
+    "contact.orthogonal-chart",
+    "linalg.matrix-square-root"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Eq 5.18",
+     "pages": [
+      244
+     ]
+    }
+   ],
+   "gist": "M is the positive square root of the first fundamental form; for an orthogonal chart it is diag(|c_u|, |c_v|), the stretch factors that turn coordinate rates (u̇, v̇) into real speeds along the two grid directions.",
+   "probes": [
+    "On a unit ball at latitude 60°, longitude rate 1; set the real speed.",
+    "Sketch |c_v| from equator to pole on a ball of radius 1.",
+    "Set M's entries for a cylinder chart of radius 3."
+   ]
+  },
+  {
+   "id": "contact.gauss-map",
+   "title": "Gauss map: unit normals",
+   "layer": "contact",
+   "prereqs": [
+    "contact.tangent-plane",
+    "vectors.cross",
+    "vectors.unit",
+    "geometry.spheres"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Eq 5.19",
+     "pages": [
+      244,
+      245
+     ]
+    }
+   ],
+   "gist": "The Gauss map sends each surface point to its outward unit normal, c_u × c_v scaled to length 1, drawn as a point on the unit sphere; a plane sends everything to one point, a ball covers the whole sphere.",
+   "probes": [
+    "Points around a cylinder's side; place each normal's tip on the unit sphere.",
+    "Pick the Gauss image of a cone: a point, a circle or the whole sphere.",
+    "Draw the outward normal at a marked point of an egg shape."
+   ]
+  },
+  {
+   "id": "contact.second-fundamental-form",
+   "title": "Second fundamental form",
+   "layer": "contact",
+   "prereqs": [
+    "contact.gauss-map",
+    "calculus.curve-curvature",
+    "calculus.partial",
+    "linalg.quadratic-forms"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Eq 5.20",
+     "pages": [
+      245
+     ]
+    }
+   ],
+   "gist": "How fast the normal tilts as you move across the surface, measured along the tangent directions, forms the second fundamental form; feeding it a unit-speed direction gives how sharply the surface bends that way.",
+   "probes": [
+    "On a cylinder of radius 2, turn a direction arrow in the tangent plane; sketch the bending against direction angle.",
+    "Pick the directions on a saddle that bend up and those that bend down.",
+    "On a flat plane, set the bending in any direction."
+   ]
+  },
+  {
+   "id": "contact.gauss-frame",
+   "title": "Normalized Gauss frame",
+   "layer": "contact",
+   "prereqs": [
+    "contact.orthogonal-chart",
+    "contact.gauss-map",
+    "vectors.frames"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Eq 5.22 Fig 5.19",
+     "pages": [
+      245,
+      246
+     ]
+    }
+   ],
+   "gist": "With an orthogonal chart, the unit grid directions c_u/|c_u|, c_v/|c_v| and the outward normal form a right-handed orthonormal frame at each surface point; it rides along the surface, and here z points outward, unlike the earlier inward contact frames.",
+   "probes": [
+    "Place the Gauss frame at a marked point of a ball chart.",
+    "Walk along a meridian; place the frame at three points along the way.",
+    "Pick how this frame's z differs from the grasp-statics contact frame (outward vs inward)."
+   ]
+  },
+  {
+   "id": "contact.curvature-form",
+   "title": "Curvature form K",
+   "layer": "contact",
+   "prereqs": [
+    "contact.second-fundamental-form",
+    "contact.metric-tensor",
+    "contact.gauss-frame",
+    "linalg.inverse",
+    "linalg.transpose"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Eq 5.21, 5.23",
+     "pages": [
+      245,
+      246
+     ]
+    }
+   ],
+   "gist": "K = M⁻ᵀ II M⁻¹ rescales the second fundamental form to true distances: it says how much the normal tilts toward x and toward y per unit distance moved. A plane has K = 0 and a ball of radius ρ has K = I/ρ.",
+   "probes": [
+    "Set K's two diagonal entries for a cylinder of radius 3 (along and around).",
+    "Two balls of radius 1 and 4; pick the one with the larger K.",
+    "Walk distance 0.5 on a ball of radius 2; set the angle the normal tilts."
+   ]
+  },
+  {
+   "id": "contact.torsion-form",
+   "title": "Torsion form T",
+   "layer": "contact",
+   "prereqs": [
+    "contact.gauss-frame",
+    "contact.metric-tensor",
+    "calculus.partial",
+    "calculus.second-derivative"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Eq 5.24",
+     "pages": [
+      246
+     ]
+    }
+   ],
+   "gist": "The torsion form is a row vector giving how fast the Gauss frame's x and y axes swing about the normal per unit distance moved; it is zero on a plane and, on a ball, nonzero off the equator, where the latitude lines curve.",
+   "probes": [
+    "Walk east along latitude 45° on a unit ball; set how fast the frame turns about the normal per unit distance.",
+    "Pick where the torsion form vanishes on a ball chart.",
+    "Walk along a straight line on a plane; sketch the frame's heading (constant)."
+   ]
+  },
+  {
+   "id": "contact.sphere-parameters",
+   "title": "Ball: curvature, metric, torsion",
+   "layer": "contact",
+   "prereqs": [
+    "contact.curvature-form",
+    "contact.torsion-form",
+    "trig.spherical-coordinates"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Ex 5.6 Fig 5.20",
+     "pages": [
+      247,
+      248
+     ]
+    }
+   ],
+   "gist": "For a ball of radius ρ in latitude–longitude coordinates: K = I/ρ (it bends equally every way), M = diag(ρ, ρ cos u) (longitude steps shrink toward the poles) and T = (0, −tan u / ρ).",
+   "probes": [
+    "Ball of radius 2 at latitude 60°; set M's two entries.",
+    "Sketch the torsion entry against latitude from equator to near the pole.",
+    "Pick the K matrix of a ball of radius 0.5."
+   ]
+  },
+  {
+   "id": "contact.other-shape-parameters",
+   "title": "Curvature of other shapes",
+   "layer": "contact",
+   "prereqs": [
+    "contact.curvature-form",
+    "linalg.ellipsoids",
+    "geometry.torus"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 14–15",
+     "pages": [
+      262
+     ]
+    }
+   ],
+   "gist": "Ellipsoids, paraboloids and tori have curvature that changes from point to point and with direction: an ellipsoid bends most at the tips of its long axis, and a torus bends like a dome on its outer rim but like a saddle on its inner rim.",
+   "probes": [
+    "An ellipse with axes 3 and 1; paint where it bends most.",
+    "Pick the torus points that are dome-like and those that are saddle-like.",
+    "Walk from the tip of a paraboloid outward; sketch its curvature."
+   ]
+  },
+  {
+   "id": "contact.frame-velocity-on-surface",
+   "title": "Gauss frame moving on a surface",
+   "layer": "contact",
+   "prereqs": [
+    "contact.curvature-form",
+    "contact.torsion-form",
+    "rigid.body-velocity",
+    "rigid.rdot-rinv-skew",
+    "calculus.path-chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.1 Lemma 5.10",
+     "pages": [
+      246,
+      247
+     ]
+    }
+   ],
+   "gist": "If the point moves on the surface with coordinate rate α̇, its Gauss frame translates at Mα̇ in the tangent plane, tips about the tangent axes at the rate KMα̇ and spins about the normal at TMα̇.",
+   "probes": [
+    "A point moves at speed 1 on a ball of radius 2; set the frame's tipping rate.",
+    "On a plane, pick how the frame rotates while the point moves.",
+    "A point moves along a cylinder's straight line, then around it; sketch the tipping rate in each phase."
+   ]
+  },
+  {
+   "id": "contact.contact-coordinates",
+   "title": "Contact coordinates η",
+   "layer": "contact",
+   "prereqs": [
+    "contact.surface-chart",
+    "contact.gauss-frame",
+    "geometry.angles"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2 Fig 5.21",
+     "pages": [
+      248,
+      249
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      257
+     ]
+    }
+   ],
+   "gist": "Two touching surfaces are summed up by η = (α_f, α_o, ψ): the chart coordinates of the touch point on the finger and on the object, plus the angle ψ between their u-directions about the normal; five numbers in all.",
+   "probes": [
+    "Two bodies touch; turn one u-arrow onto the other and set ψ.",
+    "Given α_f and α_o, place the touch point on each body.",
+    "Set how many numbers η holds for one contact."
+   ]
+  },
+  {
+   "id": "contact.relative-curvature",
+   "title": "Relative curvature K_f + K̃_o",
+   "layer": "contact",
+   "prereqs": [
+    "contact.curvature-form",
+    "contact.contact-coordinates",
+    "rigid.so2",
+    "linalg.singular-matrix",
+    "linalg.change-of-basis"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2",
+     "pages": [
+      250,
+      251
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 13, 16",
+     "pages": [
+      262
+     ]
+    }
+   ],
+   "gist": "Turning the object's curvature into the finger's axes by ψ and adding the finger's own gives the relative curvature. Two convex balls add, 1/ρ1 + 1/ρ2, but a ball in a matching cup gives zero, and then the contact can jump and the equations break.",
+   "probes": [
+    "A ball of radius 1 rests on a ball of radius 2; set the relative curvature.",
+    "A ball sits in a cup; slide the cup's radius and pick when the relative curvature becomes singular.",
+    "Turn ψ by 90° for a cylinder on a cylinder; pick the new relative curvature matrix."
+   ]
+  },
+  {
+   "id": "contact.touching-poses",
+   "title": "Five numbers fix a touching pose",
+   "layer": "contact",
+   "prereqs": [
+    "contact.relative-curvature",
+    "calculus.implicit-function-theorem",
+    "rigid.se3",
+    "geometry.freedom-count"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2",
+     "pages": [
+      249
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.6.3 Prop 5.12",
+     "pages": [
+      254
+     ]
+    }
+   ],
+   "gist": "Requiring two bodies to touch removes one of the six freedoms of their relative pose, leaving a 5-dimensional set W; where the relative curvature is invertible, η and the relative pose determine each other smoothly.",
+   "probes": [
+    "A ball touches a plane; set how many numbers fix its pose.",
+    "Pick the case where η no longer pins down the pose: ball on plane, ball in a matching cup.",
+    "Slide η one step; place the finger's new pose."
+   ]
+  },
+  {
+   "id": "contact.local-frames",
+   "title": "Frames frozen at the contact",
+   "layer": "contact",
+   "prereqs": [
+    "contact.gauss-frame",
+    "contact.contact-coordinates",
+    "rigid.body-frame"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2 Fig 5.22",
+     "pages": [
+      249,
+      250,
+      251
+     ]
+    }
+   ],
+   "gist": "L_o(t) and L_f(t) are frames glued to object and finger that coincide with the moving contact frames at instant t; a fresh pair is chosen at each instant, so relative motion is read in frames that do not slide.",
+   "probes": [
+    "A ball rolls; mark the touching point now and place where that ball-fixed point is after a quarter turn.",
+    "Pick which frame stays with the ball (L_f) and which follows the touch point (C_f).",
+    "Sketch the distance between L_f and C_f over a short roll."
+   ]
+  },
+  {
+   "id": "contact.contact-velocity-parts",
+   "title": "Rolling, sliding, spinning parts",
+   "layer": "contact",
+   "prereqs": [
+    "contact.local-frames",
+    "rigid.body-velocity",
+    "rigid.adjoint"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2 Eq 5.27",
+     "pages": [
+      249,
+      250
+     ]
+    }
+   ],
+   "gist": "The finger's body velocity relative to the object at the contact splits into six parts: v_x, v_y sliding, v_z along the normal (zero while touching), ω_x, ω_y rolling about tangent axes, and ω_z spinning about the normal.",
+   "probes": [
+    "A puck slides while turning on a table; set each of the six components.",
+    "Match motion clips (roll, slide, spin) to their nonzero components.",
+    "A ball lifts off a table; pick the component that became nonzero."
+   ]
+  },
+  {
+   "id": "contact.rolling-contact",
+   "title": "Pure rolling and pure sliding",
+   "layer": "contact",
+   "prereqs": [
+    "contact.contact-velocity-parts",
+    "physics.rolling-without-slipping"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.1",
+     "pages": [
+      213
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.6.2",
+     "pages": [
+      249
+     ]
+    }
+   ],
+   "gist": "Staying in contact needs v_z = 0; pure rolling also needs no sliding and no spin (v_x = v_y = ω_z = 0), while pure sliding needs no rotation at all; a fingertip can mix these depending on its contact model.",
+   "probes": [
+    "Pick which motion clips are pure rolling.",
+    "A ball of radius 0.5 rolls at 1 rad/s; set the speed of its center.",
+    "Paint which of the six components must be zero for pure sliding."
+   ]
+  },
+  {
+   "id": "contact.contact-equations",
+   "title": "Equations of contact motion",
+   "layer": "contact",
+   "prereqs": [
+    "contact.relative-curvature",
+    "contact.contact-velocity-parts",
+    "contact.frame-velocity-on-surface",
+    "linalg.inverse",
+    "linalg.linear-systems"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2 Thm 5.11 Eq 5.28–5.37",
+     "pages": [
+      250,
+      251,
+      252
+     ]
+    }
+   ],
+   "gist": "Montana's equations: the touch point moves on each surface at rates set by the rolling and sliding speeds through the inverse relative curvature and the metrics; ψ changes by the spin plus torsion terms, and v_z = 0.",
+   "probes": [
+    "A flat finger slides 1 cm/s on a flat block without rolling; draw the contact's motion on each body.",
+    "Double the relative curvature; sketch how far the contact moves per radian rolled.",
+    "Pick which input changes ψ directly (the spin ω_z)."
+   ]
+  },
+  {
+   "id": "contact.rolling-equations",
+   "title": "Rolling contact equations",
+   "layer": "contact",
+   "prereqs": [
+    "contact.contact-equations",
+    "contact.rolling-contact"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2 Cor 5.11.1 Eq 5.38",
+     "pages": [
+      252
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      257
+     ]
+    }
+   ],
+   "gist": "In pure rolling only ω_x and ω_y drive the contact: the touch point moves on each surface by (K_f + K̃_o)⁻¹ applied to the rolling rates, scaled by each metric, and ψ drifts through the torsion terms.",
+   "probes": [
+    "Two equal balls roll on each other; set how far the contact moves on each per radian rolled.",
+    "Double the rolling rate; sketch the contact speed on the finger.",
+    "Roll about the x-axis only; draw the direction the contact moves on the object."
+   ]
+  },
+  {
+   "id": "contact.sphere-on-plane",
+   "title": "Ball rolling on a plane",
+   "layer": "contact",
+   "prereqs": [
+    "contact.rolling-equations",
+    "contact.sphere-parameters"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.2 Ex 5.7 Eq 5.39 Fig 5.23",
+     "pages": [
+      252,
+      253
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 16",
+     "pages": [
+      262
+     ]
+    }
+   ],
+   "gist": "A ball of radius ρ rolling on a table: the contact moves ρ across the table and one radian over the ball per radian rolled; away from the ball's equator ψ also drifts at −tan u_f ω_x, so rolling around a loop can turn the ball.",
+   "probes": [
+    "A ball of radius 2 rolls 0.5 rad about x; place the new contact point on the table.",
+    "Roll a ball around a square path back to its start; pick whether it returns to the same orientation.",
+    "Contact at latitude 45° on the ball, roll at ω_x = 1; set ψ̇."
+   ]
+  },
+  {
+   "id": "contact.planar-rolling",
+   "title": "Rolling in the plane",
+   "layer": "contact",
+   "prereqs": [
+    "contact.contact-equations",
+    "calculus.arc-length-param",
+    "rigid.se2"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 17",
+     "pages": [
+      262,
+      263
+     ]
+    }
+   ],
+   "gist": "For flat shapes with unit-speed charts the contact coordinates are two arc lengths (s_f, s_o); their rates come from the relative motion divided by the summed curvatures K_o + K_f, so a disk rolling on a line advances its contact equally on both.",
+   "probes": [
+    "A disk of radius 2 rolls 0.5 rad on a line; set the arc length travelled on the disk and on the line.",
+    "An ellipse rolls steadily on a line; sketch the contact's speed along the line over one turn.",
+    "Two disks of radii 1 and 3 roll on each other; set s_o for s_f = 1."
+   ]
+  },
+  {
+   "id": "contact.steer-contact",
+   "title": "Rolling to steer the contact",
+   "layer": "contact",
+   "prereqs": [
+    "contact.rolling-equations",
+    "contact.other-shape-parameters"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 15",
+     "pages": [
+      262
+     ]
+    }
+   ],
+   "gist": "Inverting the rolling equations picks the rolling rates that drive the contact along a chosen path on the object, such as straight up one grid line; a curved fingertip can relocate its grip this way without lifting off.",
+   "probes": [
+    "An ellipsoid fingertip on a flat block; drag the rolling-rate arrow so the contact moves straight up the block.",
+    "A ball fingertip of radius 0.5; set the rolling rate for contact speed 2 on the block.",
+    "Pick which rolling axis moves the contact sideways."
+   ]
+  },
+  {
+   "id": "contact.level-set-surfaces",
+   "title": "Surfaces as level sets",
+   "layer": "contact",
+   "prereqs": [
+    "calculus.gradient-normal",
+    "contact.gauss-map"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 19",
+     "pages": [
+      263
+     ]
+    }
+   ],
+   "gist": "A surface can be given as h(x) = 0 instead of by a chart, like x² + y² + z² − ρ² = 0 for a ball; its unit normal is ∇h / |∇h|, and the contact equations can be rewritten in these terms.",
+   "probes": [
+    "The ellipsoid x²/4 + y² + z² = 1; draw the normal at (2, 0, 0) and at (0, 1, 0).",
+    "Pick the gradient direction of x² + y² + z² − ρ² at the top of the ball.",
+    "Scale h by 3; pick whether the unit normal changes."
+   ]
+  },
+  {
+   "id": "contact.rolling-grasp-kinematics",
+   "title": "Grasp kinematics with rolling",
+   "layer": "contact",
+   "prereqs": [
+    "contact.contact-equations",
+    "contact.touching-poses",
+    "contact.moving-contacts",
+    "ode.equations"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.3 Eq 5.40–5.41 Fig 5.24",
+     "pages": [
+      253,
+      254,
+      255
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.7",
+     "pages": [
+      257
+     ]
+    }
+   ],
+   "gist": "With rolling fingertips the constraint keeps its form J_h θ̇ = Gᵀ V_po, but G and J_h now depend on contact coordinates η that evolve by the contact equations; force-closure and manipulability carry over unchanged.",
+   "probes": [
+    "A ball fingertip rolls under a block; sketch the moment arm of its grasp-map column as the contact slides.",
+    "Pick which quantities change during rolling: G, J_h, η, the friction coefficient.",
+    "Roll the fingertip 0.2 rad; place the new contact on the block."
+   ]
+  },
+  {
+   "id": "contact.contact-frame-from-chart",
+   "title": "Contact frame from the chart",
+   "layer": "contact",
+   "prereqs": [
+    "contact.gauss-frame",
+    "contact.metric-tensor",
+    "grasp.finger-constraint",
+    "rigid.homogeneous-matrix"
+   ],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.6.3 Eq 5.42",
+     "pages": [
+      255
+     ]
+    }
+   ],
+   "gist": "Aligning the contact frame with the object's Gauss frame gives g_oc straight from the chart: rotation columns c_u/|c_u|, c_v/|c_v|, n and position c(α); in practice η is measured by sensors rather than integrated, to avoid drift.",
+   "probes": [
+    "Given α on a ball chart, place the contact frame on the ball.",
+    "Sketch the error of an integrated contact location over time versus a measured one.",
+    "Pick the only transform that must be recomputed as the contact moves."
+   ]
+  }
+ ]
+}

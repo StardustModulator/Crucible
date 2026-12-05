@@ -1,0 +1,327 @@
+{
+ "concepts": [
+  {
+   "id": "algebra.half-plane",
+   "title": "Regions cut out by inequalities",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.inequalities",
+    "algebra.linear-functions"
+   ],
+   "book": [],
+   "gist": "A linear inequality like 2x − y > 1 holds on exactly one side of its boundary line; several inequalities together keep only the region where every one of them holds.",
+   "probes": [
+    "The line 2x − y = 1 is drawn; paint the side where 2x − y > 1.",
+    "Three linear inequalities are listed with their lines drawn; paint the region where all three hold at once.",
+    "A test point is dragged across one boundary line; pick which inequality changes from true to false."
+   ]
+  },
+  {
+   "id": "geometry.interior-boundary",
+   "title": "Interior and boundary",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.circles",
+    "algebra.sets",
+    "algebra.inequalities"
+   ],
+   "book": [],
+   "gist": "A point is interior to a region when some small disk (or ball) around it stays inside; boundary points have outside points arbitrarily close. A closed region keeps its boundary, and a flat piece of the plane in space has no interior at all.",
+   "probes": [
+    "A shaded region with five marked points; pick the ones that are interior (a small disk around them stays inside).",
+    "A filled square and a segment are drawn in the plane; paint every interior point of each (the segment has none).",
+    "Shrink a disk around a boundary point; pick whether it can ever fit wholly inside the region."
+   ]
+  },
+  {
+   "id": "geometry.convex-set",
+   "title": "Convex sets",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.points-lines",
+    "algebra.sets"
+   ],
+   "book": [],
+   "gist": "A set is convex when the straight segment between any two of its points stays inside it: disks, triangles and wedges are convex; crescents, stars and rings are not.",
+   "probes": [
+    "Pick every convex shape among a disk, a star, a crescent and a triangle.",
+    "A star shape is drawn; place two points inside it so the segment joining them leaves the star.",
+    "Two convex blobs overlap; paint their overlap and pick whether it is convex."
+   ]
+  },
+  {
+   "id": "vectors.convex-combination",
+   "title": "Convex combinations",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.linear-combination",
+    "arith.mean",
+    "arith.fractions"
+   ],
+   "book": [],
+   "gist": "Weights that are all nonnegative and add to 1 give a weighted average of points: with two points it slides along their segment, with three it fills their triangle, never leaving it.",
+   "probes": [
+    "Three points A, B, C; place the point with weights (0.2, 0.3, 0.5).",
+    "A point inside a triangle is marked; set the three weights on sliders that reproduce it.",
+    "Two points; one weight slider moves from 0 to 1; sketch the path of the weighted point."
+   ]
+  },
+  {
+   "id": "vectors.convex-hull",
+   "title": "Convex hull",
+   "layer": "vectors",
+   "prereqs": [
+    "geometry.convex-set",
+    "vectors.convex-combination"
+   ],
+   "book": [],
+   "gist": "The convex hull of some points is the smallest convex set containing them, the shape a rubber band snaps to around pins; it equals the set of all their convex combinations.",
+   "probes": [
+    "Seven pins are scattered; sketch the rubber band that snaps around them.",
+    "Pick which of the pins are corners of the hull and which lie inside.",
+    "Add one pin outside the hull; paint the area the hull gains."
+   ]
+  },
+  {
+   "id": "vectors.cone",
+   "title": "Convex cones",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.scale",
+    "vectors.add",
+    "geometry.convex-set"
+   ],
+   "book": [],
+   "gist": "A convex cone is a set of vectors that stays closed under stretching by positive numbers and under adding two members: the wedge between two arrows in the plane, or an ice-cream-cone shape in space.",
+   "probes": [
+    "Two arrows u, v from the origin; paint every tip a·u + b·v reachable with a, b ≥ 0.",
+    "Pick which sets are cones: a wedge from the origin, a disk off the origin, a ray, a half-plane through the origin.",
+    "A 3D round cone is shown; place the sum of two vectors on its rim and pick inside, rim or outside."
+   ]
+  },
+  {
+   "id": "vectors.positive-span",
+   "title": "Positive span",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.span",
+    "vectors.cone",
+    "algebra.half-plane"
+   ],
+   "book": [],
+   "gist": "Mixing arrows with only positive weights reaches a cone; the arrows positively span the plane (or space) when that cone is everything, which fails whenever some half-plane through the origin holds them all.",
+   "probes": [
+    "Two arrows are fixed; drag a third so the three positively span the plane.",
+    "Four arrows are drawn; paint every point reachable as a positive mix of them.",
+    "Pick which arrow sets positively span the plane (one set has all arrows in a half-plane)."
+   ]
+  },
+  {
+   "id": "vectors.positive-dependence",
+   "title": "Arrows that balance to zero",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.linear-combination",
+    "vectors.add"
+   ],
+   "book": [],
+   "gist": "Arrows are positively dependent when strictly positive weights make them add to zero, like ropes in a balanced tug of war; any set that positively spans is positively dependent.",
+   "probes": [
+    "Three arrows from one point; set positive weights on sliders so their weighted sum is zero.",
+    "Pick which arrow sets can balance with all weights positive (one set lies in a half-plane).",
+    "Two arrows are given; draw the third arrow that balances them with weight 1 each."
+   ]
+  },
+  {
+   "id": "vectors.hyperplane",
+   "title": "Hyperplanes and their sides",
+   "layer": "vectors",
+   "prereqs": [
+    "geometry.planes",
+    "vectors.dot",
+    "algebra.half-plane"
+   ],
+   "book": [],
+   "gist": "The points x with v·(x − c) = 0 form a line in 2D, a plane in 3D and a hyperplane in general, with v as its normal; the sign of v·(x − c) tells which side x is on.",
+   "probes": [
+    "A normal arrow v at point c is given; draw the line v·(x − c) = 0.",
+    "Paint the side of the line where v·(x − c) > 0.",
+    "Five points are scattered; pick the sign of v·(x − c) for each."
+   ]
+  },
+  {
+   "id": "vectors.separating-hyperplane",
+   "title": "Separating and supporting planes",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.hyperplane",
+    "geometry.convex-set",
+    "geometry.interior-boundary"
+   ],
+   "book": [],
+   "gist": "If a point lies outside a convex set, some hyperplane puts the whole set strictly on one side and the point on the other; if it sits on the boundary, a supporting plane touches there with the set on one side.",
+   "probes": [
+    "A convex blob and an outside point; drag a line that separates them.",
+    "A point on the edge of a convex polygon; draw a supporting line through it.",
+    "A point inside a non-convex crescent's hollow; pick whether any straight line separates it from the crescent."
+   ]
+  },
+  {
+   "id": "vectors.cross-2d",
+   "title": "2D cross product",
+   "layer": "vectors",
+   "prereqs": [
+    "vectors.components",
+    "vectors.cross",
+    "geometry.area",
+    "arith.signed-multiply"
+   ],
+   "book": [],
+   "gist": "For plane vectors a ⊗ b = a_x b_y − a_y b_x = det[a b]; it is positive when b lies counterclockwise from a (within half a turn), negative when clockwise, zero when parallel, and its size is the parallelogram area.",
+   "probes": [
+    "Arrow a is fixed; paint every direction of b that makes a ⊗ b > 0.",
+    "a = (2, 1), b = (1, 3); set a ⊗ b on a dial.",
+    "Rotate b once around a; sketch a ⊗ b against the angle of b."
+   ]
+  },
+  {
+   "id": "linalg.matrix-square-root",
+   "title": "Square root of a matrix",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.positive-definite",
+    "linalg.spectral-theorem",
+    "arith.square-root"
+   ],
+   "book": [],
+   "gist": "A positive definite matrix A has exactly one positive definite M with M·M = A: keep A's eigen-axes and take the square root of each eigenvalue; for a diagonal matrix, root each diagonal entry.",
+   "probes": [
+    "A = diag(9, 4); set the entries of its square root M.",
+    "A stretches the unit circle into an ellipse with axes 9 and 4; draw the ellipse that M makes.",
+    "Pick which matrix squares to diag(1, 16): diag(1, 4), diag(1, 8), diag(0.5, 4)."
+   ]
+  },
+  {
+   "id": "calculus.arc-length-param",
+   "title": "Unit-speed parameterization",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.vector-derivative",
+    "vectors.length",
+    "calculus.integral",
+    "geometry.pi"
+   ],
+   "book": [],
+   "gist": "Re-timing a curve so its point always moves at speed 1 makes the parameter equal to distance travelled along the curve; the circle of radius r becomes (r cos(s/r), r sin(s/r)).",
+   "probes": [
+    "A circle of radius 2 traced at unit speed; place the point at s = π.",
+    "A path is traced unevenly; sketch the distance-travelled curve against time.",
+    "Set the speed of (3 cos t, 3 sin t) and the rescaling that makes it unit speed."
+   ]
+  },
+  {
+   "id": "calculus.curve-curvature",
+   "title": "Curvature of a curve",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.arc-length-param",
+    "calculus.second-derivative",
+    "geometry.circles",
+    "trig.radians"
+   ],
+   "book": [],
+   "gist": "Curvature is how fast the unit tangent turns per unit length travelled: a circle of radius r has curvature 1/r everywhere, a straight line has 0, and tight bends have large curvature.",
+   "probes": [
+    "Set the curvature of a circle of radius 4.",
+    "An ellipse with axes 3 and 1 is traced once; sketch its curvature against distance travelled.",
+    "Drag the radius of the best-fitting circle at a marked point of a wavy curve."
+   ]
+  },
+  {
+   "id": "calculus.gradient-normal",
+   "title": "Gradient is normal to level sets",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.gradient",
+    "calculus.level-sets",
+    "vectors.orthogonal"
+   ],
+   "book": [],
+   "gist": "Moving along a level set keeps f unchanged, so the gradient, which points toward fastest change, is perpendicular to the level curve or surface; for x² + y² + z² = ρ² it points straight out from the center.",
+   "probes": [
+    "Contour lines of f are drawn; draw the gradient arrow at a marked point.",
+    "On the ellipse x²/4 + y² = 1, draw the normal at (2, 0) and at (0, 1).",
+    "Pick the direction along which f stays constant at a point where ∇f = (1, 1)."
+   ]
+  },
+  {
+   "id": "calculus.implicit-function-theorem",
+   "title": "Implicit function theorem",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.jacobian-matrix",
+    "calculus.linearization",
+    "linalg.inverse",
+    "calculus.level-sets"
+   ],
+   "book": [],
+   "gist": "When equations F(x, y) = 0 have an invertible Jacobian in the unknowns y at a solution, every nearby x still has exactly one nearby solution y(x), changing smoothly; where that Jacobian is singular, solutions may merge, split or jump.",
+   "probes": [
+    "The circle x² + y² = 1 is drawn; paint the points where y cannot be written as a smooth function of x near them.",
+    "Slide x near 0.6 on the circle's upper half; sketch y(x).",
+    "At x = 1 on the circle, pick what happens to the two solutions y as x passes 1."
+   ]
+  },
+  {
+   "id": "trig.spherical-coordinates",
+   "title": "Latitude–longitude coordinates",
+   "layer": "trig",
+   "prereqs": [
+    "trig.polar",
+    "geometry.spheres",
+    "trig.sin-cos"
+   ],
+   "book": [],
+   "gist": "A point on a ball of radius ρ is named by latitude u and longitude v: (ρ cos u cos v, ρ cos u sin v, ρ sin u); circles of latitude have radius ρ cos u, shrinking toward the poles.",
+   "probes": [
+    "A globe of radius 1; place the point with latitude 30° and longitude 90°.",
+    "Set the radius of the latitude circle at u = 60° on a ball of radius 2.",
+    "Sketch the length of one degree of longitude against latitude from equator to pole."
+   ]
+  },
+  {
+   "id": "physics.static-friction-limit",
+   "title": "Coulomb friction limit",
+   "layer": "physics",
+   "prereqs": [
+    "physics.friction",
+    "algebra.inequalities",
+    "arith.absolute-value"
+   ],
+   "book": [],
+   "gist": "Static friction can supply any sideways force up to μ times the normal force; push sideways harder than μN and the contact slips. μ depends on the two materials: roughly 0.25–0.6 for wood or metals, above 1 for rubber.",
+   "probes": [
+    "A block presses down with 10 N and μ = 0.4; set the largest sideways push it resists.",
+    "Raise the sideways push on a slider; sketch the friction force until slipping starts.",
+    "Pick which pair slips first under the same push: steel on steel, rubber on concrete, wood on wood."
+   ]
+  },
+  {
+   "id": "physics.rolling-without-slipping",
+   "title": "Rolling without slipping",
+   "layer": "physics",
+   "prereqs": [
+    "physics.angular-velocity",
+    "physics.velocity",
+    "geometry.pi"
+   ],
+   "book": [],
+   "gist": "A wheel rolls without slipping when its touching point has zero velocity relative to the ground; turning by angle θ then moves it forward by rθ, so the contact traces equal lengths on wheel and ground.",
+   "probes": [
+    "A wheel of radius 0.5 turns a quarter turn without slipping; place its new center.",
+    "Set the center speed of a radius-2 wheel spinning at 3 rad/s without slipping.",
+    "Mark a point on the rim; sketch its path as the wheel rolls one full turn."
+   ]
+  }
+ ]
+}

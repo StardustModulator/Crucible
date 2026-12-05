@@ -1,0 +1,960 @@
+{
+ "range": [
+  229,
+  282
+ ],
+ "pages": [
+  {
+   "pdf": 229,
+   "book": 211,
+   "ch": 5,
+   "sec": "5 intro–5.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.multifingered-hand",
+    "grasp.grasping-constraint",
+    "grasp.grasp-map",
+    "contact.moving-contacts",
+    "grasp.manipulable-grasp",
+    "kinematics.open-chain",
+    "rigid.rigid-body",
+    "rigid.wrench"
+   ]
+  },
+  {
+   "pdf": 230,
+   "book": 212,
+   "ch": 5,
+   "sec": "5.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.multifingered-hand",
+    "grasp.velocity-constraint",
+    "grasp.grasp-planning",
+    "rigid.dof-count",
+    "kinematics.open-chain"
+   ]
+  },
+  {
+   "pdf": 231,
+   "book": 213,
+   "ch": 5,
+   "sec": "5.1",
+   "kind": "content",
+   "concepts": [
+    "control.feedback-idea",
+    "grasp.multifingered-hand",
+    "grasp.coordinated-lifting",
+    "grasp.grasp-planning",
+    "grasp.force-closure",
+    "grasp.manipulable-grasp",
+    "grasp.grasping-constraint",
+    "contact.rolling-contact",
+    "kinematics.parallel-manipulator",
+    "rigid.wrench"
+   ]
+  },
+  {
+   "pdf": 232,
+   "book": 214,
+   "ch": 5,
+   "sec": "5.1–5.2.1",
+   "kind": "content",
+   "concepts": [
+    "dynamics.manipulator-equation",
+    "kinematics.redundant-manipulator",
+    "grasp.multifingered-hand",
+    "grasp.grasp-planning",
+    "grasp.contact-frame",
+    "grasp.contact-map",
+    "rigid.rigid-body",
+    "rigid.wrench",
+    "physics.center-of-mass"
+   ]
+  },
+  {
+   "pdf": 233,
+   "book": 215,
+   "ch": 5,
+   "sec": "5.2.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.contact-frame",
+    "grasp.wrench-basis",
+    "grasp.frictionless-point-contact",
+    "rigid.homogeneous-matrix",
+    "rigid.base-tool-object",
+    "rigid.se3",
+    "vectors.frames",
+    "rigid.wrench",
+    "algebra.inequalities"
+   ]
+  },
+  {
+   "pdf": 234,
+   "book": 216,
+   "ch": 5,
+   "sec": "5.2.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.frictionless-point-contact",
+    "grasp.friction-cone",
+    "physics.static-friction-limit",
+    "physics.friction",
+    "arith.absolute-value",
+    "trig.inverse-trig",
+    "vectors.cone"
+   ]
+  },
+  {
+   "pdf": 235,
+   "book": 217,
+   "ch": 5,
+   "sec": "5.2.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.friction-cone",
+    "grasp.point-contact-with-friction",
+    "grasp.soft-finger-contact",
+    "grasp.wrench-basis",
+    "physics.torque",
+    "trig.tan",
+    "vectors.length"
+   ]
+  },
+  {
+   "pdf": 236,
+   "book": 218,
+   "ch": 5,
+   "sec": "5.2.1–5.2.2",
+   "kind": "content",
+   "concepts": [
+    "physics.static-friction-limit",
+    "grasp.friction-cone",
+    "grasp.wrench-basis",
+    "grasp.contact-model",
+    "grasp.line-plane-contact",
+    "grasp.contact-map",
+    "grasp.planar-grasp-map",
+    "geometry.interior-boundary",
+    "vectors.cone",
+    "rigid.equivalent-wrench",
+    "rigid.spatial-body-wrench",
+    "rigid.adjoint",
+    "linalg.transpose"
+   ]
+  },
+  {
+   "pdf": 237,
+   "book": 219,
+   "ch": 5,
+   "sec": "5.2.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.contact-model",
+    "grasp.frictionless-point-contact",
+    "grasp.point-contact-with-friction",
+    "grasp.soft-finger-contact",
+    "grasp.contact-map",
+    "grasp.grasp-map",
+    "rigid.adding-wrenches",
+    "rigid.grasp-wrench-preview",
+    "linalg.block-matrices"
+   ]
+  },
+  {
+   "pdf": 238,
+   "book": 220,
+   "ch": 5,
+   "sec": "5.2.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.grasp-map",
+    "grasp.contact-model",
+    "grasp.frictionless-grasp-map",
+    "grasp.soft-finger-box",
+    "algebra.cartesian-product",
+    "geometry.interior-boundary",
+    "vectors.cross",
+    "vectors.cone"
+   ]
+  },
+  {
+   "pdf": 239,
+   "book": 221,
+   "ch": 5,
+   "sec": "5.2.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.soft-finger-box",
+    "grasp.contact-map",
+    "grasp.grasp-map",
+    "grasp.soft-finger-contact",
+    "rigid.rotation-matrix",
+    "rigid.hat-map",
+    "algebra.cartesian-product"
+   ]
+  },
+  {
+   "pdf": 240,
+   "book": 222,
+   "ch": 5,
+   "sec": "5.2.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.planar-grasp-map",
+    "grasp.point-contact-with-friction",
+    "grasp.friction-cone",
+    "grasp.wrench-basis",
+    "rigid.se2",
+    "rigid.so2",
+    "rigid.planar-velocity-adjoint"
+   ]
+  },
+  {
+   "pdf": 241,
+   "book": 223,
+   "ch": 5,
+   "sec": "5.3.1",
+   "kind": "content",
+   "concepts": [
+    "physics.gravity",
+    "grasp.force-closure",
+    "grasp.internal-force",
+    "grasp.planar-grasp-map",
+    "linalg.null-space",
+    "linalg.range",
+    "algebra.onto-one-to-one",
+    "geometry.interior-boundary"
+   ]
+  },
+  {
+   "pdf": 242,
+   "book": 224,
+   "ch": 5,
+   "sec": "5.3.1–5.3.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.internal-force",
+    "grasp.squeeze-test",
+    "grasp.force-closure",
+    "grasp.frictionless-grasp-map",
+    "grasp.frictionless-positive-span",
+    "calculus.limits",
+    "linalg.rank",
+    "algebra.onto-one-to-one",
+    "vectors.cone",
+    "vectors.positive-span"
+   ]
+  },
+  {
+   "pdf": 243,
+   "book": 225,
+   "ch": 5,
+   "sec": "5.3.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.frictionless-positive-span",
+    "grasp.hull-contains-origin",
+    "vectors.positive-dependence",
+    "vectors.positive-span",
+    "geometry.convex-set",
+    "vectors.convex-combination",
+    "vectors.convex-hull",
+    "vectors.separating-hyperplane",
+    "vectors.hyperplane"
+   ]
+  },
+  {
+   "pdf": 244,
+   "book": 226,
+   "ch": 5,
+   "sec": "5.3.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.frictionless-positive-span",
+    "grasp.hull-contains-origin",
+    "grasp.one-sided-plane-test",
+    "grasp.four-push-rectangle",
+    "grasp.planar-grasp-map",
+    "vectors.hyperplane",
+    "vectors.separating-hyperplane",
+    "geometry.interior-boundary",
+    "vectors.orthogonal",
+    "vectors.dot"
+   ]
+  },
+  {
+   "pdf": 245,
+   "book": 227,
+   "ch": 5,
+   "sec": "5.3.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.four-push-rectangle",
+    "grasp.one-sided-plane-test",
+    "grasp.hull-contains-origin",
+    "grasp.planar-grasp-map",
+    "vectors.convex-hull",
+    "vectors.cross",
+    "vectors.dot"
+   ]
+  },
+  {
+   "pdf": 246,
+   "book": 228,
+   "ch": 5,
+   "sec": "5.3.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.four-push-rectangle",
+    "grasp.frictionless-positive-span",
+    "grasp.hull-contains-origin",
+    "grasp.one-sided-plane-test",
+    "grasp.friction-cone-edges",
+    "grasp.friction-cone",
+    "grasp.planar-grasp-map",
+    "vectors.cone",
+    "vectors.positive-span"
+   ]
+  },
+  {
+   "pdf": 247,
+   "book": 229,
+   "ch": 5,
+   "sec": "5.3.2–5.4.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.faceted-cone",
+    "grasp.friction-cone",
+    "grasp.point-contact-with-friction",
+    "grasp.hull-contains-origin",
+    "grasp.grasp-planning",
+    "grasp.contacts-needed-table",
+    "grasp.exceptional-surface",
+    "vectors.convex-hull"
+   ]
+  },
+  {
+   "pdf": 248,
+   "book": 230,
+   "ch": 5,
+   "sec": "5.4.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.exceptional-surface",
+    "grasp.frictionless-grasp-map",
+    "grasp.min-contacts-bound",
+    "grasp.max-contacts-bound",
+    "grasp.hull-contains-origin",
+    "vectors.positive-span",
+    "vectors.positive-dependence",
+    "vectors.convex-hull",
+    "geometry.interior-boundary",
+    "geometry.circles",
+    "geometry.spheres"
+   ]
+  },
+  {
+   "pdf": 249,
+   "book": 231,
+   "ch": 5,
+   "sec": "5.4.1",
+   "kind": "content",
+   "concepts": [
+    "geometry.triangles",
+    "grasp.contacts-needed-table",
+    "grasp.min-contacts-bound",
+    "grasp.max-contacts-bound",
+    "grasp.exceptional-surface",
+    "grasp.point-contact-with-friction",
+    "grasp.soft-finger-contact",
+    "grasp.frictionless-point-contact",
+    "vectors.positive-span",
+    "trig.tan"
+   ]
+  },
+  {
+   "pdf": 250,
+   "book": 232,
+   "ch": 5,
+   "sec": "5.4.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.antipodal-grasp",
+    "grasp.antipodal-inequalities",
+    "grasp.friction-cone",
+    "grasp.point-contact-with-friction",
+    "grasp.force-closure",
+    "vectors.cross-2d",
+    "linalg.determinant",
+    "algebra.inequalities",
+    "vectors.unit"
+   ]
+  },
+  {
+   "pdf": 251,
+   "book": 233,
+   "ch": 5,
+   "sec": "5.4.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.force-closure-region",
+    "grasp.independent-regions",
+    "grasp.grasp-planning",
+    "grasp.antipodal-inequalities",
+    "grasp.spatial-antipodal",
+    "grasp.soft-finger-contact",
+    "algebra.half-plane",
+    "algebra.cartesian-product"
+   ]
+  },
+  {
+   "pdf": 252,
+   "book": 234,
+   "ch": 5,
+   "sec": "5.4.2–5.5.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.force-closure-region",
+    "grasp.velocity-constraint",
+    "grasp.finger-kinematics",
+    "grasp.point-contact-with-friction",
+    "grasp.soft-finger-contact",
+    "grasp.contact-frame",
+    "jacobian.spatial-jacobian",
+    "jacobian.body-jacobian",
+    "kinematics.poe-formula",
+    "rigid.adjoint"
+   ]
+  },
+  {
+   "pdf": 253,
+   "book": 235,
+   "ch": 5,
+   "sec": "5.5.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.finger-kinematics",
+    "grasp.velocity-constraint",
+    "grasp.wrench-basis",
+    "grasp.frictionless-point-contact",
+    "grasp.contact-relative-velocity",
+    "rigid.reciprocal-twist-wrench",
+    "rigid.body-velocity",
+    "rigid.body-velocity-chain",
+    "rigid.velocity-identities",
+    "linalg.transpose"
+   ]
+  },
+  {
+   "pdf": 254,
+   "book": 236,
+   "ch": 5,
+   "sec": "5.5.1",
+   "kind": "content",
+   "concepts": [
+    "grasp.contact-relative-velocity",
+    "grasp.finger-constraint",
+    "grasp.hand-jacobian",
+    "grasp.grasping-constraint",
+    "grasp.contact-map",
+    "rigid.body-velocity-chain",
+    "rigid.adjoint-inverse",
+    "rigid.compose-transforms",
+    "linalg.block-matrices"
+   ]
+  },
+  {
+   "pdf": 255,
+   "book": 237,
+   "ch": 5,
+   "sec": "5.5.1–5.5.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.grasping-constraint",
+    "grasp.hand-jacobian",
+    "grasp.grasp-map",
+    "grasp.contact-model",
+    "grasp.wrench-basis",
+    "grasp.force-closure",
+    "grasp.manipulable-grasp"
+   ]
+  },
+  {
+   "pdf": 256,
+   "book": 238,
+   "ch": 5,
+   "sec": "5.5.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.grasp-duality",
+    "grasp.manipulable-grasp",
+    "grasp.hand-internal-motion",
+    "grasp.contact-joint-torques",
+    "grasp.grasp-map",
+    "grasp.friction-cone",
+    "linalg.range",
+    "linalg.null-space",
+    "algebra.onto-one-to-one",
+    "kinematics.redundant-manipulator",
+    "jacobian.internal-motion",
+    "jacobian.end-effector-forces",
+    "physics.work"
+   ]
+  },
+  {
+   "pdf": 257,
+   "book": 239,
+   "ch": 5,
+   "sec": "5.5.2",
+   "kind": "content",
+   "concepts": [
+    "grasp.closure-vs-manipulable",
+    "grasp.structural-forces",
+    "grasp.contact-joint-torques",
+    "grasp.grasp-duality",
+    "grasp.internal-force",
+    "grasp.hand-internal-motion",
+    "grasp.force-closure",
+    "grasp.manipulable-grasp",
+    "jacobian.resist-vs-apply",
+    "jacobian.structural-wrenches",
+    "linalg.null-space",
+    "linalg.pseudo-inverse"
+   ]
+  },
+  {
+   "pdf": 258,
+   "book": 240,
+   "ch": 5,
+   "sec": "5.5.2–5.5.3",
+   "kind": "content",
+   "concepts": [
+    "grasp.closure-vs-manipulable",
+    "grasp.scara-fingers-box",
+    "grasp.soft-finger-box",
+    "grasp.grasp-map",
+    "grasp.wrench-basis",
+    "grasp.hand-jacobian",
+    "jacobian.scara-jacobian",
+    "rigid.inverse-transform",
+    "rigid.compose-transforms",
+    "rigid.adjoint-inverse"
+   ]
+  },
+  {
+   "pdf": 259,
+   "book": 241,
+   "ch": 5,
+   "sec": "5.5.3",
+   "kind": "content",
+   "concepts": [
+    "grasp.scara-fingers-box",
+    "grasp.finger-constraint",
+    "rigid.adjoint-inverse",
+    "rigid.adjoint",
+    "rigid.hat-map",
+    "rigid.rotation-matrix"
+   ]
+  },
+  {
+   "pdf": 260,
+   "book": 242,
+   "ch": 5,
+   "sec": "5.5.3–5.6",
+   "kind": "content",
+   "concepts": [
+    "grasp.scara-fingers-box",
+    "grasp.hand-jacobian",
+    "grasp.manipulable-grasp",
+    "grasp.hand-internal-motion",
+    "grasp.force-closure",
+    "contact.moving-contacts",
+    "linalg.range",
+    "trig.angle-sum"
+   ]
+  },
+  {
+   "pdf": 261,
+   "book": 243,
+   "ch": 5,
+   "sec": "5.6–5.6.1",
+   "kind": "content",
+   "concepts": [
+    "contact.moving-contacts",
+    "contact.surface-chart",
+    "contact.regular-surface",
+    "contact.tangent-plane",
+    "calculus.partial",
+    "calculus.continuity",
+    "algebra.onto-one-to-one",
+    "algebra.inverse-functions",
+    "vectors.independence"
+   ]
+  },
+  {
+   "pdf": 262,
+   "book": 244,
+   "ch": 5,
+   "sec": "5.6.1",
+   "kind": "content",
+   "concepts": [
+    "calculus.multiple-integral",
+    "contact.tangent-plane",
+    "contact.orthogonal-chart",
+    "contact.first-fundamental-form",
+    "contact.metric-tensor",
+    "contact.gauss-map",
+    "linalg.positive-definite",
+    "linalg.symmetric",
+    "linalg.matrix-square-root",
+    "linalg.quadratic-forms",
+    "geometry.area",
+    "calculus.integral",
+    "vectors.dot",
+    "vectors.span"
+   ]
+  },
+  {
+   "pdf": 263,
+   "book": 245,
+   "ch": 5,
+   "sec": "5.6.1",
+   "kind": "content",
+   "concepts": [
+    "contact.gauss-map",
+    "contact.second-fundamental-form",
+    "contact.curvature-form",
+    "contact.gauss-frame",
+    "contact.metric-tensor",
+    "calculus.curve-curvature",
+    "calculus.arc-length-param",
+    "vectors.cross",
+    "vectors.unit",
+    "geometry.spheres",
+    "linalg.quadratic-forms",
+    "linalg.inverse"
+   ]
+  },
+  {
+   "pdf": 264,
+   "book": 246,
+   "ch": 5,
+   "sec": "5.6.1",
+   "kind": "content",
+   "concepts": [
+    "dynamics.christoffel",
+    "contact.curvature-form",
+    "contact.torsion-form",
+    "contact.gauss-frame",
+    "contact.frame-velocity-on-surface",
+    "contact.surface-chart",
+    "calculus.partial",
+    "algebra.parametric-paths",
+    "rigid.se3"
+   ]
+  },
+  {
+   "pdf": 265,
+   "book": 247,
+   "ch": 5,
+   "sec": "5.6.1",
+   "kind": "content",
+   "concepts": [
+    "contact.frame-velocity-on-surface",
+    "contact.sphere-parameters",
+    "contact.metric-tensor",
+    "contact.curvature-form",
+    "contact.torsion-form",
+    "rigid.body-velocity",
+    "rigid.rdot-rinv-skew",
+    "rigid.hat-map",
+    "trig.spherical-coordinates",
+    "calculus.vector-derivative"
+   ]
+  },
+  {
+   "pdf": 266,
+   "book": 248,
+   "ch": 5,
+   "sec": "5.6.1–5.6.2",
+   "kind": "content",
+   "concepts": [
+    "contact.sphere-parameters",
+    "contact.orthogonal-chart",
+    "contact.contact-coordinates",
+    "contact.surface-chart",
+    "trig.spherical-coordinates",
+    "trig.tan",
+    "geometry.angles"
+   ]
+  },
+  {
+   "pdf": 267,
+   "book": 249,
+   "ch": 5,
+   "sec": "5.6.2",
+   "kind": "content",
+   "concepts": [
+    "contact.contact-coordinates",
+    "contact.touching-poses",
+    "contact.local-frames",
+    "contact.contact-velocity-parts",
+    "contact.rolling-contact",
+    "contact.gauss-frame",
+    "rigid.body-velocity",
+    "rigid.se3"
+   ]
+  },
+  {
+   "pdf": 268,
+   "book": 250,
+   "ch": 5,
+   "sec": "5.6.2",
+   "kind": "content",
+   "concepts": [
+    "contact.local-frames",
+    "contact.contact-velocity-parts",
+    "contact.relative-curvature",
+    "contact.contact-equations",
+    "contact.metric-tensor",
+    "contact.torsion-form",
+    "rigid.adjoint",
+    "rigid.body-velocity-chain",
+    "rigid.so2",
+    "linalg.inverse"
+   ]
+  },
+  {
+   "pdf": 269,
+   "book": 251,
+   "ch": 5,
+   "sec": "5.6.2",
+   "kind": "content",
+   "concepts": [
+    "contact.relative-curvature",
+    "contact.contact-equations",
+    "contact.local-frames",
+    "contact.frame-velocity-on-surface",
+    "linalg.singular-matrix",
+    "rigid.body-velocity-chain"
+   ]
+  },
+  {
+   "pdf": 270,
+   "book": 252,
+   "ch": 5,
+   "sec": "5.6.2",
+   "kind": "content",
+   "concepts": [
+    "contact.contact-equations",
+    "contact.frame-velocity-on-surface",
+    "contact.rolling-equations",
+    "contact.rolling-contact",
+    "contact.sphere-on-plane"
+   ]
+  },
+  {
+   "pdf": 271,
+   "book": 253,
+   "ch": 5,
+   "sec": "5.6.2–5.6.3",
+   "kind": "content",
+   "concepts": [
+    "contact.sphere-on-plane",
+    "contact.sphere-parameters",
+    "contact.curvature-form",
+    "contact.metric-tensor",
+    "contact.torsion-form",
+    "contact.rolling-equations",
+    "contact.rolling-grasp-kinematics",
+    "contact.moving-contacts"
+   ]
+  },
+  {
+   "pdf": 272,
+   "book": 254,
+   "ch": 5,
+   "sec": "5.6.3",
+   "kind": "content",
+   "concepts": [
+    "contact.rolling-grasp-kinematics",
+    "contact.touching-poses",
+    "contact.contact-equations",
+    "grasp.grasping-constraint",
+    "grasp.hand-jacobian",
+    "grasp.grasp-map",
+    "grasp.velocity-constraint",
+    "calculus.implicit-function-theorem",
+    "ode.equations"
+   ]
+  },
+  {
+   "pdf": 273,
+   "book": 255,
+   "ch": 5,
+   "sec": "5.6.3",
+   "kind": "content",
+   "concepts": [
+    "contact.rolling-grasp-kinematics",
+    "contact.contact-frame-from-chart",
+    "contact.gauss-frame",
+    "contact.metric-tensor",
+    "grasp.finger-constraint",
+    "grasp.force-closure",
+    "grasp.manipulable-grasp",
+    "rigid.adjoint-inverse",
+    "rigid.homogeneous-matrix"
+   ]
+  },
+  {
+   "pdf": 274,
+   "book": 256,
+   "ch": 5,
+   "sec": "5.7",
+   "kind": "summary",
+   "concepts": [
+    "grasp.contact-model",
+    "grasp.wrench-basis",
+    "grasp.friction-cone",
+    "grasp.contact-map",
+    "grasp.grasp-map",
+    "grasp.force-closure",
+    "grasp.squeeze-test",
+    "grasp.internal-force",
+    "grasp.grasping-constraint",
+    "grasp.hand-jacobian"
+   ]
+  },
+  {
+   "pdf": 275,
+   "book": 257,
+   "ch": 5,
+   "sec": "5.7–5.8",
+   "kind": "summary",
+   "concepts": [
+    "grasp.hand-jacobian",
+    "grasp.grasp-duality",
+    "grasp.manipulable-grasp",
+    "grasp.closure-vs-manipulable",
+    "contact.rolling-equations",
+    "contact.contact-coordinates",
+    "contact.rolling-grasp-kinematics"
+   ]
+  },
+  {
+   "pdf": 276,
+   "book": 258,
+   "ch": 5,
+   "sec": "5.8",
+   "kind": "references",
+   "concepts": []
+  },
+  {
+   "pdf": 277,
+   "book": 259,
+   "ch": 5,
+   "sec": "5.9",
+   "kind": "exercises",
+   "concepts": [
+    "grasp.planar-grasp-map",
+    "grasp.frictionless-grasp-map",
+    "grasp.frictionless-positive-span",
+    "grasp.one-sided-plane-test",
+    "grasp.hull-contains-origin",
+    "grasp.friction-cone-edges",
+    "grasp.point-contact-with-friction",
+    "grasp.antipodal-grasp",
+    "grasp.spatial-antipodal",
+    "grasp.soft-finger-contact",
+    "grasp.force-closure",
+    "grasp.line-plane-contact"
+   ]
+  },
+  {
+   "pdf": 278,
+   "book": 260,
+   "ch": 5,
+   "sec": "5.9",
+   "kind": "exercises",
+   "concepts": [
+    "grasp.line-plane-contact",
+    "grasp.contact-model",
+    "grasp.contacts-needed-table",
+    "grasp.antipodal-grasp",
+    "grasp.spatial-antipodal",
+    "grasp.prehensile",
+    "grasp.squeeze-test",
+    "geometry.interior-boundary",
+    "vectors.cone"
+   ]
+  },
+  {
+   "pdf": 279,
+   "book": 261,
+   "ch": 5,
+   "sec": "5.9",
+   "kind": "exercises",
+   "concepts": [
+    "geometry.circles",
+    "geometry.triangles",
+    "grasp.prehensile",
+    "grasp.squeeze-test",
+    "grasp.antipodal-grasp",
+    "grasp.force-closure-region",
+    "grasp.independent-regions",
+    "grasp.finger-constraint",
+    "grasp.grasping-constraint",
+    "grasp.closure-vs-manipulable",
+    "grasp.manipulable-grasp",
+    "grasp.scara-fingers-box"
+   ]
+  },
+  {
+   "pdf": 280,
+   "book": 262,
+   "ch": 5,
+   "sec": "5.9",
+   "kind": "exercises",
+   "concepts": [
+    "linalg.ellipsoids",
+    "geometry.torus",
+    "grasp.constraint-by-differentiation",
+    "grasp.scara-fingers-box",
+    "contact.relative-curvature",
+    "contact.other-shape-parameters",
+    "contact.steer-contact",
+    "contact.sphere-on-plane",
+    "contact.planar-rolling",
+    "contact.rolling-equations",
+    "calculus.arc-length-param",
+    "rigid.se2"
+   ]
+  },
+  {
+   "pdf": 281,
+   "book": 263,
+   "ch": 5,
+   "sec": "5.9",
+   "kind": "exercises",
+   "concepts": [
+    "contact.planar-rolling",
+    "grasp.coordinated-lifting",
+    "contact.level-set-surfaces",
+    "calculus.gradient-normal",
+    "calculus.level-sets",
+    "calculus.curve-curvature",
+    "linalg.ellipsoids"
+   ]
+  },
+  {
+   "pdf": 282,
+   "book": 264,
+   "ch": 5,
+   "sec": "5.9",
+   "kind": "blank",
+   "concepts": []
+  }
+ ]
+}
