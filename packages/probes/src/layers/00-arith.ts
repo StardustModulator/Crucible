@@ -1,7 +1,7 @@
 // Arithmetic: the floor every concept in the book stands on.
 // Gold-standard probes — later layers copy these patterns.
 import {
-  defineProbe, lineScene, scene2, hop, hops, pile, ring, nudge, bracket, note, mark,
+  defineProbe, lineScene, scene2, hop, hops, pile, ring, box, nudge, bracket, note, mark,
   truthPoint, truthText, distinct, scramble, snapTo, n, type El2, type V2,
 } from '../kit.ts';
 
@@ -43,12 +43,18 @@ const addPiles = defineProbe<{ a: number; b: number }, number>({
   truth: ({ a, b }) => a + b,
   reveal: ({ a, b }) => [pile(a + b, [-2.2, -0.6], 'truth', 10), truthText([0, -2], `${a} + ${b} = ${a + b}`)],
   hints: ({ a, b }) => [
-    [ring([-3.5, 0.9], 1.5), ring([1.5, 0.9], 1.5)],
-    [note([-3.5, -0.6], `${a}`), note([1.5, -0.6], `${b}`)],
+    [pileBox(a, [-4.4, 1.2]), pileBox(b, [0.6, 1.2])],
+    [note([-4.4 + (Math.min(a, 5) - 1) * 0.225, -0.2], `${a}`), note([0.6 + (Math.min(b, 5) - 1) * 0.225, -0.2], `${b}`)],
     [note([0, -1.6], `more than ${Math.max(a, b)}`)],
     [pile(a + b, [-2.2, -0.6], 'hint', 10)],
   ],
 });
+
+/** An amber box around a pile made by pile(n, at) (5 per row, 0.45 apart). */
+function pileBox(n: number, at: V2): El2 {
+  const cols = Math.min(n, 5), rows = Math.ceil(n / 5), w = (cols - 1) * 0.45 + 0.8, h = (rows - 1) * 0.45 + 0.8;
+  return box([at[0] + ((cols - 1) * 0.45) / 2, at[1] - ((rows - 1) * 0.45) / 2], w, h);
+}
 
 /** A pile loses some dots: how many remain? */
 const subPile = defineProbe<{ a: number; b: number }, number>({

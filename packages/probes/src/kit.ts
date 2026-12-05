@@ -54,7 +54,7 @@ export const hops = (a: number, step: number, count: number, role: Role = 'given
 export function pile(count: number, at: V2, role: Role = 'given', cols = 5, gap = 0.45): El2 {
   const pts: V2[] = [];
   for (let k = 0; k < count; k++) pts.push([at[0] + (k % cols) * gap, at[1] - Math.floor(k / cols) * gap]);
-  return { k: 'dots', pts, role, size: 7 };
+  return { k: 'dots', pts, role };
 }
 
 // ───────────── hints ─────────────
