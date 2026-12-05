@@ -1471,7 +1471,7 @@ const interiorCount = defineProbe<{ rg: Region; pts: V2[]; kinds: number[] }, nu
   reveal: ({ pts, kinds }) => pts.map((p, i) => kinds[i] === 0 ? truthPoint(p, 'interior') : dot2(p, 'fixed')).concat([truthText([0, -4.4], `${kinds.filter((k) => k === 0).length} interior`, 18)]),
   hints: ({ pts, kinds }) => [
     pts.map((p) => ring(p, 0.45)),
-    [note([0, 4.4], 'tiny disk test', 15)],
+    [note([-3.6, 4.5], 'tiny disk test', 15)],
     pts.map((p) => circ(p, 0.35, 'hint', true)),
     pts.flatMap((p, i) => kinds[i] === 1 ? [note(pl(p, [0, -0.6]), 'edge', 13)] : []),
   ],
@@ -1665,13 +1665,13 @@ const dimCount = defineProbe<{ o: Obj }, number>({
     return [
       [ring3(ant, 0.25)],
       [dirs[0] ? nudge3(ant, p3(add(ant, scale(dirs[0], 0.8))), 'walk') : note3(p3(add(ant, [0, 0, 0.5])), 'stuck?')],
-      [note3([0, 0, 3.3], 'stay on shape')],
+      [note3([1.8, -1.8, 0.1], 'stay on shape')],
       dirs.length ? dirArrows(ant, dirs) : [note3(p3(add(ant, [0, 0, -0.5])), 'cannot move')],
     ];
   },
   misconceptions: [
-    { test: (p, { o }) => OBJ_DIM[o] === 1 && p === 2, hint: () => [note3([0, 0, 2.8], 'just the line')] },
-    { test: (p, { o }) => OBJ_DIM[o] === 2 && p === 3, hint: () => [note3([0, 0, 2.8], 'just the skin')] },
+    { test: (p, { o }) => OBJ_DIM[o] === 1 && p === 2, hint: () => [note3([0, 0, 2.6], 'just the line')] },
+    { test: (p, { o }) => OBJ_DIM[o] === 2 && p === 3, hint: () => [note3([0, 0, 2.6], 'just the skin')] },
   ],
 });
 
@@ -1734,7 +1734,7 @@ const oddDim = defineProbe<{ pics: Pic[]; answer: number }, number>({
       pics.map((_, i) => ring([1.4 + 2.85 * i, 0.15], 1.25)),
       [note([5.5, 1.45], 'zoom into parts', 14)],
       pics.flatMap((p, i) => spots(p, [1.4 + 2.85 * i, 0.15]).map((s) => circ(s, 0.2, 'hint', true))),
-      pics.flatMap((p, i) => spots(p, [1.4 + 2.85 * i, 0.15]).map((s, k) => note(pl(s, [0.35, 0.3]), dims(p)[k]!, 13))),
+      spots(pics[0]!, [1.4, 0.15]).map((s, k) => note(pl(s, [0.35, 0.3]), `${dims(pics[0]!)[k]}D`, 14)),
     ];
   },
 });

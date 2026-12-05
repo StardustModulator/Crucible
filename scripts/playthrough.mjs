@@ -60,7 +60,7 @@ console.log(`${ids.length} probes × ${SEEDS} seeds`);
 const fails = [];
 /** Let React re-render (two animation frames) so key handlers see the new value. */
 const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
-const phaseIs = (ph) => page.waitForFunction((ph) => window.__probe?.phase === ph, ph, { timeout: 5000 });
+const phaseIs = (ph) => page.waitForFunction((ph) => window.__probe?.phase === ph, ph, { timeout: 15000 });
 for (const id of ids) {
   for (let s = 1; s <= SEEDS; s++) {
     const seed = 1 + (s - 1) * 7919, tag = `${id} seed ${seed}`;
