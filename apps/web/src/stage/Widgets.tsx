@@ -1,10 +1,13 @@
 // Prediction widgets that live below the stage (DOM): slider value, count stepper,
 // picture choice (mini stages), order tiles. In-stage widgets live in Stage2D / Stage3D.
 import type { Widget, Prediction, Scene } from '@crucible/engine';
+import { rotX, rotY, rotZ, mul, rotOf, transOf, homog, type Mat } from '@crucible/math';
 import { Stage } from './Stage.tsx';
 
 export const IN_STAGE = new Set<Widget['k']>(['point', 'vector', 'frame', 'angle', 'interval', 'sketch', 'point3', 'frame3']);
 export const isInStage = (w: Widget) => IN_STAGE.has(w.k) || (w.k === 'value' && w.display === 'numberline');
+/** Widgets that live on the stage but also get a toolbar below it. */
+export const hasTools = (w: Widget) => w.k === 'frame3';
 
 interface Props { widget: Widget; value: Prediction | null; onChange: (p: Prediction) => void; locked: boolean; truth?: Prediction | null }
 
@@ -65,6 +68,22 @@ export function DomWidget({ widget, value, onChange, locked, truth }: Props) {
           </li>
         ))}
       </ol>;
+    }
+    case 'frame3': {
+      const g = (value as Mat | null) ?? widget.start;
+      const turn = (ax: 'x' | 'y' | 'z', deg: number) => {
+        const a = (deg * Math.PI) / 180, R = ax === 'x' ? rotX(a) : ax === 'y' ? rotY(a) : rotZ(a);
+        onChange(homog(mul(R, rotOf(g)), transOf(g)));      // turn about the fixed axis, in place
+      };
+      return <div className="w-turns">
+        <span className="eyebrow">Turn</span>
+        {(['x', 'y', 'z'] as const).map((ax) => <span key={ax} className={`w-turn ax-${ax}`}>
+          <button disabled={locked} onClick={() => turn(ax, 15)} aria-label={`turn +15 about ${ax}`}>↺</button>
+          <b>{ax}</b>
+          <button disabled={locked} onClick={() => turn(ax, -15)} aria-label={`turn -15 about ${ax}`}>↻</button>
+        </span>)}
+        <span className="eyebrow">15° per click · drag the arrows to move</span>
+      </div>;
     }
     default: return null;
   }

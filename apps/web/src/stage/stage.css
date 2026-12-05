@@ -60,9 +60,9 @@
 .stage2d .sketchpad { fill: transparent; cursor: crosshair; }
 
 /* 3D labels */
-.lbl3 { font: 600 13px var(--sans); color: var(--r-given); background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 3px; white-space: nowrap; transform: translate(10px, -12px); display: inline-block; }
+.lbl3 { font: 600 13px var(--sans); color: var(--r-given); background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 3px; white-space: nowrap; margin: -24px 0 0 8px; display: inline-block; }
 .lbl3.r-truth { color: var(--r-truth); } .lbl3.r-hint { color: var(--r-hint); } .lbl3.r-pred, .lbl3.r-ghost, .lbl3.r-accent { color: var(--cardinal); } .lbl3.r-fixed { color: var(--r-fixed); }
-.q3 { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--cardinal); color: #fff; font: 700 14px var(--display); transform: translate(18px, -18px); animation: pulse 1.4s ease-in-out infinite; }
+.q3 { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--cardinal); color: #fff; font: 700 14px var(--display); margin: -32px 0 0 10px; }
 
 /* DOM widgets */
 .w-slider { display: grid; grid-template-columns: auto 1fr auto 88px; gap: 14px; align-items: center; }
@@ -91,3 +91,13 @@
 .w-tile button { height: 32px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
 .w-tile button:hover:not(:disabled) { border-color: var(--ink); }
 .w-tile button:disabled { opacity: .25; cursor: default; }
+.w-turns { display: flex; gap: 16px; align-items: center; justify-content: center; }
+.w-turn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.w-turn b { font: 700 15px var(--mono); width: 14px; text-align: center; }
+.w-turn.ax-x b { color: var(--r-x); } .w-turn.ax-y b { color: var(--r-y); } .w-turn.ax-z b { color: var(--r-z); }
+.w-turn button { width: 34px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 17px; cursor: pointer; }
+.w-turn button:hover:not(:disabled) { border-color: var(--ink); }
+
+.stage3d { position: relative; }
+.labels3 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.labels3 > span { position: absolute; left: 0; top: 0; will-change: transform; }

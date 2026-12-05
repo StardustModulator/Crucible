@@ -57,8 +57,8 @@ export function App() {
     case 'learn': body = <Session key="learn" />; break;
     case 'practice': { const t = arg && byId.has(arg) ? practiceTask(arg) : null; body = t ? <Session key={`p-${arg}`} start={t} /> : <Missing />; break; }
     case 'probe': { // preview one probe with a fixed seed (no progress is saved)
-      const p = arg ? probeById.get(arg) : undefined, seed = Number(route[2] ?? 1);
-      body = p ? <div className="session"><ProbeView key={`${arg}:${seed}`} task={{ probe: p.id, concept: p.concept, kind: 'new' }} seed={seed} onFinish={() => {}} onNext={() => { location.hash = `#/probe/${p.id}/${seed + 1}`; }} /></div> : <Missing />;
+      const pid = `${arg}/${route[2] ?? ''}`, p = probeById.get(pid), seed = Number(route[3] ?? 1);
+      body = p ? <div className="session solo"><ProbeView key={`${pid}:${seed}`} task={{ probe: p.id, concept: p.concept, kind: 'new' }} seed={seed} onFinish={() => {}} onNext={() => { location.hash = `#/probe/${p.id}/${seed + 1}`; }} /></div> : <Missing />;
       break;
     }
     case 'map': case 'c': {

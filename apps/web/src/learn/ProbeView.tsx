@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { AttemptRunner, promptOf, type Attempt, type El, type Prediction, type Task } from '@crucible/engine';
 import { byId as probeById } from '@crucible/probes';
 import { Stage } from '../stage/Stage.tsx';
-import { DomWidget, isInStage } from '../stage/Widgets.tsx';
+import { DomWidget, isInStage, hasTools } from '../stage/Widgets.tsx';
 import { byId, LAYER_TITLES } from '../data.ts';
 import { useLearner, revealsToday } from '../store/learner.ts';
 
@@ -100,7 +100,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
         {coach && phase === 'predict' && value === null && <div className="coach">Drag the <b>?</b> to your guess</div>}
         <Legend phase={phase} />
       </div>
-      {!inStage && ready && <div className="probe-widget"><DomWidget widget={widget} value={value} onChange={onChange} locked={finished} truth={finished ? (probe.truth(inst) as Prediction) : null} /></div>}
+      {(!inStage || hasTools(widget)) && ready && <div className="probe-widget"><DomWidget widget={widget} value={value} onChange={onChange} locked={finished} truth={finished ? (probe.truth(inst) as Prediction) : null} /></div>}
       <footer className="probe-bar">
         <div className="bar-left">
           {probe.cause ? <button className="ghost-btn" onClick={replay} title="Replay (R)">⟲ Replay</button> : null}

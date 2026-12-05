@@ -17,6 +17,9 @@ export const snapTo = (x: number, step: number) => Number((Math.round(x / step) 
 /** Short display for numbers: integers as-is, otherwise ≤ 2 decimals. */
 export const n = (x: number, d = 2) => (Number.isInteger(x) ? String(x) : String(Number(x.toFixed(d)))).replace('-', '−');
 export const PI = Math.PI;
+/** Narrow a number[] (from @crucible/math) to a fixed-size tuple. */
+export const v2 = (x: readonly number[]): V2 => [x[0]!, x[1]!];
+export const v3 = (x: readonly number[]): V3 => [x[0]!, x[1]!, x[2]!];
 export const DEG = Math.PI / 180;
 
 // ───────────── scenes ─────────────

@@ -130,3 +130,5 @@ a.chip { text-decoration: none; color: var(--ink); }
 .st-mastered .status-pill { background: var(--cardinal); color: #fff; border-color: var(--cardinal); }
 .st-learned .status-pill { background: var(--ink); color: #fff; border-color: var(--ink); }
 .status-row .primary { margin-left: auto; }
+.session.solo { grid-template-rows: minmax(0, 1fr); }
+.session { grid-template-rows: 34px minmax(0, 1fr); }
