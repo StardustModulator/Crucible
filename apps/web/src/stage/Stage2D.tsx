@@ -66,6 +66,12 @@ function Element({ e, v }: { e: El2; v: View }) {
       const st = e.step ?? niceStep(v.x1 - v.x0), lines: JSX.Element[] = [];
       for (let x = Math.ceil(v.x0 / st) * st; x <= v.x1; x += st) { const [a] = v.S([x, 0]); lines.push(<line key={`x${x}`} x1={a} x2={a} y1={0} y2="100%" className={Math.abs(x) < st / 2 && e.axes !== false ? 'axis' : 'gridline'} />); }
       for (let y = Math.ceil(v.y0 / st) * st; y <= v.y1; y += st) { const [, b] = v.S([0, y]); lines.push(<line key={`y${y}`} y1={b} y2={b} x1={0} x2="100%" className={Math.abs(y) < st / 2 && e.axes !== false ? 'axis' : 'gridline'} />); }
+      if (e.labels) {
+        const every = e.labels * st, [ox, oy] = v.S([0, 0]);
+        const H = v.S([0, v.y0])[1], W = v.S([v.x1, 0])[0], lx = Math.min(Math.max(oy + 16, 14), H - 4), ly = Math.min(Math.max(ox - 6, 22), W - 4);
+        for (let x = Math.ceil(v.x0 / every) * every; x <= v.x1; x += every) if (Math.abs(x) > st / 2 && v.S([x, 0])[0] > 16 && v.S([x, 0])[0] < W - 16) lines.push(<text key={`lx${x}`} x={v.S([x, 0])[0]} y={lx} className="ticklbl">{fmt(x).replace('-', '−')}</text>);
+        for (let y = Math.ceil(v.y0 / every) * every; y <= v.y1; y += every) if (Math.abs(y) > st / 2 && v.S([0, y])[1] > 16 && v.S([0, y])[1] < H - 12) lines.push(<text key={`ly${y}`} x={ly} y={v.S([0, y])[1] + 4} className="ticklbl" textAnchor="end">{fmt(y).replace('-', '−')}</text>);
+      }
       return <g opacity={op}>{lines}</g>;
     }
     case 'numberline': {

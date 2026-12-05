@@ -16,7 +16,7 @@ export interface Base { role?: Role; label?: string; id?: string; dash?: boolean
 export interface Pose2 { t: number; x: number; y: number }
 
 export type El2 =
-  | ({ k: 'grid'; step?: number; axes?: boolean } & Base)
+  | ({ k: 'grid'; step?: number; axes?: boolean; labels?: number } & Base)   // labels: number every n-th line on the axes
   | ({ k: 'numberline'; from: number; to: number; step?: number; y?: number; labels?: boolean } & Base)
   | ({ k: 'point'; at: V2; size?: number } & Base)
   | ({ k: 'dots'; pts: readonly V2[]; size?: number } & Base)

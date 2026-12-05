@@ -85,6 +85,7 @@ spins — then use `set-value` for the number once the picture is understood.
 ## Scenes
 
 - 2D: `scene2(view, …els)`, `lineScene(from, to, …)`, `gridScene(r, …)`. World units, y up.
+  `{ k: 'grid', labels: 2 }` numbers every 2nd grid line on the axes.
   Elements: grid, numberline, point, dots, segment, arrow, polyline (closed/fill), circle, arc, frame,
   body (shape in its own pose), arm (planar robot), curve `f(x)`, param `f(s)`, field, bar, interval,
   text, matrix. See `packages/engine/src/scene.ts`.
