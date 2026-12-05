@@ -27,5 +27,6 @@ pnpm install
 pnpm graph:check   # validate the concept graph
 pnpm test          # tests (includes the probe quality gate)
 pnpm typecheck
+pnpm playthrough   # plays every probe in a browser, wrong then right (needs Playwright)
 pnpm dev           # run the app locally
 ```

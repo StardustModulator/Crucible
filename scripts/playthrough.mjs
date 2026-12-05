@@ -37,7 +37,7 @@ function wrongValue(w, t) {
   }
 }
 
-const server = process.env.URL ? null : spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: `${root}/apps/web`, stdio: 'pipe' });
+const server = process.env.URL ? null : spawn(process.execPath, [`${root}/apps/web/node_modules/vite/bin/vite.js`, '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: `${root}/apps/web`, stdio: 'pipe' });
 const base = process.env.URL ?? `http://localhost:${PORT}/`;
 if (server) await new Promise((ok, fail) => {
   const to = setTimeout(() => fail(new Error('dev server did not start')), 60000);
@@ -57,6 +57,8 @@ const ids = (await page.evaluate(() => window.__probeIds)).filter((id) => !prefi
 console.log(`${ids.length} probes × ${SEEDS} seeds`);
 
 const fails = [];
+/** Let React re-render (two animation frames) so key handlers see the new value. */
+const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
 const phaseIs = (ph) => page.waitForFunction((ph) => window.__probe?.phase === ph, ph, { timeout: 5000 });
 for (const id of ids) {
   for (let s = 1; s <= SEEDS; s++) {
@@ -66,6 +68,8 @@ for (const id of ids) {
       await page.evaluate((h) => { location.hash = h; }, `#/probe/${id}/${seed}`);
       await page.waitForFunction(({ id }) => window.__probe?.id === id && window.__probe.phase === 'predict', { id }, { timeout: 15000 });
       const { truth, widget } = await page.evaluate(() => ({ truth: window.__probe.truth, widget: window.__probe.widget }));
+      await page.waitForSelector('.probe-stage .stage2d, .probe-stage canvas', { timeout: 15000 });
+      await settle();
       // stage drew something and nothing is NaN
       const drawn = await page.evaluate(() => {
         const svg = document.querySelector('.probe-stage .stage2d');
@@ -76,12 +80,14 @@ for (const id of ids) {
       if (drawn.n < 3) throw new Error('empty stage');
       // wrong → hint
       await page.evaluate((v) => window.__probe.set(v), wrongValue(widget, truth));
+      await settle();
       await page.keyboard.press('Enter');
       await phaseIs('wrong');
       const hinted = await page.evaluate(() => /NaN/.test(document.querySelector('.probe-stage')?.innerHTML ?? ''));
       if (hinted) throw new Error('NaN after hint');
       // truth → correct
       await page.evaluate((v) => window.__probe.set(v), truth);
+      await settle();
       await page.keyboard.press('Enter');
       await phaseIs('correct');
       if (errs.length) throw new Error(errs[0]);

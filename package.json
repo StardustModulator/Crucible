@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p packages/probes/tsconfig.json",
     "graph:check": "pnpm --filter @crucible/content check",
-    "dev": "pnpm --filter @crucible/web dev"
+    "dev": "pnpm --filter @crucible/web dev",
+    "playthrough": "node scripts/playthrough.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
