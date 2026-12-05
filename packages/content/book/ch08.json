@@ -1,0 +1,575 @@
+{
+ "range": [
+  373,
+  412
+ ],
+ "pages": [
+  {
+   "pdf": 373,
+   "book": 355,
+   "ch": 8,
+   "sec": "8 intro–8.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.motion-planning-problem",
+    "nonholonomic.holonomic-planner-fails",
+    "constraints.pfaffian-constraint",
+    "nonholonomic.fingertip-rolling-constraints"
+   ]
+  },
+  {
+   "pdf": 374,
+   "book": 356,
+   "ch": 8,
+   "sec": "8.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.optimal-control-planning",
+    "ode.optimal-control-problem",
+    "ode.bang-bang",
+    "nonholonomic.input-sequence-tree",
+    "nonholonomic.nilpotent-lie-algebra",
+    "nonholonomic.nilpotent-approximation",
+    "nonholonomic.piecewise-constant-steering",
+    "nonholonomic.bch-vector-fields"
+   ]
+  },
+  {
+   "pdf": 375,
+   "book": 357,
+   "ch": 8,
+   "sec": "8.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.canonical-paths",
+    "nonholonomic.drift-free-system",
+    "nonholonomic.optimal-inputs-sinusoids",
+    "nonholonomic.chained-form",
+    "nonholonomic.fourier-steering",
+    "nonholonomic.chained-conversion-problem"
+   ]
+  },
+  {
+   "pdf": 376,
+   "book": 358,
+   "ch": 8,
+   "sec": "8.1–8.2.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.ritz-approximation",
+    "nonholonomic.piecewise-constant-steering",
+    "nonholonomic.finger-repositioning-problem",
+    "nonholonomic.canonical-paths",
+    "nonholonomic.first-order-controllable",
+    "algebra.counting-pairs",
+    "nonholonomic.brockett-system",
+    "nonholonomic.growth-vector",
+    "nonholonomic.degree-of-nonholonomy"
+   ]
+  },
+  {
+   "pdf": 377,
+   "book": 359,
+   "ch": 8,
+   "sec": "8.2.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.brockett-system",
+    "nonholonomic.least-squares-steering",
+    "calculus.constrained-variations",
+    "nonholonomic.brockett-euler-lagrange",
+    "calculus.euler-lagrange",
+    "physics.stationary-action",
+    "nonholonomic.maximum-growth"
+   ]
+  },
+  {
+   "pdf": 378,
+   "book": 360,
+   "ch": 8,
+   "sec": "8.2.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.optimal-inputs-sinusoids",
+    "rigid.so2",
+    "nonholonomic.brockett-loop-frequency",
+    "nonholonomic.brockett-area-rule",
+    "calculus.line-integral",
+    "nonholonomic.brockett-optimal-cost",
+    "nonholonomic.brockett-m-input",
+    "linalg.skew-symmetric"
+   ]
+  },
+  {
+   "pdf": 379,
+   "book": 361,
+   "ch": 8,
+   "sec": "8.2.1–8.2.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.brockett-m-input-optimal",
+    "nonholonomic.algorithm-first-order",
+    "nonholonomic.second-order-model",
+    "linalg.complex-eigen"
+   ]
+  },
+  {
+   "pdf": 380,
+   "book": 362,
+   "ch": 8,
+   "sec": "8.2.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.second-order-model",
+    "nonholonomic.jacobi-dependent-states",
+    "nonholonomic.jacobi-identity",
+    "nonholonomic.engel-elliptic-inputs",
+    "nonholonomic.algorithm-second-order",
+    "nonholonomic.frequency-mixing",
+    "trig.product-to-sum"
+   ]
+  },
+  {
+   "pdf": 381,
+   "book": 363,
+   "ch": 8,
+   "sec": "8.2.2–8.2.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.second-order-example",
+    "nonholonomic.simultaneous-sinusoid-steering",
+    "nonholonomic.chained-form",
+    "nonholonomic.goursat-duality",
+    "calculus.period-average"
+   ]
+  },
+  {
+   "pdf": 382,
+   "book": 364,
+   "ch": 8,
+   "sec": "8.2.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.chained-form",
+    "nonholonomic.iterated-bracket-ad",
+    "nonholonomic.chained-bracket-lemma"
+   ]
+  },
+  {
+   "pdf": 383,
+   "book": 365,
+   "ch": 8,
+   "sec": "8.2.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.chained-bracket-lemma",
+    "nonholonomic.chained-controllable",
+    "nonholonomic.rank-condition",
+    "nonholonomic.chained-frequency-ladder",
+    "nonholonomic.algorithm-chained",
+    "algebra.factorial"
+   ]
+  },
+  {
+   "pdf": 384,
+   "book": 366,
+   "ch": 8,
+   "sec": "8.2.3–8.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.chained-steering-proof",
+    "nonholonomic.chained-frequency-ladder",
+    "nonholonomic.algorithm-chained",
+    "trig.product-to-sum",
+    "calculus.period-average",
+    "nonholonomic.multi-chained"
+   ]
+  },
+  {
+   "pdf": 385,
+   "book": 367,
+   "ch": 8,
+   "sec": "8.3.1 Ex 8.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.fourier-steering",
+    "nonholonomic.hopper-near-chained",
+    "nonholonomic.hopping-robot-model",
+    "calculus.taylor",
+    "nonholonomic.hopper-fourier-flip"
+   ]
+  },
+  {
+   "pdf": 386,
+   "book": 368,
+   "ch": 8,
+   "sec": "8.3.1 Ex 8.1–8.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.hopper-fourier-flip",
+    "calculus.fourier-series",
+    "nonholonomic.car-near-chained",
+    "nonholonomic.kinematic-car",
+    "nonholonomic.fourier-steering"
+   ]
+  },
+  {
+   "pdf": 387,
+   "book": 369,
+   "ch": 8,
+   "sec": "8.3.1 Ex 8.2–8.3.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.car-sinusoid-maneuver",
+    "nonholonomic.lissajous-bracket",
+    "trig.lissajous",
+    "nonholonomic.chained-conversion-problem"
+   ]
+  },
+  {
+   "pdf": 388,
+   "book": 370,
+   "ch": 8,
+   "sec": "8.3.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.chained-conversion-problem",
+    "nonholonomic.chained-conversion-conditions",
+    "nonholonomic.chained-coordinates-from-h",
+    "nonholonomic.frobenius",
+    "nonholonomic.involutive",
+    "nonholonomic.lie-derivative"
+   ]
+  },
+  {
+   "pdf": 389,
+   "book": 371,
+   "ch": 8,
+   "sec": "8.3.2 Ex 8.3–8.3.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.car-chained-conversion",
+    "nonholonomic.least-squares-steering",
+    "nonholonomic.optimal-steering-hamiltonian",
+    "nonholonomic.chow-theorem"
+   ]
+  },
+  {
+   "pdf": 390,
+   "book": 372,
+   "ch": 8,
+   "sec": "8.3.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.optimal-steering-hamiltonian",
+    "ode.costate-conditions",
+    "calculus.integration-by-parts",
+    "nonholonomic.optimal-input-formula",
+    "ode.hamilton-equations",
+    "nonholonomic.constant-norm-optimal"
+   ]
+  },
+  {
+   "pdf": 391,
+   "book": 373,
+   "ch": 8,
+   "sec": "8.3.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.optimal-input-rate",
+    "nonholonomic.constant-norm-optimal",
+    "ode.skew-flow-preserves-norm",
+    "nonholonomic.same-optimum-other-costs"
+   ]
+  },
+  {
+   "pdf": 392,
+   "book": 374,
+   "ch": 8,
+   "sec": "8.3.3 Ex 8.4",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.engel-system",
+    "nonholonomic.engel-elliptic-inputs",
+    "ode.first-integral",
+    "ode.elliptic-integral"
+   ]
+  },
+  {
+   "pdf": 393,
+   "book": 375,
+   "ch": 8,
+   "sec": "8.3.3–8.3.4",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.engel-elliptic-inputs",
+    "ode.elliptic-integral",
+    "nonholonomic.ritz-approximation",
+    "calculus.orthonormal-functions",
+    "nonholonomic.ritz-penalty-cost",
+    "calculus.penalty-method",
+    "nonholonomic.piecewise-constant-steering"
+   ]
+  },
+  {
+   "pdf": 394,
+   "book": 376,
+   "ch": 8,
+   "sec": "8.3.4",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.nilpotent-lie-algebra",
+    "nonholonomic.formal-exponential",
+    "nonholonomic.philip-hall-basis",
+    "nonholonomic.formal-bracket-products",
+    "nonholonomic.chen-fliess-product"
+   ]
+  },
+  {
+   "pdf": 395,
+   "book": 377,
+   "ch": 8,
+   "sec": "8.3.4",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.chen-fliess-product",
+    "nonholonomic.fictitious-inputs",
+    "nonholonomic.hall-adjoint-expansion",
+    "linalg.conjugation-series",
+    "rigid.adjoint-twist-conjugation"
+   ]
+  },
+  {
+   "pdf": 396,
+   "book": 378,
+   "ch": 8,
+   "sec": "8.3.4 Ex 8.5",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.chen-fliess-sussmann",
+    "nonholonomic.cfs-degree-three",
+    "nonholonomic.hall-adjoint-expansion"
+   ]
+  },
+  {
+   "pdf": 397,
+   "book": 379,
+   "ch": 8,
+   "sec": "8.3.4 Ex 8.5–8.6",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.cfs-degree-three",
+    "nonholonomic.cfs-chained-five",
+    "nonholonomic.philip-hall-construction"
+   ]
+  },
+  {
+   "pdf": 398,
+   "book": 380,
+   "ch": 8,
+   "sec": "8.3.4 Ex 8.6",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.cfs-chained-five",
+    "nonholonomic.piecewise-constant-steering",
+    "nonholonomic.fictitious-inputs",
+    "nonholonomic.bracket-input-sequence"
+   ]
+  },
+  {
+   "pdf": 399,
+   "book": 381,
+   "ch": 8,
+   "sec": "8.3.4",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.bch-vector-fields",
+    "linalg.bch-formula",
+    "nonholonomic.loop-hall-coordinates",
+    "nonholonomic.nilpotent-approximation"
+   ]
+  },
+  {
+   "pdf": 400,
+   "book": 382,
+   "ch": 8,
+   "sec": "8.4–8.4.1",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.finger-repositioning-problem",
+    "contact.rolling-grasp-kinematics",
+    "nonholonomic.grasp-as-control-system",
+    "grasp.manipulable-grasp",
+    "grasp.hand-internal-motion"
+   ]
+  },
+  {
+   "pdf": 401,
+   "book": 383,
+   "ch": 8,
+   "sec": "8.4.1–8.4.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.grasp-as-control-system",
+    "nonholonomic.repositioning-cases",
+    "nonholonomic.sphere-on-plane-system",
+    "nonholonomic.finger-two-chained"
+   ]
+  },
+  {
+   "pdf": 402,
+   "book": 384,
+   "ch": 8,
+   "sec": "8.4.2",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.finger-two-chained",
+    "nonholonomic.multi-chained",
+    "nonholonomic.fourier-steering"
+   ]
+  },
+  {
+   "pdf": 403,
+   "book": 385,
+   "ch": 8,
+   "sec": "8.4.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.rolling-path-lift",
+    "contact.sphere-on-plane",
+    "contact.rolling-equations",
+    "nonholonomic.contact-angle-rate",
+    "nonholonomic.gauss-bonnet-phase"
+   ]
+  },
+  {
+   "pdf": 404,
+   "book": 386,
+   "ch": 8,
+   "sec": "8.4.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.gauss-bonnet-phase",
+    "calculus.line-integral",
+    "calculus.greens-theorem",
+    "calculus.sphere-area-element",
+    "nonholonomic.geometric-phase",
+    "nonholonomic.square-loop-relocation"
+   ]
+  },
+  {
+   "pdf": 405,
+   "book": 387,
+   "ch": 8,
+   "sec": "8.4.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.square-loop-relocation",
+    "nonholonomic.rolling-arc-equality",
+    "geometry.great-circle"
+   ]
+  },
+  {
+   "pdf": 406,
+   "book": 388,
+   "ch": 8,
+   "sec": "8.4.3",
+   "kind": "content",
+   "concepts": [
+    "nonholonomic.geometric-phase-applications",
+    "nonholonomic.geometric-phase",
+    "nonholonomic.satellite-rotors"
+   ]
+  },
+  {
+   "pdf": 407,
+   "book": 389,
+   "ch": 8,
+   "sec": "8.5",
+   "kind": "summary",
+   "concepts": [
+    "nonholonomic.brockett-optimal-cost",
+    "nonholonomic.optimal-inputs-sinusoids",
+    "nonholonomic.brockett-m-input-optimal",
+    "nonholonomic.algorithm-chained",
+    "nonholonomic.chained-form",
+    "nonholonomic.multi-chained",
+    "nonholonomic.chained-conversion-conditions",
+    "nonholonomic.optimal-input-rate",
+    "nonholonomic.ritz-approximation",
+    "nonholonomic.piecewise-constant-steering"
+   ]
+  },
+  {
+   "pdf": 408,
+   "book": 390,
+   "ch": 8,
+   "sec": "8.5–8.6",
+   "kind": "summary",
+   "concepts": [
+    "nonholonomic.finger-two-chained",
+    "nonholonomic.gauss-bonnet-phase",
+    "nonholonomic.square-loop-relocation",
+    "nonholonomic.motion-planning-problem"
+   ]
+  },
+  {
+   "pdf": 409,
+   "book": 391,
+   "ch": 8,
+   "sec": "8.7 Ex 1–3",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.nilpotent-test",
+    "nonholonomic.chained-conversion-conditions",
+    "nonholonomic.brockett-m-input-optimal",
+    "calculus.constrained-variations"
+   ]
+  },
+  {
+   "pdf": 410,
+   "book": 392,
+   "ch": 8,
+   "sec": "8.7 Ex 3–6",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.brockett-m-input-optimal",
+    "nonholonomic.simultaneous-sinusoid-steering",
+    "nonholonomic.multi-chained",
+    "ode.skew-flow-preserves-norm"
+   ]
+  },
+  {
+   "pdf": 411,
+   "book": 393,
+   "ch": 8,
+   "sec": "8.7 Ex 6–11",
+   "kind": "exercises",
+   "concepts": [
+    "ode.skew-flow-preserves-norm",
+    "nonholonomic.optimal-input-higher-derivatives",
+    "nonholonomic.same-optimum-other-costs",
+    "nonholonomic.optimal-input-rate",
+    "nonholonomic.brockett-euler-lagrange",
+    "nonholonomic.engel-elliptic-inputs",
+    "nonholonomic.optimal-inputs-with-drift"
+   ]
+  },
+  {
+   "pdf": 412,
+   "book": 394,
+   "ch": 8,
+   "sec": "8.7 Ex 11–14",
+   "kind": "exercises",
+   "concepts": [
+    "nonholonomic.optimal-inputs-with-drift",
+    "nonholonomic.optimal-input-higher-derivatives",
+    "nonholonomic.input-to-endpoint-jacobian",
+    "nonholonomic.chained-form",
+    "nonholonomic.chen-fliess-sussmann",
+    "nonholonomic.cfs-degree-three",
+    "nonholonomic.simultaneous-sinusoid-steering"
+   ]
+  }
+ ]
+}

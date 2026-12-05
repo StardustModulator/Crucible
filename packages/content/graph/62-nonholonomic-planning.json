@@ -1,0 +1,2213 @@
+{
+ "concepts": [
+  {
+   "id": "nonholonomic.motion-planning-problem",
+   "title": "Nonholonomic motion planning",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.reachability-as-controllability",
+    "nonholonomic.dual-control-system",
+    "constraints.pfaffian-constraint"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8 intro–8.1",
+     "pages": [
+      355
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5–8.6",
+     "pages": [
+      390
+     ]
+    }
+   ],
+   "gist": "Planning means finding a path q(t) from q₀ to q_f whose velocity obeys every nonholonomic constraint ωᵢ(q)q̇ = 0 at each instant, while also staying out of obstacle regions of the configuration space.",
+   "probes": [
+    "A car must reach a goal pose past a wall; sketch a path you think obeys no-sideways-slip and misses the wall.",
+    "For a coin rolling on a table, predict whether a path that slides it straight sideways is allowed."
+   ]
+  },
+  {
+   "id": "nonholonomic.holonomic-planner-fails",
+   "title": "Free-space paths can be infeasible",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.motion-planning-problem",
+    "nonholonomic.kinematic-car"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8 intro–8.1",
+     "pages": [
+      355
+     ]
+    }
+   ],
+   "gist": "A planner that only avoids obstacles assumes any direction of motion is allowed; for a car or a rolling finger its straight-line paths usually break the velocity constraints, so they must be replaced or reshaped.",
+   "probes": [
+    "A straight segment joins two side-by-side parking poses; predict at how many points along it the car’s no-slip rule is broken.",
+    "Pick which of three drawn paths a car could actually follow exactly."
+   ]
+  },
+  {
+   "id": "nonholonomic.optimal-control-planning",
+   "title": "Planning by optimal control",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.motion-planning-problem",
+    "ode.optimal-control-problem"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      356
+     ]
+    }
+   ],
+   "gist": "Attaching a cost to each feasible trajectory (length, input energy or time) turns planning into picking the cheapest one; with bounded inputs and a time cost the answers tend to be saturated, switching inputs.",
+   "probes": [
+    "Two feasible car manoeuvres reach the same pose; predict which has lower ∫‖u‖²dt from their input plots.",
+    "With |u| ≤ 1 and a time cost, sketch the shape you expect for the optimal steering input."
+   ]
+  },
+  {
+   "id": "nonholonomic.input-sequence-tree",
+   "title": "Searching a tree of constant inputs",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.motion-planning-problem",
+    "arith.powers",
+    "nonholonomic.flow-map"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      356
+     ]
+    }
+   ],
+   "gist": "Fixing a time step and a menu of m constant inputs builds a tree of reachable configurations; after d steps it has mᵈ leaves, so memory explodes and the goal is rarely hit exactly.",
+   "probes": [
+    "With 4 input choices per step, predict the number of leaves after 6 steps before the tree is drawn.",
+    "Leaves of a depth-3 tree are shown as dots around a goal; predict whether any lands exactly on it."
+   ]
+  },
+  {
+   "id": "nonholonomic.canonical-paths",
+   "title": "Canonical paths",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.motion-planning-problem",
+    "nonholonomic.bracket-input-sequence"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      357
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.1–8.2.1",
+     "pages": [
+      358
+     ]
+    }
+   ],
+   "gist": "A hand-picked family of manoeuvres, each producing one net effect (turn in place by any angle, translate forward), can be chained—reorient, drive, reorient—to reach any configuration.",
+   "probes": [
+    "Compose “rotate”, “drive forward” and “rotate” canonical moves to reach a marked pose; predict the needed angles first.",
+    "Given a canonical path for a net heading change, predict what it does to the car’s position."
+   ]
+  },
+  {
+   "id": "nonholonomic.nilpotent-approximation",
+   "title": "Nilpotent approximation and iteration",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.loop-hall-coordinates",
+    "nonholonomic.nilpotent-lie-algebra"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      356
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      381
+     ]
+    }
+   ],
+   "gist": "If the system is not nilpotent, the exact recipe only roughly works: approximate it by a nilpotent system or change inputs to make it nilpotent; near the goal each pass at least halves the error, so repeating converges.",
+   "probes": [
+    "Each iteration halves the remaining distance from 1; predict how many passes bring it below 0.01.",
+    "Run one steering pass on a non-nilpotent system; predict whether the endpoint error is zero, small or large."
+   ]
+  },
+  {
+   "id": "nonholonomic.first-order-controllable",
+   "title": "First-order controllable systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.growth-vector",
+    "nonholonomic.lie-bracket",
+    "algebra.counting-pairs"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1–8.2.1",
+     "pages": [
+      358
+     ]
+    }
+   ],
+   "gist": "A system where the m input fields and their m(m − 1)/2 first brackets are independent and together span every direction; then the state dimension is n = m(m + 1)/2 and degree of nonholonomy is 2.",
+   "probes": [
+    "For m = 3 inputs, predict the state dimension of a first-order controllable system.",
+    "Given a growth vector, predict whether it describes a first-order controllable system: (2, 3), (2, 3, 4), (3, 6)."
+   ]
+  },
+  {
+   "id": "nonholonomic.brockett-system",
+   "title": "Brockett’s system",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.first-order-controllable",
+    "nonholonomic.drift-free-system"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1–8.2.1",
+     "pages": [
+      358
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      359
+     ]
+    }
+   ],
+   "gist": "q̇₁ = u₁, q̇₂ = u₂, q̇₃ = q₁u₂ − q₂u₁: the inputs move (q₁, q₂) directly and q₃ responds to how they circulate; [g₁, g₂] = (0, 0, 2), growth vector (2, 3).",
+   "probes": [
+    "Steer (q₁, q₂) straight out and straight back; predict the net change in q₃.",
+    "Compute by eye [g₁, g₂] for this system and pick its direction from three arrows."
+   ]
+  },
+  {
+   "id": "nonholonomic.brockett-area-rule",
+   "title": "Brockett lift is twice the area",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.brockett-system",
+    "calculus.line-integral",
+    "calculus.greens-theorem"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      360
+     ]
+    }
+   ],
+   "gist": "Since q̇₃ = q₁q̇₂ − q₂q̇₁, after a closed loop of (q₁, q₂) the change in q₃ is ∮(q₁dq₂ − q₂dq₁) = twice the signed area enclosed: counter-clockwise loops raise q₃.",
+   "probes": [
+    "Drag a closed loop in the (q₁, q₂) plane; predict the final q₃ before it is integrated.",
+    "Trace a figure eight with equal lobes in opposite senses; predict the net change in q₃."
+   ]
+  },
+  {
+   "id": "nonholonomic.least-squares-steering",
+   "title": "Least-squares steering cost",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.motion-planning-problem",
+    "ode.optimal-control-problem"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      359
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.2 Ex 8.3–8.3.3",
+     "pages": [
+      371
+     ]
+    }
+   ],
+   "gist": "Steer q̇ = Σgᵢuᵢ from q₀ to q_f in unit time while making ∫₀¹‖u‖²dt (or half of it) as small as possible: the cheapest input energy that still arrives.",
+   "probes": [
+    "Two input plots reach the same goal; predict which scores lower on ∫‖u‖²dt.",
+    "Doubling an input’s amplitude: predict the factor by which its least-squares cost grows."
+   ]
+  },
+  {
+   "id": "nonholonomic.brockett-euler-lagrange",
+   "title": "Optimal Brockett inputs rotate",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.brockett-system",
+    "nonholonomic.least-squares-steering",
+    "calculus.constrained-variations"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      359
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 6–11",
+     "pages": [
+      393
+     ]
+    }
+   ],
+   "gist": "Writing q̇₃ = q₁q̇₂ − q₂q̇₁ as a constraint with multiplier λ(t) and applying Euler–Lagrange gives λ̇ = 0 and u̇ = Λu with Λ = [[0, −λ], [λ, 0]]: the optimal input vector turns at constant rate λ.",
+   "probes": [
+    "Predict whether the multiplier λ(t) for Brockett’s system grows, decays or stays constant, then see the solution.",
+    "An input arrow obeys u̇ = Λu with λ = 2; sketch its tip path for one second."
+   ]
+  },
+  {
+   "id": "nonholonomic.optimal-inputs-sinusoids",
+   "title": "Optimal inputs are sinusoids",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.brockett-euler-lagrange",
+    "rigid.so2"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      357
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      360
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    }
+   ],
+   "gist": "Because u(t) = e^(Λt)u(0) with Λ skew, the least-squares optimal inputs for Brockett’s system are a cosine and sine pair at frequency λ, with constant magnitude.",
+   "probes": [
+    "Given u(0) = (1, 0) and λ = 2π, sketch u₁(t) and u₂(t) over one second.",
+    "Predict ‖u(t)‖ for the optimal input at t = 0.37 when ‖u(0)‖ = 3."
+   ]
+  },
+  {
+   "id": "nonholonomic.brockett-loop-frequency",
+   "title": "Returning loops need λ = 2nπ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.optimal-inputs-sinusoids"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      360
+     ]
+    }
+   ],
+   "gist": "To lift only q₃ the pair (q₁, q₂) must return home at t = 1; since (q₁, q₂) = (e^(Λt) − I)Λ⁻¹u(0), this forces e^Λ = I, so λ = 2nπ.",
+   "probes": [
+    "Drag λ while (q₁, q₂) is traced for t ∈ [0, 1]; predict which λ values close the loop.",
+    "For λ = 4π, predict how many times the (q₁, q₂) path circles before t = 1."
+   ]
+  },
+  {
+   "id": "nonholonomic.brockett-optimal-cost",
+   "title": "Cheapest lift costs 2πa",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.brockett-loop-frequency",
+    "nonholonomic.brockett-area-rule"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      360
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    }
+   ],
+   "gist": "Integrating gives q₃(1) = −‖u(0)‖²/λ = a and cost ∫‖u‖² = −λa; the cheapest choice is n = −1, so ‖u(0)‖² = 2πa, one circle at frequency 2π (2π/T for time T), with u(0)’s direction free.",
+   "probes": [
+    "To raise q₃ by a = 1 in one second, predict the optimal input amplitude ‖u(0)‖.",
+    "Compare costs for one loop versus two loops achieving the same lift; predict the ratio."
+   ]
+  },
+  {
+   "id": "nonholonomic.brockett-m-input",
+   "title": "Brockett system with m inputs",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.brockett-system",
+    "linalg.skew-symmetric",
+    "algebra.counting-pairs"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      360
+     ]
+    }
+   ],
+   "gist": "Extending to q̇ᵢ = uᵢ and q̇ᵢⱼ = qᵢuⱼ − qⱼuᵢ (i < j) and packing the qᵢⱼ into a skew matrix Y gives q̇ = u, Ẏ = quᵀ − uqᵀ on Rᵐ × so(m).",
+   "probes": [
+    "For m = 4, predict the total number of states before the system is listed.",
+    "Steer (q₁, q₃) around a loop with q₂ held fixed; predict which Y entry changes."
+   ]
+  },
+  {
+   "id": "nonholonomic.brockett-m-input-optimal",
+   "title": "Optimal m-input steering",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.brockett-m-input",
+    "nonholonomic.optimal-inputs-sinusoids",
+    "linalg.complex-eigen"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1–8.2.2",
+     "pages": [
+      361
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 1–3",
+     "pages": [
+      391
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 3–6",
+     "pages": [
+      392
+     ]
+    }
+   ],
+   "gist": "The multipliers form a constant Λ ∈ so(m) and u(t) = e^(Λt)u(0) with e^(Λt) ∈ SO(m); to reach a non-singular Y(1) from rest the input uses m/2 sinusoids at 2π, 2·2π, …, (m/2)·2π ((m − 1)/2 of them for odd m with rank m − 1).",
+   "probes": [
+    "For m = 4 with Y(1) non-singular, predict which frequencies appear in the optimal input.",
+    "For m = 5, predict how many distinct sinusoid frequencies the optimal input needs."
+   ]
+  },
+  {
+   "id": "nonholonomic.algorithm-first-order",
+   "title": "Steer base, then brackets",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.brockett-m-input-optimal",
+    "nonholonomic.brockett-area-rule"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1–8.2.2",
+     "pages": [
+      361
+     ]
+    }
+   ],
+   "gist": "Algorithm for first-order systems: first drive the directly actuated qᵢ to their goals ignoring the qᵢⱼ, then apply sinusoids at integrally related frequencies that loop the qᵢ back home while moving the qᵢⱼ to their goals.",
+   "probes": [
+    "After step 1 the qᵢ are correct and q₁₂ is off by 0.5; sketch the step-2 inputs and predict where the qᵢ end.",
+    "Swap the order of the two steps; predict whether the final state is still correct."
+   ]
+  },
+  {
+   "id": "nonholonomic.second-order-model",
+   "title": "Second-order model systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.first-order-controllable",
+    "nonholonomic.filtration",
+    "nonholonomic.jacobi-identity"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1–8.2.2",
+     "pages": [
+      361
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.2",
+     "pages": [
+      362
+     ]
+    }
+   ],
+   "gist": "When first brackets do not span, add states q̇ᵢⱼₖ = qᵢⱼuₖ driven by second-level brackets [gᵢ, [gⱼ, gₖ]]; for two inputs this gives five states q₁, q₂, q₁₂, q₁₂₁, q₁₂₂.",
+   "probes": [
+    "For m = 2, predict how many independent second-level directions exist after accounting for skew-symmetry.",
+    "Loop (q₁, q₂) once at equal frequencies; predict whether q₁₂₁ shows any net change."
+   ]
+  },
+  {
+   "id": "nonholonomic.jacobi-dependent-states",
+   "title": "Jacobi ties third-level states",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.second-order-model",
+    "nonholonomic.maximum-growth"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2",
+     "pages": [
+      362
+     ]
+    }
+   ],
+   "gist": "The Jacobi identity forces relations such as q₂₃₁ − q₁₃₂ = q₁q₂₃ − q₂q₁₃, so not every qᵢⱼₖ is independently steerable; at most (m + 1)m(m − 1)/3 of them are.",
+   "probes": [
+    "For m = 3, predict the maximum number of independently controllable qᵢⱼₖ.",
+    "Given the values of q₁, q₂, q₁₃, q₂₃, q₁₃₂, predict q₂₃₁ from the Jacobi relation."
+   ]
+  },
+  {
+   "id": "nonholonomic.frequency-mixing",
+   "title": "Products mix input frequencies",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.drift-free-system",
+    "trig.product-to-sum",
+    "calculus.period-average"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2",
+     "pages": [
+      362
+     ]
+    }
+   ],
+   "gist": "If inputs oscillate at ωᵢ and ωⱼ, a state driven by their product oscillates at ωᵢ ± ωⱼ; it drifts net only if some combination is zero frequency, so frequencies are chosen to make exactly the target state drift.",
+   "probes": [
+    "u₁ at 2π, u₂ at 4π: predict which frequencies appear in q̇₁₂ = q₁u₂.",
+    "Pick input frequencies so q₁₂ returns home but q₁₂₁ drifts; check against the plotted states."
+   ]
+  },
+  {
+   "id": "nonholonomic.algorithm-second-order",
+   "title": "Steering in three stages",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.algorithm-first-order",
+    "nonholonomic.frequency-mixing",
+    "nonholonomic.second-order-model"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2",
+     "pages": [
+      362
+     ]
+    }
+   ],
+   "gist": "Algorithm 2: steer the qᵢ (disturbing everything else), steer the qᵢⱼ with sinusoids as before, then use sinusoids whose pairwise sums and differences are non-zero but some triple combination is zero, so only the qᵢⱼₖ move net.",
+   "probes": [
+    "Given candidate frequency triples, pick the one that moves q₁₂₁ without net change in q₁₂.",
+    "Predict which states are disturbed after stage 1 of the algorithm."
+   ]
+  },
+  {
+   "id": "nonholonomic.second-order-example",
+   "title": "Two-input second-order steering",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.algorithm-second-order"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2–8.2.3",
+     "pages": [
+      363
+     ]
+    }
+   ],
+   "gist": "For the two-input five-state model, u₁ = a sin 2πt, u₂ = b cos 4πt changes q₁₂₁ by −a²b/16π² with every other state returning; swapping the roles moves q₁₂₂ by a²b/32π².",
+   "probes": [
+    "With a = 1, b = 2, predict the change in q₁₂₁ after one period, including its sign.",
+    "Double a; predict the factor by which the change in q₁₂₁ grows."
+   ]
+  },
+  {
+   "id": "nonholonomic.simultaneous-sinusoid-steering",
+   "title": "Moving several states at once",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.second-order-example",
+    "algebra.polynomial-systems"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2–8.2.3",
+     "pages": [
+      363
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 3–6",
+     "pages": [
+      392
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
+     ]
+    }
+   ],
+   "gist": "Using sums of sines and cosines at a few harmonics in every input, the net changes of the bracket states become polynomials in the amplitudes; solving that polynomial system steers several directions in one period.",
+   "probes": [
+    "With u₁ = a₁ sin 2πt + a₂ cos 2πt, predict the degree of the polynomial giving Δq₁₂₁ in the amplitudes.",
+    "Drag amplitudes to make Δq₁₂₁ = 0.1 and Δq₁₂₂ = 0 together; predict whether many solutions exist."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-form",
+   "title": "Chained-form systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.drift-free-system",
+    "nonholonomic.lie-bracket",
+    "nonholonomic.growth-vector"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      357
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.2–8.2.3",
+     "pages": [
+      363
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.3",
+     "pages": [
+      364
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
+     ]
+    }
+   ],
+   "gist": "The one-chain system q̇₁ = u₁, q̇₂ = u₂, q̇₃ = q₂u₁, …, q̇ₙ = qₙ₋₁u₁: each state is pushed by the one before it, but only while u₁ is active.",
+   "probes": [
+    "With u₂ = 0 and q₂ = 1, drive u₁ = 1 for one second; predict the change of q₃ and q₄.",
+    "Set u₁ = 0 and wiggle u₂; predict which states move."
+   ]
+  },
+  {
+   "id": "nonholonomic.goursat-duality",
+   "title": "Chained form and Goursat form",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-form",
+    "nonholonomic.annihilating-distribution",
+    "nonholonomic.codistribution"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2–8.2.3",
+     "pages": [
+      363
+     ]
+    }
+   ],
+   "gist": "The chained system is the field-side picture of a classical constraint-side normal form (Goursat): its n − 2 constraints dqₖ − qₖ₋₁dq₁ = 0 are annihilated exactly by g₁ and g₂.",
+   "probes": [
+    "For n = 5, predict how many Pfaffian constraints define the chained system.",
+    "Check whether g₁ = (1, 0, q₂, q₃) satisfies the row dq₄ − q₃dq₁; predict yes or no first."
+   ]
+  },
+  {
+   "id": "nonholonomic.iterated-bracket-ad",
+   "title": "Iterated brackets adᵏ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.lie-product",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3",
+     "pages": [
+      364
+     ]
+    }
+   ],
+   "gist": "ad_{g₁}g₂ = [g₁, g₂] and adᵏ_{g₁}g₂ = [g₁, adᵏ⁻¹_{g₁}g₂]: repeatedly bracketing g₂ with the same field g₁.",
+   "probes": [
+    "Expand ad³_{g₁}g₂ as nested brackets; pick the right nesting from four options.",
+    "If [g₁, g₂] commutes with g₁, predict ad²_{g₁}g₂."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-bracket-lemma",
+   "title": "Chained brackets are coordinate axes",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-form",
+    "nonholonomic.iterated-bracket-ad"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3",
+     "pages": [
+      364,
+      365
+     ]
+    }
+   ],
+   "gist": "For the chained fields, adᵏ_{g₁}g₂ = (−1)ᵏ e_{k+2}: each further bracket points along the next coordinate, with alternating sign; shown by induction after computing the first two.",
+   "probes": [
+    "For n = 6, predict the vector ad³_{g₁}g₂ before it is computed.",
+    "Predict the sign of the only non-zero entry of ad²_{g₁}g₂."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-controllable",
+   "title": "Chained form is controllable",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-bracket-lemma",
+    "nonholonomic.rank-condition",
+    "nonholonomic.chow-theorem"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3",
+     "pages": [
+      365
+     ]
+    }
+   ],
+   "gist": "g₁, g₂ and adᵏ_{g₁}g₂ for k = 1…n − 2 are n independent fields everywhere, so the chained system is completely nonholonomic and controllable.",
+   "probes": [
+    "For n = 5, predict the growth vector of the chained system.",
+    "Predict whether the chained system loses controllability anywhere in Rⁿ."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-frequency-ladder",
+   "title": "Frequency drops one rung per state",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-form",
+    "nonholonomic.frequency-mixing"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3",
+     "pages": [
+      365
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.3–8.3",
+     "pages": [
+      366
+     ]
+    }
+   ],
+   "gist": "With u₁ = sin 2πt and u₂ = cos 2πkt, q₂ oscillates at 2πk, q₃ gains a component at 2π(k − 1), q₄ at 2π(k − 2), …; q_{k+2} is the first to get a zero-frequency part and drift.",
+   "probes": [
+    "For k = 3, predict which state is the first to show net drift after one period.",
+    "Sketch the lowest frequency present in q₄ when k = 3."
+   ]
+  },
+  {
+   "id": "nonholonomic.algorithm-chained",
+   "title": "Steering chained systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-frequency-ladder",
+    "algebra.factorial"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3",
+     "pages": [
+      365
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.3–8.3",
+     "pages": [
+      366
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    }
+   ],
+   "gist": "Algorithm 3: steer q₁, q₂ directly; then for each k ≥ 1 apply u₁ = a sin 2πt, u₂ = b cos 2πkt for one period, which changes q_{k+2} by (a/4π)ᵏ b/k! and returns the earlier states.",
+   "probes": [
+    "For k = 2, a = 4π, b = 1, predict the change in q₄.",
+    "To raise q₃ by 0.5 with a = 2π, predict the needed b."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-steering-proof",
+   "title": "Why only q_{k+2} moves",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.algorithm-chained",
+    "calculus.period-average"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3–8.3",
+     "pages": [
+      366
+     ]
+    }
+   ],
+   "gist": "Integrating term by term, earlier states contain only non-zero frequencies so they are periodic and return; tracking the lowest harmonic of each state yields the drift of q_{k+2}; non-zero starting values only add qᵢ₋₁(0)u₁ terms, which average out.",
+   "probes": [
+    "Start from a non-zero q₂(0); predict whether the change in q₃ after one sinusoid period differs from starting at 0.",
+    "Predict q₂(1) − q₂(0) for u₂ = cos 6πt."
+   ]
+  },
+  {
+   "id": "nonholonomic.multi-chained",
+   "title": "Multi-chained systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-form"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3–8.3",
+     "pages": [
+      366
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.4.2",
+     "pages": [
+      384
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 3–6",
+     "pages": [
+      392
+     ]
+    }
+   ],
+   "gist": "Several chains can hang off different inputs: in the two-input two-chain system one chain is driven by u₁, the other by u₂, with a skew-symmetry correction linking their first states; each chain is steered with swapped sinusoid roles.",
+   "probes": [
+    "In a two-chain system, predict which chain moves when u₁ = a sin 2πt, u₂ = b cos 4πt.",
+    "Swap the frequencies between u₁ and u₂; predict which chain now drifts."
+   ]
+  },
+  {
+   "id": "nonholonomic.fourier-steering",
+   "title": "Fourier steering of near-chained systems",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.algorithm-chained",
+    "calculus.fourier-series",
+    "calculus.taylor"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      357
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1",
+     "pages": [
+      367
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1–8.2",
+     "pages": [
+      368
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.4.2",
+     "pages": [
+      384
+     ]
+    }
+   ],
+   "gist": "When a system matches chained form only up to higher-order terms, drive it with the chained-form sinusoids anyway and expand the nonlinear coefficient in a Fourier series; only its matching harmonic produces net motion, giving an equation for the amplitudes.",
+   "probes": [
+    "A coefficient f(l) is drawn; predict whether only its first sine harmonic matters for the net drift when u₁ = sin 2πt.",
+    "Increase the input amplitude; predict whether the net change grows linearly or faster for a non-linear f."
+   ]
+  },
+  {
+   "id": "nonholonomic.hopper-near-chained",
+   "title": "Hopper as a near-chained system",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.hopping-robot-model",
+    "nonholonomic.chained-form",
+    "calculus.taylor"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1",
+     "pages": [
+      367
+     ]
+    }
+   ],
+   "gist": "Expanding the hopper’s body-rate coefficient about l = 0 and using α = θ + md²ψ/(md² + I) gives ψ̇ = u₁, l̇ = u₂, α̇ = f(l)u₁ with f(l) ≈ −2mdI l/(md² + I)²: chained form plus higher-order terms.",
+   "probes": [
+    "With l held at 0, swing the hip back and forth; predict the net change of α.",
+    "Predict the sign of α̇ when l > 0 and u₁ > 0."
+   ]
+  },
+  {
+   "id": "nonholonomic.hopper-fourier-flip",
+   "title": "Hopper flips with sinusoids",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.hopper-near-chained",
+    "nonholonomic.fourier-steering"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1",
+     "pages": [
+      367
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1–8.2",
+     "pages": [
+      368
+     ]
+    }
+   ],
+   "gist": "With u₁ = a₁ sin 2πt and u₂ = a₂ cos 2πt, l = (a₂/2π) sin 2πt; writing f(l) = β₁ sin 2πt + β₂ sin 4πt + … gives Δα = ½a₁β₁(a₂), solved numerically for a mid-air flip (Δα = 2π for a cartwheel).",
+   "probes": [
+    "Double a₁ with a₂ fixed; predict the factor change in Δα.",
+    "Predict the sign of Δα when a₁ > 0 and a₂ > 0 for this hopper."
+   ]
+  },
+  {
+   "id": "nonholonomic.car-near-chained",
+   "title": "Car in near-chained coordinates",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.kinematic-car",
+    "nonholonomic.chained-form",
+    "calculus.taylor"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1–8.2",
+     "pages": [
+      368
+     ]
+    }
+   ],
+   "gist": "With z₁ = x, z₂ = φ, z₃ = sin θ, z₄ = y and inputs v₁ = cos θ u₁, v₂ = u₂, the car becomes ż₁ = v₁, ż₂ = v₂, ż₃ = (tan z₂/l)v₁, ż₄ = z₃v₁/√(1 − z₃²): chained form to first order.",
+   "probes": [
+    "Near θ = φ = 0, predict which state plays the role of q₃ in chained form.",
+    "For large θ, predict whether ż₄ is larger or smaller than the chained approximation z₃v₁."
+   ]
+  },
+  {
+   "id": "nonholonomic.car-sinusoid-maneuver",
+   "title": "Parking a car with sinusoids",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.car-near-chained",
+    "nonholonomic.algorithm-chained"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.2–8.3.2",
+     "pages": [
+      369
+     ]
+    }
+   ],
+   "gist": "A sample manoeuvre in three phases: constant inputs bring x and φ to their goals, a sine–cosine pair corrects θ while returning x and φ, then inputs at a 2 : 1 frequency ratio shift y while returning the rest.",
+   "probes": [
+    "After phase A, predict which states are already at their goals.",
+    "In the last phase, predict whether the car’s x ends where it started that phase."
+   ]
+  },
+  {
+   "id": "nonholonomic.lissajous-bracket",
+   "title": "Bracket motion as rectified harmonics",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.car-sinusoid-maneuver",
+    "trig.lissajous",
+    "nonholonomic.frequency-mixing"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.2–8.3.2",
+     "pages": [
+      369
+     ]
+    }
+   ],
+   "gist": "Plotting state pairs during a sinusoid phase gives Lissajous figures: closed loops for states that return, an open curve for the state that drifts; deeper brackets need higher harmonic ratios, so a bracket move is a periodic motion rectified into net drift.",
+   "probes": [
+    "During the y-correcting phase, sketch the (x, φ) curve and predict its number of loops.",
+    "Predict which state pair traces an open curve rather than a closed one."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-conversion-problem",
+   "title": "Transforming to chained form",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-form",
+    "nonholonomic.flow-diffeomorphism",
+    "calculus.inverse-function-theorem"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      357
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.2–8.3.2",
+     "pages": [
+      369
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.2",
+     "pages": [
+      370
+     ]
+    }
+   ],
+   "gist": "Ask for new coordinates z = φ(q) and new inputs v = β(q)u (β invertible) in which a given drift-free system is exactly chained; then the chained steering recipes apply directly.",
+   "probes": [
+    "A chained system is shown with its variables shuffled; predict which variable plays the role of q₃.",
+    "Pick which of three systems can be chained after renaming inputs only."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-conversion-conditions",
+   "title": "When two-input systems are chained",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-conversion-problem",
+    "nonholonomic.frobenius",
+    "nonholonomic.involutive",
+    "nonholonomic.iterated-bracket-ad",
+    "nonholonomic.exact-form"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.2",
+     "pages": [
+      370
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 1–3",
+     "pages": [
+      391
+     ]
+    }
+   ],
+   "gist": "Sufficient test: Δ₀ = span{g₁, g₂, adᵏ_{g₁}g₂}, Δ₁ = span{g₂, …, adⁿ⁻²_{g₁}g₂} and Δ₂ = span{g₂, …, adⁿ⁻³_{g₁}g₂} have constant rank and are involutive, and some h₁ has dh₁·Δ₁ = 0, dh₁·g₁ = 1; Frobenius then gives h₂ with dh₂·Δ₂ = 0.",
+   "probes": [
+    "For the car, predict which of x, y, θ, φ can serve as h₁ with dh₁·g₁ = 1 after scaling the drive input.",
+    "Given Δ₂ ⊂ Δ₁ drawn as nested planes per point, predict how many independent functions are constant on Δ₁."
+   ]
+  },
+  {
+   "id": "nonholonomic.chained-coordinates-from-h",
+   "title": "Chained coordinates from h₁, h₂",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-conversion-conditions",
+    "nonholonomic.lie-derivative"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.2",
+     "pages": [
+      370
+     ]
+    }
+   ],
+   "gist": "Set z₁ = h₁, zₙ = h₂, zₙ₋₁ = L_{g₁}h₂, …, z₂ = L^{n−2}_{g₁}h₂, with v₁ = u₁ and v₂ = (L^{n−1}_{g₁}h₂)u₁ + (L_{g₂}L^{n−2}_{g₁}h₂)u₂; then ż₁ = v₁, ż₂ = v₂, żₖ = zₖ₋₁v₁.",
+   "probes": [
+    "For h₂ = y and g₁ = (1, tan θ, …), predict L_{g₁}h₂.",
+    "Predict which z coordinate is h₂ itself and which is its first Lie derivative."
+   ]
+  },
+  {
+   "id": "nonholonomic.car-chained-conversion",
+   "title": "Car converted to chained form",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chained-coordinates-from-h",
+    "nonholonomic.kinematic-car"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.2 Ex 8.3–8.3.3",
+     "pages": [
+      371
+     ]
+    }
+   ],
+   "gist": "Using the x-velocity as drive input, h₁ = x and h₂ = y give z = (x, sec²θ tan φ/l, tan θ, y), u₁ = v₁ and u₂ = −(2/l) sin²φ tan θ v₁ + l cos²θ cos²φ v₂: an exact one-chain system.",
+   "probes": [
+    "Predict which chained coordinate equals the slope dy/dx of the car’s path.",
+    "Steer the chained z₂ with v₂ = 1 at θ = φ = 0; predict the steering-rate input u₂."
+   ]
+  },
+  {
+   "id": "nonholonomic.optimal-steering-hamiltonian",
+   "title": "Hamiltonian for optimal steering",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.least-squares-steering",
+    "ode.costate-conditions"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.2 Ex 8.3–8.3.3",
+     "pages": [
+      371
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      372
+     ]
+    }
+   ],
+   "gist": "For cost ½∫uᵀu with the dynamics adjoined by p(t), the Hamiltonian is H = ½uᵀu + pᵀΣgᵢ(q)uᵢ; integrating pᵀq̇ by parts turns stationarity into ṗ = −∂H/∂q and ∂H/∂u = 0.",
+   "probes": [
+    "For q̇ = g₁u₁ with g₁ = (1, q₁), write H by dragging terms; predict ∂H/∂u₁.",
+    "Predict whether ṗ depends on u when the fields gᵢ are constant."
+   ]
+  },
+  {
+   "id": "nonholonomic.optimal-input-formula",
+   "title": "Optimal input uᵢ = −pᵀgᵢ",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.optimal-steering-hamiltonian",
+    "ode.hamilton-equations"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      372
+     ]
+    }
+   ],
+   "gist": "Setting ∂H/∂u = 0 gives uᵢ = −pᵀgᵢ(q); substituting yields H* = −½Σ(pᵀgᵢ)² and the optimal path solves Hamilton’s equations with q(0) = q₀, q(1) = q_f.",
+   "probes": [
+    "For p = (1, 0, 2) and g₁ = (1, 0, −q₂) at q₂ = 1, predict u₁.",
+    "Predict how H* changes if p is doubled."
+   ]
+  },
+  {
+   "id": "nonholonomic.optimal-input-rate",
+   "title": "Optimal inputs turn by brackets",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.optimal-input-formula",
+    "nonholonomic.bracket-skew"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      373
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 6–11",
+     "pages": [
+      393
+     ]
+    }
+   ],
+   "gist": "Differentiating uᵢ = −pᵀgᵢ along Hamilton’s equations gives u̇ᵢ = Σⱼ pᵀ[gᵢ, gⱼ]uⱼ, i.e. u̇ = Ω(q, p)u with Ω skew-symmetric built from the brackets.",
+   "probes": [
+    "For Brockett’s system with p₃ = 1, predict the entries of Ω.",
+    "If all brackets [gᵢ, gⱼ] vanish, predict how the optimal inputs vary in time."
+   ]
+  },
+  {
+   "id": "nonholonomic.constant-norm-optimal",
+   "title": "Optimal inputs have constant size",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.optimal-input-rate",
+    "ode.skew-flow-preserves-norm"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      372,
+      373
+     ]
+    }
+   ],
+   "gist": "Because u̇ = Ωu with Ω skew, u(t) = U(t)u(0) with U(t) ∈ SO(m), so ‖u(t)‖ = ‖u(0)‖ for the least-squares optimal input of any drift-free system.",
+   "probes": [
+    "An optimal input’s u₁(t) is plotted and ‖u(0)‖ = 2; predict u₂(t) up to sign at the instant u₁ = 0.",
+    "Pick which of three input plots could be least-squares optimal."
+   ]
+  },
+  {
+   "id": "nonholonomic.same-optimum-other-costs",
+   "title": "Same optimum for other costs",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.constant-norm-optimal",
+    "ode.bang-bang"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      373
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 6–11",
+     "pages": [
+      393
+     ]
+    }
+   ],
+   "gist": "Since the optimal ‖u‖ is constant, it also minimizes ∫√(uᵀu)dt (path length), and the input divided by ‖u(0)‖ solves minimum-time steering subject to ‖u‖ ≤ 1.",
+   "probes": [
+    "If the least-squares input has ‖u‖ = 3 on [0, 1], predict the minimum time with ‖u‖ ≤ 1.",
+    "Predict whether a constant-speed input or a speed-varying one has the smaller ∫‖u‖dt for the same path."
+   ]
+  },
+  {
+   "id": "nonholonomic.engel-system",
+   "title": "Engel’s system",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.optimal-input-rate",
+    "nonholonomic.growth-vector"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3 Ex 8.4",
+     "pages": [
+      374
+     ]
+    }
+   ],
+   "gist": "q̇₁ = u₁, q̇₂ = u₂, q̇₃ = q₁u₂ − q₂u₁, q̇₄ = q₁²u₂: growth (2, 3, 4), [g₁, g₂] = (0, 0, 2, 2q₁), so optimal inputs obey u̇₁ = 2(p₃ + q₁p₄)u₂, u̇₂ = −2(p₃ + q₁p₄)u₁.",
+   "probes": [
+    "Predict the bracket [g₁, g₂] at q₁ = 1 before it is shown.",
+    "With p₄ = 0, predict whether the optimal input turns at a constant rate."
+   ]
+  },
+  {
+   "id": "nonholonomic.engel-elliptic-inputs",
+   "title": "Engel’s optimal inputs are elliptic",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.engel-system",
+    "ode.elliptic-integral"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2",
+     "pages": [
+      362
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.3 Ex 8.4",
+     "pages": [
+      374
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.3–8.3.4",
+     "pages": [
+      375
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 6–11",
+     "pages": [
+      393
+     ]
+    }
+   ],
+   "gist": "H* does not involve q₃, q₄, so p₃, p₄ are constant; writing u = r(sin α, cos α) gives α̈ = 2p₄r sin α, a pendulum equation, so α̇² = b − 2δ cos α and the inputs come from elliptic functions.",
+   "probes": [
+    "Treat α like a pendulum angle; predict whether α keeps turning or swings back for large b.",
+    "Predict the turning rate α̇ at α = 0 given b and δ."
+   ]
+  },
+  {
+   "id": "nonholonomic.ritz-approximation",
+   "title": "Ritz approximation of optimal inputs",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.least-squares-steering",
+    "calculus.orthonormal-functions"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1–8.2.1",
+     "pages": [
+      358
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.3–8.3.4",
+     "pages": [
+      375
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    }
+   ],
+   "gist": "Restrict each input to a truncated orthonormal trig basis, uᵢ = Σₖ₌₀ᴺ αᵢₖψₖ(t); the cost ∫‖u‖² becomes Σ‖αᵢ‖² and the search over functions becomes a search over finitely many coefficients.",
+   "probes": [
+    "With coefficients α₁ = (0, 1, 0), predict ∫₀¹u₁²dt.",
+    "Raise N from 1 to 5; predict whether the best achievable cost can go up."
+   ]
+  },
+  {
+   "id": "nonholonomic.ritz-penalty-cost",
+   "title": "Ritz cost with a goal penalty",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.ritz-approximation",
+    "calculus.penalty-method"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3–8.3.4",
+     "pages": [
+      375
+     ]
+    }
+   ],
+   "gist": "Minimize J = ½(Σ‖αᵢ‖² + γ‖q(1) − q_f‖²) by finite-dimensional optimization (e.g. Newton-like iterations); for large N and γ the minimizer nearly reaches q_f at low cost.",
+   "probes": [
+    "Drag γ from 1 to 1000; sketch how the final miss distance changes.",
+    "Predict whether raising γ increases or decreases the input energy at the optimum."
+   ]
+  },
+  {
+   "id": "nonholonomic.input-to-endpoint-jacobian",
+   "title": "Endpoint Jacobian ∂q(1)/∂α",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.ritz-approximation",
+    "calculus.jacobian-matrix",
+    "linalg.rank"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
+     ]
+    }
+   ],
+   "gist": "Integrating the system with parameterized inputs makes q(1) a function of the coefficient vector α; if ∂q(1)/∂α has full rank, nearby endpoints can be reached by adjusting α.",
+   "probes": [
+    "For q̇₃ = q₂u₁ with three-term inputs, predict the size of the Jacobian ∂q(1)/∂α.",
+    "At α = 0, predict whether the Jacobian has full rank."
+   ]
+  },
+  {
+   "id": "nonholonomic.formal-exponential",
+   "title": "Formal exponential e^(tg)",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.flow-map",
+    "nonholonomic.lie-derivative",
+    "calculus.taylor",
+    "algebra.factorial"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      376
+     ]
+    }
+   ],
+   "gist": "Write the flow of g as e^(tg); acting on a function h it expands as h + t L_g h + (t²/2!)L_g²h + …, treating g as a differential operator so products like g² make sense.",
+   "probes": [
+    "For g = ∂/∂x and h = x², predict e^(tg)h at x = 1.",
+    "Predict how many terms of the series are needed for h = x² under g = ∂/∂x."
+   ]
+  },
+  {
+   "id": "nonholonomic.formal-bracket-products",
+   "title": "Brackets as formal products",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.formal-exponential",
+    "nonholonomic.bracket-as-derivation",
+    "linalg.commutator"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      376
+     ]
+    }
+   ],
+   "gist": "Treating fields as non-commuting symbols, [g₁, g₂] = g₁g₂ − g₂g₁ and [g₁, [g₂, g₃]] = g₁g₂g₃ − g₁g₃g₂ − g₂g₃g₁ + g₃g₂g₁: brackets are commutators of operators.",
+   "probes": [
+    "Expand [g₂, [g₁, g₂]] into words; predict how many words appear.",
+    "Predict which word cannot appear in the expansion of [g₁, [g₁, g₂]]: g₁g₁g₂ or g₂g₂g₁."
+   ]
+  },
+  {
+   "id": "nonholonomic.chen-fliess-product",
+   "title": "Every flow is a product of Hall flows",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.philip-hall-basis",
+    "nonholonomic.nilpotent-lie-algebra",
+    "nonholonomic.formal-exponential"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      376,
+      377
+     ]
+    }
+   ],
+   "gist": "For a nilpotent system with Philip Hall basis B₁…B_s, any flow of q̇ = Σgᵢuᵢ can be written S(t) = e^(h_s B_s)⋯e^(h₁B₁): flow along each basis element in turn for “times” hⱼ(t), the Philip Hall coordinates.",
+   "probes": [
+    "A loop flow moved the state only along B₃; predict which Hall coordinates are non-zero.",
+    "Predict how many Hall coordinates a two-input system nilpotent of degree 2 needs."
+   ]
+  },
+  {
+   "id": "nonholonomic.fictitious-inputs",
+   "title": "Fictitious inputs on brackets",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chen-fliess-product"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      377
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.6",
+     "pages": [
+      380
+     ]
+    }
+   ],
+   "gist": "S(t) obeys Ṡ = S(B₁v₁ + … + B_sv_s), S(0) = identity: imagine an input vⱼ for every basis direction, though only the first m correspond to real fields gᵢ; bracket inputs must later be manufactured from loops.",
+   "probes": [
+    "For a two-input system, predict which fictitious inputs can be applied directly.",
+    "A plan needs v₃ = 1; predict what real-input pattern would produce it."
+   ]
+  },
+  {
+   "id": "nonholonomic.hall-adjoint-expansion",
+   "title": "Expanding Ad in a nilpotent algebra",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chen-fliess-product",
+    "linalg.conjugation-series",
+    "rigid.adjoint-twist-conjugation"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      377
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.5",
+     "pages": [
+      378
+     ]
+    }
+   ],
+   "gist": "Differentiating the product S(t) leaves terms Ad_{e^(−h₁B₁)⋯e^(−hⱼ₋₁Bⱼ₋₁)}Bⱼ; each conjugation expands into brackets that stop by nilpotency, so each is a polynomial combination Σₖ pⱼₖ(h)Bₖ.",
+   "probes": [
+    "Predict Ad_{e^(−h₁B₁)}B₂ to second order in h₁ for B₃ = [B₁, B₂], B₄ = [B₁, B₃].",
+    "If degree-3 brackets vanish, predict the highest power of h₁ appearing."
+   ]
+  },
+  {
+   "id": "nonholonomic.chen-fliess-sussmann",
+   "title": "Chen–Fliess–Sussmann equation",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.hall-adjoint-expansion",
+    "nonholonomic.fictitious-inputs"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.5",
+     "pages": [
+      378
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
+     ]
+    }
+   ],
+   "gist": "Matching coefficients of each Bₖ gives Σⱼpⱼₖ(h)ḣⱼ = vₖ, solved as ḣ = Q(h)v with h(0) = 0: a canonical system on R^s, often bigger than the state space.",
+   "probes": [
+    "For a system on R⁴ nilpotent of degree 3, predict s, the number of Hall coordinates.",
+    "With v = (1, 0, 0, …), predict which h coordinates change."
+   ]
+  },
+  {
+   "id": "nonholonomic.cfs-degree-three",
+   "title": "CFS equation, degree-three example",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chen-fliess-sussmann"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.5",
+     "pages": [
+      378
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.5–8.6",
+     "pages": [
+      379
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
+     ]
+    }
+   ],
+   "gist": "For two inputs nilpotent of degree 3 on R⁴ with Hall basis g₁, g₂, [g₁, g₂], [g₁, [g₁, g₂]], [g₂, [g₁, g₂]] (v₅ = 0), the equation reads ḣ₁ = v₁, ḣ₂ = v₂, ḣ₃ = h₁v₂ + v₃, ḣ₄ = ½h₁²v₂ + h₁v₃ + v₄, ḣ₅ = h₂v₃ + h₁h₂v₂.",
+   "probes": [
+    "Apply v₁ = 1 then v₂ = 1 for one second each; predict h₃ at the end.",
+    "With only v₂ active from h = 0, predict whether h₄ moves."
+   ]
+  },
+  {
+   "id": "nonholonomic.cfs-chained-five",
+   "title": "CFS equation, five-state chained",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.cfs-degree-three",
+    "nonholonomic.chained-form",
+    "nonholonomic.philip-hall-construction"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.5–8.6",
+     "pages": [
+      379
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.6",
+     "pages": [
+      380
+     ]
+    }
+   ],
+   "gist": "The five-state chained system is nilpotent of degree 4 with eight Hall elements; g₁, g₂ and ad¹⁻³_{g₁}g₂ span R⁵, so v₅ = v₇ = v₈ = 0 and the CFS equation lives on R⁸ with polynomial coefficients up to cubic.",
+   "probes": [
+    "Predict how many Hall basis elements of length ≤ 4 two generators produce.",
+    "Predict which Hall elements must vanish for the chained fields."
+   ]
+  },
+  {
+   "id": "nonholonomic.piecewise-constant-steering",
+   "title": "Steering with piecewise-constant inputs",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.chen-fliess-sussmann",
+    "nonholonomic.bracket-input-sequence"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      356
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.1–8.2.1",
+     "pages": [
+      358
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.3–8.3.4",
+     "pages": [
+      375
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.6",
+     "pages": [
+      380
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5",
+     "pages": [
+      389
+     ]
+    }
+   ],
+   "gist": "Pick any curve from q₀ to q_f, read off the fictitious inputs that follow it, then realize each bracket input by cycling real constant inputs; for nilpotent systems this yields an exact plan.",
+   "probes": [
+    "A plan needs net motion ε along [g₁, g₂]; predict the duration of each of the four constant-input segments.",
+    "Predict whether h₁ and h₂ change after a full four-segment cycle."
+   ]
+  },
+  {
+   "id": "nonholonomic.bch-vector-fields",
+   "title": "Campbell–Baker–Hausdorff for flows",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.formal-exponential",
+    "linalg.bch-formula"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      356
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      381
+     ]
+    }
+   ],
+   "gist": "Composing flows: e^(g₁)e^(g₂) = e^(g₁ + g₂ + ½[g₁, g₂] + (1/12)([g₁, [g₁, g₂]] − [g₂, [g₁, g₂]]) + …), the remaining terms found by matching formal power series; finite when the algebra is nilpotent.",
+   "probes": [
+    "For εg₁, εg₂, predict the coefficient of ε² in the combined exponent.",
+    "If all double brackets vanish, predict how many terms the exponent has."
+   ]
+  },
+  {
+   "id": "nonholonomic.loop-hall-coordinates",
+   "title": "Loops land on bracket coordinates",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.bch-vector-fields",
+    "nonholonomic.piecewise-constant-steering"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      381
+     ]
+    }
+   ],
+   "gist": "Four segments of length √ε (u₁ = 1, u₂ = 1, u₁ = −1, u₂ = −1) give h = (0, 0, ε, h₄(ε)) with h₄ of higher order: a [g₁, g₂] step that also leaks into [g₁, [g₁, g₂]]; an eight-segment cycle with ∛ε segments targets the next bracket.",
+   "probes": [
+    "Run the √ε square with ε = 0.01 and 0.04; predict how the [g₁, g₂] coordinate scales.",
+    "Predict whether the square loop changes h₁ or h₂ at the end."
+   ]
+  },
+  {
+   "id": "nonholonomic.finger-repositioning-problem",
+   "title": "Dynamic finger repositioning",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.motion-planning-problem",
+    "contact.steer-contact",
+    "contact.rolling-grasp-kinematics"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1–8.2.1",
+     "pages": [
+      358
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.4–8.4.1",
+     "pages": [
+      382
+     ]
+    }
+   ],
+   "gist": "Move fingertip contact points across a grasped object by rolling rather than lifting: find finger and object motions taking (θ₀, x₀) to (θ_f, x_f) while contact is kept.",
+   "probes": [
+    "A ball fingertip must move its contact 2 cm down a flat face; predict whether rolling straight down changes the contact angle.",
+    "Predict whether the object must move to relocate a fingertip on a non-redundant finger."
+   ]
+  },
+  {
+   "id": "nonholonomic.grasp-as-control-system",
+   "title": "Grasp kinematics as a control system",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.finger-repositioning-problem",
+    "grasp.hand-internal-motion",
+    "linalg.pseudo-inverse"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4–8.4.1",
+     "pages": [
+      382
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.4.1–8.4.2",
+     "pages": [
+      383
+     ]
+    }
+   ],
+   "gist": "Write J_h θ̇ = Gᵀẋ as ẋ = u₁, θ̇ = J_h⁺Gᵀu₁ + Ku₂, where K’s columns span the null space of J_h: u₁ moves the object, u₂ drives internal finger motions.",
+   "probes": [
+    "For a finger with one redundant joint, predict the number of columns of K.",
+    "Set u₁ = 0 and u₂ = 1; predict whether the object moves."
+   ]
+  },
+  {
+   "id": "nonholonomic.repositioning-cases",
+   "title": "Two repositioning regimes",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.grasp-as-control-system"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.1–8.4.2",
+     "pages": [
+      383
+     ]
+    }
+   ],
+   "gist": "Without redundancy, contacts move only by a well-chosen closed loop of object motion; with redundancy the object can be held still (u₁ = 0) and each finger, now decoupled, rolls using only the K fields.",
+   "probes": [
+    "A hand has no redundant joints; predict whether the object ends where it began after a repositioning loop.",
+    "With the object fixed, predict whether moving one finger disturbs the others."
+   ]
+  },
+  {
+   "id": "nonholonomic.finger-two-chained",
+   "title": "Rolling finger as a near two-chain",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.sphere-on-plane-system",
+    "nonholonomic.multi-chained",
+    "nonholonomic.fourier-steering",
+    "nonholonomic.repositioning-cases"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.1–8.4.2",
+     "pages": [
+      383
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.4.2",
+     "pages": [
+      384
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5–8.6",
+     "pages": [
+      390
+     ]
+    }
+   ],
+   "gist": "For a ball finger on a flat face, z = (q₁, q₂, −q₅, q₃ − q₁, q₄ + q₂) with v₁ = −u₂, v₂ = sec q₁ u₁ gives a two-chained system plus quadratic terms; sinusoids tuned numerically slide the object contact while the finger contact returns.",
+   "probes": [
+    "Under a sinusoid manoeuvre, predict whether the finger-side contact (u_f, v_f) traces a closed or open curve.",
+    "Predict which object coordinate is displaced net when the contact moves down the face."
+   ]
+  },
+  {
+   "id": "nonholonomic.rolling-path-lift",
+   "title": "Every fingertip path lifts uniquely",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "contact.rolling-equations",
+    "nonholonomic.fingertip-rolling-constraints",
+    "ode.existence"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      385
+     ]
+    }
+   ],
+   "gist": "Because M_f and R_ψM_o are invertible, any path α_f(t) of the contact on the finger determines, by integrating α̇_o = M_o⁻¹R_ψM_f α̇_f and ψ̇ = (T_f + T_oR_ψ)M_f α̇_f, a unique rolling motion on the object.",
+   "probes": [
+    "Draw a path on the ball; predict the path the contact traces on the plate.",
+    "Predict whether two different ball paths with the same endpoints give the same final ψ."
+   ]
+  },
+  {
+   "id": "nonholonomic.contact-angle-rate",
+   "title": "Contact angle rate ψ̇ = −sin u_f v̇_f",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.rolling-path-lift",
+    "contact.sphere-on-plane"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      385
+     ]
+    }
+   ],
+   "gist": "For a sphere on a plane the rolling formulas collapse to ψ̇ = −sin u_f · v̇_f: moving along a line of longitude away from the equator twists the contact, and the radius drops out.",
+   "probes": [
+    "Roll along the equator (u_f = 0); predict the change in ψ.",
+    "Double the sphere’s radius; predict the change in ψ for the same (u_f, v_f) path."
+   ]
+  },
+  {
+   "id": "nonholonomic.gauss-bonnet-phase",
+   "title": "Loop area sets the contact twist",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.contact-angle-rate",
+    "calculus.greens-theorem",
+    "calculus.sphere-area-element"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      385,
+      386
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5–8.6",
+     "pages": [
+      390
+     ]
+    }
+   ],
+   "gist": "A closed contact path on the unit sphere enclosing a cap Ω changes the contact angle by Δψ = −Area(Ω), by Green’s theorem on −∮sin u_f dv_f; the result holds for any radius.",
+   "probes": [
+    "Trace a loop enclosing the cap above latitude 60°; predict Δψ.",
+    "Trace the same loop in reverse; predict the sign of Δψ."
+   ]
+  },
+  {
+   "id": "nonholonomic.rolling-arc-equality",
+   "title": "Rolled distance matches on both surfaces",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "contact.sphere-on-plane",
+    "geometry.great-circle"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      387
+     ]
+    }
+   ],
+   "gist": "With no slip the contact covers equal distances on ball and plane; a straight line on the plate rolls the ball along a great circle, and turning by an angle on the plate turns by the same angle on the ball.",
+   "probes": [
+    "Roll a unit ball 1.57 straight across the plate; predict where the contact sits on the ball, starting at the equator heading north.",
+    "Predict the curve the contact traces on the ball for a straight plate path."
+   ]
+  },
+  {
+   "id": "nonholonomic.square-loop-relocation",
+   "title": "Plate loop relocates the ball",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.rolling-arc-equality",
+    "nonholonomic.gauss-bonnet-phase",
+    "trig.inverse-trig",
+    "algebra.increasing"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      386,
+      387
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.5–8.6",
+     "pages": [
+      390
+     ]
+    }
+   ],
+   "gist": "Rolling along a plate loop with sides x, π/2, π/2, x moves the ball’s contact point by l = 2x − 2tan⁻¹(2x/π) along a great circle; f is increasing from 0 to π/2, so every l < π/2 has exactly one x.",
+   "probes": [
+    "To shift the contact by l = 0.3, drag x until f(x) = l; predict x first.",
+    "Predict f(π/2) before it is computed."
+   ]
+  },
+  {
+   "id": "nonholonomic.geometric-phase-applications",
+   "title": "Geometric phase beyond fingers",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.geometric-phase",
+    "nonholonomic.satellite-rotors"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      388
+     ]
+    }
+   ],
+   "gist": "The same loop-area reasoning explains reorienting a satellite with internal rotors and swimming by beating cilia: cyclic shape changes produce net motion in proportion to the enclosed area.",
+   "probes": [
+    "A satellite runs its rotors around a loop of shape space; predict whether a larger loop gives more net rotation.",
+    "Reverse the cilia beat cycle; predict the swimming direction."
+   ]
+  },
+  {
+   "id": "nonholonomic.nilpotent-test",
+   "title": "Testing nilpotency of a model",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.nilpotent-lie-algebra",
+    "nonholonomic.rank-condition",
+    "nonholonomic.lie-bracket"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 1–3",
+     "pages": [
+      391
+     ]
+    }
+   ],
+   "gist": "For polynomial models like q̇ₖ = (monomial in earlier states)·uᵢ, brackets lower polynomial degree, so after finitely many levels they vanish; checking span and vanishing level shows controllability and the nilpotency order.",
+   "probes": [
+    "For q̇₃ = q₁u₂, q̇₄ = q₁²u₂, predict the length at which all brackets vanish.",
+    "Predict whether adding q̇₅ = q₂²u₁ breaks nilpotency."
+   ]
+  },
+  {
+   "id": "nonholonomic.optimal-input-higher-derivatives",
+   "title": "Higher derivatives of optimal inputs",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.optimal-input-rate"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 6–11",
+     "pages": [
+      393
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
+     ]
+    }
+   ],
+   "gist": "Differentiating u̇ᵢ = Σⱼ pᵀ[gᵢ, gⱼ]uⱼ again brings in pᵀ[gₖ, [gᵢ, gⱼ]] terms, so ü (and further derivatives) are written with deeper brackets.",
+   "probes": [
+    "For Brockett’s system, predict ü in terms of u, using that all double brackets vanish.",
+    "Predict whether ü is zero for a system whose first brackets vanish."
+   ]
+  },
+  {
+   "id": "nonholonomic.optimal-inputs-with-drift",
+   "title": "Optimal inputs with drift",
+   "layer": "nonholonomic",
+   "prereqs": [
+    "nonholonomic.optimal-input-rate"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 6–11",
+     "pages": [
+      393
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
+     ]
+    }
+   ],
+   "gist": "With a drift q̇ = f(q) + Σgᵢuᵢ the least-squares inputs satisfy u̇ = Ω(q, p)u + (pᵀ[f, gᵢ])ᵢ: the extra term breaks the constant-norm property.",
+   "probes": [
+    "Add a constant drift f; predict whether ‖u(t)‖ can now change.",
+    "If f commutes with every gᵢ, predict the extra term."
+   ]
+  }
+ ]
+}

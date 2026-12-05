@@ -9,7 +9,12 @@ describe('concept graph', () => {
   it('every chapter page file covers its whole page range', () => {
     expect(check(g).errors).toEqual([]);
   });
-  it('maps every page of Chapters 2–4 (book 19–210, PDF 37–228)', () => {
-    expect(check(g, { pdfRange: [37, 228] }).errors).toEqual([]);
+  it('maps every page of the whole book (PDF 1–474), each content page to at least one concept', () => {
+    expect(check(g, { pdfRange: [1, 474] }).errors).toEqual([]);
+    const seen = new Set(g.pages.map((p) => p.pdf));
+    const missing = Array.from({ length: 474 }, (_, k) => k + 1).filter((n) => !seen.has(n));
+    expect(missing).toEqual([]);
+    const empty = g.pages.filter((p) => p.kind === 'content' && p.concepts.length === 0).map((p) => p.pdf);
+    expect(empty).toEqual([]);
   });
 });

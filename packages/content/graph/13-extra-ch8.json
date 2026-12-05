@@ -1,0 +1,572 @@
+{
+ "concepts": [
+  {
+   "id": "algebra.counting-pairs",
+   "title": "Counting pairs m(m−1)/2",
+   "layer": "algebra",
+   "prereqs": [
+    "arith.multiply",
+    "arith.divide"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1–8.2.1",
+     "pages": [
+      358
+     ]
+    }
+   ],
+   "gist": "From m items there are m(m−1)/2 unordered pairs i < j: each item pairs with m − 1 others and every pair is counted twice.",
+   "probes": [
+    "Drag m from 2 to 6; predict how many pair-dots appear in the triangle below the diagonal of an m × m grid.",
+    "Five inputs give how many distinct pairs (i, j) with i < j? Commit before the pairs are listed."
+   ]
+  },
+  {
+   "id": "algebra.factorial",
+   "title": "Factorials k!",
+   "layer": "algebra",
+   "prereqs": [
+    "arith.multiply"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.3",
+     "pages": [
+      365
+     ]
+    }
+   ],
+   "gist": "k! is the product 1·2·…·k (0! = 1); it grows faster than any power aᵏ eventually, so terms like aᵏ/k! first rise and then shrink.",
+   "probes": [
+    "Sketch aᵏ/k! against k for a = 3 before the bars are drawn; mark where the peak sits.",
+    "Predict which is larger, 2¹⁰ or 10!, then reveal both."
+   ]
+  },
+  {
+   "id": "trig.product-to-sum",
+   "title": "Products of sines become sums",
+   "layer": "trig",
+   "prereqs": [
+    "trig.angle-sum"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2",
+     "pages": [
+      362
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.3–8.3",
+     "pages": [
+      366
+     ]
+    }
+   ],
+   "gist": "Multiplying two waves of frequencies a and b gives waves at the sum and difference frequencies: sin a·sin b = ½[cos(a − b) − cos(a + b)]; equal frequencies leave a constant offset.",
+   "probes": [
+    "Waves at 3 Hz and 5 Hz are multiplied; pick which frequencies appear in the product before its spectrum is shown.",
+    "Sketch sin²(2πt) over one second; predict its average height."
+   ]
+  },
+  {
+   "id": "trig.lissajous",
+   "title": "Lissajous figures",
+   "layer": "trig",
+   "prereqs": [
+    "trig.waves",
+    "algebra.parametric-paths",
+    "arith.ratio"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.2–8.3.2",
+     "pages": [
+      369
+     ]
+    }
+   ],
+   "gist": "Plotting (sin at, sin(bt + c)) traces a closed curve whose number of lobes is set by the frequency ratio a : b; a 1 : 2 ratio gives a figure eight.",
+   "probes": [
+    "Set x = sin 2πt and y = sin 4πt; sketch the curve traced over one second before it is drawn.",
+    "Given a drawn Lissajous figure with three lobes along x, pick the frequency ratio that made it."
+   ]
+  },
+  {
+   "id": "geometry.great-circle",
+   "title": "Great circles on a sphere",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.spheres",
+    "geometry.circles",
+    "geometry.pi"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      387
+     ]
+    }
+   ],
+   "gist": "A circle on a sphere whose centre is the sphere’s centre is a great circle; arcs of great circles are the shortest paths, and on a unit sphere an arc’s length equals its central angle.",
+   "probes": [
+    "Two points on a globe are marked; drag a curve you think is shortest between them, then compare with the great-circle arc.",
+    "On a unit sphere, predict the length of the arc from the north pole to the equator."
+   ]
+  },
+  {
+   "id": "calculus.period-average",
+   "title": "Only the constant survives a period",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.integral",
+    "trig.waves"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.2–8.2.3",
+     "pages": [
+      363
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.3–8.3",
+     "pages": [
+      366
+     ]
+    }
+   ],
+   "gist": "Over a whole period ∫₀¹ sin 2πkt dt = ∫₀¹ cos 2πkt dt = 0 for k ≠ 0, so the net change of a quantity driven by a sum of sinusoids is its zero-frequency (constant) part times the period.",
+   "probes": [
+    "A rate ẋ = 0.3 + sin 2πt + cos 6πt is plotted; predict x(1) − x(0) before the integral is shown.",
+    "Drag a frequency slider to k = 0 and k = 2; predict for which k the area under one period is non-zero."
+   ]
+  },
+  {
+   "id": "calculus.fourier-series",
+   "title": "Fourier series on one period",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.period-average",
+    "trig.product-to-sum"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1–8.2",
+     "pages": [
+      368
+     ]
+    }
+   ],
+   "gist": "A function on [0, 1] can be written as a constant plus sines and cosines at 2πk; each coefficient is found by multiplying by that wave and averaging, since different waves average to zero against each other.",
+   "probes": [
+    "A square wave is drawn; predict whether its sin 2πt coefficient is positive, negative or zero, then see the fit.",
+    "Add terms one by one to approximate a sawtooth; predict where the partial sum overshoots."
+   ]
+  },
+  {
+   "id": "calculus.orthonormal-functions",
+   "title": "Orthonormal function bases",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.fourier-series",
+    "vectors.orthonormal",
+    "linalg.vector-spaces"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3–8.3.4",
+     "pages": [
+      375
+     ]
+    }
+   ],
+   "gist": "With the inner product ⟨f, g⟩ = ∫₀¹ fg dt, the functions 1, √2 cos 2πkt, √2 sin 2πkt are orthonormal; a function is a vector of coefficients, and its squared length ∫f² is the sum of squared coefficients.",
+   "probes": [
+    "Predict ∫₀¹ (√2 sin 2πt)² dt and ∫₀¹ √2 sin 2πt · √2 cos 4πt dt before they are computed.",
+    "Set coefficients (1, 0.5, −0.5); predict ∫₀¹ u(t)² dt, then reveal."
+   ]
+  },
+  {
+   "id": "calculus.line-integral",
+   "title": "Line integrals along a path",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.integral",
+    "algebra.parametric-paths",
+    "vectors.dot"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      360
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      386
+     ]
+    }
+   ],
+   "gist": "Integrating a field along a path adds F·dr over tiny steps; ∮(x dy − y dx)/2 around a closed loop gives the signed area it encloses, positive when counter-clockwise.",
+   "probes": [
+    "Drag a closed loop in the plane; predict the sign and rough size of ½∮(x dy − y dx) before it is computed.",
+    "Trace the same circle clockwise instead; predict what happens to the line integral."
+   ]
+  },
+  {
+   "id": "calculus.greens-theorem",
+   "title": "Green’s theorem",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.line-integral",
+    "calculus.multiple-integral",
+    "calculus.partial"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      386
+     ]
+    }
+   ],
+   "gist": "A line integral ∮(P dx + Q dy) around a closed loop equals the area integral of ∂Q/∂x − ∂P/∂y over the region inside; loop effects become area effects.",
+   "probes": [
+    "For P = −y, Q = x, predict ∮ around a loop of area 3 before the computation is shown.",
+    "Shrink the loop with a slider; sketch how the line integral changes with enclosed area."
+   ]
+  },
+  {
+   "id": "calculus.sphere-area-element",
+   "title": "Area on a sphere",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.multiple-integral",
+    "trig.latitude-longitude",
+    "geometry.spheres"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.4.3",
+     "pages": [
+      386
+     ]
+    }
+   ],
+   "gist": "On a unit sphere with latitude u and longitude v, a small patch has area cos u du dv: patches shrink toward the poles. Integrating gives 4π for the whole sphere and 2π for a hemisphere.",
+   "probes": [
+    "Two equal du × dv patches are drawn, one near the equator, one near a pole; predict which has more area.",
+    "Predict the area of the cap above latitude 60° on a unit sphere, then reveal."
+   ]
+  },
+  {
+   "id": "calculus.penalty-method",
+   "title": "Penalty for missing a target",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.extrema",
+    "vectors.length"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3–8.3.4",
+     "pages": [
+      375
+     ]
+    }
+   ],
+   "gist": "A hard requirement x = x_f can be softened into a cost term γ‖x − x_f‖²; minimizing the total cost lands closer to the target as the weight γ grows.",
+   "probes": [
+    "Minimize a² + γ(a − 1)²: drag γ from 0 to 100 and sketch where the best a sits.",
+    "With γ = 1, predict whether the best a is 0, ½ or 1 before the minimum is shown."
+   ]
+  },
+  {
+   "id": "calculus.constrained-variations",
+   "title": "Best paths under a constraint",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.euler-lagrange",
+    "calculus.lagrange-multipliers"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.2.1",
+     "pages": [
+      359
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 1–3",
+     "pages": [
+      391
+     ]
+    }
+   ],
+   "gist": "To minimize ∫L dt while a relation C(q, q̇) = 0 holds at every instant, add λ(t)·C to the integrand and apply the Euler–Lagrange equations to all coordinates; the constraint fixes λ(t).",
+   "probes": [
+    "Minimize ∫(ẋ² + ẏ²)dt with ẏ = x ẋ forced; predict which extra term appears in the x-equation after adding λ(ẏ − xẋ).",
+    "For a constraint that never involves q₃, predict whether λ can change in time."
+   ]
+  },
+  {
+   "id": "linalg.bch-formula",
+   "title": "Baker–Campbell–Hausdorff for matrices",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-exponential",
+    "linalg.commutator",
+    "linalg.non-commuting"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      381
+     ]
+    }
+   ],
+   "gist": "For non-commuting A, B, e^A e^B = e^(A + B + ½[A, B] + (1/12)([A, [A, B]] − [B, [A, B]]) + …); if all brackets vanish past some depth the series stops.",
+   "probes": [
+    "For small 2×2 matrices εA, εB, predict whether e^(εA)e^(εB) − e^(ε(A+B)) shrinks like ε, ε² or ε³ as ε is halved.",
+    "For A, B with [A, B] commuting with both, predict how many terms the exponent needs."
+   ]
+  },
+  {
+   "id": "linalg.conjugation-series",
+   "title": "Conjugation as a bracket series",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-exponential",
+    "linalg.commutator",
+    "linalg.exp-similarity"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.4",
+     "pages": [
+      377
+     ]
+    }
+   ],
+   "gist": "e^(−hA) B e^(hA) = B − h[A, B] + (h²/2)[A, [A, B]] − …; when repeated brackets with A vanish the result is a polynomial in h.",
+   "probes": [
+    "For A, B with [A, [A, B]] = 0, predict the degree in h of e^(−hA) B e^(hA) before it is expanded.",
+    "Drag h for nilpotent 3×3 matrices; predict which entries of the conjugate change linearly and which quadratically."
+   ]
+  },
+  {
+   "id": "ode.optimal-control-problem",
+   "title": "Optimal control problem",
+   "layer": "ode",
+   "prereqs": [
+    "calculus.variations",
+    "ode.equations",
+    "calculus.path-cost"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      356
+     ]
+    }
+   ],
+   "gist": "Among all input histories u(t) that drive q̇ = f(q, u) from q₀ to q_f, choose one that makes a cost such as ∫‖u‖²dt, path length or travel time smallest.",
+   "probes": [
+    "Three input histories reach the same goal for ẋ = u; predict which has the smallest ∫u²dt before costs are shown.",
+    "For ẋ = u from 0 to 1 in time 1, sketch the input you think minimizes ∫u²dt."
+   ]
+  },
+  {
+   "id": "ode.bang-bang",
+   "title": "Bang-bang control",
+   "layer": "ode",
+   "prereqs": [
+    "ode.optimal-control-problem",
+    "algebra.inequalities"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.1",
+     "pages": [
+      356
+     ]
+    }
+   ],
+   "gist": "When inputs are bounded and the goal is minimum time, the best inputs often sit at their limits and jump between extremes; planning reduces to choosing switching times.",
+   "probes": [
+    "A cart with |u| ≤ 1 must stop at x = 1 from rest; sketch the time-optimal u(t) and predict the switching time.",
+    "Drag the switching time of a full-throttle/full-brake plan; predict whether the cart overshoots."
+   ]
+  },
+  {
+   "id": "ode.costate-conditions",
+   "title": "Costate and Hamiltonian conditions",
+   "layer": "ode",
+   "prereqs": [
+    "ode.optimal-control-problem",
+    "calculus.constrained-variations",
+    "calculus.integration-by-parts",
+    "calculus.gradient"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      372
+     ]
+    }
+   ],
+   "gist": "Adjoin the dynamics with a multiplier p(t) and set H = L + pᵀf(q, u); an optimum must satisfy ṗ = −∂H/∂q and ∂H/∂u = 0 along the way.",
+   "probes": [
+    "For ẋ = u with cost ∫½u²dt, predict whether the costate p(t) is constant, linear or oscillating.",
+    "With H = ½u² + pu, solve ∂H/∂u = 0 by eye and predict the optimal u in terms of p."
+   ]
+  },
+  {
+   "id": "ode.hamilton-equations",
+   "title": "Hamilton’s equations for optima",
+   "layer": "ode",
+   "prereqs": [
+    "ode.costate-conditions",
+    "ode.vector-fields"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      372
+     ]
+    }
+   ],
+   "gist": "Substituting the best u back gives H*(q, p); then q̇ = ∂H*/∂p and ṗ = −∂H*/∂q, a 2n-dimensional ODE with half its conditions at t = 0 and half at t = 1. H* stays constant along solutions.",
+   "probes": [
+    "For H* = −½p², sketch q(t) and p(t) from given q(0) and p(0) before the flow is drawn.",
+    "Pick p(0) by dragging so that the trajectory hits q(1) = 2; predict the needed value first."
+   ]
+  },
+  {
+   "id": "ode.skew-flow-preserves-norm",
+   "title": "Skew systems keep length",
+   "layer": "ode",
+   "prereqs": [
+    "linalg.skew-symmetric",
+    "linalg.orthogonal-matrices",
+    "ode.time-varying",
+    "calculus.vector-derivative"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3",
+     "pages": [
+      373
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 3–6",
+     "pages": [
+      392
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 6–11",
+     "pages": [
+      393
+     ]
+    }
+   ],
+   "gist": "If u̇ = Ω(t)u with Ω skew-symmetric, d‖u‖²/dt = 2uᵀΩu = 0, so u(t) = U(t)u(0) with U(t) a rotation: only the direction moves.",
+   "probes": [
+    "A 2D arrow follows u̇ = ω(t)Ju with J a quarter-turn; sketch the tip path for wobbly ω(t).",
+    "Predict ‖u(5)‖ when ‖u(0)‖ = 2 and Ω(t) is any skew matrix, then watch."
+   ]
+  },
+  {
+   "id": "ode.first-integral",
+   "title": "Energy integral of ẍ = f(x)",
+   "layer": "ode",
+   "prereqs": [
+    "ode.second-order",
+    "calculus.chain-rule",
+    "calculus.ftc"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3 Ex 8.4",
+     "pages": [
+      374
+     ]
+    }
+   ],
+   "gist": "Multiplying ẍ = f(x) by 2ẋ makes both sides exact derivatives, so ẋ² = 2∫f dx + constant: speed is a function of position alone.",
+   "probes": [
+    "For ẍ = −sin x from rest at x = 1, predict the speed when x passes 0.",
+    "Sketch ẋ² against x for ẍ = c sin x before the phase curve is drawn."
+   ]
+  },
+  {
+   "id": "ode.elliptic-integral",
+   "title": "Elliptic integrals",
+   "layer": "ode",
+   "prereqs": [
+    "ode.first-integral",
+    "trig.identity",
+    "ode.oscillation"
+   ],
+   "book": [
+    {
+     "ch": 8,
+     "sec": "8.3.3 Ex 8.4",
+     "pages": [
+      374
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.3–8.3.4",
+     "pages": [
+      375
+     ]
+    }
+   ],
+   "gist": "Solving ẋ² = b − 2δ cos x for time gives t = ∫dx/√(b − 2δ cos x), which reduces to ∫dσ/√(1 − k² sin²σ): an elliptic integral, not an elementary function; its inverse gives elliptic-function motions.",
+   "probes": [
+    "Drag the swing amplitude of a pendulum; predict whether its period grows, shrinks or stays fixed.",
+    "For k → 0, predict the value of ∫₀^(π/2) dσ/√(1 − k² sin²σ)."
+   ]
+  }
+ ]
+}

@@ -269,7 +269,8 @@
     "nonholonomic.controllable",
     "nonholonomic.lie-bracket",
     "constraints.nonholonomic-constraint",
-    "nonholonomic.chow-theorem"
+    "nonholonomic.chow-theorem",
+    "nonholonomic.motion-planning-problem"
    ]
   },
   {
@@ -285,7 +286,8 @@
     "rigid.grasp-wrench-preview",
     "grasp.multifingered-hand",
     "constraints.pfaffian-constraint",
-    "nonholonomic.nonholonomic-sources"
+    "nonholonomic.nonholonomic-sources",
+    "nonholonomic.motion-planning-problem"
    ]
   }
  ]
