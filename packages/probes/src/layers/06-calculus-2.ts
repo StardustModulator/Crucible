@@ -341,7 +341,7 @@ const scTerms = defineProbe<{ fn: 'sin' | 'cos'; th: number; lab: string }, numb
   },
   misconceptions: [
     { test: (p, i) => p === scTermsNeeded(i.fn, i.th) - 1, hint: () => [note([5.5, -0.3], 'still off by > 0.01', 15)] },
-    { test: (p) => p <= 3, hint: () => [note([5.5, -0.3], 'dots still swing', 15)] },
+    { test: (p, i) => p <= 3 && p !== scTermsNeeded(i.fn, i.th), hint: () => [note([5.5, -0.3], 'dots still swing', 15)] },
   ],
 });
 
@@ -424,8 +424,8 @@ const meVel = defineProbe<MeI, V2>({
     ];
   },
   misconceptions: [
-    { test: (p, i) => dist2(subV(p, meQ(i)), sc(mv(ME_AS[i.a]!.A, i.p0), i.w)) < 0.3 && dist2(i.p0, meQ(i)) > 0.4, hint: (i) => [ring(i.p0, 0.3), note([2.4, -3.4], 'use current point', 14)] },
-    { test: (p, i) => i.w !== 1 && dist2(subV(p, meQ(i)), mv(ME_AS[i.a]!.A, meQ(i))) < 0.3, hint: (i) => [note([2.4, -3.4], `don’t forget θ̇ = ${n(i.w)}`, 14)] },
+    { test: (p, i) => dist2(subV(p, meQ(i)), sc(mv(ME_AS[i.a]!.A, i.p0), i.w)) < 0.3 && dist2(subV(p, meQ(i)), meV(i)) > 0.3, hint: (i) => [ring(i.p0, 0.3), note([2.4, -3.4], 'use current point', 14)] },
+    { test: (p, i) => i.w !== 1 && dist2(subV(p, meQ(i)), mv(ME_AS[i.a]!.A, meQ(i))) < 0.3 && dist2(subV(p, meQ(i)), meV(i)) > 0.3, hint: (i) => [note([2.4, -3.4], `don’t forget θ̇ = ${n(i.w)}`, 14)] },
     { test: (p, i) => dist2(subV(p, meQ(i)), sc(meV(i), -1)) < 0.3, hint: (i) => [note([2.4, -3.4], i.w < 0 ? 'θ̇ < 0: backwards' : 'θ̇ > 0: forwards', 14)] },
   ],
 });
@@ -484,7 +484,7 @@ const meScale = defineProbe<MeI & { k: number }, V2>({
     ];
   },
   misconceptions: [
-    { test: (p, i) => Math.abs(i.k) !== 1 && dist2(p, addV(meQ(i), sc(meV(i), i.k * Math.abs(i.k)))) < 0.25, hint: () => [note([2.4, -3.4], 'linear in θ̇', 14)] },
+    { test: (p, i) => Math.abs(i.k) !== 1 && dist2(p, addV(meQ(i), sc(meV(i), i.k * Math.abs(i.k)))) < 0.25 && dist2(p, addV(meQ(i), sc(meV(i), i.k))) > 0.25, hint: () => [note([2.4, -3.4], 'linear in θ̇', 14)] },
     { test: (p, i) => dist2(p, addV(meQ(i), meV(i))) < 0.25, hint: (i) => [note([2.4, -3.4], `θ̇ is now ${n(i.k)}`, 15)] },
   ],
 });
@@ -890,7 +890,7 @@ const edWidest = defineProbe<{ x0: number; e: number }, number>({
 
 /** Shrink ε: sketch the best δ as a function of ε. */
 interface EdF { lab: string; m: number; sq: boolean }
-const ED_FS: EdF[] = [{ lab: 'f = 2x', m: 2, sq: false }, { lab: 'f = x/2', m: 0.5, sq: false }, { lab: 'f = 3x', m: 3, sq: false }, { lab: 'f = x², x₀ = 1', m: 2, sq: true }, { lab: 'f = 1.5x', m: 1.5, sq: false }];
+const ED_FS: EdF[] = [{ lab: 'f = 2x', m: 2, sq: false }, { lab: 'f = x/2', m: 0.5, sq: false }, { lab: 'f = 3x', m: 3, sq: false }, { lab: 'f = x², x₀ = 1', m: 2, sq: true }, { lab: 'f = 4x', m: 4, sq: false }];
 const edDelta = (F: EdF) => (e: number) => (F.sq ? Math.sqrt(1 + e) - 1 : e / F.m);
 const ED_N = 21;
 const edSketch = defineProbe<{ f: number }, number[]>({
@@ -910,6 +910,7 @@ const edSketch = defineProbe<{ f: number }, number[]>({
   },
   widget: () => ({ k: 'sketch', from: 0, to: 1, samples: ED_N, yMin: 0, yMax: 2.2 }),
   truth: ({ f }) => lin(0, 1, ED_N).map(edDelta(ED_FS[f]!)),
+  tolerance: 0.15,
   reveal: ({ f }) => [crv(edDelta(ED_FS[f]!), 0, 1, 'truth', 3), truthPoint([1, edDelta(ED_FS[f]!)(1)], `δ(1) = ${n(edDelta(ED_FS[f]!)(1), 2)}`)],
   hints: ({ f }) => [
     [ring([0, 0], 0.15)],
@@ -962,7 +963,7 @@ const spLength = defineProbe<{ L: number; h: number }, number[]>({
       circ([X(0), Y(0)], 0.08, 'given'), circ([X(L), Y(0)], 0.08, 'given'),
       txt([X(L / 2), Y(h) + 0.35], 'ε = +1', 'accent', 13), txt([X(L / 2), Y(-h) - 0.3], 'ε = −1', 'accent', 13), txt([X(L / 2), 3.0], 'path + ε·bump', 'given', 15),
       ...axes(-1.1, 1.15, 0, 2.9), ...xticks([-1, 1], 0), txt([1.3, 0.05], 'ε', 'fixed', 15),
-      txt([-0.28, 0], `${L}`, 'fixed', 12), seg([-0.06, 2.5], [0.06, 2.5], 'fixed', 1.5), txt([-0.38, 2.5], n(J(1), 2), 'fixed', 12), txt([0.25, 3.0], 'J', 'fixed', 15));
+      txt([-0.3, 0.15], `${L}`, 'fixed', 12), seg([-0.06, 2.5], [0.06, 2.5], 'fixed', 1.5), txt([-0.38, 2.5], n(J(1), 2), 'fixed', 12), txt([0.25, 3.0], 'J', 'fixed', 15));
   },
   widget: () => ({ k: 'sketch', from: -1, to: 1, samples: SP_N, yMin: -0.2, yMax: 2.9 }),
   truth: ({ L, h }) => { const J = spJ(L, h), S = 2.5 / (J(1) - L); return lin(-1, 1, SP_N).map((e) => (J(e) - L) * S); },
@@ -1210,7 +1211,7 @@ const alpCircle = defineProbe<{ R: number; s: number; lab: string }, V2>({
 type AlpProf = 'up' | 'down' | 'mid' | 'flat';
 const ALP_SOF: Record<AlpProf, (t: number) => number> = {
   up: (t) => 0.5 * t + 0.25 * t * t, down: (t) => 2.5 * t - 0.25 * t * t,
-  mid: (t) => 1.6 * t - (4 / PI) * 1.1 * (1 - Math.cos((PI * t) / 4)), flat: (t) => 1.2 * t,
+  mid: (t) => 0.3 * t + simpson((u) => 2.5 * Math.exp(-(((u - 2.4) / 0.6) ** 2)), 0, t, 40), flat: (t) => 1.2 * t,
 };
 const ALP_N = 25, ALP_C: V2 = [-3.4, 3.6], ALP_R = 2.3;
 const alpPos = (u: number): V2 => [ALP_C[0] + ALP_R * Math.cos(PI + 0.15 + u / ALP_R), ALP_C[1] + ALP_R * Math.sin(PI + 0.15 + u / ALP_R)];
@@ -1226,6 +1227,7 @@ const alpDist = defineProbe<{ prof: AlpProf }, number[]>({
   },
   widget: () => ({ k: 'sketch', from: 0, to: 4, samples: ALP_N, yMin: 0, yMax: 6.5 }),
   truth: ({ prof }) => lin(0, 4, ALP_N).map(ALP_SOF[prof]),
+  tolerance: 0.35,
   reveal: ({ prof }) => [crv(ALP_SOF[prof], 0, 4, 'truth', 3), truthPoint([4, ALP_SOF[prof](4)], `s = ${n(ALP_SOF[prof](4), 1)}`)],
   hints: ({ prof }) => [
     [ring(alpPos(ALP_SOF[prof](0.25)), 0.45)],
@@ -1233,7 +1235,7 @@ const alpDist = defineProbe<{ prof: AlpProf }, number[]>({
     [mark([4, ALP_SOF[prof](4)], 'whole path')],
     [crv(ALP_SOF[prof], 0, 1, 'hint', 3)],
   ],
-  misconceptions: [{ test: (s, { prof }) => prof !== 'flat' && rmsOf(s, lin(0, 4, ALP_N).map((t) => (ALP_SOF[prof](4) * t) / 4)) < 0.3, hint: () => [note([2.2, 6.1], 'spacing changes', 14)] }],
+  misconceptions: [{ test: (s, { prof }) => prof !== 'flat' && rmsOf(s, lin(0, 4, ALP_N).map(ALP_SOF[prof])) > 0.3 && rmsOf(s, lin(0, 4, ALP_N).map((t) => (ALP_SOF[prof](4) * t) / 4)) < 0.3, hint: () => [note([2.2, 6.1], 'spacing changes', 14)] }],
 });
 
 /** (R cos kt, R sin kt): how fast does the point move? */
@@ -1334,7 +1336,7 @@ const ccOsc = defineProbe<{ A: number; k: number; s: 1 | -1 }, V2>({
   generate: (r) => { for (;;) { const A = r.pick([0.5, 0.75, 1, 1.25]), k = r.pick([0.8, 1, 1.25]), R = 1 / (A * k * k); if (R >= 0.7 && R <= 2.4) return { A, k, s: r.sign() }; } },
   scene: ({ A, k, s }) => scene2([-4.5, -3.2, 4.5, 3.2], { k: 'grid', step: 0.5, role: 'fixed' },
     crv((x) => s * A * Math.cos(k * x), -4.5, 4.5, 'given', 3), pt([0, s * A], 'accent', 'P', 7),
-    txt([-2.6, -2.75 * s], `y = ${s < 0 ? '−' : ''}${n(A)} cos ${k === 1 ? '' : n(k)}x`, 'given', 18)),
+    txt([-3.9, -2.75 * s], `y = ${s < 0 ? '−' : ''}${A === 1 ? '' : n(A)} cos ${k === 1 ? '' : n(k)}x`, 'given', 18)),
   widget: ({ A, s }) => ({ k: 'point', start: [2, s * A], snap: 0.05 }),
   truth: ({ A, k, s }) => [0, s * (A - 1 / (A * k * k))],
   judge: (p, { A, k, s }) => { const R = 1 / (A * k * k), e = dist2(p, [0, s * (A - R)]); return { ok: e <= 0.12 + 0.08 * R, err: e }; },
@@ -1344,8 +1346,8 @@ const ccOsc = defineProbe<{ A: number; k: number; s: 1 | -1 }, V2>({
     return [
       [ring([0, s * A], 0.3)],
       [nudge([0.5, s * A], [0.5, s * (A - 0.9)], 'inside the bend')],
-      [circ([0, s * (A - R * 0.5)], R * 0.5, 'hint', true), circ([0, s * (A - R * 2)], R * 2, 'hint', true), note([2.6, s * 2.6], 'between these', 14)],
-      [note([-2.6, -2.25 * s], `κ = ${n(A)}·${n(k)}² = ${n(A * k * k, 3)}`, 16)],
+      [circ([0, s * (A - R * 0.5)], R * 0.5, 'hint', true), circ([0, s * (A - R * 2)], R * 2, 'hint', true), note([3.9, -2.75 * s], 'between these', 14)],
+      [note([-3.9, -2.25 * s], `κ = ${n(A)}·${n(k)}² = ${n(A * k * k, 3)}`, 16)],
     ];
   },
   misconceptions: [
@@ -1664,7 +1666,7 @@ const osDisk = defineProbe<OsI, number>({
     ];
   },
   misconceptions: [
-    { test: (v, i) => i.reg === 'disk' && Math.abs(v - Math.hypot(...i.p)) < 0.1, hint: () => [note([2.0, 3.1], 'rim, not centre', 14)] },
+    { test: (v, i) => i.reg === 'disk' && Math.abs(v - Math.hypot(...i.p)) < 0.1 && Math.abs(v - osDist(i)) > 0.1, hint: () => [note([2.0, 3.1], 'rim, not centre', 14)] },
     { test: (v, i) => i.reg === 'square' && Math.abs(v - Math.max(i.R - Math.abs(i.p[0]), i.R - Math.abs(i.p[1]))) < 0.1 && Math.abs(i.p[0]) !== Math.abs(i.p[1]), hint: () => [note([2.0, 3.1], 'nearest side wins', 14)] },
   ],
 });
@@ -1752,7 +1754,7 @@ const csWalk = defineProbe<{ opts: CsK[]; answer: number }, number>({
   generate: (r) => { const { options, answer } = shuffled<CsK>(r, r.pick(CS_UNB), r.shuffle([...CS_BND]).slice(0, 3)); return { opts: options, answer }; },
   scene: () => scene2([-3, -2.3, 3, 2.3],
     circ([0, 0], 1.9, 'fixed', true), txt([0, 2.05], 'any big ball', 'fixed', 14),
-    pt([0.4, 0.3], 'given', 'walker', 7), arr([0.4, 0.3], [1.5, 1.0], 'accent', 3), txt([1.9, 1.35], 'out?', 'accent', 16)),
+    pt([0.4, 0.3], 'given', undefined, 7), txt([0.4, -0.05], 'walker', 'given', 14), arr([0.4, 0.3], [1.5, 1.0], 'accent', 3), txt([1.9, 1.35], 'out?', 'accent', 16)),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => optScene(csPic(o))) }),
   truth: ({ answer }) => answer,
   reveal: () => [truthText([0, -1.4], 'unbounded: escapes', 16)],
@@ -1832,13 +1834,13 @@ type HmS = 'oint' | 'line' | 'circle' | 'sqo' | 'disk' | 'tri' | 'seg' | 'eight'
 function hmShape(k: HmS, c: V2): El2[] {
   const T = (els: El2[]) => placeAll(els, c, 0.6);
   switch (k) {
-    case 'oint': return T([seg([-1.4, 0], [1.4, 0], 'accent', 3), circ([-1.4, 0], 0.12, 'accent'), circ([1.4, 0], 0.12, 'accent')]);
-    case 'line': return T([arr([0, 0], [1.6, 0], 'accent', 3), arr([0, 0], [-1.6, 0], 'accent', 3)]);
+    case 'oint': return T([seg([-0.9, 0], [0.9, 0], 'accent', 3), circ([-1.1, 0], 0.2, 'accent'), circ([1.1, 0], 0.2, 'accent')]);
+    case 'line': return T([arr([0, 0], [1.2, 0], 'accent', 3), arr([0, 0], [-1.2, 0], 'accent', 3)]);
     case 'circle': return T([circ([0, 0], 1.1, 'accent')]);
     case 'sqo': return T([{ k: 'polyline', pts: box(-1, -1, 1, 1), closed: true, role: 'accent', width: 2.5 }]);
     case 'disk': return T([...shade(circPts(1.1), 'accent', 3), circ([0, 0], 1.1, 'accent')]);
     case 'tri': return T(hmPic('tri'));
-    case 'seg': return T(hmPic('seg'));
+    case 'seg': return T([seg([-1.1, 0], [1.1, 0], 'accent', 3), pt([-1.1, 0], 'accent', undefined, 5), pt([1.1, 0], 'accent', undefined, 5)]);
     case 'eight': return T([prm((t) => [1.4 * Math.sin(t), 0.8 * Math.sin(2 * t)], 0, 2 * PI, 'accent', 2.5)]);
     case 'ann': return T(hmPic('annulus'));
   }
@@ -1943,11 +1945,12 @@ const tpLift = defineProbe<TpI, V3>({
     const f = tpF(i), g = lin(-1.5, 1.5, 7), Q: V3 = [i.x0 + i.dx, i.y0 + i.dy, 0];
     return scene3([
       { k: 'floor', size: 4, step: 0.5 },
-      ...g.map((x): El3 => ({ k: 'path3', pts: lin(-1.5, 1.5, 25).map((y): V3 => [x, y, f(x, y)]), role: 'fixed' })),
-      ...g.map((y): El3 => ({ k: 'path3', pts: lin(-1.5, 1.5, 25).map((x): V3 => [x, y, f(x, y)]), role: 'fixed' })),
+      ...g.map((x): El3 => ({ k: 'path3', pts: lin(-1.5, 1.5, 41).map((y): V3 => [x, y, f(x, y)]).filter((q) => q[2] <= 2.6), role: 'fixed' })),
+      ...g.map((y): El3 => ({ k: 'path3', pts: lin(-1.5, 1.5, 41).map((x): V3 => [x, y, f(x, y)]).filter((q) => q[2] <= 2.6), role: 'fixed' })),
       { k: 'point3', at: [i.x0, i.y0, f(i.x0, i.y0)], role: 'accent', size: 0.08, label: 'P' },
       { k: 'segment3', a: [i.x0, i.y0, 0], b: [i.x0, i.y0, f(i.x0, i.y0)], role: 'fixed', dash: true },
-      { k: 'point3', at: Q, role: 'given', size: 0.06, label: 'Q below' },
+      { k: 'point3', at: Q, role: 'given', size: 0.06 },
+      { k: 'text3', at: [Q[0] + 0.4, Q[1] - 0.4, 0.1], text: 'Q' },
       { k: 'segment3', a: Q, b: [Q[0], Q[1], 3], role: 'fixed', dash: true },
       { k: 'text3', at: [-1.8, -1.8, 3.2], text: `z = ${i.a === 1 ? '' : '½'}x² + ${i.b === 1 ? '' : '½'}y²` },
     ], { distance: 7.5, target: [0, 0, 0.9] });
@@ -1965,8 +1968,8 @@ const tpLift = defineProbe<TpI, V3>({
     return [
       [ring3(P, 0.25)],
       [nudge3(P, [P[0] + dirV[0] * 0.6, P[1] + dirV[1] * 0.6, P[2] + dirV[2] * 0.6], 'tangent slope')],
-      [note3([P[0], P[1], P[2] + 0.6], `f_x = ${n(fx)}, f_y = ${n(fy)}`)],
-      [{ k: 'segment3', a: [P[0] - dirV[0] * 0.8, P[1] - dirV[1] * 0.8, P[2] - dirV[2] * 0.8], b: [P[0] + dirV[0] * 0.6, P[1] + dirV[1] * 0.6, P[2] + dirV[2] * 0.6], role: 'hint' }, note3([P[0], P[1], P[2] + 1.0], 'rise = slope × step')],
+      [note3([P[0], P[1], P[2] + 1.3], `x-slope ${n(fx)}, y-slope ${n(fy)}`)],
+      [{ k: 'segment3', a: [P[0] - dirV[0] * 0.8, P[1] - dirV[1] * 0.8, P[2] - dirV[2] * 0.8], b: [P[0] + dirV[0] * 0.6, P[1] + dirV[1] * 0.6, P[2] + dirV[2] * 0.6], role: 'hint' }, note3([P[0], P[1], P[2] + 1.8], 'rise = slope × step')],
     ];
   },
   misconceptions: [{ test: (p, i) => Math.abs(p[2] - tpF(i)(i.x0 + i.dx, i.y0 + i.dy)) < 0.15 && Math.hypot(p[0] - i.x0 - i.dx, p[1] - i.y0 - i.dy) < 0.2, hint: (i) => [note3([i.x0, i.y0, 3], 'plane, not bowl')] }],
@@ -2040,12 +2043,12 @@ const ddRate = defineProbe<{ g: V2; v: V2 }, number>({
 const DD_N = 31;
 const ddTurn = defineProbe<{ m: number; pg: number }, number[]>({
   id: 'calculus.directional-derivative/turn-arrow', concept: 'calculus.directional-derivative', pattern: 'sketch-curve', prompt: 'Sketch climb rate against arrow angle.', difficulty: 2,
-  generate: (r) => ({ m: r.pick([1, 1.5, 2]), pg: r.int(0, 11) * 30 * DEG }),
+  generate: (r) => ({ m: r.pick([1, 1.5, 2]), pg: r.int(1, 11) * 30 * DEG }),
   scene: ({ m, pg }) => {
     const C: V2 = [-2.5, 0];
     return scene2([-4.1, -2.8, 6.9, 2.8],
       circ(C, 1, 'fixed', true), pt(C, 'given', undefined, 5), arr(C, addV(C, [m * 0.7 * Math.cos(pg), m * 0.7 * Math.sin(pg)]), 'accent', 3.5, `|∇f| = ${n(m)}`),
-      arr(C, addV(C, [1, 0]), 'given', 2, 'φ = 0'), { k: 'arc', c: C, r: 0.45, a0: 0.1, a1: 1.2, role: 'given' },
+      arr(C, addV(C, [1, 0]), 'given', 2), txt(addV(C, [1.55, 0]), 'φ = 0', 'given', 13), { k: 'arc', c: C, r: 0.45, a0: 0.1, a1: 1.2, role: 'given' },
       ...axes(0, 6.6, -2.4, 2.4), ...xticks([PI, 2 * PI], 0, (x) => (x < 4 ? 'π' : '2π'), 13), ...yticks([-2, -1, 1, 2], 0),
       txt([6.75, 0.15], 'φ', 'fixed', 15), txt([0.6, 2.6], 'rate', 'fixed', 13));
   },
