@@ -352,7 +352,7 @@ const netForce = defineProbe<NetI, V2>({
   },
   scene: ({ F1, F2, m }) => scene2([-7, -4.6, 7, 4.6], GRID,
     circ([0, 0], 0.35, 'given', { fill: true }),
-    arr([0, 0], F1, 'accent', 3, 'F₁'), arr([0, 0], F2, 'accent', 3, 'F₂'),
+    arr([0, 0], F1, 'given', 2.5, 'F₁'), arr([0, 0], F2, 'given', 2.5, 'F₂'),
     txt([-5.3, 4.05], `m = ${m} kg`, 18), txt([5.0, 4.05], 'square: 1 N', 14, 'fixed')),
   widget: () => ({ k: 'vector', from: [0, 0], snap: 0.5 }),
   truth: netA,
@@ -501,7 +501,7 @@ const momImpulse = defineProbe<ImpI, V2>({
   },
   scene: (i) => scene2([-7, -4.6, 7, 4.6], GRID,
     circ([0, 0], 0.3, 'given', { fill: true }),
-    arr([0, 0], i.p1, 'given', 3, 'p'), arr([0, 0], i.F, 'accent', 3, 'F'),
+    arr([0, 0], i.p1, 'given', 3.5, 'p'), arr([0, 0], i.F, 'given', 2, 'F', { dash: true }),
     txt([-4.8, 4.05], `push for ${i.dt} s`, 17), txt([4.8, 4.05], 'p in kg·m/s', 14, 'fixed')),
   widget: () => ({ k: 'vector', from: [0, 0], snap: 0.5 }),
   truth: impP2,
@@ -531,6 +531,7 @@ const DOOR_CANDS: DoorPush[] = [
 function doorPic(o: DoorPush | null, big = false): Scene2 {
   const els: El2[] = [
     rect(-0.6, -0.5, 0, 0.5, 'fixed', true, 1.5), seg([0, 0], [4.3, 0], 'given', big ? 7 : 6), pt([0, 0], 'fixed', 5),
+    ...[1, 2, 3, 4].map((d) => seg([d, 0.12], [d, 0.32], 'fixed', 1.5)),
   ];
   if (o) {
     const F: V2 = [-Math.cos(o.deg * DEG), Math.sin(o.deg * DEG)], tail: V2 = [o.d - 1.6 * F[0], -1.6 * F[1] - 0.12];
@@ -546,6 +547,7 @@ const doorChoice = defineProbe<DoorI, number>({
       const sorted = [...taus].sort((a, b) => b - a);
       if (sorted[0]! - sorted[1]! < 0.4) continue;
       if (!pick.some((o) => o.deg !== 90) || !pick.some((o) => o.d < pick[taus.indexOf(mx)]!.d)) continue;
+      if (new Set(pick.map((o) => o.deg)).size < 3 || new Set(pick.map((o) => o.d)).size < 3) continue;
       return { opts: pick, answer: taus.indexOf(mx) };
     }
   },
@@ -622,7 +624,7 @@ const ropeUseful = defineProbe<{ k: number }, number>({
     return scene2([-3.4, -2.3, 10.8, 7.6], GRID,
       ...block([-1.3, 0], 2.4, 1.6, 'given', 'box'), arr([-2.4, 2.1], [-0.6, 2.1], 'fixed', 2, 'moves'),
       { k: 'numberline', from: 0, to: 10, step: 1, role: 'fixed' },
-      arr([0, 0], tip, 'accent', 3.5, `T = ${R.T} N`),
+      arr([0, 0], tip, 'given', 3.5), txt([tip[0] - 1.3, tip[1] + 0.2], `T = ${R.T} N`, 16),
       { k: 'arc', c: [0, 0], r: 1.1, a0: 0, a1: Math.atan2(R.dir[1], R.dir[0]), role: 'fixed', label: R.lab },
       txt([7.5, 7.0], 'square: 1 N', 14, 'fixed'));
   },
@@ -760,14 +762,14 @@ const liftOrder = defineProbe<LiftI, number[]>({
     const W = lifts.map((l) => 10 * l.m * l.h), lo = [0, 1, 2].sort((a, b) => liftP(lifts[a]!) - liftP(lifts[b]!))[0]!;
     return [
       [...[0, 1, 2].map((k) => ring([-4.2 + 4.2 * k, -0.7], 0.6))],
-      [note([0, 6.1], 'P = work ÷ time', 16)],
+      [note([-3.6, 6.1], 'P = work ÷ time', 16)],
       [note([-4.2 + 4.2 * lo, 5.3], 'least', 15)],
       W.map((w, k) => note([-4.2 + 4.2 * k, 4.6], `W = ${w} J`, 14)),
     ];
   },
   misconceptions: [
-    { test: (p, { lifts }) => p.join() === [0, 1, 2].sort((a, b) => lifts[a]!.m * lifts[a]!.h - lifts[b]!.m * lifts[b]!.h).join(), hint: () => [note([0, 6.1], 'per second counts', 15)] },
-    { test: (p, { lifts }) => p.join() === [0, 1, 2].sort((a, b) => lifts[b]!.t - lifts[a]!.t).join(), hint: () => [note([0, 6.1], 'height counts too', 15)] },
+    { test: (p, { lifts }) => p.join() === [0, 1, 2].sort((a, b) => lifts[a]!.m * lifts[a]!.h - lifts[b]!.m * lifts[b]!.h).join(), hint: () => [note([4.2, 6.1], 'per second counts', 15)] },
+    { test: (p, { lifts }) => p.join() === [0, 1, 2].sort((a, b) => lifts[b]!.t - lifts[a]!.t).join(), hint: () => [note([4.2, 6.1], 'height counts too', 15)] },
   ],
 });
 
@@ -783,16 +785,17 @@ const keSpeed = defineProbe<KeI, number>({
   id: 'physics.kinetic-energy/change-speed', concept: 'physics.kinetic-energy', pattern: 'place-point', prompt: 'New speed: where does the energy bar end?', difficulty: 2,
   generate: (r) => r.pick(KE_CASES),
   scene: ({ E1, v1, k }) => scene2([-6.2, -2.2, 17, 5.4],
-    ...cart(-3.6, 2.6, 2, 'given', ''), arr([-3.6, 4.05], [-3.6 + 0.7 * v1, 4.05], 'given', 3, `${n(v1)} m/s`),
-    hbar(0, E1, 3.2, 0.7, 'given'), txt([E1 + 1.1, 3.2], `${E1} J`, 16),
-    ...cart(-3.6, -0.4, 2, 'accent', ''), arr([-3.6, 1.05], [-3.6 + 0.7 * v1 * k, 1.05], 'accent', 3, `${n(v1 * k)} m/s`),
+    ...cart(-3.6, 2.6, 2, 'given', ''), arr([-3.6, 4.05], [-3.6 + 0.35 * v1, 4.05], 'given', 3, `${n(v1)} m/s`),
+    seg([0, -0.2], [0, 3.7], 'fixed', 1.5), hbar(0, E1, 3.2, 0.45, 'given'), txt([E1 + 1.1, 3.2], `${E1} J`, 16),
+    seg([E1, 0.1], [E1, 2.95], 'fixed', 1, { dash: true }),
+    ...cart(-3.6, -0.4, 2, 'given', ''), arr([-3.6, 1.05], [-3.6 + 0.35 * v1 * k, 1.05], 'given', 3, `${n(v1 * k)} m/s`), txt([-1.2, -0.75], 'KE = ?', 15, 'accent'),
     { k: 'numberline', from: 0, to: 16, step: 1, role: 'fixed' }, txt([8, -1.55], 'kinetic energy (J)', 13, 'fixed'),
     txt([8, 4.85], 'same cart', 16)),
   widget: () => ({ k: 'value', min: 0, max: 16, step: 0.5, start: 0, display: 'numberline' }),
   truth: ({ E1, k }) => E1 * k * k,
   reveal: ({ E1, k }) => [hbar(0, E1 * k * k, 0.5, 0.5, 'truth'), truthText([E1 * k * k + 1.2, 1.15], `${n(E1 * k * k)} J`, 16)],
-  hints: ({ E1, k }) => [
-    [ring([-3.6 + 0.35 * 2, 4.05], 0.7), ring([-3.6 + 0.35 * 2, 1.05], 0.7)],
+  hints: ({ E1, v1, k }) => [
+    [ring([-3.6 + 0.35 * v1, 4.05], 0.5), ring([-3.6 + 0.35 * v1 * k, 1.05], 0.5)],
     [note([8, 2.0], 'KE ∝ v²', 18)],
     [k > 1 ? bracket(E1 * k, 16) : bracket(0, E1 * k)],
     [note([12, 2.0], `speed × ${n(k)}`, 15), note([12, 1.3], `${n(k)} × ${n(k)} = ?`, 15)],
@@ -835,8 +838,10 @@ const keFromEnergy = defineProbe<KvI, number>({
 interface PeI { c: number; h1: number; h2: number }
 const PE_TOP = 6.5;
 const peX = (h: number) => -8 + 6.5 * Math.sqrt(h / PE_TOP);
+/** Ball centre resting on the curve y = PE_TOP((x + 8)/6.5)² at height h. */
+const peBall = (h: number): V2 => { const x = peX(h), m = (2 * (x + 8)) / 6.5, d = Math.hypot(m, 1); return [x - (0.3 * m) / d, h + 0.3 / d]; };
 const peSlope = defineProbe<PeI, number>({
-  id: 'physics.potential-energy/slope-bar', concept: 'physics.potential-energy', pattern: 'place-point', prompt: 'Higher up: where does the energy bar end?', difficulty: 2,
+  id: 'physics.potential-energy/slope-bar', concept: 'physics.potential-energy', pattern: 'place-point', prompt: 'Ball B: where does its energy bar end?', difficulty: 2,
   generate: (r) => {
     for (;;) {
       const c = r.pick([1, 2]), h1 = r.int(1, 6), h2 = r.int(1, 6);
@@ -847,16 +852,17 @@ const peSlope = defineProbe<PeI, number>({
     ...ground(-9.2, -1.2, 0),
     ...plot((x) => PE_TOP * ((x + 8) / 6.5) ** 2, -8, -1.5, 'given', 3),
     seg([-9, 0], [-9, 6.5], 'fixed', 1.2), ...[1, 2, 3, 4, 5, 6].flatMap((y): El2[] => [seg([-9.1, y], [-8.9, y], 'fixed', 1.2), txt([-8.6, y], `${y}`, 11, 'fixed')]),
-    circ([peX(h1) - 0.25, h1 + 0.25], 0.3, 'given', { fill: true }), txt([peX(h1) - 0.95, h1 + 0.55], 'A', 16),
-    circ([peX(h2) - 0.25, h2 + 0.25], 0.3, 'accent', { fill: true }), txt([peX(h2) - 0.95, h2 + 0.55], 'B', 16, 'accent'),
+    seg([-9, h1], [peX(h1), h1], 'fixed', 1, { dash: true }), seg([-9, h2], [peX(h2), h2], 'fixed', 1, { dash: true }),
+    circ(peBall(h1), 0.3, 'given', { fill: true }), txt([peBall(h1)[0] - 0.75, peBall(h1)[1] + 0.35], 'A', 16),
+    circ(peBall(h2), 0.3, 'accent', { fill: true }), txt([peBall(h2)[0] - 0.75, peBall(h2)[1] + 0.35], 'B', 16, 'accent'),
     hbar(0, c * h1, 2.4, 0.6, 'given'), txt([-0.8, 2.4], 'A', 16), txt([c * h1 + 1.0, 2.4], `${c * h1} J`, 15),
     { k: 'numberline', from: 0, to: 12, step: 1, role: 'fixed' }, txt([-0.8, 0.45], 'B', 16, 'accent'),
-    txt([6, -1.55], 'stored energy (J)', 13, 'fixed'), txt([6, 5.6], 'height in m', 15, 'fixed')),
+    txt([6, -1.55], 'stored energy (J)', 13, 'fixed'), txt([-8.3, 7.0], 'height (m)', 13, 'fixed')),
   widget: () => ({ k: 'value', min: 0, max: 12, step: 0.5, start: 0, display: 'numberline' }),
   truth: ({ c, h2 }) => c * h2,
   reveal: ({ c, h2 }) => [hbar(0, c * h2, 0.55, 0.45, 'truth'), truthText([c * h2 + 1.0, 1.1], `${c * h2} J`, 16)],
   hints: ({ c, h1, h2 }) => [
-    [ring([peX(h1) - 0.25, h1 + 0.25], 0.6), ring([peX(h2) - 0.25, h2 + 0.25], 0.6)],
+    [ring(peBall(h1), 0.6), ring(peBall(h2), 0.6)],
     [note([6, 4.8], 'PE ∝ height', 17)],
     [h2 > h1 ? bracket(c * h1, 12) : bracket(0, c * h1)],
     [note([6, 4.1], `${c * h1} J for ${h1} m`, 15), seg([-9, h2], [peX(h2), h2], 'hint', 1.5, { dash: true })],
@@ -949,7 +955,7 @@ const trackKE = ({ H, h }: TrackI) => (TR_E * (H - h)) / H;
 const energyBars = defineProbe<TrackI, number>({
   id: 'physics.energy-conservation/energy-bars', concept: 'physics.energy-conservation', pattern: 'place-point', prompt: 'Set the kinetic energy bar here.', difficulty: 2,
   generate: (r) => {
-    const H = r.pick([4, 5]), h = r.int(0, H - 1);
+    const H = r.pick([4, 5]), h = r.int(1, H - 1);
     // where the track is at height h (right half, going up again)
     const f = trackY(H); let x = 10;
     for (let k = 0; k < 400; k++) { const X = 10 + k * 0.025; if (Math.abs(f(X) - 1.7 - TR_S * h) < 0.03) { x = X; break; } }
@@ -964,7 +970,7 @@ const energyBars = defineProbe<TrackI, number>({
       circ([i.x, f(i.x) + 0.32], 0.32, 'accent', { fill: true }), txt([i.x, f(i.x) + 1.1], 'now', 15, 'accent'),
       arr([-0.8, 1.7], [-0.8, f(0)], 'fixed', 1.4), txt([-1.3, (1.7 + f(0)) / 2], `${i.H} m`, 13, 'fixed'),
       i.h > 0 && arr([i.x + 0.9, 1.7], [i.x + 0.9, f(i.x)], 'fixed', 1.4), i.h > 0 && txt([i.x + 1.5, (1.7 + f(i.x)) / 2], `${i.h} m`, 13, 'fixed'),
-      hbar(0, TR_E, 0.95, 0.35, 'given'), txt([20.8, 0.95], 'total', 13),
+      hbar(0, TR_E, 0.95, 0.35, 'given'), txt([21.0, 1.35], 'total', 13), txt([21.0, 0.75], '20 J', 13),
       { k: 'numberline', from: 0, to: 20, step: 1, role: 'fixed' }, txt([10, -1.55], 'kinetic energy now (J)', 13, 'fixed'));
   },
   widget: () => ({ k: 'value', min: 0, max: 20, step: 1, start: 0, display: 'numberline' }),
@@ -975,7 +981,7 @@ const energyBars = defineProbe<TrackI, number>({
     return [
       [ring([i.x, trackY(i.H)(i.x) + 0.32], 0.7)],
       [note([16, 7.6], 'KE + PE = 20 J', 16)],
-      [bracket(0, TR_E)],
+      [arr([1.6, trackY(i.H)(0)], [1.6, trackY(i.H)(i.x)], 'hint', 2.5), note([3.2, (trackY(i.H)(0) + trackY(i.H)(i.x)) / 2], `fell ${i.H - i.h} m`, 14)],
       [hbar(0, PE, 0.4, 0.3, 'hint'), note([PE / 2, 0.45], `PE ${n(PE)} J`, 13)],
     ];
   },
@@ -1050,9 +1056,9 @@ const sdForce = defineProbe<SdI, number>({
       seg([-10, 1.5], [-10, 5.3], 'fixed', 4), seg([-3, 1.2], [-3, 5.8], 'fixed', 1.5, { dash: true }), txt([-3, 6.1], 'rest', 13, 'fixed'),
       poly(springPts([-10, 4.4], [face, 4.4], 8, 0.25), 'given', 2), txt([-6.5, 5.2], `k = ${k} N/m`, 14),
       ...dashpot([-10, 2.4], [face, 2.4]), txt([-6.5, 1.55], `b = ${b} N·s/m`, 14),
-      rect(face, 1.7, face + 1.6, 5.1, 'accent', true, 2),
-      arr([face + 0.8, 5.5], [face + 0.8 + 0.6 * v, 5.5], 'accent', 3, `v = ${v} m/s`),
-      txt([face + 3.3, 3.4], `x = ${x} m`, 15, 'accent'),
+      rect(face, 1.7, face + 1.6, 5.1, 'given', true, 2),
+      arr([face + 0.8, 5.5], [face + 0.8 + 0.6 * v, 5.5], 'given', 3, `v = ${v} m/s`),
+      arr([-3, 1.2], [face, 1.2], 'fixed', 1.5), txt([face + 3.3, 3.4], `x = ${x} m`, 15),
       { k: 'numberline', from: -10, to: 10, step: 1, role: 'fixed' }, txt([0, -1.55], 'force (N), + right', 13, 'fixed'));
   },
   widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: 0, display: 'numberline' }),
@@ -1214,4 +1220,330 @@ const comPlane = defineProbe<Com2I, V2>({
   misconceptions: [{ test: (q, i) => dist2(q, com2({ ps: i.ps, ms: [1, 1, 1] })) < 0.4, hint: () => [note([0, -3.1], 'heavier pulls closer', 15)] }],
 });
 
-export const probes = [velTrail, velSlope, accTurn, accSketch, pushEqual, netForce, throwSketch, ledgeDrop, momStick, momImpulse, doorChoice, torqueValue, ropeUseful, workArea, powerDot, liftOrder, keSpeed, keFromEnergy, peSlope, peOrder, rampSpeed, energyBars, springPull, sdForce, slideSketch, fricChoice, rodBalance, comPlane];
+// ═════════════════════════ physics.angular-velocity ═════════════════════════
+const PI_LAB: Record<string, string> = { '1': 'π', '0.5': 'π/2', '0.333': 'π/3', '0.25': 'π/4', '0.167': 'π/6', '0.75': '3π/4', '1.5': '3π/2', '0.125': 'π/8', '0.375': '3π/8', '0.667': '2π/3', '2': '2π' };
+const piLab = (f: number) => (f < 0 ? '−' : '') + (PI_LAB[String(Number(Math.abs(f).toFixed(3)))] ?? `${n(Math.abs(f))}π`);
+// A wheel spins at ω; where is the marked spoke after t seconds?
+interface SpokeI { th0: number; wf: number; t: number }
+const spokeAfter = defineProbe<SpokeI, number>({
+  id: 'physics.angular-velocity/spoke-after', concept: 'physics.angular-velocity', pattern: 'set-angle', prompt: 'Turn the spoke to where it is later.', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const wf = r.sign() * r.pick([0.5, 1 / 3, 0.25, 1 / 6]), t = r.pick([1, 2, 3]), th0 = r.int(0, 11) * 30;
+      const turn = Math.abs(wf * t);
+      if (turn <= 1.5 && turn >= 0.25 && Math.abs(turn - 1) > 0.01) return { th0, wf, t };
+    }
+  },
+  scene: ({ th0, wf, t }) => scene2([-6.4, -3.6, 6.4, 3.6],
+    ...wheel([0, 0], 2.6, th0 * DEG, 'given', 6),
+    ...spinArrow([0, 0], 3.05, wf > 0 ? 0.25 : 1.25, wf > 0 ? 1.25 : 0.25, 'fixed'),
+    txt([-4.6, 2.6], `ω = ${piLab(wf)} rad/s`, 20), txt([-4.6, 1.7], wf > 0 ? '(↺ positive)' : '(↻ negative)', 14, 'fixed'),
+    txt([4.6, 2.6], `after ${t} s ?`, 20, 'accent')),
+  widget: ({ th0 }) => ({ k: 'angle', center: [0, 0], start: th0 * DEG, radius: 2.6 }),
+  truth: ({ th0, wf, t }) => wrap(th0 * DEG + wf * PI * t),
+  reveal: ({ th0, wf, t }) => [
+    { k: 'arc', c: [0, 0], r: 1.2, a0: th0 * DEG, a1: th0 * DEG + wf * PI * t, role: 'truth', label: piLab(wf * t) },
+    seg([0, 0], [2.6 * Math.cos(th0 * DEG + wf * PI * t), 2.6 * Math.sin(th0 * DEG + wf * PI * t)], 'truth', 4),
+  ],
+  hints: ({ th0, wf, t }) => {
+    const a0 = th0 * DEG, mid = a0 + (wf * PI * t) / 2;
+    return [
+      [ring([2.6 * Math.cos(a0), 2.6 * Math.sin(a0)], 0.5)],
+      [...spinArrow([0, 0], 1.6, a0, a0 + Math.sign(wf) * 0.9, 'hint'), note([4.6, 1.7], wf > 0 ? 'turns ↺' : 'turns ↻', 16)],
+      [note([4.6, 0.9], `turn = ω × ${t} s`, 15), { k: 'arc', c: [0, 0], r: 0.8, a0: mid - 0.5, a1: mid + 0.5, role: 'hint', wedge: true }],
+      [seg([0, 0], [2.6 * Math.cos(mid), 2.6 * Math.sin(mid)], 'hint', 2.5, { dash: true }), note([4.6, 0.1], `after ${n(t / 2)} s`, 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => angleDiff(p, i.th0 * DEG - i.wf * PI * i.t) < 8 * DEG, hint: (i) => [note([4.6, -1.0], i.wf > 0 ? '+ω turns ↺' : '−ω turns ↻', 15)] },
+    { test: (p, i) => i.t !== 1 && angleDiff(p, i.th0 * DEG + i.wf * PI) < 8 * DEG, hint: (i) => [note([4.6, -1.0], `it spins ${i.t} s`, 15)] },
+  ],
+});
+
+// Read the spin rate from a turn: ω = Δθ / Δt (in units of π rad/s on the line).
+interface RateI { turnF: number; T: number; th0: number }
+const RATE_Y = 3.1;
+const rateRead = defineProbe<RateI, number>({
+  id: 'physics.angular-velocity/rate-from-turn', concept: 'physics.angular-velocity', pattern: 'place-point', prompt: 'How fast is the wheel spinning?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const turnF = r.sign() * r.pick([0.5, 1, 1.5, 0.25, 0.75]), T = r.pick([1, 2, 3]), w = turnF / T;
+      if (Math.abs(w) <= 1 && Number.isInteger(w * 8) && !(T === 1 && r() < 0.4)) return { turnF, T, th0: r.int(0, 7) * 45 };
+    }
+  },
+  scene: ({ turnF, T, th0 }) => {
+    const a0 = th0 * DEG, a1 = a0 + turnF * PI, c: V2 = [0, RATE_Y];
+    return scene2([-5.4, -2.3, 5.4, 5.6],
+      circ(c, 1.8, 'given'), pt(c, 'given', 4),
+      seg(c, [c[0] + 1.8 * Math.cos(a0), c[1] + 1.8 * Math.sin(a0)], 'fixed', 2.5, { dash: true }),
+      seg(c, [c[0] + 1.8 * Math.cos(a1), c[1] + 1.8 * Math.sin(a1)], 'accent', 3.5),
+      ...spinArrow(c, 2.15, a0, a1, 'given'),
+      txt([-3.9, 4.9], 'dashed: start', 13, 'fixed'), txt([3.8, 4.9], `turned in ${T} s`, 16),
+      { k: 'numberline', from: -4, to: 4, step: 0.5, role: 'fixed', labels: false },
+      ...[[-4, '−π'], [-2, '−π/2'], [0, '0'], [2, 'π/2'], [4, 'π']].map(([x, l]) => txt([x as number, -0.55], l as string, 14, 'fixed')),
+      txt([0, -1.45], 'ω in rad/s (↺ = +)', 13, 'fixed'));
+  },
+  widget: () => ({ k: 'value', min: -4, max: 4, step: 0.5, start: 0, display: 'numberline' }),
+  truth: ({ turnF, T }) => (4 * turnF) / T,
+  reveal: ({ turnF, T }) => [truthPoint([(4 * turnF) / T, 0], `${piLab(turnF / T)}`), truthText([0, 0.85], `${piLab(turnF)} ÷ ${T} s`, 16)],
+  hints: ({ turnF, T, th0 }) => {
+    const a0 = th0 * DEG, a1 = a0 + turnF * PI;
+    return [
+      [{ k: 'arc', c: [0, RATE_Y], r: 1.0, a0, a1, role: 'hint', wedge: true }],
+      [note([3.8, 4.1], turnF > 0 ? '↺: ω > 0' : '↻: ω < 0', 15)],
+      [turnF > 0 ? bracket(0, 4) : bracket(-4, 0)],
+      [note([3.8, 3.3], `turned ${piLab(turnF)}`, 15), note([3.8, 2.6], `÷ ${T} s`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => near(p, (-4 * i.turnF) / i.T), hint: () => [note([-3.8, 3.3], '↻ is negative', 14)] },
+    { test: (p, i) => i.T !== 1 && near(p, 4 * i.turnF), hint: (i) => [note([-3.8, 3.3], `÷ ${i.T} s`, 15)] },
+  ],
+});
+
+// ═════════════════════════ physics.angular-velocity-vector ═════════════════════════
+// A wheel spins in 3D; place the tip of ω (right-hand rule, length = rate).
+type AxK = 'x' | 'y' | 'z';
+interface W3I { ax: AxK; s: 1 | -1; w: number }
+const W3C: V3 = [0, 0, 1.4];
+const W3AX: Record<AxK, { n: V3; u: V3; v: V3 }> = {
+  x: { n: [1, 0, 0], u: [0, 1, 0], v: [0, 0, 1] }, y: { n: [0, 1, 0], u: [0, 0, 1], v: [1, 0, 0] }, z: { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] },
+};
+const w3pt = (ax: AxK, r: number, phi: number): V3 => {
+  const { u, v } = W3AX[ax];
+  return [W3C[0] + r * (Math.cos(phi) * u[0] + Math.sin(phi) * v[0]), W3C[1] + r * (Math.cos(phi) * u[1] + Math.sin(phi) * v[1]), W3C[2] + r * (Math.cos(phi) * u[2] + Math.sin(phi) * v[2])];
+};
+const w3tip = ({ ax, s, w }: W3I): V3 => { const nn = W3AX[ax].n; return [W3C[0] + s * w * nn[0], W3C[1] + s * w * nn[1], W3C[2] + s * w * nn[2]]; };
+const omegaAxis = defineProbe<W3I, V3>({
+  id: 'physics.angular-velocity-vector/axis-arrow', concept: 'physics.angular-velocity-vector', pattern: 'place-point', prompt: 'Place the tip of the ω arrow.', difficulty: 3,
+  generate: (r) => ({ ax: r.pick(['x', 'y', 'z'] as const), s: r.sign(), w: r.pick([1, 1.5, 2]) }),
+  scene: (i) => {
+    const N = 40, rim = Array.from({ length: N }, (_, k) => w3pt(i.ax, 1, (2 * PI * k) / N));
+    const sp = Array.from({ length: 13 }, (_, k) => w3pt(i.ax, 1.3, i.s * (0.3 + (k / 12) * 1.6)));
+    return scene3([
+      { k: 'floor', size: 6, step: 0.5 },
+      { k: 'frame3', g: homog(rotZ(0), [-2.2, -2.2, 0]), len: 0.7, role: 'fixed' },
+      { k: 'path3', pts: rim, closed: true, role: 'given' },
+      ...[0, 1, 2, 3].map((k): El3 => ({ k: 'segment3', a: W3C, b: w3pt(i.ax, 1, (k * PI) / 2 + 0.4), role: 'given' })),
+      { k: 'point3', at: W3C, role: 'given', size: 0.06 },
+      { k: 'path3', pts: sp.slice(0, -1), role: 'accent' },
+      { k: 'arrow3', from: sp[11]!, to: sp[12]!, role: 'accent' },
+      { k: 'text3', at: [W3C[0], W3C[1], W3C[2] + (i.ax === 'z' ? 0.6 : 1.6)], text: `spins ${i.w} rad/s` },
+    ], { distance: 7.5, target: [0, 0, 1.2] });
+  },
+  widget: () => ({ k: 'point3', start: [W3C[0] + 0.8, W3C[1] - 0.8, W3C[2] + 0.8] }),
+  truth: w3tip,
+  tolerance: 0.25,
+  reveal: (i) => [{ k: 'arrow3', from: W3C, to: w3tip(i), role: 'truth', width: 3, label: 'ω' }],
+  hints: (i) => {
+    const nn = W3AX[i.ax].n, t = w3tip(i);
+    return [
+      [ring3(W3C, 0.3)],
+      [{ k: 'axis3', point: W3C, dir: nn, length: 5, role: 'hint' }, note3([W3C[0] + nn[0] * 2.4, W3C[1] + nn[1] * 2.4, W3C[2] + nn[2] * 2.4 + 0.2], 'along the axle')],
+      [nudge3(W3C, [W3C[0] + i.s * nn[0] * 0.6, W3C[1] + i.s * nn[1] * 0.6, W3C[2] + i.s * nn[2] * 0.6], 'thumb way'), note3([W3C[0], W3C[1], W3C[2] - 0.9], 'curl with spin')],
+      [note3([t[0], t[1], t[2] + 0.45], `length ${i.w}`), { k: 'point3', at: [W3C[0] - i.s * nn[0] * i.w, W3C[1] - i.s * nn[1] * i.w, W3C[2] - i.s * nn[2] * i.w], role: 'hint', size: 0.05 }, { k: 'point3', at: t, role: 'hint', size: 0.05 }],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => { const t = w3tip(i); return Math.hypot(q[0] - (2 * W3C[0] - t[0]), q[1] - (2 * W3C[1] - t[1]), q[2] - (2 * W3C[2] - t[2])) < 0.3; }, hint: () => [note3([0, 0, 3.4], 'right hand: flip')] },
+    { test: (q, i) => { const nn = W3AX[i.ax].n, d = [q[0] - W3C[0], q[1] - W3C[1], q[2] - W3C[2]]; return Math.abs(dot(d, nn)) < 0.3 && norm(d) > 0.5; }, hint: () => [note3([0, 0, 3.4], 'ω is along axle')] },
+  ],
+});
+
+// ω out of / into the page; draw the velocity ω × r of a marked point.
+interface WvI { P: V2; w: number }
+const wvV = ({ P, w }: WvI): V2 => [-w * P[1], w * P[0]];
+const omegaCross = defineProbe<WvI, V2>({
+  id: 'physics.angular-velocity-vector/point-velocity', concept: 'physics.angular-velocity-vector', pattern: 'place-vector', prompt: 'Draw the marked point’s velocity.', difficulty: 3,
+  generate: (r) => {
+    const PS: V2[] = [[2, 0], [0, 2], [-2, 0], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 1], [1, 2], [-2, 1], [-1, -2], [2, -1], [3, 0], [0, -3]];
+    for (;;) {
+      const P = r.pick(PS), w = r.sign() * r.pick([1, 2]), v = wvV({ P, w }), tip = add(P, v);
+      if (norm(v) <= 4.5 && Math.abs(tip[0]!) <= 6.2 && Math.abs(tip[1]!) <= 4.1) return { P, w };
+    }
+  },
+  scene: ({ P, w }) => scene2([-7, -4.6, 7, 4.6], GRID,
+    circ([0, 0], 3.3, 'fixed', { fill: true }),
+    txt([0, 0], w > 0 ? '⊙' : '⊗', 30), ...spinArrow([0, 0], 3.75, w > 0 ? 2.3 : 3.2, w > 0 ? 3.2 : 2.3, 'given'),
+    seg([0, 0], P, 'given', 2), txt([P[0] / 2 - 0.25 * P[1] / norm(P), P[1] / 2 + 0.25 * P[0] / norm(P) + 0.1], 'r', 15),
+    pt(P, 'accent', 8),
+    txt([-5.2, 4.0], `|ω| = ${Math.abs(w)} rad/s`, 17), txt([-5.2, 3.2], w > 0 ? '⊙ out of page' : '⊗ into page', 15),
+    txt([5.2, 4.0], 'v = ω × r', 18)),
+  widget: ({ P }) => ({ k: 'vector', from: P, snap: 0.5 }),
+  truth: (i) => vv(add(i.P, wvV(i))),
+  reveal: (i) => [truthArrow(i.P, vv(add(i.P, wvV(i))), 'v')],
+  hints: (i) => {
+    const u = normalize(i.P), perp: V2 = [-u[1]!, u[0]!], sgnw = Math.sign(i.w);
+    return [
+      [ring(i.P, 0.5)],
+      [seg(vv(sub(i.P, scale(perp, 2.5))), vv(add(i.P, scale(perp, 2.5))), 'hint', 2, { dash: true }), note([5.2, 3.2], 'v ⊥ r', 16)],
+      [nudge(i.P, vv(add(i.P, scale(perp, sgnw * 1.0))), 'with the spin')],
+      [note([5.2, 2.4], `|v| = ${Math.abs(i.w)} × ${n(norm(i.P), 2)}`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => dist2(q, sub(i.P, wvV(i))) < 0.2, hint: () => [note([5.2, -4.0], 'follow the spin', 15)] },
+    { test: (q, i) => { const d = sub(q, i.P); return norm(d) > 0.4 && Math.abs(cross2(d, i.P)) < 0.3 * norm(d) * norm(i.P); }, hint: () => [note([5.2, -4.0], 'v is ⊥ to r', 15)] },
+  ],
+});
+
+// ═════════════════════════ physics.moment-of-inertia ═════════════════════════
+// Same torque on four spinners: the one with the smallest Σ m r² spins up fastest.
+type Bead = readonly [number, number];
+const SPINNERS: Bead[][] = [
+  [[-1, 1], [1, 1]], [[-2, 1], [2, 1]], [[-1.5, 1], [-0.5, 1], [0.5, 1], [1.5, 1]], [[0.5, 1], [1.5, 1], [2.5, 1], [3.5, 1]],
+  [[-0.5, 2], [0.5, 2]], [[1, 2], [2, 1]], [[-2, 2], [2, 2]], [[-1, 2], [1, 2]], [[3, 1]],
+];
+const spinI = (b: Bead[]) => b.reduce((s, [x, m]) => s + m * x * x, 0);
+const spinPic = (b: Bead[], big = false): Scene2 => {
+  const xs = b.map(([x]) => x), lo = Math.min(0, ...xs), hi = Math.max(0, ...xs);
+  return scene2(big ? [-4.4, -2.2, 4.4, 2.6] : [-4.2, -1.6, 4.2, 1.6],
+    ...[-4, -3, -2, -1, 1, 2, 3, 4].map((x) => seg([x, -0.12], [x, 0.12], 'fixed', 1)),
+    seg([lo - 0.15, 0], [hi + 0.15, 0], 'given', 4),
+    ...b.map(([x, m]) => circ([x, 0], 0.16 + 0.1 * m, 'given', { fill: true })),
+    circ([0, 0], 0.22, 'accent', { fill: true }), ...spinArrow([0, 0], 0.75, 0.6, 2.6, 'accent'));
+};
+interface MoiI { opts: number[]; answer: number }
+const moiChoice = defineProbe<MoiI, number>({
+  id: 'physics.moment-of-inertia/spins-up-fastest', concept: 'physics.moment-of-inertia', pattern: 'pick-picture', prompt: 'Same torque. Which spins up fastest?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const opts = r.shuffle(SPINNERS.map((_, k) => k)).slice(0, 4), Is = opts.map((k) => spinI(SPINNERS[k]!));
+      const mass = opts.map((k) => SPINNERS[k]!.reduce((s, [, m]) => s + m, 0));
+      const a = Is.indexOf(Math.min(...Is));
+      if (new Set(Is).size < 4) continue;
+      if (mass[a]! < Math.max(...mass) || r() < 0.3) return { opts, answer: a }; // usually the winner is not the lightest
+    }
+  },
+  scene: () => {
+    const sc = spinPic([[-2, 1], [2, 1]], true);
+    return { ...sc, els: [...sc.els, txt([0, 1.7], 'axis = red dot', 15, 'accent'), txt([0, -1.0], 'beads: 1 kg', 15), txt([0, -1.75], 'big bead = 2 kg', 14, 'fixed'), txt([3.1, 1.0], 'same τ', 18)] };
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((k) => spinPic(SPINNERS[k]!)) }),
+  truth: (i) => i.answer,
+  reveal: (i) => [truthText([0, 2.25], `least I = ${spinI(SPINNERS[i.opts[i.answer]!]!)} kg·m²`, 17)],
+  hints: () => [
+    [ring([0, 0], 0.5), note([-3.0, 1.0], 'turns here', 14)],
+    [nudge([0.6, -0.5], [3.4, -0.5], 'far mass resists')],
+    [note([-3.0, 2.2], 'I = Σ m r²', 18)],
+    [note([3.1, 2.2], 'r × 2 → I × 4', 15), note([3.1, 1.6], 'α = τ ÷ I', 15)],
+  ],
+  misconceptions: optMis<MoiI>(4, (i, k) => {
+    const mk = SPINNERS[i.opts[k]!]!.reduce((s, [, m]) => s + m, 0), ma = SPINNERS[i.opts[i.answer]!]!.reduce((s, [, m]) => s + m, 0);
+    return [note([0, 2.25], mk < ma ? 'distance counts most' : 'bigger I, slower', 15)];
+  }),
+});
+
+// Two masses slide in along the arms: the new moment of inertia I₀ + 2 m r².
+interface SlideInI { I0: number; m: number; r1: number; r2: number }
+const moiAt = ({ I0, m }: SlideInI, r: number) => I0 + 2 * m * r * r;
+function spinnerTop(c: V2, r: number, m: number, role: Role, scaleR = 0.75): El2[] {
+  const R = r * scaleR;
+  return [
+    seg([c[0] - 3 * scaleR, c[1]], [c[0] + 3 * scaleR, c[1]], 'fixed', 2), circ(c, 0.5, role, { fill: true }),
+    circ([c[0] - R, c[1]], 0.16 + 0.08 * m, role, { fill: true }), circ([c[0] + R, c[1]], 0.16 + 0.08 * m, role, { fill: true }),
+    txt([c[0] + R, c[1] - 0.7], `${r} m`, 13, 'fixed'),
+  ];
+}
+const moiSlide = defineProbe<SlideInI, number>({
+  id: 'physics.moment-of-inertia/masses-slide-in', concept: 'physics.moment-of-inertia', pattern: 'place-point', prompt: 'Masses slide in. Where is the new I?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const I0 = r.pick([1, 2]), m = r.pick([1, 2]), r1 = r.pick([2, 3]), r2 = r.pick([1, 2]);
+      if (r2 < r1 && I0 + 2 * m * r1 * r1 <= 20) return { I0, m, r1, r2 };
+    }
+  },
+  scene: (i) => scene2([-1.2, -2.2, 21, 7.2],
+    ...spinnerTop([5, 4.7], i.r1, i.m, 'given'), txt([5, 6.6], 'before', 16),
+    ...spinnerTop([15, 4.7], i.r2, i.m, 'accent'), txt([15, 6.6], 'after', 16, 'accent'),
+    arr([8.3, 4.7], [11.7, 4.7], 'fixed', 2, 'slide in'),
+    txt([10, 3.2], `core I₀ = ${i.I0}, each ${i.m} kg`, 14),
+    hbar(0, moiAt(i, i.r1), 1.4, 0.45, 'given'), txt([moiAt(i, i.r1) + 1.2, 1.4], `I = ${moiAt(i, i.r1)}`, 14),
+    seg([0, -0.2], [0, 1.8], 'fixed', 1.5),
+    { k: 'numberline', from: 0, to: 20, step: 1, role: 'fixed' }, txt([10, -1.55], 'I (kg·m²)', 13, 'fixed')),
+  widget: () => ({ k: 'value', min: 0, max: 20, step: 1, start: 20, display: 'numberline' }),
+  truth: (i) => moiAt(i, i.r2),
+  reveal: (i) => [hbar(0, moiAt(i, i.r2), 0.55, 0.35, 'truth'), truthText([moiAt(i, i.r2) + 1.4, 0.75], `I = ${moiAt(i, i.r2)}`, 15)],
+  hints: (i) => [
+    [ring([15 - 0.75 * i.r2, 4.7], 0.5), ring([15 + 0.75 * i.r2, 4.7], 0.5)],
+    [nudge([moiAt(i, i.r1), -0.9], [moiAt(i, i.r1) - 3, -0.9], 'nearer: smaller I')],
+    [bracket(i.I0, moiAt(i, i.r1))],
+    [mark([i.I0, 0], 'core'), note([15, 2.5], `2·${i.m}·${i.r2}² = ${2 * i.m * i.r2 * i.r2}`, 15)],
+  ],
+  misconceptions: [
+    { test: (p, i) => Math.abs(p - (i.I0 + (2 * i.m * i.r1 * i.r1 * i.r2) / i.r1)) < 0.6, hint: () => [note([10, 2.4], 'r is squared', 15)] },
+    { test: (p, i) => p === 2 * i.m * i.r2 * i.r2, hint: () => [note([10, 2.4], 'add the core I₀', 15)] },
+  ],
+});
+
+// ═════════════════════════ physics.pendulum ═════════════════════════
+// Change the length: the period goes with √L.
+interface PendI { T1: number; k: number }
+const PEND_CASES: PendI[] = [{ T1: 1, k: 4 }, { T1: 2, k: 4 }, { T1: 1.5, k: 4 }, { T1: 1, k: 9 }, { T1: 2, k: 0.25 }, { T1: 3, k: 0.25 }, { T1: 4, k: 0.25 }, { T1: 0.5, k: 9 }, { T1: 2.5, k: 4 }];
+const pendLen = defineProbe<PendI, number>({
+  id: 'physics.pendulum/longer-period', concept: 'physics.pendulum', pattern: 'place-point', prompt: 'Where is the period of pendulum B?', difficulty: 3,
+  generate: (r) => r.pick(PEND_CASES),
+  scene: ({ T1, k }) => {
+    const unit = 5.2 / Math.max(k, 1), L1 = unit, L2 = unit * k, top = 7.2;
+    const bob = (x: number, L: number, role: Role): El2[] => [
+      seg([x, top], [x + L * Math.sin(0.25), top - L * Math.cos(0.25)], role, 2), circ([x + L * Math.sin(0.25), top - L * Math.cos(0.25)], 0.3, role, { fill: true }),
+      { k: 'arc', c: [x, top], r: L, a0: -PI / 2 - 0.3, a1: -PI / 2 + 0.3, role: 'fixed', dash: true },
+    ];
+    return scene2([-0.8, -2.2, 10.8, 7.9],
+      rect(0.8, top, 9.2, top + 0.3, 'fixed', true, 1.5),
+      ...bob(2.6, L1, 'given'), txt([1.4, top - L1 / 2], 'L', 17), txt([4.1, top - 0.6], `T = ${n(T1)} s`, 16),
+      ...bob(7.0, L2, 'accent'), txt([5.6, top - L2 / 2], k < 1 ? 'L/4' : `${k}L`, 17, 'accent'), txt([8.5, top - 0.6], 'T = ?', 16, 'accent'),
+      { k: 'numberline', from: 0, to: 10, step: 0.5, role: 'fixed' }, txt([5, -1.55], 'period (s)', 13, 'fixed'),
+      pt([T1, 0], 'given', 6, 'A'));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.5, start: 0, display: 'numberline' }),
+  truth: ({ T1, k }) => T1 * Math.sqrt(k),
+  reveal: ({ T1, k }) => [truthPoint([T1 * Math.sqrt(k), 0], `${n(T1 * Math.sqrt(k))} s`)],
+  hints: ({ T1, k }) => [
+    [ring([1.4, 7.2 - 2.6 / Math.max(k, 1)], 0.6), ring([5.6, 7.2 - (2.6 * k) / Math.max(k, 1)], 0.6)],
+    [note([5, 1.1], 'T ∝ √L', 18)],
+    [k > 1 ? bracket(T1, Math.min(10, T1 * k)) : bracket(T1 * k, T1)],
+    [note([8.5, 1.1], `√${k < 1 ? '¼' : k} = ${n(Math.sqrt(k))}`, 16)],
+  ],
+  misconceptions: [
+    { test: (p, { T1, k }) => near(p, T1 * k), hint: () => [note([8.5, 1.8], 'square root of L', 15)] },
+    { test: (p, { T1 }) => near(p, T1), hint: () => [note([8.5, 1.8], 'length matters', 15)] },
+  ],
+});
+
+// Release the bob from one side; sketch θ(t).
+interface SwingI { th0: number; T: number }
+const SW_X = 2, SW_S = 0.1;
+const SW_XS = xsOf(0, 5 * SW_X, 31);
+const swingTruth = ({ th0, T }: SwingI) => SW_XS.map((X) => SW_S * th0 * Math.cos((2 * PI * (X / SW_X)) / T));
+const swingSketch = defineProbe<SwingI, number[]>({
+  id: 'physics.pendulum/swing-sketch', concept: 'physics.pendulum', pattern: 'sketch-curve', prompt: 'Released at rest: sketch the angle θ(t).', difficulty: 3,
+  generate: (r) => ({ th0: r.sign() * r.pick([20, 30]), T: r.pick([2, 2.5, 5]) }),
+  scene: ({ th0, T }) => {
+    const pv: V2 = [-4, 3.6], L = 3.2, a = th0 * DEG;
+    const bobP: V2 = [pv[0] + L * Math.sin(a), pv[1] - L * Math.cos(a)];
+    return scene2([-6.6, -4.2, 11.4, 4.4],
+      rect(-5.3, 3.6, -2.7, 3.85, 'fixed', true, 1.5), seg(pv, [pv[0], pv[1] - L - 0.4], 'fixed', 1, { dash: true }),
+      seg(pv, bobP, 'given', 2), circ(bobP, 0.28, 'accent', { fill: true }),
+      { k: 'arc', c: pv, r: 1.2, a0: -PI / 2, a1: -PI / 2 + a, role: 'fixed', label: `${th0}°` },
+      txt([-4, -1.4], 'released at rest', 14), txt([-4, -2.2], `period ${n(T)} s`, 16),
+      ...plotAxes(10.2, 0, -3.6, 3.8, 't (s)', 'θ', [1, 2, 3, 4, 5].map((t) => ({ at: t * SW_X, label: String(t) }))),
+      ...yTicks([{ at: 3, label: '30°' }, { at: 2, label: '20°' }, { at: -2, label: '−20°' }, { at: -3, label: '−30°' }]));
+  },
+  widget: () => ({ k: 'sketch', from: 0, to: 5 * SW_X, samples: 31, yMin: -3.5, yMax: 3.5 }),
+  truth: swingTruth,
+  judge: sketchJudge(swingTruth, () => 0.55),
+  reveal: ({ th0, T }) => plot((X) => SW_S * th0 * Math.cos((2 * PI * (X / SW_X)) / T), 0, 5 * SW_X, 'truth', 3),
+  hints: ({ th0, T }) => [
+    [ring([0, SW_S * th0], 0.5), note([1.6, SW_S * th0 + (th0 > 0 ? 0.5 : -0.5)], 'starts here', 13)],
+    [nudge([0.3, SW_S * th0 * 0.9], [1.2, SW_S * th0 * 0.2], 'swings back')],
+    [mark([SW_X * T / 2, -SW_S * th0], 'other side'), mark([SW_X * T, SW_S * th0], 'back')],
+    [mark([SW_X * T / 4, 0]), mark([SW_X * (3 * T) / 4, 0]), note([SW_X * T / 4, th0 > 0 ? -0.6 : 0.6], 'passes 0', 13)],
+  ],
+  misconceptions: [
+    { test: (p, i) => Math.abs(p[0]!) < 0.6 * Math.abs(SW_S * i.th0), hint: () => [note([6, 3.9], 'starts at θ₀, not 0', 14)] },
+    { test: (p, i) => rms(p, swingTruth(i).map((y) => -y)) < 0.55, hint: () => [note([6, 3.9], 'wrong start side', 14)] },
+  ],
+});
+
+export const probes = [velTrail, velSlope, accTurn, accSketch, pushEqual, netForce, throwSketch, ledgeDrop, momStick, momImpulse, doorChoice, torqueValue, ropeUseful, workArea, powerDot, liftOrder, keSpeed, keFromEnergy, peSlope, peOrder, rampSpeed, energyBars, springPull, sdForce, slideSketch, fricChoice, rodBalance, comPlane, spokeAfter, rateRead, omegaAxis, omegaCross, moiChoice, moiSlide, pendLen, swingSketch];

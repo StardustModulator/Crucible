@@ -40,7 +40,19 @@ const rotAbout = (w: readonly number[], a: number) => {
   const W = hat(w), W2 = mul(W, W);
   return addM(addM(I3, W.map((r) => r.map((x) => x * Math.sin(a)))), W2.map((r) => r.map((x) => x * (1 - Math.cos(a)))));
 };
-const cam = (distance: number, target: V3, yaw = -0.9, pitch = 0.45): Scene3['view'] => ({ distance, target, yaw, pitch });
+type View3 = { distance: number; target: V3; yaw: number; pitch: number };
+const cam = (distance: number, target: V3, yaw = -0.9, pitch = 0.45): View3 => ({ distance, target, yaw, pitch });
+/** A world point that lands at screen position (sx, sy) ∈ [−1, 1]² (x right, y up) for this camera: keeps 3D labels inside the view. */
+function hud(v: View3, sx: number, sy: number): V3 {
+  const f = [-Math.cos(v.pitch) * Math.cos(v.yaw), -Math.cos(v.pitch) * Math.sin(v.yaw), -Math.sin(v.pitch)];
+  const rr = cross(f, [0, 0, 1]), rn = norm(rr), r = [rr[0] / rn, rr[1] / rn, rr[2] / rn], u = cross(r, f);
+  const h = Math.tan(20 * DEG) * v.distance;
+  return [0, 1, 2].map((i) => v.target[i]! + r[i]! * sx * h * 2.0 + u[i]! * sy * h) as unknown as V3;
+}
+/** A 3D headline / note pinned to a screen position. */
+const hudT = (v: View3, sx: number, sy: number, text: string, role: El3['role'] = 'given'): El3 => ({ k: 'text3', at: hud(v, sx, sy), text, role });
+/** Small amber dots (2D) that stay small at any zoom. */
+const hdots = (pts: readonly V2[], role: El2['role'] = 'hint'): El2[] => pts.map((at) => ({ k: 'point', at, role, size: 5 }));
 const f3 = (g: Mat, role: El3['role'], label?: string, len = 0.8, dash?: boolean): El3 => ({ k: 'frame3', g, role, len, ...(label ? { label } : {}), ...(dash ? { dash } : {}) });
 const t3 = (at: V3, text: string, role: El3['role'] = 'given'): El3 => ({ k: 'text3', at, text, role });
 
@@ -99,37 +111,36 @@ void [mark, truthArrow, scramble, cross, dot, add, sub, scale, norm, inv, subM, 
 // ═════════════ rigid.cayley ═════════════
 const CAY_DEG = [60, 90, 120, -60, -90, -120] as const;
 const others = (ax: Ax) => AXES.filter((a) => a !== ax) as [Ax, Ax];
-const tanTable = (at: V3): El3[] => [note3(at, 'tan 30° ≈ 0.58'), note3(up(at, -0.3), 'tan 45° = 1'), note3(up(at, -0.6), 'tan 60° ≈ 1.73')];
+const tanTable = (v: View3, sx: number, sy: number): El3[] => [hudT(v, sx, sy, 'tan 30° ≈ 0.58', 'hint'), hudT(v, sx, sy - 0.12, 'tan 45° = 1', 'hint'), hudT(v, sx, sy - 0.24, 'tan 60° ≈ 1.73', 'hint')];
+const cayA = (ax: Ax, d: number) => sc3(AX[ax], Math.sign(d) * Math.tan((Math.abs(d) * DEG) / 2));
+const VC = cam(4.6, [0, 0, 0.35]);
 
 P.push(defineProbe<{ ax: Ax; d: number }, Mat>({
   id: 'rigid.cayley/turn-frame', concept: 'rigid.cayley', pattern: 'place-frame', prompt: 'Turn the frame by the Cayley rotation.', difficulty: 3,
   generate: (r) => ({ ax: r.pick(AXES), d: r.pick(CAY_DEG) }),
-  scene: ({ ax, d }) => {
-    const a = sc3(AX[ax], Math.sign(d) * Math.tan((Math.abs(d) * DEG) / 2));
-    return scene3([
-      { k: 'floor', size: 4, step: 0.5 },
-      f3(I4, 'fixed', 'A', 1.1),
-      { k: 'axis3', point: [0, 0, 0], dir: AX[ax], length: 4.2, role: 'fixed' },
-      { k: 'arrow3', from: [0, 0, 0], to: a, role: 'accent', width: 5, label: 'a' },
-      t3([-1.3, 1.6, 2.5], '(I − â)⁻¹(I + â)'),
-      t3([-1.3, 1.6, 2.15], `a = ${fv(cl3(a))}`, 'accent'),
-    ], cam(6.2, [0, 0, 0.4]));
-  },
+  scene: ({ ax, d }) => scene3([
+    { k: 'floor', size: 3, step: 0.5 },
+    f3(I4, 'fixed', 'A', 1.1),
+    { k: 'axis3', point: [0, 0, 0], dir: AX[ax], length: 4.2, role: 'fixed' },
+    { k: 'arrow3', from: [0, 0, 0], to: cayA(ax, d), role: 'accent', width: 6, label: 'a' },
+    hudT(VC, -0.9, 0.9, 'R = (I − â)⁻¹(I + â)'),
+    hudT(VC, -0.9, 0.78, `a = ${fv(cl3(cayA(ax, d)))}`, 'accent'),
+  ], VC),
   widget: () => ({ k: 'frame3', start: I4 }),
   truth: ({ ax, d }) => homog(axisRot(ax, d * DEG), [0, 0, 0]),
   reveal: ({ ax, d }) => [f3(homog(axisRot(ax, d * DEG), [0, 0, 0]), 'truth', `${deg(d)} turn`, 1.2)],
   hints: ({ ax, d }) => {
-    const a = sc3(AX[ax], Math.sign(d) * Math.tan((Math.abs(d) * DEG) / 2)), o = AX[others(ax)[0]];
+    const a = cayA(ax, d), o = AX[others(ax)[0]];
     return [
-      [ring3(a, 0.18), note3(up(a, 0.35), 'turn axis')],
+      [ring3(a, 0.16), note3(up(a, 0.3), 'turn axis')],
       [nudge3(sc3(o, 1.15), v3(mulV(axisRot(ax, Math.sign(d) * 35 * DEG), sc3(o, 1.15))), 'right-hand turn')],
-      tanTable([1.2, -1.4, 2.2]),
-      [note3([-1.3, 1.6, 1.8], `θ/2 = ${Math.abs(d) / 2}°`)],
+      tanTable(VC, 0.5, 0.9),
+      [hudT(VC, -0.9, 0.6, `θ/2 = ${Math.abs(d) / 2}°`, 'hint')],
     ];
   },
   misconceptions: [
-    { test: (p, { ax, d }) => nearR(p, axisRot(ax, (d / 2) * DEG)), hint: () => [note3([-1.3, 1.6, 1.5], 'θ is twice that')] },
-    { test: (p, { ax, d }) => nearR(p, axisRot(ax, -d * DEG)), hint: () => [note3([-1.3, 1.6, 1.5], 'right-hand rule about a')] },
+    { test: (p, { ax, d }) => nearR(p, axisRot(ax, (d / 2) * DEG)), hint: () => [hudT(VC, -0.9, 0.48, 'θ is twice that', 'hint')] },
+    { test: (p, { ax, d }) => nearR(p, axisRot(ax, -d * DEG)), hint: () => [hudT(VC, -0.9, 0.48, 'right-hand rule about a', 'hint')] },
   ],
 }));
 
@@ -145,16 +156,16 @@ P.push(defineProbe<{ M: number }, number[]>({
       { k: 'text', at: [-0.5, PI], text: 'π', size: 16, role: 'fixed' },
       { k: 'segment', a: [0, PI / 2], b: [M + 0.4, PI / 2], role: 'fixed', dash: true, width: 1 },
       { k: 'text', at: [-0.55, PI / 2], text: 'π/2', size: 14, role: 'fixed' },
-      { k: 'text', at: [M * 0.55, 3.75], text: '‖a‖ = tan(θ/2)', size: 18, role: 'given' });
+      { k: 'text', at: [M * 0.55, 3.75], text: '‖a‖ = tan(θ/2)', size: 20, role: 'given' });
   },
   widget: ({ M }) => ({ k: 'sketch', from: 0, to: M, samples: 31, yMin: 0, yMax: 3.6 }),
   truth: ({ M }) => samples((x) => 2 * Math.atan(x), 0, M, 31),
   reveal: ({ M }) => [{ k: 'curve', f: (x) => 2 * Math.atan(x), from: 0, to: M, role: 'truth', width: 3 }],
   hints: ({ M }) => [
-    [ring([0, 0], 0.35), note([1.3, 0.45], 'no turn at 0', 14)],
-    [{ k: 'point', at: [1, PI / 2], role: 'hint', size: 6 }, note([1.6, PI / 2 + 0.35], 'tan 45° = 1', 14)],
+    [ring([0, 0], 0.3), note([M * 0.12 + 0.6, 0.4], 'no turn at 0', 14)],
+    [{ k: 'point', at: [1, PI / 2], role: 'hint', size: 6 }, note([1 + M * 0.08, PI / 2 + 0.3], 'tan 45° = 1', 14)],
     [{ k: 'segment', a: [0, PI], b: [M, PI], role: 'hint', width: 2.5 }, note([M * 0.7, PI + 0.3], 'never reaches π', 14)],
-    [{ k: 'dots', pts: ([[0.27, PI / 6], [0.58, PI / 3], [1.73, (2 * PI) / 3], [3.73, (5 * PI) / 6], [7.6, (11 * PI) / 12]] as V2[]).filter((p) => p[0] <= M), role: 'hint', size: 6 }],
+    hdots(([[0.27, PI / 6], [0.58, PI / 3], [1.73, (2 * PI) / 3], [3.73, (5 * PI) / 6], [7.6, (11 * PI) / 12]] as V2[]).filter((p) => p[0] <= M)),
   ],
   misconceptions: [
     { test: (p, { M }) => rmsTo(p, (x) => Math.min(x, 3.6), 0, M) < 0.45, hint: ({ M }) => [note([M * 0.7, 2.4], 'it levels off', 15)] },
@@ -167,27 +178,29 @@ P.push(defineProbe<{ ax: Ax; d: number }, V3>({
   scene: ({ ax, d }) => {
     const o = sc3(AX[others(ax)[0]], 1.1), R = axisRot(ax, d * DEG);
     return scene3([
-      { k: 'floor', size: 4, step: 0.5 },
+      { k: 'floor', size: 3, step: 0.5 },
       f3(I4, 'fixed', undefined, 1.1, true),
-      f3(homog(R, [0, 0, 0]), 'given', 'turned', 1.1),
+      f3(homog(R, [0, 0, 0]), 'given', undefined, 1.1),
       { k: 'axis3', point: [0, 0, 0], dir: AX[ax], length: 4.4, role: 'accent' },
       { k: 'path3', pts: arc3([0, 0, 0], AX[ax], o, d * DEG), role: 'accent' },
       t3(v3(mulV(rotAbout(AX[ax], (d * DEG) / 2), sc3(o, 1.25))), `θ = ${deg(d)}`, 'accent'),
-    ], cam(6.2, [0, 0, 0.3]));
+      hudT(VC, -0.9, 0.9, 'R = (I − â)⁻¹(I + â)'),
+      hudT(VC, -0.9, 0.78, 'dashed: before'),
+    ], VC);
   },
   widget: () => ({ k: 'point3', start: [0, 0, 0] }),
-  truth: ({ ax, d }) => sc3(AX[ax], Math.sign(d) * Math.tan((Math.abs(d) * DEG) / 2)),
-  reveal: ({ ax, d }) => { const a = sc3(AX[ax], Math.sign(d) * Math.tan((Math.abs(d) * DEG) / 2)); return [{ k: 'arrow3', from: [0, 0, 0], to: a, role: 'truth', width: 4, label: `a = ${fv(cl3(a.map((x) => Number(x.toFixed(2)))))}` }]; },
+  truth: ({ ax, d }) => cayA(ax, d),
+  reveal: ({ ax, d }) => { const a = cayA(ax, d); return [{ k: 'arrow3', from: [0, 0, 0], to: a, role: 'truth', width: 4, label: `a = ${fv(a.map((x) => Number(x.toFixed(2))))}` }]; },
   hints: ({ ax, d }) => [
-    [ring3([0, 0, 0], 0.25), note3(sc3(AX[ax], 1.9), 'a lies on this axis')],
+    [ring3([0, 0, 0], 0.22), note3(sc3(AX[ax], 1.9), 'a lies here')],
     [nudge3([0, 0, 0], sc3(AX[ax], Math.sign(d) * 0.8), 'right-hand side')],
-    tanTable([1.2, -1.4, 2.2]),
-    [note3([-1.3, 1.6, 2.3], `‖a‖ = tan ${Math.abs(d) / 2}°`)],
+    tanTable(VC, 0.5, 0.9),
+    [hudT(VC, -0.9, 0.6, `‖a‖ = tan ${Math.abs(d) / 2}°`, 'hint')],
   ],
   misconceptions: [
-    { test: (p, { ax, d }) => near3(p, sc3(AX[ax], -Math.sign(d) * Math.tan((Math.abs(d) * DEG) / 2)), 0.2), hint: () => [note3([-1.3, 1.6, 2.0], 'right-hand rule')] },
-    { test: (p, { ax, d }) => near3(p, sc3(AX[ax], d * DEG), 0.2), hint: () => [note3([-1.3, 1.6, 2.0], 'length tan(θ/2), not θ')] },
-    { test: (p, { ax, d }) => Math.abs(d) !== 90 && near3(p, sc3(AX[ax], Math.sign(d)), 0.2), hint: () => [note3([-1.3, 1.6, 2.0], 'not unit: tan(θ/2)')] },
+    { test: (p, { ax, d }) => near3(p, sc3(cayA(ax, d), -1), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'right-hand rule', 'hint')] },
+    { test: (p, { ax, d }) => near3(p, sc3(AX[ax], d * DEG), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'length tan(θ/2), not θ', 'hint')] },
+    { test: (p, { ax, d }) => Math.abs(d) !== 90 && near3(p, sc3(AX[ax], Math.sign(d)), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'not unit: tan(θ/2)', 'hint')] },
   ],
 }));
 
@@ -195,36 +208,38 @@ P.push(defineProbe<{ ax: Ax; d: number }, V3>({
 const TURNS: readonly { ax: Ax; d: number }[] = [{ ax: 'z', d: 90 }, { ax: 'z', d: -90 }, { ax: 'z', d: 180 }, { ax: 'x', d: 90 }, { ax: 'y', d: 90 }, { ax: 'x', d: -90 }];
 const turnName = (t: { ax: Ax; d: number }) => `R${t.ax}(${deg(t.d)})`;
 const turnR = (t: { ax: Ax; d: number }) => axisRot(t.ax, t.d * DEG);
+const VP = cam(6, [0.5, 0.5, 0.5]);
 
 P.push(defineProbe<{ p: V3; t: { ax: Ax; d: number } }, Mat>({
   id: 'rigid.pose/place-b', concept: 'rigid.pose', pattern: 'place-frame', prompt: 'Place frame B from p_ab and R_ab.', difficulty: 2,
   generate: (r) => ({ p: until(r, (r) => [r.int(-1, 2), r.int(-1, 2), r.pick([0, 0.5, 1])] as V3, (p) => Math.hypot(...p) >= 1.4), t: r.pick(TURNS) }),
   scene: ({ p, t }) => scene3([
-    { k: 'floor', size: 6, step: 0.5 },
+    { k: 'floor', size: 5, step: 0.5 },
     f3(I4, 'fixed', 'A', 1),
-    t3([-1.6, 1.8, 2.5], `p_ab = ${fv(p)}`),
-    t3([-1.6, 1.8, 2.15], `R_ab = ${turnName(t)}`),
-  ], cam(7, [0.4, 0.4, 0.4])),
+    hudT(VP, -0.9, 0.9, `p_ab = ${fv(p)}`),
+    hudT(VP, -0.9, 0.78, `R_ab = ${turnName(t)}`),
+  ], VP),
   widget: () => ({ k: 'frame3', start: I4 }),
   truth: ({ p, t }) => homog(turnR(t), p),
   reveal: ({ p, t }) => [f3(homog(turnR(t), p), 'truth', 'B'), { k: 'arrow3', from: [0, 0, 0], to: p, role: 'truth', width: 2 }],
   hints: ({ p, t }) => {
     const leg1: V3 = [p[0], 0, 0], leg2: V3 = [p[0], p[1], 0];
     return [
-      [ring3([0, 0, 0], 0.22), note3([0, 0, -0.35], 'measure from A')],
+      [ring3([0, 0, 0], 0.22), note3([0, 0, -0.3], 'measure from A')],
       [nudge3([0, 0, 0], p[0] !== 0 ? leg1 : [0, p[1], 0], p[0] !== 0 ? 'x first' : 'y first')],
       [{ k: 'segment3', a: [0, 0, 0], b: leg1, role: 'hint' }, { k: 'segment3', a: leg1, b: leg2, role: 'hint' }, { k: 'segment3', a: leg2, b: p, role: 'hint' }],
-      [ring3(p, 0.2), note3(up(p, 0.45), `then ${turnName(t)}`)],
+      [ring3(p, 0.2), note3(up(p, 0.4), `then ${turnName(t)}`)],
     ];
   },
   misconceptions: [
-    { test: (g, { p }) => near3(transOf(g), p) && nearR(g, I3), hint: ({ p, t }) => [note3(up(p, 0.75), `turn by ${turnName(t)}`)] },
-    { test: (g, { p, t }) => nearR(g, turnR(t)) && near3(transOf(g), [0, 0, 0], 0.3), hint: ({ p }) => [note3(up(p, 0.75), 'slide by p_ab too')] },
+    { test: (g, { p }) => near3(transOf(g), p) && nearR(g, I3), hint: ({ t }) => [hudT(VP, 0.4, 0.9, `turn by ${turnName(t)}`, 'hint')] },
+    { test: (g, { t }) => nearR(g, turnR(t)) && near3(transOf(g), [0, 0, 0], 0.3), hint: () => [hudT(VP, 0.4, 0.9, 'slide by p_ab too', 'hint')] },
   ],
 }));
 
 const R2 = (t: number) => [[Math.cos(t), -Math.sin(t)], [Math.sin(t), Math.cos(t)]].map((r) => r.map((x) => Number(x.toFixed(2)) + 0));
-const sameM = (A: number[][], B: number[][]) => A.every((r, i) => r.every((x, j) => Math.abs(x - B[i]![j]!) < 1e-6));
+const sameM = (A: readonly (readonly number[])[], B: readonly (readonly number[])[]) => A.every((r, i) => r.every((x, j) => Math.abs(x - B[i]![j]!) < 1e-6));
+function v2r(p: readonly number[]): V2 { return [clean(p[0]!), clean(p[1]!)]; }
 P.push(defineProbe<{ th: number; b: V2; opts: number[][][]; answer: number; trans: number }, number>({
   id: 'rigid.pose/read-r', concept: 'rigid.pose', pattern: 'pick-picture', prompt: 'Which matrix is R_ab?', difficulty: 2,
   generate: (r) => {
@@ -238,12 +253,12 @@ P.push(defineProbe<{ th: number; b: V2; opts: number[][][]; answer: number; tran
   },
   scene: ({ th, b }) => grid([-3.8, -2.6, 3.8, 2.6],
     fr(PZ(0, 0, 0), 'fixed', 'A', 1.2), fr(PZ(th * DEG, b[0], b[1]), 'given', 'B', 1.2),
-    txt([2.6, 2.2], 'R_ab = ?', 20)),
-  widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => scene2([-2, -1.5, 2, 1.5], mx([-0.95, 0.65], o, 'given', 30))) }),
+    txt([2.7, 2.2], 'R_ab = ?', 22)),
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => scene2([-2, -1.5, 2, 1.5], mx([-0.95, 0.7], o, 'given', 40))) }),
   truth: ({ answer }) => answer,
   reveal: ({ th }) => [
     truthArrow([0, 0], v2r(rv(th * DEG, [1.3, 0])), 'x_b'), truthArrow([0, 0], v2r(rv(th * DEG, [0, 1.3])), 'y_b'),
-    { k: 'matrix', at: [-3.5, 2.3], rows: R2(th * DEG).map((r) => r.map((x) => n(x))), role: 'truth', cell: 30 },
+    { k: 'matrix', at: [-3.6, 2.4], rows: R2(th * DEG).map((r) => r.map((x) => n(x))), role: 'truth', cell: 30 },
   ],
   hints: ({ th, b }) => {
     const xb = rv(th * DEG, [1.2, 0]);
@@ -256,68 +271,65 @@ P.push(defineProbe<{ th: number; b: V2; opts: number[][][]; answer: number; tran
   },
   misconceptions: [{ test: (p, { trans }) => p === trans, hint: () => [note([-2.2, -1.7], 'columns, not rows', 15)] }],
 }));
-function v2r(p: readonly number[]): V2 { return [clean(p[0]!), clean(p[1]!)]; }
 
+const VS = cam(6, [0, 0.4, 0.6]);
+const legs = (p0: V3, dv: V3, role: El3['role']): El3[] => [0, 1, 2].filter((i) => dv[i] !== 0).map((i): El3 => {
+  const a = ad3(p0, dv.map((x, j) => (j < i ? x : 0))), b = ad3(p0, dv.map((x, j) => (j <= i ? x : 0)));
+  return { k: 'segment3', a, b, role, width: 3, label: `Δ${AXES[i]}` };
+});
 P.push(defineProbe<{ p0: V3; t: number; dv: V3 }, number[]>({
   id: 'rigid.pose/slide-numbers', concept: 'rigid.pose', pattern: 'pick-picture', prompt: 'B only slides. Pick what changes.', difficulty: 1,
   generate: (r) => {
     const set = r.pick([[0], [1], [2], [0, 1], [0, 2], [1, 2]]);
-    const dv: V3 = [0, 1, 2].map((i) => (set.includes(i) ? r.sign() * (i === 2 ? 0.8 : 1.2) : 0)) as unknown as V3;
+    const dv = [0, 1, 2].map((i) => (set.includes(i) ? r.sign() * (i === 2 ? 1 : 1.5) : 0)) as unknown as V3;
     return { p0: [r.int(-1, 0), r.int(0, 1), r.pick([0.8, 1])], t: r.pick([0, 90, -90, 45]), dv };
   },
-  scene: ({ p0, t, dv }) => {
-    const g0 = homog(rotZ(t * DEG), p0), g1 = homog(rotZ(t * DEG), ad3(p0, dv));
-    return scene3([
-      { k: 'floor', size: 6, step: 0.5 },
-      f3(I4, 'fixed', 'A', 0.8),
-      f3(g0, 'fixed', 'before', 0.8, true),
-      f3(g1, 'given', 'B after', 0.8),
-      { k: 'arrow3', from: p0, to: ad3(p0, dv), role: 'accent', width: 3 },
-    ], cam(7, [0, 0.5, 0.6]));
-  },
+  scene: ({ p0, t, dv }) => scene3([
+    { k: 'floor', size: 5, step: 0.5 },
+    f3(I4, 'fixed', 'A', 0.8),
+    f3(homog(rotZ(t * DEG), p0), 'fixed', 'before', 0.8, true),
+    f3(homog(rotZ(t * DEG), ad3(p0, dv)), 'given', 'B after', 0.8),
+    { k: 'arrow3', from: p0, to: ad3(p0, dv), role: 'accent', width: 3 },
+  ], VS),
   widget: () => ({ k: 'pick', options: ['p_x', 'p_y', 'p_z', 'R_ab'].map((s) => textCard(s, 34)) }),
   truth: ({ dv }) => [0, 1, 2].filter((i) => dv[i] !== 0),
-  reveal: ({ p0, dv }) => [
-    ...[0, 1, 2].filter((i) => dv[i] !== 0).map((i): El3 => { const a = ad3(p0, dv.map((x, j) => (j < i ? x : 0))), b = ad3(p0, dv.map((x, j) => (j <= i ? x : 0))); return { k: 'segment3', a, b, role: 'truth', width: 3, label: `Δ${AXES[i]}` }; }),
+  reveal: ({ p0, dv }) => legs(p0, dv, 'truth'),
+  hints: ({ p0, dv }) => [
+    [ring3(ad3(p0, dv), 0.25), note3(up(ad3(p0, dv), 0.45), 'what moved?')],
+    [hudT(VS, 0.35, 0.9, 'axes stay parallel', 'hint')],
+    [hudT(VS, 0.35, 0.78, 'R_ab unchanged', 'hint')],
+    legs(p0, dv, 'hint'),
   ],
-  hints: ({ p0, dv }) => {
-    const p1 = ad3(p0, dv);
-    return [
-      [ring3(p1, 0.25), note3(up(p1, 0.5), 'what moved?')],
-      [note3(up(p0, 1.1), 'axes stay parallel')],
-      [note3(up(p1, 1.4), 'R_ab unchanged')],
-      [0, 1, 2].filter((i) => dv[i] !== 0).map((i): El3 => { const a = ad3(p0, dv.map((x, j) => (j < i ? x : 0))), b = ad3(p0, dv.map((x, j) => (j <= i ? x : 0))); return { k: 'segment3', a, b, role: 'hint', width: 3, label: `Δ${AXES[i]}` }; }),
-    ];
-  },
-  misconceptions: [{ test: (p) => p.includes(3), hint: ({ p0 }) => [note3(up(p0, 1.6), 'the axes did not turn')] }],
+  misconceptions: [{ test: (p) => p.includes(3), hint: () => [hudT(VS, 0.35, 0.66, 'the axes did not turn', 'hint')] }],
 }));
 
 // ═════════════ rigid.se3 ═════════════
+const VB = cam(5, [0.4, 0.4, 0.9]);
 P.push(defineProbe<{ half: V3; yaw: number; tilt: number; p: V3 }, number>({
   id: 'rigid.se3/count-free', concept: 'rigid.se3', pattern: 'count', prompt: 'How many numbers pin down this body?', difficulty: 1,
   generate: (r) => ({ half: r.pick([[0.5, 0.3, 0.2], [0.4, 0.4, 0.15], [0.6, 0.2, 0.3]] as V3[]), yaw: r.pick([20, 35, -30, 60]), tilt: r.pick([0, 20, -25]), p: [r.pick([0.5, 1]), r.pick([0.5, 1]), 1.2] }),
   scene: ({ half, yaw, tilt, p }) => {
     const g = homog(mul(rotZ(yaw * DEG), rotX(tilt * DEG)), p);
     return scene3([
-      { k: 'floor', size: 5, step: 0.5 },
+      { k: 'floor', size: 4, step: 0.5 },
       f3(I4, 'fixed', 'S', 0.8),
       { k: 'box3', g, half, role: 'given', opacity: 0.3 },
       f3(g, 'given', 'body', 0.7),
-      t3([-1.2, 1.5, 2.4], 'free in space'),
-    ], cam(6.5, [0.4, 0.4, 0.8]));
+      hudT(VB, -0.9, 0.9, 'free in space'),
+    ], VB);
   },
   widget: () => ({ k: 'count', max: 12, start: 0 }),
   truth: () => 6,
-  reveal: ({ p }) => [t3(up(p, 1.2), '3 slides + 3 turns', 'truth'), ...AXES.map((a): El3 => ({ k: 'arrow3', from: p, to: ad3(p, sc3(AX[a], 0.9)), role: 'truth', width: 2 }))],
+  reveal: ({ p }) => [hudT(VB, -0.9, 0.78, '3 slides + 3 turns', 'truth'), ...AXES.map((a): El3 => ({ k: 'arrow3', from: p, to: ad3(p, sc3(AX[a], 0.9)), role: 'truth', width: 2 }))],
   hints: ({ p }) => [
-    [ring3(p, 0.6), note3(up(p, 0.9), 'where + which way')],
+    [ring3(p, 0.3), hudT(VB, 0.35, 0.9, 'where + which way', 'hint')],
     AXES.map((a) => nudge3(p, ad3(p, sc3(AX[a], 1)), `slide ${a}`)),
-    [note3([-1.2, 1.5, 2.0], '3 slides + ? turns')],
-    AXES.map((a): El3 => { const o = AX[others(a)[0]]; return { k: 'path3', pts: arc3(p, AX[a], sc3(o, 0.75), 1.6 * PI, 20), role: 'hint' }; }),
+    [hudT(VB, 0.35, 0.78, '3 slides + ? turns', 'hint')],
+    AXES.map((a): El3 => ({ k: 'path3', pts: arc3(p, AX[a], sc3(AX[others(a)[0]], 0.75), 1.6 * PI, 20), role: 'hint' })),
   ],
   misconceptions: [
-    { test: (k) => k === 3, hint: ({ p }) => [note3(up(p, 1.4), 'turning counts too')] },
-    { test: (k) => k === 9 || k === 12, hint: ({ p }) => [note3(up(p, 1.4), 'R has only 3 freedoms')] },
+    { test: (k) => k === 3, hint: () => [hudT(VB, 0.35, 0.66, 'turning counts too', 'hint')] },
+    { test: (k) => k === 9 || k === 12, hint: () => [hudT(VB, 0.35, 0.66, 'R has only 3 freedoms', 'hint')] },
   ],
 }));
 
@@ -327,49 +339,47 @@ const frameOf = (kind: FKind, R: Mat): Mat => {
   let cols = c;
   if (kind === 'mirror') cols = [c[0]!, c[1]!, scale(c[2]!, -1)];
   if (kind === 'stretch') cols = [scale(c[0]!, 1.7), c[1]!, c[2]!];
-  if (kind === 'skew') { const s = scale(add(c[0]!, c[1]!), Math.SQRT1_2); cols = [c[0]!, s, c[2]!]; }
+  if (kind === 'skew') cols = [c[0]!, scale(add(c[0]!, c[1]!), Math.SQRT1_2), c[2]!];
   if (kind === 'shrink') cols = c.map((v) => scale(v, 0.5));
   return homog([0, 1, 2].map((i) => cols.map((v) => v[i]!)), [0, 0, 0]);
 };
 const axisLabels = (g: Mat, len: number, role: El3['role'] = 'given'): El3[] => AXES.map((a, j) => t3([g[0]![j]! * len * 1.12 + g[0]![3]!, g[1]![j]! * len * 1.12 + g[1]![3]!, g[2]![j]! * len * 1.12 + g[2]![3]!], a, role));
+const VF = cam(4.2, [0.2, 0.2, 0.4]);
 P.push(defineProbe<{ kinds: FKind[]; Rs: { a: number; b: number }[] }, number[]>({
   id: 'rigid.se3/pick-poses', concept: 'rigid.se3', pattern: 'pick-picture', prompt: 'Pick every frame a body could have.', difficulty: 3,
   generate: (r) => {
-    const k = r.pick([2, 3]);
-    const bad = r.shuffle(['mirror', 'stretch', 'skew', 'shrink'] as FKind[]).slice(0, 5 - k);
+    const k = r.pick([1, 2, 2, 3]);
+    const bad = r.shuffle(['mirror', 'stretch', 'skew', 'shrink'] as FKind[]).slice(0, 4 - k);
     const kinds = r.shuffle([...Array.from({ length: k }, () => 'ok' as FKind), ...bad]);
     return { kinds, Rs: kinds.map(() => ({ a: r.pick([0, 30, 60, -45, 90]), b: r.pick([0, 30, -30, 45]) })) };
   },
-  scene: () => scene3([
-    { k: 'floor', size: 3, step: 0.5 },
-    f3(I4, 'given', 'S', 1.1), ...axisLabels(I4, 1.1),
-  ], cam(4.8, [0.2, 0.2, 0.4])),
+  scene: () => scene3([{ k: 'floor', size: 3, step: 0.5 }, f3(I4, 'given', 'S', 1.1), ...axisLabels(I4, 1.1), hudT(VF, -0.9, 0.9, 'a body frame S')], VF),
   widget: ({ kinds, Rs }) => ({ k: 'pick', options: kinds.map((kd, i) => {
     const g = frameOf(kd, mul(rotZ(Rs[i]!.a * DEG), rotX(Rs[i]!.b * DEG)));
-    return scene3([f3(g, 'given', undefined, 1), ...axisLabels(g, 1)], cam(4, [0.1, 0.1, 0.3]));
+    return scene3([f3(g, 'given', undefined, 1), ...axisLabels(g, 1)], cam(2.9, [0.15, 0.15, 0.25]));
   }) }),
   truth: ({ kinds }) => kinds.map((k, i) => (k === 'ok' ? i : -1)).filter((i) => i >= 0),
-  reveal: ({ kinds }) => [t3([0, 0, 1.9], kinds.map((k, i) => (k === 'ok' ? String.fromCharCode(65 + i) : '')).filter(Boolean).join(' · '), 'truth')],
+  reveal: ({ kinds }) => [hudT(VF, -0.9, 0.78, kinds.map((k, i) => (k === 'ok' ? String.fromCharCode(65 + i) : '')).filter(Boolean).join(' · '), 'truth')],
   hints: ({ kinds }) => [
-    [ring3([0, 0, 0], 0.3), note3([0, 0, -0.4], 'compare with S')],
-    [note3([-0.8, 1.2, 1.7], 'unit, square, right-handed')],
-    [note3([-0.8, 1.2, 1.4], `${kinds.filter((k) => k === 'ok').length} cards fit`)],
+    [ring3([0, 0, 0], 0.3), hudT(VF, 0.3, 0.9, 'compare with S', 'hint')],
+    [hudT(VF, 0.3, 0.78, 'unit, square, right-handed', 'hint')],
+    [hudT(VF, 0.3, 0.66, `${kinds.filter((k) => k === 'ok').length} cards fit`, 'hint')],
     [{ k: 'path3', pts: arc3([0, 0, 0], [0, 0, 1], [0.6, 0, 0], PI / 2, 10), role: 'hint' }, nudge3([0.05, 0.6, 0], [0, 0.6, 0.6], 'x × y = z')],
   ],
   misconceptions: [
-    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'mirror'), hint: () => [note3([-0.8, 1.2, 1.1], 'a mirror: z flipped')] },
-    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'stretch' || kinds[i] === 'shrink'), hint: () => [note3([-0.8, 1.2, 0.8], 'axes must be unit')] },
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'mirror'), hint: () => [hudT(VF, 0.3, 0.54, 'a mirror: z flipped', 'hint')] },
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'stretch' || kinds[i] === 'shrink'), hint: () => [hudT(VF, 0.3, 0.42, 'axes must be unit', 'hint')] },
   ],
 }));
 
 const CARD: V2[] = [[-0.6, -0.4], [0.6, -0.4], [0.6, 0.4], [-0.6, 0.4]];
-const dofCard = (set: 'xy' | 'xyt' | 'xt' | 'xytz'): Scene2 => {
+const dofCard = (set: string): Scene2 => {
   const els: El2[] = [{ k: 'body', pose: PZ(0, 0, 0), shape: CARD, role: 'fixed' }];
   if (set.includes('x')) els.push({ k: 'arrow', from: [0.7, 0], to: [1.6, 0], role: 'given', width: 3, label: 'x' });
-  if (set.includes('y')) els.push({ k: 'arrow', from: [0, 0.5], to: [0, 1.35], role: 'given', width: 3, label: 'y' });
+  if (set.includes('y')) els.push({ k: 'arrow', from: [0, 0.5], to: [0, 1.25], role: 'given', width: 3, label: 'y' });
   if (set.includes('t')) els.push(...turnArrow([0, 0], 0.95, -2.6, -0.9, 'given', 'θ'));
   if (set.includes('z')) els.push({ k: 'circle', c: [-1.3, 0.9], r: 0.22, role: 'given' }, { k: 'point', at: [-1.3, 0.9], role: 'given', size: 4 }, { k: 'text', at: [-1.3, 0.35], text: 'lift', size: 14, role: 'given' });
-  return scene2([-2, -1.6, 2, 1.6], ...els);
+  return scene2([-2, -1.6, 2, 1.8], ...els);
 };
 const DOF = ['xy', 'xyt', 'xt', 'xytz'] as const;
 P.push(defineProbe<{ g0: Pose2; g1: Pose2; order: number[] }, number>({
