@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // The quality gate every probe must pass. Run: npx vitest run packages/probes
 // (filter one layer: PROBES=arith npx vitest run packages/probes)
 import { describe, it, expect } from 'vitest';
@@ -8,7 +9,8 @@ import { ALL } from '../src/index.ts';
 
 const g = load();
 const only = process.env.PROBES;
-const probes = only ? ALL.filter((p) => p.concept.startsWith(only) || p.id.startsWith(only)) : ALL;
+const fileList = process.env.PROBES_FILE ? new Set<string>(JSON.parse(readFileSync(process.env.PROBES_FILE, 'utf8'))) : null;
+const probes = ALL.filter((p) => (!only || p.concept.startsWith(only) || p.id.startsWith(only)) && (!fileList || fileList.has(p.concept)));
 const SEEDS = Array.from({ length: 30 }, (_, k) => 1 + k * 7919);
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
