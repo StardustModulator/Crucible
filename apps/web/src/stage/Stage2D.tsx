@@ -108,7 +108,7 @@ function Element({ e, v }: { e: El2; v: View }) {
       const n = 32, ps: V2[] = [];
       for (let i = 0; i <= n; i++) { const a = e.a0 + ((e.a1 - e.a0) * i) / n; ps.push([e.c[0] + e.r * Math.cos(a), e.c[1] + e.r * Math.sin(a)]); }
       const body = e.wedge ? [e.c, ...ps] : ps, mid = (e.a0 + e.a1) / 2;
-      return <g opacity={op}><polyline points={pts(v, body)} className={cls(e, e.wedge ? 'fillsoft stroke' : 'stroke')} fill={e.wedge ? undefined : 'none'} strokeWidth={2} />
+      return <g opacity={op}><polyline points={pts(v, body)} className={cls(e, e.wedge ? 'fillsoft stroke' : 'stroke')} fill={e.wedge ? undefined : 'none'} strokeWidth={e.width ?? 2} />
         <Label at={[e.c[0] + e.r * 1.25 * Math.cos(mid), e.c[1] + e.r * 1.25 * Math.sin(mid)]} text={e.label} v={v} role={e.role} dx={-6} dy={5} /></g>;
     }
     case 'frame': return <Frame2 pose={e.pose} len={e.len ?? 1} role={e.role} label={e.label} v={v} op={op} dash={e.dash} />;

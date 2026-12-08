@@ -24,7 +24,7 @@ export type El2 =
   | ({ k: 'arrow'; from: V2; to: V2; width?: number } & Base)
   | ({ k: 'polyline'; pts: readonly V2[]; closed?: boolean; fill?: boolean; width?: number; holes?: readonly (readonly V2[])[] } & Base) // holes: cut-outs of a closed fill (annulus, outside of a level set)
   | ({ k: 'circle'; c: V2; r: number; fill?: boolean; width?: number } & Base)
-  | ({ k: 'arc'; c: V2; r: number; a0: number; a1: number; wedge?: boolean } & Base)
+  | ({ k: 'arc'; c: V2; r: number; a0: number; a1: number; wedge?: boolean; width?: number } & Base)
   | ({ k: 'frame'; pose: Pose2; len?: number } & Base)
   | ({ k: 'body'; pose: Pose2; shape: readonly V2[] } & Base)          // a rigid shape drawn in its own frame
   | ({ k: 'arm'; pts: readonly V2[]; width?: number; base?: boolean } & Base)          // planar robot arm: base … tip; base: false hides the ground mark (part of a chain)
