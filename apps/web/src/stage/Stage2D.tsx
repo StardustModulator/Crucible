@@ -27,7 +27,8 @@ export function Stage2D({ scene, overlays = [], widget, value, onChange, locked,
     ro.observe(el); return () => ro.disconnect();
   }, []);
   const [x0, y0, x1, y1] = scene.view;
-  const k = Math.min(px.w / (x1 - x0), px.h / (y1 - y0)) || 1;      // pixels per world unit
+  const m = compact ? 10 : 0;                                         // card margin so edge labels aren't clipped
+  const k = Math.min((px.w - 2 * m) / (x1 - x0), (px.h - 2 * m) / (y1 - y0)) || 1;      // pixels per world unit
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const S = (p: V2): V2 => [px.w / 2 + (p[0] - cx) * k, px.h / 2 - (p[1] - cy) * k];
   const W = (s: V2): [number, number] => [cx + (s[0] - px.w / 2) / k, cy - (s[1] - px.h / 2) / k];
