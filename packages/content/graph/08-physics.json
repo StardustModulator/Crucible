@@ -99,6 +99,32 @@
    ]
   },
   {
+   "id": "physics.gear-reduction",
+   "title": "Gear reduction",
+   "layer": "physics",
+   "prereqs": [
+    "physics.torque",
+    "arith.ratio",
+    "calculus.chain-rule"
+   ],
+   "book": [
+    {
+     "ch": 1,
+     "sec": "1.1",
+     "pages": [
+      5,
+      7
+     ]
+    }
+   ],
+   "gist": "Gearing a motor down N : 1 makes the joint turn N times slower but push N times harder, so a small fast motor can hold a heavy link. The cost is friction and backlash: after a reversal the motor turns a little before the teeth bite again. A direct-drive joint has no gears and no such gap.",
+   "probes": [
+    "A geared joint holds a heavy link level; set the motor torque it needs.",
+    "The motor turns forward, back and forward again; sketch the joint angle with a small gear gap.",
+    "Pick the joint that follows a motor reversal at once: geared or direct drive."
+   ]
+  },
+  {
    "id": "physics.static-equilibrium",
    "title": "Static equilibrium",
    "layer": "physics",

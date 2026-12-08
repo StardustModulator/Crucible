@@ -42,6 +42,13 @@
      "pages": [
       157
      ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.1",
+     "pages": [
+      318
+     ]
     }
    ],
    "gist": "A holonomic constraint is an equation g(r) = 0 that involves only the particles' positions, never their velocities, such as a rigid rod fixing the distance between two masses; it keeps the positions on a level set of g.",
@@ -57,7 +64,8 @@
    "prereqs": [
     "dynamics.holonomic-constraint",
     "calculus.lagrange-multipliers",
-    "physics.force-mass"
+    "physics.force-mass",
+    "physics.centripetal"
    ],
    "book": [
     {
@@ -65,6 +73,14 @@
      "sec": "4.2.1 Eq 4.3",
      "pages": [
       157
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.1",
+     "pages": [
+      266,
+      267
      ]
     }
    ],
@@ -210,7 +226,10 @@
    "prereqs": [
     "dynamics.lagrange-equations",
     "physics.pendulum",
-    "geometry.spheres"
+    "geometry.spheres",
+    "trig.spherical-coordinates",
+    "physics.centripetal",
+    "dynamics.cyclic-coordinate"
    ],
    "book": [
     {
@@ -219,6 +238,13 @@
      "pages": [
       159,
       160
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 1–5",
+     "pages": [
+      314
      ]
     }
    ],
@@ -261,7 +287,8 @@
    "prereqs": [
     "dynamics.lagrange-equations",
     "physics.pendulum",
-    "trig.angle-sum"
+    "trig.angle-sum",
+    "dynamics.two-link-kinetic-energy"
    ],
    "book": [
     {
@@ -320,6 +347,13 @@
       161,
       162
      ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.1.3 Ex 6.2",
+     "pages": [
+      273
+     ]
     }
    ],
    "gist": "With the body frame at the mass center (position p, rotation R), body point r moves at ṗ + Ṙr; summing ½ρ‖ṗ + Ṙr‖² gives T = ½m‖ṗ‖² + ½ωᵀIω (ω the body angular velocity, I a fixed 3×3 matrix). The cross term drops out only because the frame sits at the mass center.",
@@ -336,7 +370,8 @@
     "dynamics.rigid-body-kinetic-energy",
     "rigid.hat-map",
     "linalg.symmetric",
-    "physics.moment-of-inertia"
+    "physics.moment-of-inertia",
+    "physics.angular-momentum"
    ],
    "book": [
     {
@@ -450,6 +485,13 @@
       162,
       163
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 1–4",
+     "pages": [
+      208
+     ]
     }
    ],
    "gist": "With the body frame at the mass center, the 6×6 block matrix M = [m·Id 0; 0 I] (Id the 3×3 identity, I the inertia tensor) gives kinetic energy T = ½(Vᵇ)ᵀMVᵇ for body velocity Vᵇ; M is symmetric and positive definite.",
@@ -520,7 +562,9 @@
     "dynamics.rigid-body-kinetic-energy",
     "dynamics.generalized-coordinates",
     "kinematics.forward-kinematics",
-    "trig.angle-sum"
+    "trig.angle-sum",
+    "calculus.path-chain-rule",
+    "linalg.quadratic-forms"
    ],
    "book": [
     {
@@ -529,6 +573,13 @@
      "pages": [
       164,
       165
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 5–7",
+     "pages": [
+      315
      ]
     }
    ],
@@ -604,6 +655,13 @@
      "sec": "4.2.4",
      "pages": [
       166
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 1–4",
+     "pages": [
+      208
      ]
     }
    ],
@@ -768,6 +826,13 @@
      "sec": "4.9 Ex 6",
      "pages": [
       209
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 1–5",
+     "pages": [
+      314
      ]
     }
    ],
@@ -1104,6 +1169,13 @@
      "pages": [
       171
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 4–12",
+     "pages": [
+      209
+     ]
     }
    ],
    "gist": "M(θ) is symmetric and positive definite at every posture, because kinetic energy is positive whenever any joint moves; so joint accelerations can always be solved for.",
@@ -1191,7 +1263,8 @@
    "prereqs": [
     "dynamics.manipulator-equation",
     "dynamics.link-jacobian",
-    "dynamics.principal-axes"
+    "dynamics.principal-axes",
+    "kinematics.elbow-fk"
    ],
    "book": [
     {
@@ -1227,6 +1300,13 @@
      "sec": "4.3.3 Eq 4.27",
      "pages": [
       176
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.3.1",
+     "pages": [
+      168
      ]
     }
    ],
@@ -1323,7 +1403,9 @@
    "prereqs": [
     "dynamics.poe-inertia-formula",
     "dynamics.gravity-torque",
-    "dynamics.coriolis-matrix"
+    "dynamics.coriolis-matrix",
+    "kinematics.scara-fk",
+    "jacobian.scara-jacobian"
    ],
    "book": [
     {

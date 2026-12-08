@@ -45,7 +45,8 @@
     "constraints.allowed-velocities",
     "constraints.grasp-as-pfaffian",
     "grasp.grasping-constraint",
-    "constraints.integrable-constraint"
+    "constraints.integrable-constraint",
+    "dynamics.constraint-forces"
    ]
   },
   {
@@ -88,7 +89,8 @@
     "constraints.multiplier-formula",
     "constraints.pendulum-cartesian",
     "constraints.holonomic-to-pfaffian",
-    "physics.pendulum"
+    "physics.pendulum",
+    "constraints.constrained-manipulator-form"
    ]
   },
   {
@@ -114,7 +116,8 @@
    "concepts": [
     "constraints.lagrange-dalembert",
     "constraints.split-dependent-velocities",
-    "constraints.reduced-equations"
+    "constraints.reduced-equations",
+    "constraints.second-plus-first-order"
    ]
   },
   {
@@ -128,7 +131,8 @@
     "constraints.lagrange-dalembert",
     "constraints.split-dependent-velocities",
     "physics.rolling-without-slipping",
-    "physics.moment-of-inertia"
+    "physics.moment-of-inertia",
+    "dynamics.rigid-body-kinetic-energy"
    ]
   },
   {
@@ -141,7 +145,9 @@
     "constraints.rolling-disk-dynamics",
     "constraints.reduced-equations",
     "constraints.second-plus-first-order",
-    "constraints.nonholonomic-constraint"
+    "constraints.nonholonomic-constraint",
+    "constraints.acceleration-constraint",
+    "calculus.trig-derivatives"
    ]
   },
   {
@@ -153,7 +159,8 @@
    "concepts": [
     "constraints.substitution-mistake",
     "constraints.spurious-terms",
-    "calculus.chain-rule"
+    "calculus.chain-rule",
+    "calculus.path-chain-rule"
    ]
   },
   {
@@ -183,7 +190,8 @@
     "constraints.hand-grasp-assumptions",
     "grasp.force-closure",
     "grasp.manipulable-grasp",
-    "grasp.friction-cone"
+    "grasp.friction-cone",
+    "grasp.grasping-constraint"
    ]
   },
   {
@@ -195,7 +203,8 @@
    "concepts": [
     "constraints.hand-lagrangian",
     "constraints.hand-dalembert",
-    "constraints.effective-object-dynamics"
+    "constraints.effective-object-dynamics",
+    "linalg.transpose-dot"
    ]
   },
   {
@@ -221,7 +230,8 @@
     "constraints.torque-internal-force",
     "constraints.multipliers-are-contact-forces",
     "constraints.dynamic-internal-forces",
-    "constraints.multiplier-formula"
+    "constraints.multiplier-formula",
+    "constraints.grasp-as-pfaffian"
    ]
   },
   {
@@ -270,7 +280,8 @@
    "concepts": [
     "constraints.hybrid-surface-dynamics",
     "control.hybrid-position-force",
-    "constraints.holonomic-to-pfaffian"
+    "constraints.holonomic-to-pfaffian",
+    "constraints.effective-object-dynamics"
    ]
   },
   {
@@ -282,7 +293,8 @@
    "concepts": [
     "constraints.hybrid-surface-dynamics",
     "constraints.dof-mismatch",
-    "grasp.hand-internal-motion"
+    "grasp.hand-internal-motion",
+    "constraints.hand-grasp-assumptions"
    ]
   },
   {
@@ -308,7 +320,9 @@
     "constraints.redundant-arm-dynamics",
     "constraints.orthonormal-completion",
     "constraints.internal-velocity-not-coordinate",
-    "constraints.gradient-row-test"
+    "constraints.gradient-row-test",
+    "constraints.three-link-redundancy",
+    "kinematics.absolute-link-angles"
    ]
   },
   {
@@ -320,7 +334,8 @@
    "concepts": [
     "constraints.three-link-redundancy",
     "constraints.redundant-arm-dynamics",
-    "jacobian.planar-arm-jacobian"
+    "jacobian.planar-arm-jacobian",
+    "kinematics.absolute-link-angles"
    ]
   },
   {
@@ -343,7 +358,8 @@
    "concepts": [
     "constraints.redundant-statics-caveat",
     "constraints.nonmanipulable-dynamics",
-    "grasp.structural-forces"
+    "grasp.structural-forces",
+    "constraints.dynamic-internal-forces"
    ]
   },
   {
@@ -366,7 +382,9 @@
    "kind": "content",
    "concepts": [
     "constraints.scara-grasp-dynamics",
-    "grasp.scara-fingers-box"
+    "grasp.scara-fingers-box",
+    "constraints.internal-velocity-not-coordinate",
+    "constraints.three-link-redundancy"
    ]
   },
   {
@@ -521,7 +539,8 @@
    "kind": "content",
    "concepts": [
     "constraints.attach-operation",
-    "constraints.control-operation"
+    "constraints.control-operation",
+    "constraints.effective-object-dynamics"
    ]
   },
   {
@@ -533,7 +552,9 @@
    "concepts": [
     "constraints.attach-operation",
     "constraints.control-operation",
-    "constraints.hierarchical-controller"
+    "constraints.hierarchical-controller",
+    "constraints.torque-from-object-force",
+    "constraints.hand-dalembert"
    ]
   },
   {
@@ -594,7 +615,8 @@
     "constraints.lagrange-dalembert",
     "constraints.reduced-equations",
     "constraints.holonomic-substitution-ok",
-    "constraints.effective-object-dynamics"
+    "constraints.effective-object-dynamics",
+    "constraints.pfaffian-constraint"
    ]
   },
   {
@@ -609,7 +631,8 @@
     "constraints.nonmanipulable-dynamics",
     "constraints.coupling-matrix",
     "constraints.tendon-force-closure",
-    "constraints.structural-properties"
+    "constraints.structural-properties",
+    "constraints.extension-function"
    ]
   },
   {
@@ -621,7 +644,8 @@
    "concepts": [
     "constraints.torque-from-object-force",
     "constraints.internal-force-choice",
-    "constraints.second-plus-first-order"
+    "constraints.second-plus-first-order",
+    "constraints.structural-properties"
    ]
   },
   {
@@ -636,7 +660,11 @@
     "constraints.substitution-mistake",
     "constraints.rolling-disk-forces",
     "constraints.object-dynamics-local",
-    "constraints.four-bar-dynamics"
+    "constraints.four-bar-dynamics",
+    "constraints.pendulum-cartesian",
+    "dynamics.newton-euler-mc",
+    "constraints.spurious-terms",
+    "constraints.rolling-disk-dynamics"
    ]
   },
   {
@@ -649,7 +677,13 @@
     "constraints.four-bar-dynamics",
     "constraints.coupling-matrix",
     "constraints.position-controlled-tendon",
-    "constraints.wall-contact-arm"
+    "constraints.wall-contact-arm",
+    "kinematics.slider-crank",
+    "constraints.two-link-tendon-finger",
+    "constraints.extension-function",
+    "dynamics.two-link-kinetic-energy",
+    "constraints.dynamic-internal-forces",
+    "control.hybrid-position-force"
    ]
   },
   {

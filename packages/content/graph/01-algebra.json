@@ -76,7 +76,8 @@
    "layer": "algebra",
    "prereqs": [
     "algebra.variables",
-    "arith.add"
+    "arith.add",
+    "arith.powers"
    ],
    "book": [],
    "gist": "Σ_{i=1}^{n} a_i means a_1 + a_2 + … + a_n: let the counter i run through 1, 2, …, n, work out each term, and add them up; e.g. Σ_{i=1}^{3} i² = 1 + 4 + 9 = 14.",
@@ -117,7 +118,9 @@
    "layer": "algebra",
    "prereqs": [
     "algebra.variables",
-    "algebra.coordinates"
+    "algebra.coordinates",
+    "arith.signed-multiply",
+    "arith.absolute-value"
    ],
    "book": [],
    "gist": "A function f is a rule that gives exactly one output f(x) for each input x; e.g. f(x) = 2x + 1 sends 3 to 7.",
@@ -130,7 +133,8 @@
    "title": "Graphing functions",
    "layer": "algebra",
    "prereqs": [
-    "algebra.functions"
+    "algebra.functions",
+    "arith.decimals"
    ],
    "book": [],
    "gist": "The graph of f is the set of all points (x, f(x)) on the coordinate plane: above or below each input x, mark the height f(x), and join the marks.",
@@ -297,7 +301,8 @@
    "title": "The number e",
    "layer": "algebra",
    "prereqs": [
-    "algebra.exponentials"
+    "algebra.exponentials",
+    "algebra.sequences"
    ],
    "book": [],
    "gist": "Starting from 1 and multiplying by (1 + 1/n) n times (100% growth split into n equal steps, each applied to the new total) gives (1 + 1/n)ⁿ; as n gets larger this creeps up toward the fixed number e ≈ 2.718 but never reaches it.",
@@ -362,6 +367,37 @@
    "gist": "A complex number z = a + bi is the point (a, b) in a plane, where i² = −1; multiplying by i turns z a quarter turn counterclockwise about 0, so the powers of i cycle 1, i, −1, −i.",
    "probes": [
     "Multiply a point by i; predict where it lands (a quarter turn)."
+   ]
+  },
+  {
+   "id": "algebra.counting-triples",
+   "title": "Counting triples",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.counting-pairs",
+    "arith.multiply",
+    "arith.divide"
+   ],
+   "book": [],
+   "gist": "From m items there are m(m−1)(m−2)/6 unordered triples: m(m−1)(m−2) ordered ways to pick three different items, and every triple appears in 3 × 2 × 1 = 6 of those orders. Four items give 4 triples.",
+   "probes": [
+    "m dots on a circle: count the triangles whose corners are dots.",
+    "Given the triangles for m dots, set how many the next dot adds."
+   ]
+  },
+  {
+   "id": "algebra.induction",
+   "title": "Proof by induction",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.sequences",
+    "arith.add"
+   ],
+   "book": [],
+   "gist": "To prove a claim for every n = 1, 2, 3, …: check the first case, then show that whenever it holds for some n it must hold for n + 1. Like a row of dominoes where the first is pushed and each knocks the next over, every case falls.",
+   "probes": [
+    "A row of dominoes, one pushed and a stretch where each knocks the next: pick the ones that surely fall.",
+    "Bars for 1 + 2 + … + k: set the total for k + 1 from the total for k."
    ]
   }
  ]

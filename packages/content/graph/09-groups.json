@@ -7,7 +7,9 @@
    "prereqs": [
     "algebra.composition",
     "algebra.inverse-functions",
-    "algebra.sets"
+    "algebra.sets",
+    "geometry.angles",
+    "geometry.reflections"
    ],
    "book": [],
    "gist": "A group is a set G of moves where doing any two in a row gives a move in G (grouping doesn't matter: (ab)c = a(bc)), there is a do-nothing move e, and each move g has an undo g⁻¹ with g g⁻¹ = g⁻¹ g = e.",

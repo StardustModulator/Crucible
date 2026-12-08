@@ -298,7 +298,16 @@
     "algebra.inequalities",
     "arith.absolute-value"
    ],
-   "book": [],
+   "book": [
+    {
+     "ch": 5,
+     "sec": "5.2.1 Eq 5.2 Table 5.1",
+     "pages": [
+      216,
+      218
+     ]
+    }
+   ],
    "gist": "Static friction can supply any sideways force up to μ times the normal force; push sideways harder than μN and the contact slips. μ depends on the two materials: roughly 0.25–0.6 for wood or metals, above 1 for rubber.",
    "probes": [
     "A block presses down with 10 N and μ = 0.4; set the largest sideways push it resists.",

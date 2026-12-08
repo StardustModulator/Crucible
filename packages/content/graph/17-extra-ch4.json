@@ -51,6 +51,20 @@
    ]
   },
   {
+   "id": "physics.spin-exchange",
+   "title": "Trading spin",
+   "layer": "physics",
+   "prereqs": [
+    "physics.angular-momentum"
+   ],
+   "book": [],
+   "gist": "With no outside torque and no spin at the start, two parts of a free system turning about one shared axis can only turn against each other: I_a Δa + I_b Δb = 0, both turns measured against the room. Spin a light wheel far one way and the heavy body turns back a little.",
+   "probes": [
+    "A person on a swivel chair turns a wheel by a given angle in the room: set how far the chair turns.",
+    "A satellite whose motor turns a wheel by a given angle relative to the body: set the body turn."
+   ]
+  },
+  {
    "id": "physics.potential-force",
    "title": "Force from a potential",
    "layer": "physics",

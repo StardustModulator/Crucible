@@ -115,6 +115,13 @@
      "pages": [
       207
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.6.3",
+     "pages": [
+      204
+     ]
     }
    ],
    "gist": "With error e = θ − θd and gain matrices Kp, Kv, τ = M(θ)(θ̈d − Kv ė − Kp e) + C(θ, θ̇)θ̇ + N(θ, θ̇) cancels the arm's nonlinear terms; since M is invertible, the error obeys the linear equation ë + Kv ė + Kp e = 0.",
@@ -165,6 +172,13 @@
      "pages": [
       191,
       192
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7–4.8",
+     "pages": [
+      207
      ]
     }
    ],
@@ -352,6 +366,20 @@
       194,
       195
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7–4.8",
+     "pages": [
+      207
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 4–12",
+     "pages": [
+      209
+     ]
     }
    ],
    "gist": "The error system is time-varying, so LaSalle's principle cannot be used, but a skewed energy ½ėᵀMė + ½eᵀKpe + εeᵀMė with small ε > 0 is positive definite and has a negative definite rate along the error equation, proving exponential tracking for any positive definite Kp and Kv.",
@@ -477,7 +505,8 @@
     "kinematics.forward-kinematics",
     "kinematics.inverse-kinematics",
     "calculus.jacobian-matrix",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "jacobian.analytic-jacobian"
    ],
    "book": [
     {
@@ -510,7 +539,8 @@
     "control.workspace-coordinates",
     "dynamics.manipulator-equation",
     "jacobian.end-effector-forces",
-    "calculus.product-rule"
+    "calculus.product-rule",
+    "jacobian.tool-acceleration"
    ],
    "book": [
     {
@@ -551,6 +581,13 @@
      "pages": [
       197,
       198
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 4–12",
+     "pages": [
+      209
      ]
     }
    ],
@@ -652,7 +689,8 @@
    "prereqs": [
     "dynamics.holonomic-constraint",
     "dynamics.generalized-coordinates",
-    "kinematics.joint-space"
+    "kinematics.joint-space",
+    "calculus.gradient-normal"
    ],
    "book": [
     {
@@ -678,7 +716,8 @@
     "dynamics.constraint-forces",
     "physics.power",
     "calculus.path-chain-rule",
-    "dynamics.generalized-forces"
+    "dynamics.generalized-forces",
+    "jacobian.end-effector-forces"
    ],
    "book": [
     {
@@ -717,7 +756,8 @@
     "control.constraint-surface",
     "dynamics.manipulator-equation",
     "calculus.path-chain-rule",
-    "calculus.product-rule"
+    "calculus.product-rule",
+    "jacobian.tool-acceleration"
    ],
    "book": [
     {
@@ -733,6 +773,13 @@
      "sec": "4.6.3",
      "pages": [
       204
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 12",
+     "pages": [
+      210
      ]
     }
    ],
@@ -766,6 +813,20 @@
       201,
       202
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.6.3",
+     "pages": [
+      204
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 5–7",
+     "pages": [
+      315
+     ]
     }
    ],
    "gist": "Add a computed-torque term τφ that moves along the surface without pressing on it, plus τN = Σλᵢ∇hᵢ for the desired contact force; the force part is open loop and model dependent.",
@@ -783,7 +844,8 @@
     "control.normal-torques",
     "kinematics.forward-kinematics",
     "vectors.dot",
-    "trig.angle-sum"
+    "trig.angle-sum",
+    "jacobian.planar-arm-jacobian"
    ],
    "book": [
     {

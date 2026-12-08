@@ -6,7 +6,8 @@
    "layer": "calculus",
    "prereqs": [
     "calculus.partial",
-    "calculus.second-derivative"
+    "calculus.second-derivative",
+    "calculus.derivative-rules"
    ],
    "book": [
     {

@@ -1,0 +1,137 @@
+{
+ "concepts": [
+  {
+   "id": "physics.scaling-laws",
+   "title": "Shrinking changes forces",
+   "layer": "physics",
+   "prereqs": [
+    "geometry.area",
+    "geometry.volume",
+    "arith.ratio",
+    "arith.powers",
+    "physics.gravity",
+    "physics.density"
+   ],
+   "book": [
+    {
+     "ch": 9,
+     "sec": "9.3",
+     "pages": [
+      400
+     ]
+    }
+   ],
+   "gist": "Shrink every length by k: areas fall by k², volumes and weights by k³. A force that grows like L² then beats one that grows like L³ or L⁴ once things are small, since the ratio, 1/L or 1/L², grows as L shrinks; so tiny machines need different actuators.",
+   "probes": [
+    "A cube shrinks by k; set the new ratio of surface force to weight.",
+    "Sketch surface force over weight against size L.",
+    "Two force laws c₁L² and c₂L⁴; set the size where they tie."
+   ]
+  },
+  {
+   "id": "kinematics.port-constrained-tool",
+   "title": "Tool through a port",
+   "layer": "kinematics",
+   "prereqs": [
+    "rigid.dof-count",
+    "kinematics.lower-pairs",
+    "kinematics.universal-joint",
+    "kinematics.gruebler",
+    "geometry.similar-triangles"
+   ],
+   "book": [
+    {
+     "ch": 9,
+     "sec": "9.2",
+     "pages": [
+      398
+     ]
+    },
+    {
+     "ch": 9,
+     "sec": "9.2–9.3",
+     "pages": [
+      399
+     ]
+    }
+   ],
+   "gist": "A straight tool through a fixed hole keeps 4 of 6 freedoms: two pivots about the hole, a twist and a slide along its axis. The axis always passes the hole, so the tip spot fixes the direction. Sideways hand shake reaches the tip flipped and scaled by inside ÷ outside length; shake along it, 1 : 1.",
+   "probes": [
+    "A rod passes through a hole in a wall; count the freedoms it keeps.",
+    "Given the hole and the tip target, place the handle.",
+    "The hand shakes; draw how the tip shakes.",
+    "Shake across or along the tool: which moves the tip more?"
+   ]
+  },
+  {
+   "id": "control.feedback-delay",
+   "title": "Delay in the loop",
+   "layer": "control",
+   "prereqs": [
+    "control.feedback-idea",
+    "algebra.sequences",
+    "stability.asymptotic"
+   ],
+   "book": [
+    {
+     "ch": 9,
+     "sec": "9",
+     "pages": [
+      395
+     ]
+    },
+    {
+     "ch": 9,
+     "sec": "9–9.1",
+     "pages": [
+      396
+     ]
+    },
+    {
+     "ch": 9,
+     "sec": "9.1",
+     "pages": [
+      397
+     ]
+    }
+   ],
+   "gist": "If each correction uses an error measured d steps ago, it arrives late: a gain that shrinks the error fast with no delay now overshoots, rings or grows, and the largest safe gain drops (2, 1, about 0.62 for d = 0, 1, 2). When the round trip outlasts the event, the fast loop must be local.",
+   "probes": [
+    "Error dots of e(k+1) = e(k) − g·e(k−d); place the next dot.",
+    "Set the largest gain that still settles for this delay.",
+    "A rover spots a rock; mark when the reply from home arrives."
+   ]
+  },
+  {
+   "id": "control.teleoperation",
+   "title": "Remote hands",
+   "layer": "control",
+   "prereqs": [
+    "control.feedback-idea",
+    "vectors.scale"
+   ],
+   "book": [
+    {
+     "ch": 9,
+     "sec": "9–9.1",
+     "pages": [
+      396
+     ]
+    },
+    {
+     "ch": 9,
+     "sec": "9.2–9.3",
+     "pages": [
+      399
+     ]
+    }
+   ],
+   "gist": "In teleoperation a person closes the loop: remote cameras and force sensors report home, and the operator's measured hand motion, often scaled down, is copied by the remote arm. To feel present, touch and force must flow back too, not only pictures.",
+   "probes": [
+    "Order the steps of the remote loop, starting at the sensors.",
+    "The hand moves by v with scale s; place the remote tool tip.",
+    "Pick the loop that cannot give the feeling of being there."
+   ]
+  }
+ ]
+}

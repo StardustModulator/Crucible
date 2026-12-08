@@ -91,6 +91,11 @@ export function check(g: Loaded, { pdfRange }: { pdfRange?: [number, number] } =
   const onPage = new Map<string, Set<number>>();
   for (const p of g.pages) for (const id of p.concepts) if (p.book) (onPage.get(id) ?? onPage.set(id, new Set()).get(id)!).add(p.book);
   for (const c of concepts) for (const r of c.book) if (!r.pages.some((n) => onPage.get(c.id)?.has(n))) warnings.push(`${c.id}: cites book p${r.pages.join(',')} but no page-map entry lists it there`);
+  // 7. titles show above every probe: a numeric tuple or a verdict word in a title can give an answer away
+  for (const c of concepts) {
+    if (/\(\s*\d+\s*,/.test(c.title)) warnings.push(`${c.id}: title "${c.title}" shows a number tuple (probes may ask for it)`);
+    if (/\b(fails?|suffices?|vanish(es)?)\b/i.test(c.title)) warnings.push(`${c.id}: title "${c.title}" states a verdict (probes may ask for it)`);
+  }
 
   // depth = longest prerequisite chain from a root
   const depth = new Map<string, number>();

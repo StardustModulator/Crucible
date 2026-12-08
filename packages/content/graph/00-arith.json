@@ -69,7 +69,8 @@
    "title": "Comparing numbers",
    "layer": "arith",
    "prereqs": [
-    "arith.number-line"
+    "arith.number-line",
+    "arith.negative"
    ],
    "book": [],
    "gist": "a < b means a lies to the left of b on the number line, and a > b means it lies to the right; the open side of the sign faces the bigger number. So −5 < −2, even though 5 > 2.",
@@ -212,6 +213,21 @@
    "gist": "The mean of n numbers is their sum divided by n: (2 + 4 + 9) ÷ 3 = 5. It is the common height when bars are evened out, and the balance point of equal weights placed at those numbers on a line.",
    "probes": [
     "Weights hang on a ruler; predict where it balances."
+   ]
+  },
+  {
+   "id": "arith.divisors",
+   "title": "Divisors",
+   "layer": "arith",
+   "prereqs": [
+    "arith.divide",
+    "arith.multiply"
+   ],
+   "book": [],
+   "gist": "j divides i when hops of length j starting at 0 land exactly on i, so i = j × (a whole number) with nothing left over. The divisors of 6 are 1, 2, 3 and 6; 1 and i itself divide every i.",
+   "probes": [
+    "A number line to i with hop lengths 1 to 6 as cards: pick every hop length that lands exactly on i.",
+    "i dots: count how many ways they fill a whole rectangle with j rows."
    ]
   }
  ]

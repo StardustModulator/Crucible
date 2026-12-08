@@ -92,7 +92,8 @@
    "layer": "trig",
    "prereqs": [
     "trig.sin-cos",
-    "algebra.inverse-functions"
+    "algebra.inverse-functions",
+    "trig.tan"
    ],
    "book": [],
    "gist": "arcsin, arccos and arctan undo sine, cosine and tangent by returning one angle: arcsin and arctan give an angle from −π/2 to π/2, arccos one from 0 to π; other angles with the same value must be found separately.",
@@ -134,7 +135,8 @@
    "prereqs": [
     "trig.sin-cos",
     "geometry.pythagoras",
-    "geometry.triangles"
+    "geometry.triangles",
+    "trig.inverse-trig"
    ],
    "book": [],
    "gist": "In any triangle with sides a, b and c, where C is the angle between a and b (opposite c), c² = a² + b² − 2ab cos C; when C = 90° this is just Pythagoras.",

@@ -67,7 +67,8 @@
     "geometry.distance",
     "algebra.maps",
     "vectors.length-of-sum",
-    "rigid.rigid-body"
+    "rigid.rigid-body",
+    "geometry.distance-3d"
    ]
   },
   {
@@ -110,7 +111,8 @@
     "linalg.orthogonal-matrices",
     "linalg.det-product",
     "linalg.det-transpose",
-    "linalg.matrix-multiply"
+    "linalg.matrix-multiply",
+    "linalg.det-multilinear"
    ]
   },
   {
@@ -135,7 +137,8 @@
     "rigid.orthonormal-columns",
     "linalg.orthogonal-matrices",
     "algebra.parametric-paths",
-    "linalg.rotation-2d"
+    "linalg.rotation-2d",
+    "linalg.det-multilinear"
    ]
   },
   {
@@ -179,7 +182,8 @@
     "linalg.transpose-dot",
     "rigid.orthonormal-columns",
     "rigid.rigid-transformation",
-    "linalg.linear-maps"
+    "linalg.linear-maps",
+    "geometry.distance-3d"
    ]
   },
   {
@@ -562,7 +566,8 @@
     "rigid.exp-coords-rotation",
     "rigid.rotation-about-line-pose",
     "linalg.projection-matrix",
-    "linalg.singular-matrix"
+    "linalg.singular-matrix",
+    "rigid.exp-twist-acts"
    ]
   },
   {
@@ -579,7 +584,8 @@
     "rigid.exp-twist",
     "linalg.inverse",
     "trig.sin-cos",
-    "rigid.log-se3"
+    "rigid.log-se3",
+    "rigid.exp-twist-acts"
    ]
   },
   {
@@ -740,7 +746,8 @@
     "rigid.rotate-coordinates",
     "vectors.cross",
     "linalg.transpose",
-    "rigid.rotating-point-velocity"
+    "rigid.rotating-point-velocity",
+    "calculus.matrix-product-rule"
    ]
   },
   {
@@ -825,7 +832,6 @@
     "rigid.rotated-hat",
     "linalg.inverse",
     "rigid.homogeneous-matrix",
-    "rigid.twist-absolute-relative",
     "rigid.elementary-rotations",
     "rigid.angular-velocity-relation"
    ]
@@ -866,7 +872,8 @@
     "rigid.adjoint-twist-conjugation",
     "rigid.inverse-transform",
     "rigid.twist",
-    "rigid.exp-twist"
+    "rigid.exp-twist",
+    "rigid.twist-absolute-relative"
    ]
   },
   {
@@ -1062,7 +1069,8 @@
     "rigid.reciprocal-screws",
     "trig.sin-cos",
     "rigid.reciprocal-twist-wrench",
-    "rigid.screw-system"
+    "rigid.screw-system",
+    "rigid.wrench-work"
    ]
   },
   {
@@ -1121,7 +1129,11 @@
     "rigid.screw-motion",
     "rigid.body-velocity",
     "rigid.pose",
-    "rigid.joint-screws"
+    "rigid.joint-screws",
+    "rigid.se3",
+    "rigid.se3-is-rigid",
+    "rigid.twist",
+    "rigid.screw-pitch"
    ]
   },
   {
@@ -1245,9 +1257,7 @@
     "rigid.hat-map",
     "rigid.exp-rotation",
     "rigid.log-se3",
-    "rigid.screw-motion-velocity",
-    "linalg.orthogonal-matrices",
-    "rigid.exp-twist-acts"
+    "linalg.orthogonal-matrices"
    ]
   },
   {
@@ -1273,7 +1283,8 @@
     "rigid.exp-twist",
     "rigid.rotated-hat",
     "rigid.exp-onto-so3",
-    "algebra.onto-one-to-one"
+    "algebra.onto-one-to-one",
+    "geometry.perpendicular-bisector"
    ]
   },
   {

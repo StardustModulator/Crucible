@@ -12,7 +12,8 @@
    "kind": "content",
    "concepts": [
     "control.feedback-idea",
-    "kinematics.open-chain"
+    "control.feedback-delay",
+    "constraints.biological-motor-hierarchy"
    ]
   },
   {
@@ -25,7 +26,9 @@
     "kinematics.open-chain",
     "rigid.dof-count",
     "control.workspace-coordinates",
-    "control.feedback-idea"
+    "control.feedback-idea",
+    "control.feedback-delay",
+    "control.teleoperation"
    ]
   },
   {
@@ -36,8 +39,9 @@
    "kind": "content",
    "concepts": [
     "kinematics.open-chain",
-    "rigid.grasp-wrench-preview",
-    "grasp.multifingered-hand"
+    "grasp.multifingered-hand",
+    "control.feedback-delay",
+    "constraints.biological-motor-hierarchy"
    ]
   },
   {
@@ -50,7 +54,11 @@
     "kinematics.spherical-wrist",
     "jacobian.singularity",
     "rigid.dof-count",
-    "kinematics.lower-pairs"
+    "kinematics.lower-pairs",
+    "kinematics.port-constrained-tool",
+    "kinematics.gruebler",
+    "kinematics.universal-joint",
+    "kinematics.redundant-manipulator"
    ]
   },
   {
@@ -61,10 +69,12 @@
    "kind": "content",
    "concepts": [
     "rigid.dof-count",
-    "rigid.grasp-wrench-preview",
     "control.feedback-idea",
     "grasp.multifingered-hand",
-    "constraints.tendon-transmission"
+    "constraints.tendon-transmission",
+    "kinematics.port-constrained-tool",
+    "control.teleoperation",
+    "kinematics.redundant-manipulator"
    ]
   },
   {
@@ -75,7 +85,8 @@
    "kind": "content",
    "concepts": [
     "rigid.se2",
-    "rigid.dof-count"
+    "rigid.dof-count",
+    "physics.scaling-laws"
    ]
   },
   {

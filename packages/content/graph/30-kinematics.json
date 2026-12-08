@@ -8,7 +8,8 @@
     "rigid.joint-screws",
     "rigid.screw-pitch",
     "groups.subgroups",
-    "rigid.se2"
+    "rigid.se2",
+    "rigid.se3-group"
    ],
    "book": [
     {
@@ -65,7 +66,8 @@
    "prereqs": [
     "kinematics.lower-pairs",
     "rigid.euler-angles-zyz",
-    "rigid.exp-rotation"
+    "rigid.exp-rotation",
+    "rigid.zyz-singularity"
    ],
    "book": [
     {
@@ -87,7 +89,8 @@
    "probes": [
     "The three wrist joints spin; mark where the wrist center ends up.",
     "Set the three wrist angles so the ghost tool frame matches a target orientation.",
-    "Pick the wrist pose in which two of the three axes line up."
+    "Pick the wrist pose in which two of the three axes line up.",
+    "Mark the mount tilts that keep both locked tool directions outside the cone of needed directions."
    ]
   },
   {
@@ -205,6 +208,13 @@
       84,
       85
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.3.4",
+     "pages": [
+      110
+     ]
     }
    ],
    "gist": "Classically, fix a frame Lᵢ to each link and multiply neighbour-to-neighbour poses: g_st(θ) = g_(sL₁)(θ₁) g_(L₁L₂)(θ₂) ··· g_(Lₙ₋₁Lₙ)(θₙ) g_(LₙT), where each factor depends only on its own joint's value.",
@@ -227,7 +237,8 @@
      "sec": "3.2.2",
      "pages": [
       86,
-      87
+      87,
+      88
      ]
     },
     {
@@ -235,6 +246,13 @@
      "sec": "3.2.3",
      "pages": [
       91
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 21",
+     "pages": [
+      152
      ]
     }
    ],
@@ -672,7 +690,8 @@
    "title": "Reachable workspace",
    "layer": "kinematics",
    "prereqs": [
-    "kinematics.workspace"
+    "kinematics.workspace",
+    "geometry.triangle-inequality"
    ],
    "book": [
     {
@@ -752,7 +771,9 @@
    "prereqs": [
     "kinematics.forward-kinematics",
     "algebra.inverse-functions",
-    "algebra.onto-one-to-one"
+    "algebra.onto-one-to-one",
+    "kinematics.reachable-workspace",
+    "trig.two-solutions"
    ],
    "book": [
     {
@@ -880,7 +901,8 @@
    "prereqs": [
     "kinematics.subproblem-1",
     "geometry.circle-intersections",
-    "vectors.basis"
+    "vectors.basis",
+    "geometry.sphere-intersections"
    ],
    "book": [
     {
@@ -989,7 +1011,9 @@
    "prereqs": [
     "kinematics.ik-distance-trick",
     "kinematics.subproblem-2",
-    "kinematics.subproblem-3"
+    "kinematics.subproblem-3",
+    "linalg.inverse-product",
+    "linalg.exp-inverse-transpose"
    ],
    "book": [
     {
@@ -1038,6 +1062,13 @@
       105,
       106
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 4",
+     "pages": [
+      147
+     ]
     }
    ],
    "gist": "With a spherical wrist the wrist center depends only on the first three joints, so those are solved from the target wrist center and the wrist joints then fix the orientation.",
@@ -1080,7 +1111,8 @@
    "layer": "kinematics",
    "prereqs": [
     "kinematics.scara-fk",
-    "kinematics.ik-by-subproblems"
+    "kinematics.ik-by-subproblems",
+    "kinematics.planar-two-link-ik"
    ],
    "book": [
     {
@@ -1114,6 +1146,14 @@
      "pages": [
       108,
       109
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.3.4 Steps 7–8",
+     "pages": [
+      113,
+      114
      ]
     }
    ],
@@ -1409,6 +1449,13 @@
      "pages": [
       133
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 21",
+     "pages": [
+      152
+     ]
     }
    ],
    "gist": "For a closed-chain mechanism the inverse problem is easy, since each chain from ground to the given platform pose is an open chain solved on its own; the forward problem is the hard one.",
@@ -1561,7 +1608,8 @@
    "layer": "kinematics",
    "prereqs": [
     "kinematics.lower-pairs",
-    "vectors.orthogonal"
+    "vectors.orthogonal",
+    "rigid.compose-rotations"
    ],
    "book": [
     {
@@ -1660,6 +1708,13 @@
      "pages": [
       151,
       152
+     ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.8 Ex 5–7",
+     "pages": [
+      315
      ]
     }
    ],
@@ -1775,6 +1830,31 @@
     "Put the joint factors of g_st(θ)⁻¹ in order for a three-joint arm.",
     "A planar two-hinge arm sits at θ = (30°, 45°); set the joint angles of the same arm described from the tool back to the base.",
     "An arm with its three-axis wrist at the base is drawn; pick the ordinary arm whose inverse problem it turns into."
+   ]
+  },
+  {
+   "id": "kinematics.absolute-link-angles",
+   "title": "Absolute link angles",
+   "layer": "kinematics",
+   "prereqs": [
+    "kinematics.planar-chain-fk",
+    "trig.angle-sum",
+    "calculus.trig-derivatives"
+   ],
+   "book": [
+    {
+     "ch": 6,
+     "sec": "6.3.1 Ex 6.3",
+     "pages": [
+      287,
+      288
+     ]
+    }
+   ],
+   "gist": "Measure each link from the horizontal, φᵢ = θ₁ + … + θᵢ. The tip is still Σ lᵢ(cos φᵢ, sin φᵢ), but changing φᵢ alone swings only link i: the tip moves along lᵢ(−sin φᵢ, cos φᵢ) while later links slide without turning.",
+   "probes": [
+    "A 3-link arm where only φ₂ changes: draw the tip velocity.",
+    "Cards of arrows at the tip: pick the one that is the φ₂ column of J."
    ]
   }
  ]

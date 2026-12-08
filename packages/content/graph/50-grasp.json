@@ -47,6 +47,14 @@
       214,
       215
      ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.2.2 Ex 5.2–5.3",
+     "pages": [
+      221,
+      222
+     ]
     }
    ],
    "gist": "At each touch point a contact frame C_i sits on the object with its z-axis along the inward surface normal; g_oci places it in the object frame O (put at the center of mass), and g_po places the object in the palm frame P.",
@@ -182,6 +190,13 @@
      "pages": [
       217,
       219
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.5.3",
+     "pages": [
+      240
      ]
     }
    ],
@@ -605,7 +620,8 @@
    "prereqs": [
     "grasp.frictionless-positive-span",
     "vectors.separating-hyperplane",
-    "vectors.orthogonal"
+    "vectors.orthogonal",
+    "algebra.counting-pairs"
    ],
    "book": [
     {
@@ -652,9 +668,9 @@
      ]
     }
    ],
-   "gist": "Four frictionless pushes on a rectangle hold it when they are offset from the center lines so their moments come in both signs; aim all four through the center and nothing resists a pure torque.",
+   "gist": "Four frictionless pushes in two opposed pairs hold a rectangle when each pair is offset from the center so it makes a couple, and the two couples turn opposite ways; aim all four through the center and nothing resists a pure torque.",
    "probes": [
-    "Drag the four pushes along the sides; paint the offsets where both turning directions are resisted.",
+    "Drag the four pushes along the sides; paint the offsets where the two couples turn opposite ways.",
     "All pushes point through the center; pick the disturbance that escapes.",
     "Pushes are offset by a, b; set the moment entry of push 1."
    ]
@@ -721,7 +737,8 @@
    "title": "Grasp planning: where to touch",
    "layer": "grasp",
    "prereqs": [
-    "grasp.force-closure"
+    "grasp.force-closure",
+    "grasp.antipodal-grasp"
    ],
    "book": [
     {
@@ -792,6 +809,13 @@
       230,
       231
      ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 1",
+     "pages": [
+      259
+     ]
     }
    ],
    "gist": "Carathéodory: positively spanning p-dimensional space needs at least p + 1 vectors, so frictionless grasps need at least 4 contacts in the plane (p = 3) and 7 in space (p = 6); having more is still no guarantee.",
@@ -803,7 +827,7 @@
   },
   {
    "id": "grasp.max-contacts-bound",
-   "title": "At most 2p contacts suffice",
+   "title": "Most contacts ever needed",
    "layer": "grasp",
    "prereqs": [
     "grasp.min-contacts-bound",
@@ -833,7 +857,8 @@
    "prereqs": [
     "grasp.max-contacts-bound",
     "grasp.exceptional-surface",
-    "grasp.soft-finger-contact"
+    "grasp.soft-finger-contact",
+    "grasp.antipodal-grasp"
    ],
    "book": [
     {
@@ -849,6 +874,13 @@
      "sec": "5.9 Ex 5",
      "pages": [
       260
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex 2b, 3a",
+     "pages": [
+      259
      ]
     }
    ],
@@ -910,6 +942,13 @@
      "pages": [
       232,
       233
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex",
+     "pages": [
+      261
      ]
     }
    ],
@@ -1023,7 +1062,8 @@
    "prereqs": [
     "grasp.wrench-basis",
     "rigid.reciprocal-twist-wrench",
-    "rigid.body-velocity"
+    "rigid.body-velocity",
+    "grasp.soft-finger-contact"
    ],
    "book": [
     {
@@ -1198,6 +1238,13 @@
      "pages": [
       256
      ]
+    },
+    {
+     "ch": 6,
+     "sec": "6.2.1",
+     "pages": [
+      277
+     ]
     }
    ],
    "gist": "J_h θ̇ = Gᵀ V_po, with V_po the object's body velocity relative to the palm: finger joint rates and object velocity must agree at every contact in the directions the contacts constrain; J_h, G and FC together describe a multifingered grasp.",
@@ -1268,6 +1315,13 @@
      "sec": "5.5.3",
      "pages": [
       242
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex",
+     "pages": [
+      261
      ]
     }
    ],
@@ -1368,7 +1422,8 @@
    "prereqs": [
     "grasp.manipulable-grasp",
     "grasp.force-closure",
-    "grasp.internal-force"
+    "grasp.internal-force",
+    "grasp.antipodal-grasp"
    ],
    "book": [
     {
@@ -1391,6 +1446,13 @@
      "sec": "5.9 Ex 10",
      "pages": [
       261
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.5.3",
+     "pages": [
+      242
      ]
     }
    ],

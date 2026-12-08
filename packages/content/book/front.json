@@ -92,10 +92,8 @@
    "kind": "front",
    "concepts": [
     "kinematics.open-chain",
-    "kinematics.forward-kinematics",
-    "dynamics.manipulator-equation",
-    "control.tracking-problem",
-    "rigid.grasp-wrench-preview"
+    "grasp.multifingered-hand",
+    "grasp.coordinated-lifting"
    ]
   },
   {
@@ -105,13 +103,10 @@
    "sec": "Preface",
    "kind": "front",
    "concepts": [
-    "rigid.rigid-motion",
-    "rigid.twist",
-    "rigid.exp-twist",
-    "kinematics.forward-kinematics",
-    "kinematics.inverse-kinematics",
     "dynamics.manipulator-equation",
-    "rigid.grasp-wrench-preview"
+    "kinematics.open-chain",
+    "grasp.multifingered-hand",
+    "nonholonomic.motion-planning-problem"
    ]
   },
   {

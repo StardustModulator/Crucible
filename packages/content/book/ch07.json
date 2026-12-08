@@ -13,7 +13,8 @@
    "concepts": [
     "nonholonomic.nonholonomic-sources",
     "constraints.general-jg-system",
-    "constraints.pfaffian-constraint"
+    "constraints.pfaffian-constraint",
+    "constraints.grasp-as-pfaffian"
    ]
   },
   {
@@ -30,7 +31,8 @@
     "constraints.integrable-constraint",
     "constraints.nonholonomic-constraint",
     "calculus.level-sets",
-    "constraints.eliminate-holonomic"
+    "constraints.independent-constraints",
+    "dynamics.holonomic-constraint"
    ]
   },
   {
@@ -45,7 +47,8 @@
     "nonholonomic.integrating-factor-test",
     "constraints.holonomic-to-pfaffian",
     "constraints.gradient-row-test",
-    "calculus.mixed-partials"
+    "calculus.mixed-partials",
+    "nonholonomic.motion-planning-problem"
    ]
   },
   {
@@ -75,7 +78,8 @@
     "nonholonomic.geometric-phase",
     "nonholonomic.drift-free-system",
     "nonholonomic.completely-nonholonomic",
-    "nonholonomic.dual-control-system"
+    "nonholonomic.dual-control-system",
+    "nonholonomic.motion-planning-problem"
    ]
   },
   {
@@ -93,7 +97,8 @@
     "ode.flows",
     "rigid.points-vs-vectors",
     "calculus.directional-derivative",
-    "ode.existence"
+    "ode.existence",
+    "calculus.smooth-functions"
    ]
   },
   {
@@ -109,7 +114,8 @@
     "nonholonomic.bracket-loop-net-motion",
     "ode.flow-composition",
     "calculus.taylor",
-    "nonholonomic.flow-map"
+    "nonholonomic.flow-map",
+    "calculus.order-of-small-terms"
    ]
   },
   {
@@ -127,7 +133,8 @@
     "ode.flow-loop-gap",
     "calculus.jacobian-matrix",
     "linalg.commutator",
-    "nonholonomic.flow-second-order"
+    "nonholonomic.flow-second-order",
+    "calculus.linearization"
    ]
   },
   {
@@ -184,7 +191,8 @@
     "nonholonomic.annihilating-distribution",
     "linalg.linear-functionals",
     "calculus.gradient",
-    "constraints.pfaffian-constraint"
+    "constraints.pfaffian-constraint",
+    "nonholonomic.annihilator-construction"
    ]
   },
   {
@@ -200,7 +208,9 @@
     "nonholonomic.codistribution",
     "nonholonomic.involutive",
     "nonholonomic.frobenius",
-    "nonholonomic.dual-control-system"
+    "nonholonomic.dual-control-system",
+    "constraints.integrable-constraint",
+    "linalg.annihilator"
    ]
   },
   {
@@ -250,7 +260,8 @@
     "nonholonomic.local-controllability-equiv",
     "nonholonomic.via-point-steering",
     "nonholonomic.stlc",
-    "nonholonomic.drift-free-system"
+    "nonholonomic.drift-free-system",
+    "nonholonomic.flow-diffeomorphism"
    ]
   },
   {
@@ -292,7 +303,8 @@
     "nonholonomic.hopping-robot-model",
     "nonholonomic.space-robot-model",
     "nonholonomic.momentum-constraint",
-    "nonholonomic.dual-control-system"
+    "nonholonomic.dual-control-system",
+    "physics.spin-exchange"
    ]
   },
   {
@@ -399,7 +411,8 @@
     "nonholonomic.hopper-growth",
     "nonholonomic.chow-theorem",
     "nonholonomic.degree-of-nonholonomy",
-    "nonholonomic.lie-bracket"
+    "nonholonomic.lie-bracket",
+    "nonholonomic.hopping-robot-model"
    ]
   },
   {
@@ -434,7 +447,8 @@
     "nonholonomic.relative-growth-vector",
     "nonholonomic.degree-of-nonholonomy",
     "nonholonomic.kinematic-car",
-    "nonholonomic.sphere-on-plane-system"
+    "nonholonomic.sphere-on-plane-system",
+    "nonholonomic.car-wheel-constraints"
    ]
   },
   {
@@ -482,7 +496,8 @@
     "nonholonomic.regular-distribution",
     "nonholonomic.involutive",
     "nonholonomic.integrable-distribution",
-    "nonholonomic.frobenius"
+    "nonholonomic.frobenius",
+    "nonholonomic.motion-planning-problem"
    ]
   },
   {
@@ -534,7 +549,8 @@
     "nonholonomic.chow-theorem",
     "nonholonomic.frobenius",
     "nonholonomic.sphere-on-plane-system",
-    "nonholonomic.kinematic-car"
+    "nonholonomic.kinematic-car",
+    "nonholonomic.annihilator-construction"
    ]
   },
   {
@@ -548,7 +564,8 @@
     "nonholonomic.firetruck",
     "nonholonomic.car-wheel-constraints",
     "nonholonomic.kinematic-car",
-    "nonholonomic.rank-condition"
+    "nonholonomic.rank-condition",
+    "nonholonomic.growth-vector"
    ]
   },
   {
@@ -565,7 +582,9 @@
     "nonholonomic.satellite-rotors",
     "nonholonomic.momentum-constraint",
     "rigid.unit-quaternion",
-    "nonholonomic.rank-condition"
+    "nonholonomic.rank-condition",
+    "algebra.induction",
+    "rigid.quaternion-rate"
    ]
   },
   {
@@ -580,7 +599,10 @@
     "nonholonomic.falling-cat",
     "nonholonomic.momentum-constraint",
     "nonholonomic.dual-control-system",
-    "nonholonomic.rank-condition"
+    "nonholonomic.rank-condition",
+    "nonholonomic.involutive",
+    "nonholonomic.frobenius",
+    "nonholonomic.philip-hall-basis"
    ]
   },
   {
@@ -595,7 +617,10 @@
     "nonholonomic.maximum-growth",
     "nonholonomic.filtration",
     "nonholonomic.relative-growth-vector",
-    "nonholonomic.space-robot-model"
+    "nonholonomic.space-robot-model",
+    "arith.divisors",
+    "nonholonomic.degree-of-nonholonomy",
+    "nonholonomic.growth-vector"
    ]
   },
   {

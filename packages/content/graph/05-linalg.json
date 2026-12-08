@@ -401,6 +401,22 @@
    ]
   },
   {
+   "id": "linalg.det-of-exp",
+   "title": "Determinant of e^A",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.matrix-exponential",
+    "linalg.determinant",
+    "linalg.trace"
+   ],
+   "book": [],
+   "gist": "e^(tA) scales areas (volumes in 3D) by a factor that is 1 at t = 0 and changes at a rate of tr A times its current value, so the factor is e^(t tr A) and det(e^A) = e^(tr A). It is never 0 or negative, so a matrix with det ≤ 0 is never an exponential.",
+   "probes": [
+    "A matrix A and the unit square: slide t and set the area of the square after e^(tA).",
+    "Several 2×2 matrices drawn as images of the unit square: pick every one that can never be e^A."
+   ]
+  },
+  {
    "id": "linalg.commutator",
    "title": "Commutator",
    "layer": "linalg",
@@ -441,6 +457,23 @@
    "gist": "x = A⁺b is the best answer to Ax = b: Ax comes as close to b as possible, and x is the shortest such choice (the shortest solution when many exist). From A = UΣVᵀ, A⁺ = VΣ⁺Uᵀ, where Σ⁺ is Σᵀ with each nonzero σ_i replaced by 1/σ_i.",
    "probes": [
     "Many inputs reach b; place the shortest one."
+   ]
+  },
+  {
+   "id": "linalg.skew-normal-form",
+   "title": "Skew matrices as spins",
+   "layer": "linalg",
+   "prereqs": [
+    "linalg.skew-symmetric",
+    "linalg.det-transpose",
+    "linalg.complex-eigen",
+    "linalg.rotation-2d"
+   ],
+   "book": [],
+   "gist": "A real m×m skew matrix A (Aᵀ = −A) acts as spin rates in separate perpendicular planes, so its eigenvalues are 0 or pairs ±iω. Because det A = det Aᵀ = (−1)ᵐ det A, odd m forces det A = 0 and a still direction; at most ⌊m/2⌋ planes spin.",
+   "probes": [
+    "Cards of m×m grids for m = 2 to 7: pick every size where some skew matrix is invertible.",
+    "A skew matrix shown as spinning planes: count how many planes can spin for this m."
    ]
   }
  ]

@@ -22,7 +22,6 @@
    "kind": "content",
    "concepts": [
     "kinematics.open-chain",
-    "kinematics.lower-pairs",
     "control.feedback-idea"
    ]
   },
@@ -34,7 +33,6 @@
    "kind": "content",
    "concepts": [
     "kinematics.open-chain",
-    "kinematics.link-transform-chain",
     "kinematics.forward-kinematics",
     "kinematics.workspace"
    ]
@@ -59,7 +57,8 @@
    "kind": "content",
    "concepts": [
     "kinematics.scara-fk",
-    "kinematics.open-chain"
+    "kinematics.open-chain",
+    "physics.gear-reduction"
    ]
   },
   {
@@ -88,7 +87,9 @@
     "control.computed-torque",
     "control.feedback-linearization",
     "control.model-error",
-    "control.hybrid-position-force"
+    "control.hybrid-position-force",
+    "physics.gear-reduction",
+    "control.feedback-idea"
    ]
   },
   {
@@ -101,8 +102,6 @@
     "kinematics.lower-pairs",
     "kinematics.open-chain",
     "rigid.dof-count",
-    "jacobian.end-effector-velocity",
-    "rigid.grasp-wrench-preview",
     "grasp.multifingered-hand"
    ]
   },
@@ -113,7 +112,6 @@
    "sec": "1.2",
    "kind": "content",
    "concepts": [
-    "rigid.grasp-wrench-preview",
     "kinematics.open-chain",
     "grasp.multifingered-hand"
    ]
@@ -125,7 +123,6 @@
    "sec": "1.2",
    "kind": "content",
    "concepts": [
-    "rigid.grasp-wrench-preview",
     "grasp.multifingered-hand"
    ]
   },
@@ -136,10 +133,9 @@
    "sec": "1.2",
    "kind": "content",
    "concepts": [
-    "rigid.grasp-wrench-preview",
-    "kinematics.open-chain",
     "grasp.multifingered-hand",
-    "constraints.tendon-transmission"
+    "constraints.tendon-transmission",
+    "control.feedback-idea"
    ]
   },
   {
@@ -149,9 +145,6 @@
    "sec": "1.2",
    "kind": "content",
    "concepts": [
-    "rigid.grasp-wrench-preview",
-    "kinematics.planar-chain-fk",
-    "control.feedback-idea",
     "grasp.multifingered-hand",
     "constraints.tendon-transmission"
    ]
@@ -171,7 +164,9 @@
     "rigid.screw-motion",
     "rigid.twist",
     "rigid.homogeneous-matrix",
-    "rigid.spatial-velocity"
+    "rigid.spatial-velocity",
+    "grasp.multifingered-hand",
+    "constraints.tendon-transmission"
    ]
   },
   {
@@ -193,7 +188,8 @@
     "kinematics.general-6r-ik",
     "jacobian.spatial-jacobian",
     "jacobian.column-structure",
-    "jacobian.singularity"
+    "jacobian.singularity",
+    "rigid.twist-wrench-duality"
    ]
   },
   {
@@ -236,7 +232,6 @@
     "control.constrained-dynamics",
     "dynamics.lagrange-equations",
     "dynamics.manipulator-equation",
-    "kinematics.redundant-manipulator",
     "control.computed-torque",
     "control.pd-control",
     "constraints.pfaffian-constraint",
@@ -247,7 +242,11 @@
     "constraints.constrained-computed-torque",
     "constraints.tendon-transmission",
     "constraints.hierarchical-controller",
-    "constraints.biological-motor-hierarchy"
+    "constraints.biological-motor-hierarchy",
+    "constraints.kinematic-vs-actuator-redundancy",
+    "constraints.control-complexity",
+    "nonholonomic.motion-planning-problem",
+    "constraints.tendon-dynamics"
    ]
   },
   {
@@ -257,10 +256,7 @@
    "sec": "1.3.3",
    "kind": "content",
    "concepts": [
-    "dynamics.holonomic-constraint",
     "physics.angular-momentum",
-    "rigid.configuration-space",
-    "control.tracking-problem",
     "nonholonomic.nonholonomic-sources",
     "contact.rolling-contact",
     "nonholonomic.kinematic-car",
@@ -270,7 +266,20 @@
     "nonholonomic.lie-bracket",
     "constraints.nonholonomic-constraint",
     "nonholonomic.chow-theorem",
-    "nonholonomic.motion-planning-problem"
+    "nonholonomic.motion-planning-problem",
+    "physics.spin-exchange",
+    "constraints.integrable-constraint",
+    "constraints.constrained-computed-torque",
+    "nonholonomic.finger-repositioning-problem",
+    "nonholonomic.partially-holonomic",
+    "nonholonomic.reachability-as-controllability",
+    "nonholonomic.dual-control-system",
+    "nonholonomic.parking-car-intro",
+    "nonholonomic.optimal-inputs-sinusoids",
+    "nonholonomic.chained-form",
+    "nonholonomic.piecewise-constant-steering",
+    "nonholonomic.ritz-approximation",
+    "nonholonomic.car-trailers"
    ]
   },
   {

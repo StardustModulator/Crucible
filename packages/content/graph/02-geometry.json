@@ -110,6 +110,22 @@
    ]
   },
   {
+   "id": "geometry.perpendicular-bisector",
+   "title": "Perpendicular bisector",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.perpendicular",
+    "geometry.circles"
+   ],
+   "book": [],
+   "gist": "The points as far from A as from B form one line: it crosses segment AB at its midpoint, halfway along, at a right angle. For A, B, C not on one line, the bisectors of AB and BC cross at the one point equally far from all three, the center of the circle through them.",
+   "probes": [
+    "Two points A and B: place a point off the segment that is equally far from both.",
+    "A and B above a rail: place the spot on the rail that is equally far from A and B.",
+    "Three points not on one line: place the center of the circle through all three."
+   ]
+  },
+  {
    "id": "geometry.pi",
    "title": "π and arc length",
    "layer": "geometry",
@@ -165,6 +181,21 @@
    ]
   },
   {
+   "id": "geometry.distance-3d",
+   "title": "Distance in space",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.distance",
+    "geometry.space"
+   ],
+   "book": [],
+   "gist": "Between points p and q in space, with coordinate differences Δx, Δy, Δz, the floor legs give a floor diagonal √(Δx² + Δy²); that diagonal and the rise Δz are the legs of a second right triangle, so the distance is √(Δx² + Δy² + Δz²).",
+   "probes": [
+    "A box with edges a, b, c and its floor diagonal dashed: set the length of the straight line from one corner to the far top corner.",
+    "Two points at different heights with drop lines to the floor: set the straight-line distance between them."
+   ]
+  },
+  {
    "id": "geometry.planes",
    "title": "Planes",
    "layer": "geometry",
@@ -184,12 +215,29 @@
    "layer": "geometry",
    "prereqs": [
     "geometry.space",
-    "geometry.circles"
+    "geometry.circles",
+    "geometry.distance-3d"
    ],
    "book": [],
    "gist": "A sphere is every point in space at one fixed distance r from a center; with center (a, b, c) its points satisfy (x − a)² + (y − b)² + (z − c)² = r².",
    "probes": [
     "A sphere and a line; predict the intersection points (0, 1 or 2)."
+   ]
+  },
+  {
+   "id": "geometry.ball-volume",
+   "title": "Volume of a ball",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.volume",
+    "geometry.spheres",
+    "geometry.pi"
+   ],
+   "book": [],
+   "gist": "A ball of radius r holds (4/3)πr³, about 4.19 r³: a little over half of the cube of side 2r that just holds it (the share is π/6 ≈ 0.52). Scaling every length by k scales any volume by k³, so a ball of twice the radius holds 8 times as much.",
+   "probes": [
+    "A ball inside the cube that just holds it, radius given: set the ball volume on a slider next to the cube volume.",
+    "A ball and a second ball with k times the radius: set how many times as much the big one holds."
    ]
   },
   {
@@ -232,6 +280,21 @@
    "gist": "Two different circles with radii r_1 and r_2 whose centers are d apart cross at 2 points when |r_1 − r_2| < d < r_1 + r_2, touch at 1 point when d equals either bound, and otherwise never meet.",
    "probes": [
     "Drag one circle; predict the number and place of meeting points."
+   ]
+  },
+  {
+   "id": "geometry.circle-area",
+   "title": "Area of a disc",
+   "layer": "geometry",
+   "prereqs": [
+    "geometry.pi",
+    "geometry.area"
+   ],
+   "book": [],
+   "gist": "A disc of radius r covers πr² square units: cut it into thin wedges and lay them alternately point-up and point-down, and they make nearly a rectangle r tall and half the circumference, πr, wide. Doubling r makes the area 4 times larger.",
+   "probes": [
+    "A disc on a unit grid: set its area; a shaded estimate follows the slider.",
+    "A disc of radius r and one of radius k r: set how many times bigger the second area is."
    ]
   }
  ]

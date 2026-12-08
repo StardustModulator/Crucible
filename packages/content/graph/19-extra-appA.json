@@ -102,7 +102,8 @@
    "prereqs": [
     "calculus.partial",
     "calculus.linearization",
-    "geometry.planes"
+    "geometry.planes",
+    "calculus.level-sets"
    ],
    "book": [],
    "gist": "On the surface z = f(x, y), the tangent plane above (a, b) is z = f(a, b) + (∂f/∂x)·(x − a) + (∂f/∂y)·(y − b), with both partial derivatives taken at (a, b); zoomed in far enough, the smooth surface looks like this plane.",
@@ -133,7 +134,8 @@
    "prereqs": [
     "calculus.linearization",
     "linalg.inverse",
-    "algebra.inverse-functions"
+    "algebra.inverse-functions",
+    "linalg.determinant"
    ],
    "book": [],
    "gist": "If a smooth map has an invertible Jacobian at a point, then near that point it is one-to-one with a smooth inverse, even when it is not globally invertible.",
@@ -339,7 +341,8 @@
    "layer": "ode",
    "prereqs": [
     "ode.flow-composition",
-    "calculus.taylor"
+    "calculus.taylor",
+    "calculus.order-of-small-terms"
    ],
    "book": [],
    "gist": "Flow along X for time t, then Y, then back along X, then back along Y: the end misses the start by about t² times a new direction, and by nothing when the two flows commute.",

@@ -7,7 +7,8 @@
    "prereqs": [
     "constraints.nonholonomic-constraint",
     "physics.angular-momentum",
-    "physics.rolling-without-slipping"
+    "physics.rolling-without-slipping",
+    "physics.spin-exchange"
    ],
    "book": [
     {
@@ -138,7 +139,8 @@
    "gist": "A single constraint ω(q)q̇ = 0 is holonomic exactly when some nonzero multiplier α(q) turns αω into a gradient ∂h/∂q; rescaling never changes which velocities are allowed.",
    "probes": [
     "The row ω = (y, −x) is drawn as arrows; guess a multiplier α(x, y) that makes αω a gradient.",
-    "Scale a constraint row by 3 everywhere; predict whether the allowed velocity directions change."
+    "Scale a constraint row by 3 everywhere; predict whether the allowed velocity directions change.",
+    "The allowed-plane patches of one row in space are drawn; predict whether some α makes αω a gradient."
    ]
   },
   {
@@ -148,7 +150,8 @@
    "prereqs": [
     "nonholonomic.integrating-factor",
     "calculus.mixed-partials",
-    "constraints.gradient-row-test"
+    "constraints.gradient-row-test",
+    "calculus.product-rule"
    ],
    "book": [
     {
@@ -255,7 +258,8 @@
    "probes": [
     "A constraint row (sin θ, −cos θ, 0) on (x, y, θ): drag a candidate velocity and predict whether it is allowed.",
     "Predict how many inputs a 5-variable system with 3 independent constraints needs.",
-    "Slide u₁ and u₂ and predict which way the configuration point moves."
+    "Slide u₁ and u₂ and predict which way the configuration point moves.",
+    "Pick every pair (g₁, g₂) that is a basis of the allowed velocities."
    ]
   },
   {
@@ -505,7 +509,10 @@
    "prereqs": [
     "nonholonomic.flow-map",
     "calculus.taylor",
-    "calculus.jacobian-matrix"
+    "calculus.jacobian-matrix",
+    "calculus.path-chain-rule",
+    "calculus.order-of-small-terms",
+    "calculus.linearization"
    ],
    "book": [
     {
@@ -868,6 +875,13 @@
      "pages": [
       346
      ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 12–14",
+     "pages": [
+      352
+     ]
     }
    ],
    "gist": "A distribution is involutive when the bracket of any two of its fields stays inside it; checking the brackets of a spanning set suffices.",
@@ -1047,6 +1061,13 @@
      "pages": [
       346
      ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 12–14",
+     "pages": [
+      352
+     ]
     }
    ],
    "gist": "A regular distribution is integrable exactly when it is involutive: surfaces whose tangent space at every point is exactly Δ_q fill space precisely when the bracket of any two fields in Δ stays in Δ.",
@@ -1195,6 +1216,20 @@
      "pages": [
       328
      ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      327
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 1–6",
+     "pages": [
+      349
+     ]
     }
    ],
    "gist": "Combine the k constraint rows (reordering coordinates if needed) into the form [I_k | α(q)]; then gⱼ, with minus column j of α in its first k slots, a 1 in slot k + j and zeros elsewhere, has zero dot product with every row: n − k independent allowed fields.",
@@ -1209,7 +1244,8 @@
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.annihilating-distribution",
-    "nonholonomic.frobenius"
+    "nonholonomic.frobenius",
+    "constraints.integrable-constraint"
    ],
    "book": [
     {
@@ -1402,6 +1438,13 @@
      "pages": [
       330
      ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 1–3",
+     "pages": [
+      391
+     ]
     }
    ],
    "gist": "Chow's test: at q, put g₁…g_m and their brackets (nested as deep as needed) as columns of a matrix; if its rank reaches n, the controllability Lie algebra is full rank and the system is locally controllable at q.",
@@ -1494,7 +1537,8 @@
    "title": "Chaining local reachable sets",
    "layer": "nonholonomic",
    "prereqs": [
-    "nonholonomic.local-controllability-equiv"
+    "nonholonomic.local-controllability-equiv",
+    "calculus.compact-sets"
    ],
    "book": [
     {
@@ -1572,7 +1616,8 @@
    "prereqs": [
     "dynamics.cyclic-coordinate",
     "constraints.pfaffian-constraint",
-    "physics.angular-momentum"
+    "physics.angular-momentum",
+    "physics.spin-exchange"
    ],
    "book": [
     {
@@ -1617,6 +1662,13 @@
      "sec": "7.3 Ex 7.2–7.3",
      "pages": [
       334
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.1–7.4.2 Ex 7.7",
+     "pages": [
+      341
      ]
     }
    ],
@@ -1702,6 +1754,13 @@
      "sec": "7.3 Ex 7.5–7.6",
      "pages": [
       337
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.4.2 Ex 7.9–7.11",
+     "pages": [
+      343
      ]
     }
    ],
@@ -1870,7 +1929,8 @@
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.filtration",
-    "nonholonomic.jacobi-identity"
+    "nonholonomic.jacobi-identity",
+    "algebra.induction"
    ],
    "book": [
     {
@@ -1976,6 +2036,13 @@
      "pages": [
       347
      ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 15–17",
+     "pages": [
+      353
+     ]
     }
    ],
    "gist": "The degree of nonholonomy κ is the first step at which the regular filtration stops growing (rank Δ^κ = rank Δ^{κ+1}); bigger κ means longer bracket loops are needed.",
@@ -2004,6 +2071,20 @@
      "sec": "7.5–7.6",
      "pages": [
       347
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 6–7",
+     "pages": [
+      350
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 15–17",
+     "pages": [
+      353
      ]
     }
    ],
@@ -2074,7 +2155,7 @@
   },
   {
    "id": "nonholonomic.hopper-growth",
-   "title": "Hopper: one bracket suffices",
+   "title": "Hopper bracket growth",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.hopping-robot-model",
@@ -2106,7 +2187,7 @@
   },
   {
    "id": "nonholonomic.space-robot-growth",
-   "title": "Space robot bracket can vanish",
+   "title": "Space robot bracket growth",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.space-robot-model",
@@ -2130,7 +2211,7 @@
   },
   {
    "id": "nonholonomic.disk-growth",
-   "title": "Rolling disk growth (2, 3, 4)",
+   "title": "Rolling disk growth vector",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.rolling-disk-system",
@@ -2162,7 +2243,7 @@
   },
   {
    "id": "nonholonomic.car-growth",
-   "title": "Car growth (2, 3, 4)",
+   "title": "Car growth vector",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.kinematic-car",
@@ -2187,7 +2268,7 @@
   },
   {
    "id": "nonholonomic.sphere-growth",
-   "title": "Rolling ball growth (2, 3, 5)",
+   "title": "Rolling ball growth vector",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.sphere-on-plane-system",
@@ -2299,6 +2380,13 @@
      "pages": [
       347
      ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.7 Ex 12–14",
+     "pages": [
+      352
+     ]
     }
    ],
    "gist": "Skew-symmetry and Jacobi make many products redundant; a Philip Hall basis is an ordered list of products that keeps only independent ones: generators first, shorter before longer, and [Bᵢ, Bⱼ] kept only if Bᵢ < Bⱼ and Bⱼ is a generator or has left factor ≤ Bᵢ.",
@@ -2313,7 +2401,8 @@
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.philip-hall-basis",
-    "nonholonomic.nilpotent-lie-algebra"
+    "nonholonomic.nilpotent-lie-algebra",
+    "algebra.counting-pairs"
    ],
    "book": [
     {
@@ -2339,7 +2428,7 @@
   },
   {
    "id": "nonholonomic.sphere-on-sphere",
-   "title": "Ball on ball: equal radii fail",
+   "title": "Ball rolling on a ball",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.sphere-on-plane-system",
@@ -2393,7 +2482,7 @@
   },
   {
    "id": "nonholonomic.trailer-growth",
-   "title": "Trailer growth (2, 1, …, 1)",
+   "title": "Trailer bracket growth",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.car-trailers",
@@ -2445,7 +2534,8 @@
     "nonholonomic.momentum-constraint",
     "rigid.body-angular-velocity",
     "rigid.hat-commutator",
-    "nonholonomic.rank-condition"
+    "nonholonomic.rank-condition",
+    "rigid.quaternion-rate"
    ],
    "book": [
     {
@@ -2463,10 +2553,11 @@
      ]
     }
    ],
-   "gist": "With zero total momentum, two rotor speeds set the body angular velocity ω = b₁u₁ + b₂u₂, so Ṙ = R(b̂₁u₁ + b̂₂u₂); the bracket gives b₁ × b₂, so two non-parallel rotors reach every orientation.",
+   "gist": "With zero total momentum, two rotor speeds set the body angular velocity ω = b₁u₁ + b₂u₂, so Ṙ = R(b̂₁u₁ + b̂₂u₂), or Q̇ = ½Q∘(0, ω) in quaternions; the bracket gives b₁ × b₂, so two non-parallel rotors reach every orientation.",
    "probes": [
     "Spin rotor 1, rotor 2, then both back; predict the axis of the net body rotation.",
-    "Make the rotor axes parallel; predict whether every orientation is reachable."
+    "Make the rotor axes parallel; predict whether every orientation is reachable.",
+    "At Q = 1 the two input fields are ½b₁ and ½b₂; place their bracket field."
    ]
   },
   {
@@ -2496,7 +2587,7 @@
   },
   {
    "id": "nonholonomic.drift-from-constants",
-   "title": "Constant momentum gives drift",
+   "title": "Space robot with momentum",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.dual-control-system",
@@ -2526,7 +2617,8 @@
     "nonholonomic.relative-growth-vector",
     "nonholonomic.philip-hall-construction",
     "arith.divide",
-    "arith.powers"
+    "arith.powers",
+    "arith.divisors"
    ],
    "book": [
     {
@@ -2534,6 +2626,13 @@
      "sec": "7.7 Ex 15–17",
      "pages": [
       353
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.2.2",
+     "pages": [
+      362
      ]
     }
    ],
@@ -2545,7 +2644,7 @@
   },
   {
    "id": "nonholonomic.redundant-arm-cyclicity",
-   "title": "Closed tool loops, drifting joints",
+   "title": "Redundant arm joint loops",
    "layer": "nonholonomic",
    "prereqs": [
     "jacobian.min-norm-rates",

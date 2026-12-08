@@ -154,6 +154,14 @@
       179,
       180
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.1 Fig 4.7–4.4.2",
+     "pages": [
+      181,
+      184
+     ]
     }
    ],
    "gist": "For time-varying systems, uniform stability asks that one δ work for every starting time t₀; uniform asymptotic stability also asks the same attraction radius and convergence speed for every t₀. Time-invariant systems get it free.",
@@ -178,6 +186,13 @@
       180,
       181
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.3 Prop 4.9",
+     "pages": [
+      193
+     ]
     }
    ],
    "gist": "A stability property is global when it holds for every initial state x₀ ∈ ℝⁿ, not only near the equilibrium; for example, globally asymptotically stable means the equilibrium is stable and every trajectory, starting anywhere, converges to it.",
@@ -201,6 +216,13 @@
      "pages": [
       180,
       181
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
      ]
     }
    ],
@@ -230,6 +252,20 @@
      "pages": [
       182
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.2 Table 4.1, Thm 4.5",
+     "pages": [
+      183
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
+     ]
     }
    ],
    "gist": "V(x, t) is locally positive definite if V(0, t) = 0 and, for all x within some distance ε of 0 and all t ≥ 0, V(x, t) ≥ α(‖x‖) for a continuous, strictly increasing α with α(0) = 0: near 0 it is an energy bowl at every time.",
@@ -251,6 +287,13 @@
      "sec": "4.4.2 Def 4.5",
      "pages": [
       182
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.2 Table 4.1, Thm 4.5",
+     "pages": [
+      183
      ]
     }
    ],
@@ -274,6 +317,20 @@
      "sec": "4.4.2 Def 4.6",
      "pages": [
       182
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.2 Table 4.1, Thm 4.5",
+     "pages": [
+      183
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.3 Prop 4.9",
+     "pages": [
+      193
      ]
     }
    ],
@@ -328,6 +385,20 @@
       181,
       182,
       183
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.6–4.4.5",
+     "pages": [
+      188
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.7",
+     "pages": [
+      206
      ]
     }
    ],
@@ -420,7 +491,8 @@
    "prereqs": [
     "stability.exponential",
     "stability.lyapunov-asymptotic",
-    "linalg.quadratic-forms"
+    "linalg.quadratic-forms",
+    "ode.decay-comparison"
    ],
    "book": [
     {
@@ -429,6 +501,13 @@
      "pages": [
       183,
       184
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.5–4.6",
+     "pages": [
+      187
      ]
     }
    ],
@@ -600,6 +679,13 @@
       193,
       194
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.4 Ex 4.5–4.6",
+     "pages": [
+      187
+     ]
     }
    ],
    "gist": "For the damped oscillator the energy ½Mq̇² + ½Kq² gives V̇ = −Bq̇², only semi-definite: level sets touch the flow where q̇ = 0, so it proves stability but not exponential decay.",
@@ -624,6 +710,13 @@
      "pages": [
       186,
       187
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.3 Prop 4.10",
+     "pages": [
+      194
      ]
     }
    ],
@@ -652,6 +745,13 @@
      "pages": [
       187,
       188
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.5 Ex 4.7–4.5",
+     "pages": [
+      189
      ]
     }
    ],
@@ -701,6 +801,13 @@
      "sec": "4.4.5 Def 4.8",
      "pages": [
       188
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.4.5 Ex 4.7–4.5",
+     "pages": [
+      189
      ]
     }
    ],
@@ -773,7 +880,8 @@
    "prereqs": [
     "stability.derivative-along-flow",
     "calculus.level-sets",
-    "stability.invariant-set"
+    "stability.invariant-set",
+    "calculus.compact-sets"
    ],
    "book": [
     {

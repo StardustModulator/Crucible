@@ -36,7 +36,8 @@
     "rigid.pose",
     "rigid.twist-coordinates",
     "rigid.adjoint",
-    "rigid.log-se3"
+    "rigid.log-se3",
+    "rigid.se3"
    ]
   },
   {
@@ -56,7 +57,8 @@
     "rigid.twist",
     "rigid.twist-coordinates",
     "kinematics.poe-formula",
-    "kinematics.forward-kinematics"
+    "kinematics.forward-kinematics",
+    "rigid.homogeneous-coordinates"
    ]
   },
   {
@@ -73,7 +75,9 @@
     "kinematics.poe-formula",
     "jacobian.spatial-jacobian",
     "rigid.adjoint",
-    "kinematics.scara-fk"
+    "kinematics.scara-fk",
+    "rigid.screw-to-twist",
+    "rigid.exp-twist"
    ]
   },
   {

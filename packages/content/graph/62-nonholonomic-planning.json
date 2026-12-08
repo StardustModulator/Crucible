@@ -18,10 +18,18 @@
      ]
     },
     {
-     "ch": 8,
-     "sec": "8.5–8.6",
+     "ch": 7,
+     "sec": "7.1",
      "pages": [
-      390
+      319,
+      321
+     ]
+    },
+    {
+     "ch": 7,
+     "sec": "7.5",
+     "pages": [
+      346
      ]
     }
    ],
@@ -361,11 +369,12 @@
   },
   {
    "id": "nonholonomic.brockett-optimal-cost",
-   "title": "Cheapest lift costs 2πa",
+   "title": "Cheapest Brockett lift",
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.brockett-loop-frequency",
-    "nonholonomic.brockett-area-rule"
+    "nonholonomic.brockett-area-rule",
+    "geometry.circle-area"
    ],
    "book": [
     {
@@ -383,7 +392,7 @@
      ]
     }
    ],
-   "gist": "Integrating gives q₃(1) = −‖u(0)‖²/λ = a and cost ∫‖u‖² = −λa; the cheapest choice is n = −1, so ‖u(0)‖² = 2πa, one circle at frequency 2π (2π/T for time T), with u(0)’s direction free.",
+   "gist": "Integrating gives q₃(1) = ‖u(0)‖²/λ = a and cost ∫‖u‖² = ‖u(0)‖² = λa; the cheapest is one loop, λ = 2π with the sign of a (counterclockwise raises q₃), so ‖u(0)‖² = 2π|a| at frequency 2π (2π/T for time T), with u(0)’s direction free.",
    "probes": [
     "To raise q₃ by a = 1 in one second, predict the optimal input amplitude ‖u(0)‖.",
     "Compare costs for one loop versus two loops achieving the same lift; predict the ratio."
@@ -420,7 +429,8 @@
    "prereqs": [
     "nonholonomic.brockett-m-input",
     "nonholonomic.optimal-inputs-sinusoids",
-    "linalg.complex-eigen"
+    "linalg.complex-eigen",
+    "linalg.skew-normal-form"
    ],
    "book": [
     {
@@ -518,7 +528,8 @@
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.second-order-model",
-    "nonholonomic.maximum-growth"
+    "nonholonomic.maximum-growth",
+    "algebra.counting-triples"
    ],
    "book": [
     {
@@ -596,6 +607,13 @@
      "sec": "8.2.2–8.2.3",
      "pages": [
       363
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 3–6",
+     "pages": [
+      392
      ]
     }
    ],
@@ -747,7 +765,8 @@
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.chained-form",
-    "nonholonomic.iterated-bracket-ad"
+    "nonholonomic.iterated-bracket-ad",
+    "algebra.induction"
    ],
    "book": [
     {
@@ -848,6 +867,13 @@
      "pages": [
       389
      ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 3–6",
+     "pages": [
+      392
+     ]
     }
    ],
    "gist": "Algorithm 3: steer q₁, q₂ directly; then for each k ≥ 1 apply u₁ = a sin 2πt, u₂ = b cos 2πkt for one period, which changes q_{k+2} by (a/4π)ᵏ b/k! and returns the earlier states.",
@@ -884,7 +910,8 @@
    "title": "Multi-chained systems",
    "layer": "nonholonomic",
    "prereqs": [
-    "nonholonomic.chained-form"
+    "nonholonomic.chained-form",
+    "nonholonomic.chained-frequency-ladder"
    ],
    "book": [
     {
@@ -1028,7 +1055,10 @@
    "prereqs": [
     "nonholonomic.kinematic-car",
     "nonholonomic.chained-form",
-    "calculus.taylor"
+    "calculus.taylor",
+    "calculus.trig-derivatives",
+    "trig.identity",
+    "trig.small-angle"
    ],
    "book": [
     {
@@ -1059,6 +1089,13 @@
      "sec": "8.3.1 Ex 8.2–8.3.2",
      "pages": [
       369
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.1 Ex 8.1–8.2",
+     "pages": [
+      368
      ]
     }
    ],
@@ -1199,7 +1236,8 @@
    "layer": "nonholonomic",
    "prereqs": [
     "nonholonomic.chained-coordinates-from-h",
-    "nonholonomic.kinematic-car"
+    "nonholonomic.kinematic-car",
+    "calculus.trig-derivatives"
    ],
    "book": [
     {
@@ -1637,6 +1675,14 @@
      "pages": [
       378
      ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.3.4 Ex 8.6",
+     "pages": [
+      379,
+      380
+     ]
     }
    ],
    "gist": "Differentiating S(t) gives Ṡ = S Σⱼ ḣⱼ Ad_{e^(−h₁B₁)⋯e^(−hⱼ₋₁Bⱼ₋₁)}Bⱼ, where Ad_{e^(−hB)}X = e^(−hB)Xe^(hB); each conjugate expands as a bracket series that stops by nilpotency, so it equals Σₖ pⱼₖ(h)Bₖ with polynomials pⱼₖ.",
@@ -1733,6 +1779,13 @@
      "sec": "8.3.4 Ex 8.6",
      "pages": [
       380
+     ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.7 Ex 11–14",
+     "pages": [
+      394
      ]
     }
    ],
@@ -1869,6 +1922,13 @@
      "pages": [
       382
      ]
+    },
+    {
+     "ch": 8,
+     "sec": "8.4.1",
+     "pages": [
+      383
+     ]
     }
    ],
    "gist": "Move fingertip contact points across a grasped object by rolling rather than lifting: find finger and object motions taking (θ₀, x₀) to (θ_f, x_f) while contact is kept.",
@@ -1938,7 +1998,8 @@
     "nonholonomic.sphere-on-plane-system",
     "nonholonomic.multi-chained",
     "nonholonomic.fourier-steering",
-    "nonholonomic.repositioning-cases"
+    "nonholonomic.repositioning-cases",
+    "nonholonomic.chained-conversion-problem"
    ],
    "book": [
     {
@@ -1966,7 +2027,8 @@
    "gist": "For a ball finger on a flat face, z = (q₁, q₂, −q₅, q₃ − q₁, q₄ + q₂), v₁ = −u₂, v₂ = sec q₁ u₁ give a two-chain system plus second- and higher-order terms; numerically tuned sinusoids then slide the object contact while the finger contact comes back.",
    "probes": [
     "Under a sinusoid manoeuvre, predict whether the finger-side contact (u_f, v_f) traces a closed or open curve.",
-    "Predict which object coordinate is displaced net when the contact moves down the face."
+    "Predict which object coordinate is displaced net when the contact moves down the face.",
+    "From the finger and object contacts, place the new coordinates (z₄, z₅)."
    ]
   },
   {
@@ -2042,7 +2104,7 @@
      ]
     }
    ],
-   "gist": "A closed contact path on the unit sphere enclosing a cap Ω changes the contact angle by Δψ = −Area(Ω), by Green’s theorem on −∮sin u_f dv_f; the result holds for any radius.",
+   "gist": "A closed contact path on the unit sphere turns the contact angle by the area Ω it encloses: Δψ = −Area(Ω) if the loop keeps Ω on its right seen from outside, +Area(Ω) run the other way (Green's theorem on −∮sin u_f dv_f); any radius.",
    "probes": [
     "Trace a loop enclosing the cap above latitude 60°; predict Δψ.",
     "Trace the same loop in reverse; predict the sign of Δψ."
@@ -2185,7 +2247,8 @@
    "title": "Optimal inputs with drift",
    "layer": "nonholonomic",
    "prereqs": [
-    "nonholonomic.optimal-input-rate"
+    "nonholonomic.optimal-input-rate",
+    "nonholonomic.drift-from-constants"
    ],
    "book": [
     {

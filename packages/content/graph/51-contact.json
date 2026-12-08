@@ -134,6 +134,13 @@
      "pages": [
       248
      ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex",
+     "pages": [
+      262
+     ]
     }
    ],
    "gist": "A chart is orthogonal when its grid lines cross at right angles, c_u · c_v = 0, like latitude and longitude; every regular surface has such charts near each point, and they make the later formulas diagonal.",
@@ -293,6 +300,13 @@
       245,
       246
      ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex",
+     "pages": [
+      262
+     ]
     }
    ],
    "gist": "K = M⁻ᵀ II M⁻¹ rescales the second fundamental form to true distances: it says how much the normal tilts toward x and toward y per unit distance moved. A plane has K = 0 and a ball of radius ρ has K = I/ρ.",
@@ -344,6 +358,13 @@
      "pages": [
       247,
       248
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex",
+     "pages": [
+      262
      ]
     }
    ],
@@ -601,7 +622,8 @@
     "contact.contact-velocity-parts",
     "contact.frame-velocity-on-surface",
     "linalg.inverse",
-    "linalg.linear-systems"
+    "linalg.linear-systems",
+    "rigid.body-velocity-chain"
    ],
    "book": [
     {
@@ -611,6 +633,13 @@
       250,
       251,
       252
+     ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex",
+     "pages": [
+      262
      ]
     }
    ],
@@ -740,7 +769,9 @@
    "layer": "contact",
    "prereqs": [
     "calculus.gradient-normal",
-    "contact.gauss-map"
+    "contact.gauss-map",
+    "contact.contact-equations",
+    "linalg.ellipsoids"
    ],
    "book": [
     {
@@ -766,7 +797,9 @@
     "contact.contact-equations",
     "contact.touching-poses",
     "contact.moving-contacts",
-    "ode.equations"
+    "ode.equations",
+    "grasp.force-closure",
+    "grasp.manipulable-grasp"
    ],
    "book": [
     {
@@ -801,7 +834,8 @@
     "contact.gauss-frame",
     "contact.metric-tensor",
     "grasp.finger-constraint",
-    "rigid.homogeneous-matrix"
+    "rigid.homogeneous-matrix",
+    "contact.rolling-grasp-kinematics"
    ],
    "book": [
     {

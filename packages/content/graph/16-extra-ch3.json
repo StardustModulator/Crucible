@@ -122,7 +122,8 @@
    "layer": "linalg",
    "prereqs": [
     "linalg.svd",
-    "arith.ratio"
+    "arith.ratio",
+    "linalg.matrix-norm"
    ],
    "book": [],
    "gist": "The condition number σ_max/σ_min says how unevenly a matrix stretches directions: 1 means equally in all directions, infinity means some direction is flattened.",

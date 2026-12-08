@@ -144,7 +144,8 @@
    "layer": "calculus",
    "prereqs": [
     "calculus.partial",
-    "vectors.arrows"
+    "vectors.arrows",
+    "calculus.level-sets"
    ],
    "book": [],
    "gist": "∇f = (∂f/∂x, ∂f/∂y, …), the vector of all partial derivatives. It points in the direction in which f increases fastest, and its length is that steepest slope.",
@@ -188,7 +189,8 @@
    "layer": "calculus",
    "prereqs": [
     "calculus.vector-derivative",
-    "linalg.matrices"
+    "linalg.matrices",
+    "calculus.trig-derivatives"
    ],
    "book": [],
    "gist": "Differentiate every entry: Ṙ(t) is the matrix of d/dt of R's entries. If R's columns are a moving frame's axes, the columns of Ṙ are the velocities of those axis tips.",
@@ -204,9 +206,34 @@
     "calculus.derivative-rules"
    ],
    "book": [],
-   "gist": "(fg)′ = f′g + fg′. It also holds for vectors and matrices if each factor keeps its place: (AB)′ = A′B + AB′, not A′B + B′A.",
+   "gist": "(fg)′ = f′g + fg′: when two factors both change, the product changes by each factor's rate times the other factor held still, added up.",
    "probes": [
     "A rectangle with growing sides; predict how fast its area grows."
+   ]
+  },
+  {
+   "id": "calculus.matrix-product-rule",
+   "title": "Matrix product rule",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.product-rule",
+    "calculus.matrix-derivative",
+    "linalg.matrix-multiply",
+    "linalg.non-commuting"
+   ],
+   "book": [
+    {
+     "ch": 2,
+     "sec": "2.4.1",
+     "pages": [
+      52
+     ]
+    }
+   ],
+   "gist": "For matrices and vectors the product rule keeps every factor in its place: d/dt(AB) = ȦB + AḂ, never ḂA. A point p carried by a turning frame R moves at Ṙp + Rṗ: the frame's turn plus its own motion, turned into the world.",
+   "probes": [
+    "A rod turns while a bead slides out along it; draw the bead's velocity as turn part plus slide part.",
+    "A plate turns while it stretches along its own long side; draw a corner's velocity."
    ]
   },
   {
@@ -278,7 +305,15 @@
     "calculus.taylor",
     "calculus.jacobian-matrix"
    ],
-   "book": [],
+   "book": [
+    {
+     "ch": 7,
+     "sec": "7.2.2",
+     "pages": [
+      324
+     ]
+    }
+   ],
    "gist": "Near a point x_0, a smooth map acts like its Jacobian J there: f(x_0 + δ) ≈ f(x_0) + J·δ for a small change δ, with error much smaller than δ.",
    "probes": [
     "Zoom into a warped grid; predict the straight grid it looks like."
@@ -342,6 +377,21 @@
     "Several paths between two points; predict which has the least total cost.",
     "Bend the best path slightly; predict whether its total cost goes up, down or stays put to first order.",
     "Light crosses from fast to slow ground; sketch the quickest path between two points."
+   ]
+  },
+  {
+   "id": "calculus.order-of-small-terms",
+   "title": "Orders of small terms",
+   "layer": "calculus",
+   "prereqs": [
+    "calculus.taylor",
+    "arith.powers"
+   ],
+   "book": [],
+   "gist": "A term of order εᵏ is a fixed number times εᵏ, so halving ε cuts it by 2ᵏ. For tiny ε the lowest power present outweighs all higher ones, and O(εᵏ) names a leftover built only from powers k and up.",
+   "probes": [
+    "Bars a ε, b ε², c ε³ at ε = 1: set the ε³ bar after ε halves.",
+    "Zoomed plots of c₁ε + c₂ε² + c₃ε³ near 0 with the parabola c₂ε² dashed: pick the ones that hug it."
    ]
   }
  ]

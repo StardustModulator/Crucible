@@ -97,7 +97,8 @@
     "calculus.line-integral",
     "nonholonomic.brockett-optimal-cost",
     "nonholonomic.brockett-m-input",
-    "linalg.skew-symmetric"
+    "linalg.skew-symmetric",
+    "geometry.circle-area"
    ]
   },
   {
@@ -110,7 +111,8 @@
     "nonholonomic.brockett-m-input-optimal",
     "nonholonomic.algorithm-first-order",
     "nonholonomic.second-order-model",
-    "linalg.complex-eigen"
+    "linalg.complex-eigen",
+    "linalg.skew-normal-form"
    ]
   },
   {
@@ -126,7 +128,9 @@
     "nonholonomic.engel-elliptic-inputs",
     "nonholonomic.algorithm-second-order",
     "nonholonomic.frequency-mixing",
-    "trig.product-to-sum"
+    "trig.product-to-sum",
+    "algebra.counting-triples",
+    "nonholonomic.maximum-growth"
    ]
   },
   {
@@ -152,7 +156,8 @@
    "concepts": [
     "nonholonomic.chained-form",
     "nonholonomic.iterated-bracket-ad",
-    "nonholonomic.chained-bracket-lemma"
+    "nonholonomic.chained-bracket-lemma",
+    "algebra.induction"
    ]
   },
   {
@@ -210,7 +215,8 @@
     "calculus.fourier-series",
     "nonholonomic.car-near-chained",
     "nonholonomic.kinematic-car",
-    "nonholonomic.fourier-steering"
+    "nonholonomic.fourier-steering",
+    "nonholonomic.car-sinusoid-maneuver"
    ]
   },
   {
@@ -360,7 +366,8 @@
    "concepts": [
     "nonholonomic.cfs-degree-three",
     "nonholonomic.cfs-chained-five",
-    "nonholonomic.philip-hall-construction"
+    "nonholonomic.philip-hall-construction",
+    "nonholonomic.hall-adjoint-expansion"
    ]
   },
   {
@@ -373,7 +380,8 @@
     "nonholonomic.cfs-chained-five",
     "nonholonomic.piecewise-constant-steering",
     "nonholonomic.fictitious-inputs",
-    "nonholonomic.bracket-input-sequence"
+    "nonholonomic.bracket-input-sequence",
+    "nonholonomic.hall-adjoint-expansion"
    ]
   },
   {
@@ -413,7 +421,8 @@
     "nonholonomic.grasp-as-control-system",
     "nonholonomic.repositioning-cases",
     "nonholonomic.sphere-on-plane-system",
-    "nonholonomic.finger-two-chained"
+    "nonholonomic.finger-two-chained",
+    "nonholonomic.finger-repositioning-problem"
    ]
   },
   {
@@ -509,8 +518,7 @@
    "concepts": [
     "nonholonomic.finger-two-chained",
     "nonholonomic.gauss-bonnet-phase",
-    "nonholonomic.square-loop-relocation",
-    "nonholonomic.motion-planning-problem"
+    "nonholonomic.square-loop-relocation"
    ]
   },
   {
@@ -523,7 +531,8 @@
     "nonholonomic.nilpotent-test",
     "nonholonomic.chained-conversion-conditions",
     "nonholonomic.brockett-m-input-optimal",
-    "calculus.constrained-variations"
+    "calculus.constrained-variations",
+    "nonholonomic.rank-condition"
    ]
   },
   {
@@ -536,7 +545,9 @@
     "nonholonomic.brockett-m-input-optimal",
     "nonholonomic.simultaneous-sinusoid-steering",
     "nonholonomic.multi-chained",
-    "ode.skew-flow-preserves-norm"
+    "ode.skew-flow-preserves-norm",
+    "nonholonomic.second-order-example",
+    "nonholonomic.algorithm-chained"
    ]
   },
   {
@@ -568,7 +579,8 @@
     "nonholonomic.chained-form",
     "nonholonomic.chen-fliess-sussmann",
     "nonholonomic.cfs-degree-three",
-    "nonholonomic.simultaneous-sinusoid-steering"
+    "nonholonomic.simultaneous-sinusoid-steering",
+    "nonholonomic.cfs-chained-five"
    ]
   }
  ]

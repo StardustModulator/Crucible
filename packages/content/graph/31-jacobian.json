@@ -92,6 +92,13 @@
      "pages": [
       146
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.6",
+     "pages": [
+      143
+     ]
     }
    ],
    "gist": "Column i of J^s depends only on θ_1, …, θ_(i−1), never on θ_i or any later joint: it is joint i's twist carried to where its axis sits now, so J^s can be written down just by looking at the current axes.",
@@ -108,7 +115,8 @@
    "prereqs": [
     "jacobian.spatial-jacobian",
     "rigid.body-velocity",
-    "rigid.adjoint-inverse"
+    "rigid.adjoint-inverse",
+    "kinematics.base-at-tool"
    ],
    "book": [
     {
@@ -264,7 +272,8 @@
    "prereqs": [
     "jacobian.spatial-jacobian",
     "calculus.jacobian-matrix",
-    "rigid.gimbal-singularity"
+    "rigid.gimbal-singularity",
+    "rigid.no-global-chart"
    ],
    "book": [
     {
@@ -280,6 +289,13 @@
      "pages": [
       120,
       121
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.5.4",
+     "pages": [
+      196
      ]
     }
    ],
@@ -323,7 +339,8 @@
     "rigid.wrench-work",
     "physics.power",
     "linalg.transpose",
-    "physics.static-equilibrium"
+    "physics.static-equilibrium",
+    "rigid.spatial-body-wrench"
    ],
    "book": [
     {
@@ -369,7 +386,8 @@
    "layer": "jacobian",
    "prereqs": [
     "jacobian.end-effector-forces",
-    "linalg.range"
+    "linalg.range",
+    "linalg.null-space"
    ],
    "book": [
     {
@@ -404,6 +422,13 @@
      "pages": [
       122,
       123
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 19",
+     "pages": [
+      151
      ]
     }
    ],
@@ -485,7 +510,8 @@
    "prereqs": [
     "jacobian.singularity",
     "jacobian.structural-wrenches",
-    "rigid.reciprocal-twist-wrench"
+    "rigid.reciprocal-twist-wrench",
+    "linalg.svd-subspaces"
    ],
    "book": [
     {
@@ -527,6 +553,13 @@
       124,
       125
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 18",
+     "pages": [
+      151
+     ]
     }
    ],
    "gist": "Column operations and multiplying by an invertible Ad matrix never change rank, so singularity can be tested in whatever frame or column combination makes it obvious.",
@@ -558,6 +591,13 @@
      "sec": "3.6",
      "pages": [
       144
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 4",
+     "pages": [
+      147
      ]
     }
    ],
@@ -591,6 +631,13 @@
      "pages": [
       144
      ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 4",
+     "pages": [
+      147
+     ]
     }
    ],
    "gist": "Three parallel hinge axes lying in one plane give dependent twists (seen from a frame in that plane they span only two directions); an outstretched elbow arm is an example.",
@@ -622,6 +669,13 @@
      "sec": "3.6",
      "pages": [
       144
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 4",
+     "pages": [
+      147
      ]
     }
    ],
@@ -769,7 +823,8 @@
     "jacobian.singularity",
     "kinematics.workspace",
     "jacobian.body-jacobian",
-    "linalg.svd"
+    "linalg.svd",
+    "jacobian.planar-arm-jacobian"
    ],
    "book": [
     {
@@ -1126,6 +1181,13 @@
      "pages": [
       144
      ]
+    },
+    {
+     "ch": 5,
+     "sec": "5.9 Ex",
+     "pages": [
+      263
+     ]
     }
    ],
    "gist": "Differentiating the loop equation gives one Jacobian per chain, and every chain must produce the same tool twist, V = J_1θ̇_1 = J_2θ̇_2 (θ̇_1, θ̇_2 the chains' joint rates), so a closed chain's joint rates cannot all be chosen freely.",
@@ -1206,6 +1268,13 @@
      "sec": "3.5.3 Eq 3.71",
      "pages": [
       137
+     ]
+    },
+    {
+     "ch": 3,
+     "sec": "3.8 Ex 20",
+     "pages": [
+      152
      ]
     }
    ],
@@ -1313,7 +1382,8 @@
    "prereqs": [
     "jacobian.parallel-velocity",
     "kinematics.passive-spherical-joint",
-    "kinematics.stewart-platform"
+    "kinematics.stewart-platform",
+    "jacobian.parallel-singularity"
    ],
    "book": [
     {
@@ -1420,6 +1490,13 @@
      "pages": [
       150
      ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.9 Ex 4–12",
+     "pages": [
+      209
+     ]
     }
    ],
    "gist": "For a planar arm, joint i turning at unit rate gives the tip a velocity equal to the joint-to-tip arrow turned 90° counterclockwise, and that turned arrow is column i of ∂p/∂θ. For two links det = l_1 l_2 sin θ_2, zero exactly when the arm is straight or folded back.",
@@ -1430,13 +1507,47 @@
    ]
   },
   {
+   "id": "jacobian.tool-acceleration",
+   "title": "Tool acceleration",
+   "layer": "jacobian",
+   "prereqs": [
+    "jacobian.planar-arm-jacobian",
+    "calculus.matrix-product-rule",
+    "calculus.matrix-derivative",
+    "physics.centripetal",
+    "linalg.inverse"
+   ],
+   "book": [
+    {
+     "ch": 4,
+     "sec": "4.5.4",
+     "pages": [
+      196
+     ]
+    },
+    {
+     "ch": 4,
+     "sec": "4.6.1",
+     "pages": [
+      201
+     ]
+    }
+   ],
+   "gist": "Differentiating ẋ = Jθ̇ again gives ẍ = Jθ̈ + J̇θ̇. The J̇θ̇ part is there because J changes as the arm moves: joints turning at steady rates still accelerate the tool, inward like a circling point. Solved for the joints, θ̈ = J⁻¹(ẍ − J̇θ̇).",
+   "probes": [
+    "Both joints of a two-link arm spin at steady rates; draw the tip's acceleration.",
+    "The tool slides along a straight line at steady speed; sketch the elbow rate over time."
+   ]
+  },
+  {
    "id": "jacobian.leg-force-line",
    "title": "Legs push only along their lines",
    "layer": "jacobian",
    "prereqs": [
     "kinematics.stewart-platform",
     "rigid.wrench-along-screw",
-    "jacobian.resist-vs-apply"
+    "jacobian.resist-vs-apply",
+    "rigid.twist-wrench-duality"
    ],
    "book": [
     {
@@ -1475,9 +1586,9 @@
    "book": [
     {
      "ch": 3,
-     "sec": "3.3",
+     "sec": "3.3.1",
      "pages": [
-      97
+      99
      ]
     }
    ],

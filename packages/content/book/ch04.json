@@ -31,7 +31,8 @@
     "control.feedback-idea",
     "control.joint-space-curved-path",
     "control.workspace-coordinates",
-    "control.hybrid-position-force"
+    "control.hybrid-position-force",
+    "control.open-loop-torque"
    ]
   },
   {
@@ -169,7 +170,8 @@
     "kinematics.forward-kinematics",
     "trig.angle-sum",
     "calculus.chain-rule",
-    "physics.angular-velocity"
+    "physics.angular-velocity",
+    "calculus.path-chain-rule"
    ]
   },
   {
@@ -186,7 +188,8 @@
     "dynamics.newton-euler",
     "dynamics.newton-center-of-mass",
     "rigid.no-global-chart",
-    "rigid.se3"
+    "rigid.se3",
+    "linalg.quadratic-forms"
    ]
   },
   {
@@ -238,7 +241,8 @@
     "jacobian.body-jacobian",
     "kinematics.poe-formula",
     "rigid.adjoint",
-    "rigid.body-velocity"
+    "rigid.body-velocity",
+    "dynamics.adjoint-chain"
    ]
   },
   {
@@ -256,7 +260,9 @@
     "physics.gravity",
     "calculus.partial",
     "calculus.quadratic-form-gradient",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "dynamics.generalized-forces",
+    "dynamics.generalized-momentum"
    ]
   },
   {
@@ -273,7 +279,8 @@
     "physics.friction",
     "jacobian.end-effector-forces",
     "physics.centripetal",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "dynamics.generalized-forces"
    ]
   },
   {
@@ -306,7 +313,8 @@
     "dynamics.generalized-inertia-matrix",
     "dynamics.principal-axes",
     "kinematics.poe-formula",
-    "rigid.twist-coordinates"
+    "rigid.twist-coordinates",
+    "kinematics.elbow-fk"
    ]
   },
   {
@@ -353,7 +361,8 @@
     "vectors.cross",
     "linalg.commutator",
     "kinematics.poe-formula",
-    "dynamics.manipulator-equation"
+    "dynamics.manipulator-equation",
+    "dynamics.robot-lagrangian"
    ]
   },
   {
@@ -388,7 +397,8 @@
     "rigid.adjoint-twist-conjugation",
     "rigid.inverse-transform",
     "dynamics.inertia-frame-change",
-    "calculus.matrix-exp-derivative"
+    "calculus.matrix-exp-derivative",
+    "kinematics.scara-fk"
    ]
   },
   {
@@ -450,7 +460,8 @@
     "stability.exponential",
     "stability.global",
     "stability.lyapunov-direct",
-    "ode.phase-portraits"
+    "ode.phase-portraits",
+    "stability.uniform"
    ]
   },
   {
@@ -479,7 +490,10 @@
     "stability.lyapunov-asymptotic",
     "stability.lyapunov-global",
     "stability.converse-lyapunov",
-    "stability.exponential-lyapunov"
+    "stability.exponential-lyapunov",
+    "stability.lpdf",
+    "stability.decrescent",
+    "stability.pdf-function"
    ]
   },
   {
@@ -495,7 +509,8 @@
     "stability.indirect-method",
     "calculus.jacobian-matrix",
     "calculus.linearization",
-    "ode.decay-comparison"
+    "ode.decay-comparison",
+    "stability.uniform"
    ]
   },
   {
@@ -541,7 +556,9 @@
     "stability.passive-spring-damper",
     "linalg.small-coupling-pd",
     "calculus.level-sets",
-    "linalg.quadratic-forms"
+    "linalg.quadratic-forms",
+    "stability.energy-lyapunov",
+    "stability.exponential-lyapunov"
    ]
   },
   {
@@ -557,7 +574,9 @@
     "stability.lasalle",
     "stability.lpdf",
     "calculus.ftc",
-    "stability.sublevel-trap"
+    "stability.sublevel-trap",
+    "stability.lyapunov-direct",
+    "ode.time-varying"
    ]
   },
   {
@@ -570,7 +589,9 @@
     "stability.lasalle",
     "stability.largest-invariant-set",
     "control.tracking-problem",
-    "stability.sublevel-trap"
+    "stability.sublevel-trap",
+    "stability.passive-spring-damper",
+    "stability.invariant-set"
    ]
   },
   {
@@ -618,7 +639,9 @@
     "ode.eigenvalue-decay",
     "linalg.positive-definite",
     "linalg.complex-eigen",
-    "stability.oscillator-poles"
+    "stability.oscillator-poles",
+    "linalg.hermitian-form",
+    "ode.second-order"
    ]
   },
   {
@@ -636,7 +659,9 @@
     "stability.lyapunov-direct",
     "stability.indirect-method",
     "stability.energy-lyapunov",
-    "dynamics.passivity"
+    "dynamics.passivity",
+    "stability.global",
+    "stability.decrescent"
    ]
   },
   {
@@ -652,7 +677,9 @@
     "stability.lasalle",
     "stability.largest-invariant-set",
     "linalg.positive-semidefinite",
-    "stability.energy-lyapunov"
+    "stability.energy-lyapunov",
+    "stability.skewed-lyapunov",
+    "ode.time-varying"
    ]
   },
   {
@@ -669,7 +696,9 @@
     "stability.skewed-lyapunov",
     "stability.exponential-lyapunov",
     "linalg.small-coupling-pd",
-    "kinematics.inverse-kinematics"
+    "kinematics.inverse-kinematics",
+    "control.augmented-pd",
+    "control.pd-control"
    ]
   },
   {
@@ -686,7 +715,9 @@
     "calculus.jacobian-matrix",
     "linalg.inverse",
     "calculus.path-chain-rule",
-    "calculus.product-rule"
+    "calculus.product-rule",
+    "jacobian.tool-acceleration",
+    "jacobian.analytic-jacobian"
    ]
   },
   {
@@ -700,7 +731,8 @@
     "control.workspace-structure",
     "dynamics.lagrange-equations",
     "dynamics.skew-property",
-    "linalg.transpose"
+    "linalg.transpose",
+    "dynamics.inertia-positive-definite"
    ]
   },
   {
@@ -717,7 +749,8 @@
     "control.joint-space-curved-path",
     "control.gain-choice",
     "jacobian.singularity",
-    "jacobian.end-effector-forces"
+    "jacobian.end-effector-forces",
+    "control.computed-torque-stability"
    ]
   },
   {
@@ -748,7 +781,8 @@
     "calculus.gradient",
     "calculus.level-sets",
     "physics.power",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "calculus.gradient-normal"
    ]
   },
   {
@@ -764,7 +798,8 @@
     "dynamics.generalized-coordinates",
     "calculus.chain-rule",
     "calculus.path-chain-rule",
-    "calculus.product-rule"
+    "calculus.product-rule",
+    "jacobian.tool-acceleration"
    ]
   },
   {
@@ -808,7 +843,9 @@
     "trig.inverse-trig",
     "trig.law-of-cosines",
     "calculus.gradient",
-    "kinematics.planar-two-link-ik"
+    "kinematics.planar-two-link-ik",
+    "control.hybrid-position-force",
+    "control.computed-torque"
    ]
   },
   {
@@ -838,7 +875,10 @@
     "stability.asymptotic",
     "stability.lyapunov-asymptotic",
     "stability.lasalle",
-    "stability.indirect-method"
+    "stability.indirect-method",
+    "stability.lyapunov-direct",
+    "stability.lpdf",
+    "stability.exponential"
    ]
   },
   {
@@ -852,7 +892,9 @@
     "control.augmented-pd",
     "control.workspace-computed-torque",
     "control.workspace-pd",
-    "stability.skewed-lyapunov"
+    "stability.skewed-lyapunov",
+    "control.computed-torque-stability",
+    "control.augmented-pd-stability"
    ]
   },
   {
@@ -871,7 +913,9 @@
     "dynamics.euler-equation",
     "dynamics.newton-euler-spatial",
     "rigid.adjoint",
-    "dynamics.generalized-momentum"
+    "dynamics.generalized-momentum",
+    "dynamics.generalized-inertia-matrix",
+    "dynamics.world-inertia"
    ]
   },
   {
@@ -890,7 +934,11 @@
     "control.velocity-reference-law",
     "linalg.small-coupling-pd",
     "control.slot-in-workspace",
-    "control.workspace-dynamics"
+    "control.workspace-dynamics",
+    "dynamics.inertia-positive-definite",
+    "control.augmented-pd-stability",
+    "control.workspace-structure",
+    "jacobian.planar-arm-jacobian"
    ]
   },
   {
@@ -902,7 +950,8 @@
    "concepts": [
     "control.slot-in-workspace",
     "control.workspace-dynamics",
-    "control.normal-torques"
+    "control.normal-torques",
+    "control.constrained-dynamics"
    ]
   }
  ]

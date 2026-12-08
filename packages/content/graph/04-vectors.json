@@ -48,7 +48,8 @@
    "layer": "vectors",
    "prereqs": [
     "vectors.arrows",
-    "geometry.distance"
+    "geometry.distance",
+    "geometry.distance-3d"
    ],
    "book": [],
    "gist": "The length ‖v‖ of v = (x, y) is √(x² + y²), by Pythagoras on its sideways and upward steps; for v = (x, y, z) it is √(x² + y² + z²).",
@@ -117,7 +118,8 @@
    "title": "Span",
    "layer": "vectors",
    "prereqs": [
-    "vectors.linear-combination"
+    "vectors.linear-combination",
+    "vectors.space"
    ],
    "book": [],
    "gist": "The span of some vectors is the set of all their linear combinations. One nonzero arrow spans a line through the origin; two arrows not on one line span a whole plane.",

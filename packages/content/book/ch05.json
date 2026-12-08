@@ -194,7 +194,8 @@
     "grasp.soft-finger-contact",
     "rigid.rotation-matrix",
     "rigid.hat-map",
-    "algebra.cartesian-product"
+    "algebra.cartesian-product",
+    "grasp.contact-frame"
    ]
   },
   {
@@ -210,7 +211,8 @@
     "grasp.wrench-basis",
     "rigid.se2",
     "rigid.so2",
-    "rigid.planar-velocity-adjoint"
+    "rigid.planar-velocity-adjoint",
+    "grasp.contact-frame"
    ]
   },
   {
@@ -374,7 +376,8 @@
     "grasp.soft-finger-contact",
     "grasp.frictionless-point-contact",
     "vectors.positive-span",
-    "trig.tan"
+    "trig.tan",
+    "grasp.antipodal-grasp"
    ]
   },
   {
@@ -543,7 +546,8 @@
     "jacobian.scara-jacobian",
     "rigid.inverse-transform",
     "rigid.compose-transforms",
-    "rigid.adjoint-inverse"
+    "rigid.adjoint-inverse",
+    "grasp.soft-finger-contact"
    ]
   },
   {
@@ -575,7 +579,8 @@
     "grasp.force-closure",
     "contact.moving-contacts",
     "linalg.range",
-    "trig.angle-sum"
+    "trig.angle-sum",
+    "grasp.closure-vs-manipulable"
    ]
   },
   {
@@ -647,7 +652,6 @@
    "sec": "5.6.1",
    "kind": "content",
    "concepts": [
-    "dynamics.christoffel",
     "contact.curvature-form",
     "contact.torsion-form",
     "contact.gauss-frame",
@@ -739,9 +743,9 @@
     "contact.relative-curvature",
     "contact.contact-equations",
     "contact.local-frames",
-    "contact.frame-velocity-on-surface",
     "linalg.singular-matrix",
-    "rigid.body-velocity-chain"
+    "rigid.body-velocity-chain",
+    "contact.contact-velocity-parts"
    ]
   },
   {
@@ -772,7 +776,8 @@
     "contact.torsion-form",
     "contact.rolling-equations",
     "contact.rolling-grasp-kinematics",
-    "contact.moving-contacts"
+    "contact.moving-contacts",
+    "contact.surface-chart"
    ]
   },
   {
@@ -790,7 +795,9 @@
     "grasp.grasp-map",
     "grasp.velocity-constraint",
     "calculus.implicit-function-theorem",
-    "ode.equations"
+    "ode.equations",
+    "grasp.finger-kinematics",
+    "contact.contact-coordinates"
    ]
   },
   {
@@ -808,7 +815,8 @@
     "grasp.force-closure",
     "grasp.manipulable-grasp",
     "rigid.adjoint-inverse",
-    "rigid.homogeneous-matrix"
+    "rigid.homogeneous-matrix",
+    "contact.contact-coordinates"
    ]
   },
   {
@@ -872,7 +880,10 @@
     "grasp.spatial-antipodal",
     "grasp.soft-finger-contact",
     "grasp.force-closure",
-    "grasp.line-plane-contact"
+    "grasp.line-plane-contact",
+    "grasp.min-contacts-bound",
+    "grasp.contacts-needed-table",
+    "grasp.friction-cone"
    ]
   },
   {
@@ -911,7 +922,10 @@
     "grasp.grasping-constraint",
     "grasp.closure-vs-manipulable",
     "grasp.manipulable-grasp",
-    "grasp.scara-fingers-box"
+    "grasp.scara-fingers-box",
+    "geometry.torus",
+    "grasp.antipodal-inequalities",
+    "grasp.hand-internal-motion"
    ]
   },
   {
@@ -932,7 +946,11 @@
     "contact.planar-rolling",
     "contact.rolling-equations",
     "calculus.arc-length-param",
-    "rigid.se2"
+    "rigid.se2",
+    "contact.orthogonal-chart",
+    "contact.contact-equations",
+    "contact.curvature-form",
+    "contact.sphere-parameters"
    ]
   },
   {
@@ -948,7 +966,8 @@
     "calculus.gradient-normal",
     "calculus.level-sets",
     "calculus.curve-curvature",
-    "linalg.ellipsoids"
+    "linalg.ellipsoids",
+    "jacobian.parallel-velocity"
    ]
   },
   {

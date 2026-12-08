@@ -483,6 +483,13 @@
      "pages": [
       406
      ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.2.3",
+     "pages": [
+      412
+     ]
     }
    ],
    "gist": "An integral curve has velocity equal to the field wherever it goes, ċ = X(c); one exists through every point, at least for a short time.",
@@ -508,6 +515,13 @@
      "sec": "A.1.4",
      "pages": [
       406
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.2.3",
+     "pages": [
+      412
      ]
     }
    ],
@@ -702,7 +716,8 @@
    "prereqs": [
     "lie.cotangent-bundle",
     "lie.differential",
-    "nonholonomic.one-form"
+    "nonholonomic.one-form",
+    "nonholonomic.exact-form"
    ],
    "book": [
     {
@@ -771,7 +786,8 @@
    "layer": "lie",
    "prereqs": [
     "lie.lie-group",
-    "lie.diffeomorphism"
+    "lie.diffeomorphism",
+    "rigid.compose-transforms"
    ],
    "book": [
     {
@@ -780,6 +796,13 @@
      "pages": [
       408,
       409
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.2.4–A.2.5",
+     "pages": [
+      415
      ]
     }
    ],
@@ -803,6 +826,13 @@
      "sec": "A.2.1",
      "pages": [
       409
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.2.4–A.2.5",
+     "pages": [
+      415
      ]
     }
    ],
@@ -1001,6 +1031,13 @@
      "pages": [
       410
      ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      417
+     ]
     }
    ],
    "gist": "If H is a Lie subgroup of G, its Lie algebra sits inside 𝔤 as a Lie subalgebra: so(3) inside gl(3), se(3) inside gl(4).",
@@ -1196,7 +1233,9 @@
    "layer": "lie",
    "prereqs": [
     "lie.exp-local-diffeo",
-    "calculus.compact-sets"
+    "calculus.compact-sets",
+    "lie.exp-gl",
+    "linalg.det-of-exp"
    ],
    "book": [
     {
@@ -1455,6 +1494,13 @@
      "sec": "A.2.5",
      "pages": [
       415
+     ]
+    },
+    {
+     "ch": "A",
+     "sec": "A.3.1",
+     "pages": [
+      417
      ]
     }
    ],
@@ -1762,7 +1808,8 @@
      "ch": "A",
      "sec": "A.3.1",
      "pages": [
-      418
+      418,
+      419
      ]
     }
    ],
@@ -2336,7 +2383,8 @@
    "prereqs": [
     "lie.hyperbolic-metric",
     "lie.killing-form",
-    "rigid.screw-pitch"
+    "rigid.screw-pitch",
+    "rigid.twist-to-screw"
    ],
    "book": [
     {
@@ -2348,7 +2396,7 @@
      ]
     }
    ],
-   "gist": "For a twist ξ = (v, ω) with ω ≠ 0, the magnitude is −¼⟨ξ,ξ⟩_K = ‖ω‖ and the pitch is −2⟨ξ,ξ⟩_H/⟨ξ,ξ⟩_K = v·ω/‖ω‖²; both forms are bi-invariant, so both attributes are the same in every frame, though pitch scales with the length unit.",
+   "gist": "For a twist ξ = (v, ω) with ω ≠ 0, the magnitude ‖ω‖ = √(−¼⟨ξ,ξ⟩_K) and the pitch −2⟨ξ,ξ⟩_H/⟨ξ,ξ⟩_K = v·ω/‖ω‖² are built from bi-invariant forms, so both are the same in every frame, though pitch scales with the length unit.",
    "probes": [
     "Move the frame; set the pitch of the shown twist.",
     "Change meters to centimeters; set the new pitch."
@@ -2493,7 +2541,7 @@
      ]
     }
    ],
-   "gist": "A volume form takes n tangent vectors to a signed volume, linear in each, flipping sign on a swap and never identically zero; on Rⁿ it is det[V₁ … Vₙ], and integrating it gives volume.",
+   "gist": "A volume form takes n tangent vectors to a signed volume, linear in each, flipping sign on a swap and nonzero at every point; on Rⁿ it is det[V₁ … Vₙ], and integrating it gives volume.",
    "probes": [
     "Drag two edge arrows; set the signed area they span.",
     "Swap the arrows; pick the new sign."
@@ -2675,7 +2723,8 @@
     "lie.se3-volume-scale",
     "kinematics.workspace",
     "geometry.torus",
-    "lie.manipulator-length"
+    "lie.manipulator-length",
+    "geometry.ball-volume"
    ],
    "book": [
     {

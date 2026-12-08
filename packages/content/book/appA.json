@@ -211,7 +211,10 @@
     "calculus.inverse-function-theorem",
     "calculus.compact-sets",
     "linalg.matrix-exponential",
-    "lie.field-from-identity"
+    "lie.field-from-identity",
+    "linalg.det-of-exp",
+    "lie.integral-curve",
+    "lie.complete-flow"
    ]
   },
   {
@@ -274,7 +277,9 @@
     "linalg.similarity",
     "rigid.adjoint-twist-conjugation",
     "rigid.adjoint",
-    "lie.tangent-map"
+    "lie.tangent-map",
+    "lie.translations",
+    "lie.translations-commute"
    ]
   },
   {
@@ -314,7 +319,10 @@
     "rigid.twist",
     "rigid.screw-motion",
     "lie.lifted-action",
-    "lie.exp-map"
+    "lie.exp-map",
+    "lie.subgroup-subalgebra",
+    "rigid.twist-coordinates",
+    "lie.lie-group-action"
    ]
   },
   {
@@ -353,7 +361,8 @@
     "rigid.body-velocity",
     "rigid.spatial-velocity",
     "rigid.homogeneous-coordinates",
-    "lie.se3-acts-on-points"
+    "lie.se3-acts-on-points",
+    "lie.matrix-tangent-map"
    ]
   },
   {
@@ -371,7 +380,6 @@
     "rigid.adjoint",
     "rigid.wrench",
     "rigid.wrench-work",
-    "rigid.twist-wrench-duality",
     "lie.cotangent-space"
    ]
   },
@@ -499,7 +507,10 @@
     "linalg.trace",
     "rigid.length-units",
     "lie.hyperbolic-metric",
-    "rigid.screw-pitch"
+    "rigid.screw-pitch",
+    "lie.bi-invariant-forms-se3",
+    "lie.invariant-metric-group",
+    "rigid.twist-to-screw"
    ]
   },
   {
@@ -519,7 +530,9 @@
     "lie.differential",
     "lie.cotangent-space",
     "linalg.annihilator",
-    "lie.translations"
+    "lie.translations",
+    "rigid.twist-to-screw",
+    "lie.wrench-as-covector"
    ]
   },
   {
@@ -539,7 +552,8 @@
     "jacobian.measure-frame-dependence",
     "jacobian.min-singular-value",
     "rigid.length-units",
-    "rigid.se2"
+    "rigid.se2",
+    "lie.coadjoint-action"
    ]
   },
   {
@@ -597,7 +611,8 @@
     "vectors.skew-lines",
     "geometry.torus",
     "kinematics.joint-space",
-    "kinematics.forward-kinematics"
+    "kinematics.forward-kinematics",
+    "geometry.ball-volume"
    ]
   },
   {
@@ -612,7 +627,8 @@
     "kinematics.elbow-fk",
     "kinematics.spherical-wrist",
     "kinematics.dextrous-workspace",
-    "kinematics.workspace"
+    "kinematics.workspace",
+    "kinematics.reversed-chain"
    ]
   },
   {
