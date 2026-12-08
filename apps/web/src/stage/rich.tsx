@@ -1,4 +1,5 @@
 // Light math markup in stage text: x_1, R_{ab}, x^2, e^{tA} → real sub/superscripts.
+// Dot accents (θ̇, θ̈) are drawn by hand: most UI fonts place combining dots beside the letter, not above it.
 import type { JSX } from 'react';
 
 type Part = { t: string; k: 'n' | 'sub' | 'sup' };
@@ -15,20 +16,46 @@ function parts(s: string): Part[] {
   if (last < s.length) out.push({ t: s.slice(last), k: 'n' });
   return out;
 }
-const has = (s: string) => /[_^]/.test(s);
 
-/** SVG <text> children. */
+// a base letter followed by a combining dot (U+0307) or two dots (U+0308)
+const ACC = /(\P{M})([̇̈])/gu;
+const MARK: Record<string, string> = { '̇': '˙', '̈': '¨' };
+type Run = { t: string; mark?: string };
+function runs(s: string): Run[] {
+  const out: Run[] = []; let last = 0;
+  for (const m of s.matchAll(ACC)) {
+    if (m.index! > last) out.push({ t: s.slice(last, m.index) });
+    out.push({ t: m[1]!, mark: MARK[m[2]!]! });
+    last = m.index! + m[0].length;
+  }
+  if (last < s.length) out.push({ t: s.slice(last) });
+  return out;
+}
+const has = (s: string) => /[_^̇̈]/.test(s);
+
+/** SVG <text> children. Dots are centred over the letter by an estimated glyph width. */
 export function svgRich(s: string | undefined): string | JSX.Element[] | undefined {
   if (!s || !has(s)) return s;
-  let shift = 0;
-  return parts(s).map((p, i) => {
-    const want = p.k === 'sub' ? 0.3 : p.k === 'sup' ? -0.45 : 0, dy = want - shift; shift = want;
-    return <tspan key={i} dy={`${dy}em`} fontSize={p.k === 'n' ? undefined : '72%'}>{p.t}</tspan>;
-  });
+  const out: JSX.Element[] = [];
+  const WB = 0.54, WD = 0.33, UP = -0.18; // est. letter width, dot glyph width, dot lift (em)
+  let cur = 0, dxNext = 0, k = 0;           // pen's vertical offset from the baseline; pending x correction (em)
+  const push = (t: string, y: number, small: boolean, dx = 0) => {
+    const dy = y - cur, x = dx + dxNext; cur = y; dxNext = 0;
+    out.push(<tspan key={k++} dx={x ? `${x}em` : undefined} dy={dy ? `${dy}em` : undefined} fontSize={small ? '72%' : undefined}>{t}</tspan>);
+  };
+  for (const p of parts(s)) {
+    const y = p.k === 'sub' ? 0.3 : p.k === 'sup' ? -0.45 : 0, small = p.k !== 'n';
+    for (const r of runs(p.t)) {
+      push(r.t, y, small);
+      if (r.mark) { push(r.mark, y + UP, small, -(WB + WD) / 2); dxNext = (WB - WD) / 2; }
+    }
+  }
+  return out;
 }
 
-/** HTML children (3D labels, DOM text). */
+/** HTML children (prompts, 3D labels, tiles). */
 export function htmlRich(s: string | undefined): string | JSX.Element[] | undefined {
   if (!s || !has(s)) return s;
-  return parts(s).map((p, i) => (p.k === 'sub' ? <sub key={i}>{p.t}</sub> : p.k === 'sup' ? <sup key={i}>{p.t}</sup> : <span key={i}>{p.t}</span>));
+  const acc = (t: string, key: string) => runs(t).map((r, j) => (r.mark ? <span key={`${key}.${j}`} className="acc">{r.t}<span className="acc-m" aria-hidden>{r.mark}</span></span> : <span key={`${key}.${j}`}>{r.t}</span>));
+  return parts(s).map((p, i) => (p.k === 'sub' ? <sub key={i}>{acc(p.t, `${i}`)}</sub> : p.k === 'sup' ? <sup key={i}>{acc(p.t, `${i}`)}</sup> : <span key={i}>{acc(p.t, `${i}`)}</span>));
 }

@@ -107,3 +107,6 @@
 .stage2d .arm.r-hint .link { stroke: var(--r-hint); stroke-opacity: .8; }
 .stage2d .arm.r-ghost .link, .stage2d .arm.r-pred .link, .stage2d .arm.r-accent .link { stroke: var(--r-accent); stroke-opacity: .7; }
 .stage2d .arm.r-truth .tip { fill: var(--r-truth); } .stage2d .arm.r-hint .tip { fill: var(--r-hint); }
+/* hand-placed dot accents (θ̇, θ̈): centred above the letter */
+.acc { position: relative; display: inline-block; }
+.acc-m { position: absolute; left: 0; right: 0; top: -0.16em; text-align: center; line-height: 1; pointer-events: none; }
