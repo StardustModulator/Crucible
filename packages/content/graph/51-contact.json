@@ -92,7 +92,8 @@
    "prereqs": [
     "contact.regular-surface",
     "vectors.span",
-    "geometry.planes"
+    "geometry.planes",
+    "calculus.tangent-plane"
    ],
    "book": [
     {

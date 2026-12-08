@@ -82,7 +82,8 @@
    "prereqs": [
     "dynamics.constraint-forces",
     "physics.power",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "linalg.transpose-dot"
    ],
    "book": [
     {
@@ -179,7 +180,8 @@
    "prereqs": [
     "constraints.pfaffian-constraint",
     "dynamics.holonomic-constraint",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "calculus.gradient"
    ],
    "book": [
     {
@@ -797,7 +799,8 @@
    "layer": "constraints",
    "prereqs": [
     "calculus.mixed-partials",
-    "constraints.integrable-constraint"
+    "constraints.integrable-constraint",
+    "calculus.gradient"
    ],
    "book": [
     {

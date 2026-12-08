@@ -181,7 +181,7 @@
      ]
     }
    ],
-   "gist": "Forward kinematics is the function g_st(θ) that turns joint values into the pose of the tool frame T relative to the base frame S.",
+   "gist": "Forward kinematics is the map g_st(θ): joint values in, the tool frame T's pose as seen from the base frame S out.",
    "probes": [
     "Joint 2 turns by 30°; drag-rotate the ghost tool frame to its new pose.",
     "Sliders set θ1 and θ2 of a planar arm; before the arm moves, place the tool tip.",

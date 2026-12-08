@@ -91,7 +91,8 @@
    "prereqs": [
     "grasp.wrench-basis",
     "dynamics.constraint-forces",
-    "algebra.inequalities"
+    "algebra.inequalities",
+    "physics.action-reaction"
    ],
    "book": [
     {
@@ -417,7 +418,8 @@
    "prereqs": [
     "grasp.grasp-map",
     "linalg.range",
-    "algebra.onto-one-to-one"
+    "algebra.onto-one-to-one",
+    "physics.static-equilibrium"
    ],
    "book": [
     {
@@ -456,7 +458,8 @@
    "prereqs": [
     "grasp.grasp-map",
     "linalg.null-space",
-    "geometry.interior-boundary"
+    "geometry.interior-boundary",
+    "physics.static-equilibrium"
    ],
    "book": [
     {
@@ -1281,7 +1284,8 @@
    "layer": "grasp",
    "prereqs": [
     "grasp.hand-jacobian",
-    "jacobian.end-effector-forces"
+    "jacobian.end-effector-forces",
+    "physics.action-reaction"
    ],
    "book": [
     {

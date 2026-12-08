@@ -255,7 +255,8 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.body-frame",
-    "linalg.matrices"
+    "linalg.matrices",
+    "linalg.rotation-2d"
    ],
    "book": [
     {
@@ -1000,8 +1001,8 @@
    "title": "Rotations about x, y, z",
    "layer": "rigid",
    "prereqs": [
-    "rigid.exp-rotation",
-    "trig.sin-cos"
+    "rigid.rotation-matrix",
+    "linalg.rotation-2d"
    ],
    "book": [
     {
@@ -2372,7 +2373,8 @@
     "rigid.rotating-point-velocity",
     "rigid.orthonormal-columns",
     "calculus.product-rule",
-    "linalg.skew-symmetric"
+    "linalg.skew-symmetric",
+    "physics.angular-velocity-vector"
    ],
    "book": [
     {
@@ -3495,7 +3497,7 @@
    "layer": "rigid",
    "prereqs": [
     "rigid.so3",
-    "trig.unit-circle",
+    "linalg.rotation-2d",
     "linalg.matrix-exponential"
    ],
    "book": [

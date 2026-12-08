@@ -77,7 +77,8 @@
    "prereqs": [
     "ode.flows",
     "linalg.matrix-exponential",
-    "linalg.eigen"
+    "linalg.eigen",
+    "linalg.complex-eigen"
    ],
    "book": [],
    "gist": "ẋ = Ax, with A a constant square matrix, is solved by x(t) = e^(At)·x(0). A real eigenvalue λ of A with eigenvector v (Av = λv) gives the straight-line solution x(t) = e^(λt)·v.",
@@ -117,7 +118,7 @@
    "title": "Second-order systems",
    "layer": "ode",
    "prereqs": [
-    "ode.linear-systems",
+    "ode.phase-portraits",
     "calculus.second-derivative"
    ],
    "book": [],

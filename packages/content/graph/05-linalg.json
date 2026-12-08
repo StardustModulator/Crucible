@@ -43,6 +43,22 @@
    ]
   },
   {
+   "id": "linalg.rotation-2d",
+   "title": "2D rotation matrix",
+   "layer": "linalg",
+   "prereqs": [
+    "trig.angle-sum",
+    "linalg.matrix-multiply"
+   ],
+   "book": [],
+   "gist": "Turning the plane by θ about the origin is a linear map; its matrix R(θ) has the landing spots of e₁ = (1, 0) and e₂ = (0, 1) as columns, (cos θ, sin θ) and (−sin θ, cos θ), so (x, y) goes to (x cos θ − y sin θ, x sin θ + y cos θ). Turning by a and then by b is the product R(b)R(a) = R(a + b).",
+   "probes": [
+    "A matrix with entries like 0.87 and 0.5 is shown; turn the arrow to where it sends e₁.",
+    "The turn angle is drawn as an arc; place where R(θ) sends a marked point p.",
+    "R(a) is followed by R(b); set the single angle whose matrix does both."
+   ]
+  },
+  {
    "id": "linalg.matrix-multiply",
    "title": "Matrix × matrix",
    "layer": "linalg",
@@ -101,7 +117,8 @@
    "layer": "linalg",
    "prereqs": [
     "linalg.identity",
-    "algebra.inverse-functions"
+    "algebra.inverse-functions",
+    "linalg.rotation-2d"
    ],
    "book": [],
    "gist": "A⁻¹ is the map that undoes A: A⁻¹A = AA⁻¹ = I, so y = Ax gives back x = A⁻¹y. Only a square A that does not squash space flat has one, and (AB)⁻¹ = B⁻¹A⁻¹.",
@@ -145,7 +162,8 @@
    "layer": "linalg",
    "prereqs": [
     "vectors.span",
-    "linalg.linear-maps"
+    "linalg.linear-maps",
+    "vectors.independence"
    ],
    "book": [],
    "gist": "The rank of A is the dimension of all its outputs, the span of its columns: 2 if the plane maps onto a plane, 1 onto a line, 0 onto a single point. It counts how many directions survive the map.",
@@ -187,7 +205,8 @@
    "prereqs": [
     "linalg.transpose",
     "linalg.inverse",
-    "vectors.orthonormal"
+    "vectors.orthonormal",
+    "linalg.rotation-2d"
    ],
    "book": [],
    "gist": "QᵀQ = I: columns are orthonormal; lengths and angles are kept.",
@@ -214,7 +233,8 @@
    "layer": "linalg",
    "prereqs": [
     "linalg.transpose",
-    "vectors.cross"
+    "vectors.cross",
+    "linalg.matrix-vector"
    ],
    "book": [],
    "gist": "Aᵀ = −A, so the diagonal is all 0s. In 3D every such matrix is ω̂ (also written [ω]) for a vector ω, with rows (0, −ω_3, ω_2), (ω_3, 0, −ω_1), (−ω_2, ω_1, 0), and ω̂v = ω × v.",
@@ -257,7 +277,8 @@
    "layer": "linalg",
    "prereqs": [
     "linalg.matrices",
-    "linalg.eigen"
+    "linalg.eigen",
+    "linalg.rotation-2d"
    ],
    "book": [],
    "gist": "Sum of the diagonal = sum of eigenvalues.",
@@ -271,7 +292,8 @@
    "layer": "linalg",
    "prereqs": [
     "linalg.symmetric",
-    "vectors.dot"
+    "vectors.dot",
+    "linalg.matrix-vector"
    ],
    "book": [],
    "gist": "For a symmetric A, xᵀAx = x · (Ax) turns a vector into one number; with rows (a, b) and (b, c) it is a·x_1² + 2b·x_1x_2 + c·x_2². Its graph is a bowl (right way up or upside down), a saddle, or a trough.",
@@ -369,9 +391,8 @@
    "title": "Matrix exponential",
    "layer": "linalg",
    "prereqs": [
-    "linalg.matrix-multiply",
-    "algebra.series",
-    "algebra.exponentials"
+    "linalg.identity",
+    "algebra.exp-series"
    ],
    "book": [],
    "gist": "e^A = I + A + A²/2! + A³/3! + ⋯ (I is the identity matrix), which also equals (I + A/n)ⁿ as n grows: many tiny steps of A compounded. The point e^(tA)p starts at p when t = 0 and moves so that its velocity is always A times its current position.",

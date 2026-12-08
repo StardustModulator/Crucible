@@ -190,7 +190,8 @@
    "prereqs": [
     "algebra.complex-numbers",
     "trig.sin-cos",
-    "algebra.euler-e"
+    "algebra.euler-e",
+    "trig.angle-sum"
    ],
    "book": [],
    "gist": "e^(iθ) = cos θ + i sin θ: the point at angle θ on the unit circle in the complex plane, so multiplying a complex number by e^(iθ) rotates it by θ about 0 without changing its length.",

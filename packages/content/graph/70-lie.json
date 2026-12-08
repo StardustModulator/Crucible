@@ -473,7 +473,8 @@
    "prereqs": [
     "lie.vector-field",
     "ode.existence",
-    "lie.curve-velocity"
+    "lie.curve-velocity",
+    "nonholonomic.flow-map"
    ],
    "book": [
     {
@@ -498,7 +499,8 @@
     "lie.integral-curve",
     "ode.finite-escape",
     "ode.flow-composition",
-    "lie.diffeomorphism"
+    "lie.diffeomorphism",
+    "nonholonomic.complete-field"
    ],
    "book": [
     {
@@ -521,7 +523,7 @@
    "layer": "lie",
    "prereqs": [
     "lie.vector-field",
-    "stability.derivative-along-flow",
+    "nonholonomic.lie-derivative",
     "lie.derivation"
    ],
    "book": [
@@ -548,7 +550,8 @@
     "lie.lie-derivative",
     "ode.flow-loop-gap",
     "calculus.jacobian-matrix",
-    "linalg.commutator"
+    "linalg.commutator",
+    "nonholonomic.lie-bracket"
    ],
    "book": [
     {
@@ -621,7 +624,8 @@
     "linalg.vector-spaces",
     "linalg.commutator",
     "vectors.cross",
-    "rigid.twist-bracket"
+    "rigid.twist-bracket",
+    "nonholonomic.lie-algebra-def"
    ],
    "book": [
     {
@@ -697,7 +701,8 @@
    "layer": "lie",
    "prereqs": [
     "lie.cotangent-bundle",
-    "lie.differential"
+    "lie.differential",
+    "nonholonomic.one-form"
    ],
    "book": [
     {

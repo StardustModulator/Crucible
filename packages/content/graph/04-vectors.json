@@ -144,7 +144,9 @@
    "layer": "vectors",
    "prereqs": [
     "vectors.components",
-    "algebra.sum-notation"
+    "algebra.sum-notation",
+    "vectors.length",
+    "trig.waves"
    ],
    "book": [],
    "gist": "Multiply matching components and add: u·v = Σ uᵢvᵢ, a single number. It also equals ‖u‖‖v‖cos θ, with θ the angle between the arrows: positive when θ is under 90°, 0 at exactly 90°, negative when θ is over 90°.",

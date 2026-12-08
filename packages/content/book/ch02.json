@@ -134,7 +134,8 @@
     "algebra.sets",
     "rigid.orthonormal-columns",
     "linalg.orthogonal-matrices",
-    "algebra.parametric-paths"
+    "algebra.parametric-paths",
+    "linalg.rotation-2d"
    ]
   },
   {
@@ -198,7 +199,8 @@
     "vectors.unit",
     "rigid.so3",
     "trig.radians",
-    "algebra.series"
+    "algebra.series",
+    "algebra.exp-series"
    ]
   },
   {
@@ -221,7 +223,9 @@
     "linalg.matrix-exponential",
     "linalg.skew-symmetric",
     "rigid.so3",
-    "algebra.series"
+    "algebra.series",
+    "algebra.exp-series",
+    "linalg.rotation-2d"
    ]
   },
   {
@@ -292,7 +296,8 @@
     "rigid.exp-is-rotation",
     "rigid.exp-onto-so3",
     "linalg.matrix-exponential",
-    "rigid.hat-map"
+    "rigid.hat-map",
+    "linalg.rotation-2d"
    ]
   },
   {

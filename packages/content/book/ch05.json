@@ -87,7 +87,8 @@
     "rigid.se3",
     "vectors.frames",
     "rigid.wrench",
-    "algebra.inequalities"
+    "algebra.inequalities",
+    "physics.action-reaction"
    ]
   },
   {
@@ -103,7 +104,8 @@
     "physics.friction",
     "arith.absolute-value",
     "trig.inverse-trig",
-    "vectors.cone"
+    "vectors.cone",
+    "physics.action-reaction"
    ]
   },
   {
@@ -225,7 +227,8 @@
     "linalg.null-space",
     "linalg.range",
     "algebra.onto-one-to-one",
-    "geometry.interior-boundary"
+    "geometry.interior-boundary",
+    "physics.static-equilibrium"
    ]
   },
   {

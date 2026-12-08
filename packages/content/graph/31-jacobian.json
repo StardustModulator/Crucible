@@ -322,7 +322,8 @@
     "jacobian.body-jacobian",
     "rigid.wrench-work",
     "physics.power",
-    "linalg.transpose"
+    "linalg.transpose",
+    "physics.static-equilibrium"
    ],
    "book": [
     {

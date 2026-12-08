@@ -333,6 +333,23 @@
    ]
   },
   {
+   "id": "algebra.exp-series",
+   "title": "Series for eˣ",
+   "layer": "algebra",
+   "prereqs": [
+    "algebra.euler-e",
+    "algebra.series",
+    "algebra.factorial"
+   ],
+   "book": [],
+   "gist": "eˣ = 1 + x + x²/2! + x³/3! + ⋯ for every x, positive or negative: at x = 1 the terms 1, 1, ½, ⅙, 1/24, … pile up to e ≈ 2.718. Since k! soon outgrows xᵏ, the terms shrink fast and a few of them already give eˣ closely.",
+   "probes": [
+    "Bars 1, 1, ½, ⅙, … stack on a number line; set the height they approach.",
+    "Partial sums up to x²/2! are drawn next to eˣ; sketch the next partial sum.",
+    "For a negative x the running sums swing left and right; set where they settle."
+   ]
+  },
+  {
    "id": "algebra.complex-numbers",
    "title": "Complex numbers",
    "layer": "algebra",

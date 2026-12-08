@@ -235,7 +235,8 @@
    "layer": "control",
    "prereqs": [
     "control.feedback-idea",
-    "physics.springs-dampers"
+    "physics.springs-dampers",
+    "ode.damping"
    ],
    "book": [
     {
@@ -676,7 +677,8 @@
     "control.constraint-surface",
     "dynamics.constraint-forces",
     "physics.power",
-    "calculus.path-chain-rule"
+    "calculus.path-chain-rule",
+    "dynamics.generalized-forces"
    ],
    "book": [
     {

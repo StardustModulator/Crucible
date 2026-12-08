@@ -158,7 +158,8 @@
    "layer": "calculus",
    "prereqs": [
     "calculus.partial",
-    "linalg.matrices"
+    "linalg.matrices",
+    "linalg.linear-maps"
    ],
    "book": [],
    "gist": "For f with outputs f_1, …, f_m depending on inputs x_1, …, x_n, the Jacobian is the m×n matrix with ∂f_i/∂x_j in row i, column j; times a small input change, it gives the output change approximately.",
@@ -259,7 +260,9 @@
    "layer": "calculus",
    "prereqs": [
     "calculus.derivative-rules",
-    "algebra.series"
+    "algebra.series",
+    "calculus.second-derivative",
+    "algebra.factorial"
    ],
    "book": [],
    "gist": "Near x = a, f(x) ≈ f(a) + f′(a)(x−a) + f″(a)(x−a)²/2 + …: first the best line, then the best parabola, each extra term matching one more derivative at a.",
@@ -316,7 +319,8 @@
    "prereqs": [
     "calculus.gradient",
     "calculus.level-sets",
-    "calculus.extrema"
+    "calculus.extrema",
+    "calculus.gradient-normal"
    ],
    "book": [],
    "gist": "To make f largest or smallest while staying on a constraint g(x) = c, look where ∇f = λ∇g for some number λ: there ∇f is perpendicular to the constraint, so sliding along it gains nothing.",

@@ -42,6 +42,23 @@
    ]
   },
   {
+   "id": "physics.action-reaction",
+   "title": "Action and reaction",
+   "layer": "physics",
+   "prereqs": [
+    "physics.force-mass",
+    "vectors.scale",
+    "geometry.perpendicular"
+   ],
+   "book": [],
+   "gist": "When A pushes or pulls on B, B pushes or pulls on A with a force of the same size in the opposite direction, along the same line. A surface holding a body up pushes back straight out of the surface; that push is the normal force N.",
+   "probes": [
+    "A finger presses a block with the shown force; draw the force the block puts on the finger.",
+    "A block rests on a table; from its weight arrow, draw the normal force on it.",
+    "A block rests on a slope; pick the direction of the normal force."
+   ]
+  },
+  {
    "id": "physics.gravity",
    "title": "Gravity",
    "layer": "physics",
@@ -79,6 +96,22 @@
    "gist": "Torque τ = r × F, with r the arrow from the pivot to where the force F acts; its size ‖r‖‖F‖ sin θ, with θ the angle between r and F, grows with distance from the pivot and with how sideways the push is.",
    "probes": [
     "Push a door at different places; predict which turns it fastest."
+   ]
+  },
+  {
+   "id": "physics.static-equilibrium",
+   "title": "Static equilibrium",
+   "layer": "physics",
+   "prereqs": [
+    "physics.torque",
+    "physics.gravity"
+   ],
+   "book": [],
+   "gist": "A body at rest stays at rest exactly when the forces on it add to the zero vector and their torques about one point add to zero; then they also cancel about every other point. A seesaw balances when weight times distance is the same on both sides.",
+   "probes": [
+    "Two weights sit on a seesaw; place a third weight so the board stays level.",
+    "A ring is held still by three ropes; two pulls are drawn, draw the third.",
+    "A plank rests on two supports; set how hard each support pushes up."
    ]
   },
   {
@@ -158,7 +191,8 @@
    "layer": "physics",
    "prereqs": [
     "physics.force-mass",
-    "ode.damping"
+    "physics.friction",
+    "algebra.linear-functions"
    ],
    "book": [],
    "gist": "A spring stretched by x pushes back with force −k x (k, its stiffness); a damper moving at velocity v pushes back with −b v; together they give F = −k x − b v.",
@@ -171,7 +205,8 @@
    "title": "Friction",
    "layer": "physics",
    "prereqs": [
-    "physics.force-mass"
+    "physics.force-mass",
+    "physics.action-reaction"
    ],
    "book": [],
    "gist": "Friction opposes sliding. Dry (Coulomb) friction has fixed size μN, with N the force pressing the surfaces together, so speed drops steadily to zero; viscous friction b v grows with speed, so speed fades away exponentially.",
@@ -230,7 +265,8 @@
    "prereqs": [
     "physics.center-of-mass",
     "physics.kinetic-energy",
-    "physics.angular-velocity"
+    "physics.angular-velocity",
+    "physics.torque"
    ],
    "book": [],
    "gist": "I = Σ m r², with r each mass's distance from the spin axis, measures how hard a body is to spin up: torque τ = I α, α being the rate of change of spin rate, so mass far out counts most.",

@@ -996,7 +996,8 @@
    "layer": "dynamics",
    "prereqs": [
     "dynamics.robot-potential",
-    "physics.potential-force"
+    "physics.potential-force",
+    "physics.torque"
    ],
    "book": [
     {

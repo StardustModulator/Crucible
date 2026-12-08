@@ -719,7 +719,8 @@
     "linalg.null-space",
     "linalg.transpose",
     "jacobian.scara-jacobian",
-    "linalg.range"
+    "linalg.range",
+    "physics.static-equilibrium"
    ]
   },
   {
@@ -883,7 +884,8 @@
     "kinematics.redundant-manipulator",
     "linalg.null-space",
     "geometry.freedom-count",
-    "jacobian.planar-arm-jacobian"
+    "jacobian.planar-arm-jacobian",
+    "physics.static-equilibrium"
    ]
   },
   {

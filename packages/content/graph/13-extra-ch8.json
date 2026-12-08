@@ -386,7 +386,8 @@
    "prereqs": [
     "calculus.variations",
     "ode.equations",
-    "calculus.path-cost"
+    "calculus.path-cost",
+    "vectors.length"
    ],
    "book": [
     {

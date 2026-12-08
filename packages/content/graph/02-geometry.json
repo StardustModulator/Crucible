@@ -6,7 +6,8 @@
    "layer": "geometry",
    "prereqs": [
     "arith.square-root",
-    "arith.powers"
+    "arith.powers",
+    "geometry.triangles"
    ],
    "book": [],
    "gist": "In a right triangle with shorter sides a and b and longest side c (the hypotenuse, opposite the right angle), a² + b² = c², so c = √(a² + b²).",
