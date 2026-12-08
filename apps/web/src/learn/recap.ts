@@ -31,11 +31,12 @@ export function waitText(ms: number): string {
  * What to say when the planner has nothing to serve. `due` reviews are due (Home counts them) but each
  * is resting after a recent try; `wait` is when the next task comes (null: nothing comes back).
  */
-export function waitNote(due: number, wait: number | null, now: number): { title: string; note: string; ready: boolean } {
-  const ready = wait !== null && wait <= now, when = wait === null ? '' : waitText(wait - now);
-  if (ready) return { title: 'Ready again.', note: due ? `${due} review${due > 1 ? 's' : ''} due` : 'A review is due', ready };
-  if (due > 0) return { title: wait === null ? 'All caught up.' : `Next review ${when}.`, note: `${due} review${due > 1 ? 's' : ''} due · resting after your last try`, ready };
-  return { title: 'All caught up.', note: `Nothing new is unlocked and no reviews are due. ${wait === null ? 'Come back later.' : `Next review ${when}.`}`, ready };
+export interface WaitNote { title: string; note: string; short: string; ready: boolean }
+export function waitNote(due: number, wait: number | null, now: number): WaitNote {
+  const ready = wait !== null && wait <= now, when = wait === null ? '' : waitText(wait - now), reviews = `${due} review${due > 1 ? 's' : ''} due`;
+  if (ready) return { title: 'Ready again.', note: due ? reviews : 'A review is due', short: 'Ready again', ready };
+  if (due > 0) return { title: wait === null ? 'Reviews resting.' : `Next review ${when}.`, note: `${reviews} · resting after your last try`, short: wait === null ? reviews : `Next review ${when} · ${reviews}`, ready };
+  return { title: 'All caught up.', note: `Nothing new is unlocked and no reviews are due. ${wait === null ? 'Come back later.' : `Next review ${when}.`}`, short: wait === null ? 'All caught up' : `All caught up · next review ${when}`, ready };
 }
 
 const known = (s: ConceptState | undefined) => s?.status === 'learned' || s?.status === 'mastered';

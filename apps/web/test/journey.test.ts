@@ -22,7 +22,7 @@ const { parseRoute, replaceRoute, ROUTE_REPLACED } = await import('../src/route.
 const { waitText, waitNote } = await import('../src/learn/recap.ts');
 const { Ghost2D } = await import('../src/stage/Ghost.tsx');
 const { ConceptPanel } = await import('../src/ConceptPanel.tsx');
-const { loadLearner, getLearner, recordLeaving, OUTBOX_KEY } = await import('../src/store/learner.ts');
+const { loadLearner, getLearner, recordLeaving, nextAt, OUTBOX_KEY } = await import('../src/store/learner.ts');
 const { byId } = await import('../src/data.ts');
 
 const css = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
@@ -65,6 +65,7 @@ describe('a locked concept on the map panel (J4)', () => {
     expect(html).toContain('Opens after');
     expect(html).toContain(byId.get('arith.add')!.title);
     expect(html).toMatch(/href="#\/practice\/arith\.[a-z-]+">Start: /);
+    expect(nextAt(getLearner(), 12_345)).toBe(12_345);   // a task now: "now" is the caller's clock, so wait <= now holds (J5)
     const open = renderToStaticMarkup(h(ConceptPanel, { id: 'arith.add', onSelect: () => {} }));
     expect(open).toMatch(/0\/\d+ solved/);
     expect(open).not.toContain('Opens after');
@@ -81,9 +82,11 @@ describe('nothing to serve now (J5)', () => {
     expect(waitText(4 * 24 * 60 * MIN)).toBe('in 4 days');
   });
   it('a review Home counts as due but resting after a try is named, with when it comes back', () => {
-    expect(waitNote(1, now + 42 * MIN, now)).toEqual({ title: 'Next review in 42 min.', note: '1 review due · resting after your last try', ready: false });
+    expect(waitNote(1, now + 42 * MIN, now)).toEqual({ title: 'Next review in 42 min.', note: '1 review due · resting after your last try', short: 'Next review in 42 min · 1 review due', ready: false });
+    expect(waitNote(0, now + 2 * 60 * MIN, now).short).toBe('All caught up · next review in 2 h');
     expect(waitNote(0, now + 3 * 24 * 60 * MIN, now)).toMatchObject({ title: 'All caught up.', note: expect.stringContaining('Next review in 3 days.'), ready: false });
     expect(waitNote(0, null, now).note).toContain('Come back later.');
+    expect(waitNote(2, null, now).note).toBe('2 reviews due · resting after your last try');   // never "no reviews are due" while Home counts some
     expect(waitNote(1, now - 1, now)).toMatchObject({ title: 'Ready again.', ready: true });
   });
 });

@@ -14,7 +14,7 @@ export function Home() {
   const next = plan(L, 0);
   const due = dueNow(L).length;   // the same reviews a session serves first
   // nothing to serve now: the same words as the session (a due review may be resting after a try)
-  const wait = next ? null : waitNote(due, nextAt(L), Date.now());
+  const now = Date.now(), wait = next ? null : waitNote(due, nextAt(L, now), now);
   const learned = [...L.states.values()].filter((s) => s.status === 'learned' || s.status === 'mastered').length;
   const mastered = [...L.states.values()].filter((s) => s.status === 'mastered').length;
   const flagged = [...L.states.entries()].filter(([, s]) => s.flagged);

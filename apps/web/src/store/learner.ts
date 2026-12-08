@@ -133,8 +133,8 @@ export function plan(s: LearnerState, recentNew: number, sessionNew = 0): Task |
  * When the planner has nothing now: the time it will have a task again (a due review that has rested
  * after the last try at it, or the next card coming due); null when nothing is in review.
  */
-export function nextAt(s: LearnerState): number | null {
-  return nextTaskAt({ concepts: curriculum, probesOf, attempts: s.attempts, cards: s.cards, now: Date.now() });
+export function nextAt(s: LearnerState, now = Date.now()): number | null {
+  return nextTaskAt({ concepts: curriculum, probesOf, attempts: s.attempts, cards: s.cards, now });
 }
 
 /** Reviews due now: the same list the planner serves. */

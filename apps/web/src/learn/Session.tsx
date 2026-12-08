@@ -127,7 +127,7 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
 
   if (!learner.ready) return <div className="center-note eyebrow">Loading…</div>;
   // nothing to serve: the reviews Home counts as due are resting after a try, or none is due yet
-  const wait = empty ? waitNote(dueNow(learner).length, nextAt(learner), now) : null;
+  const wait = empty ? waitNote(dueNow(learner).length, nextAt(learner, now), now) : null;   // one clock for both
   const recapCard = showRecap && <RecapCard
     recap={sessionRecap(started.current?.states ?? new Map(), started.current?.n ?? learner.attempts.length, learner, Date.now(), orderOf)}
     caughtUp={screen === 'recap'} wait={wait} onKeep={keepGoing} />;
@@ -163,7 +163,7 @@ function RecapCard({ recap: r, caughtUp, wait, onKeep }: { recap: ReturnType<typ
   return (
     <div className="recap">
       <div className="recap-head">
-        <div className="eyebrow">{!caughtUp ? 'Session recap' : wait ? `${wait.title.replace(/\.$/, '')} · ${wait.note}` : 'All caught up'}</div>
+        <div className="eyebrow">{!caughtUp ? 'Session recap' : wait?.short ?? 'All caught up'}</div>
         <h1>{r.learned.length ? `${r.learned.length} new idea${r.learned.length > 1 ? 's' : ''}.` : 'Good work.'}</h1>
       </div>
       <div className="today-stats recap-stats">
