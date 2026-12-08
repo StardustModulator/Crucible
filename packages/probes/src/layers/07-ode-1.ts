@@ -71,6 +71,7 @@ function arrowsAt(F: (p: V2) => V2, pts: readonly V2[], role: Role, L = 0.45, ma
     return [arr(p, [p[0] + d[0] * s, p[1] + d[1] * s], role, 1.8)];
   });
 }
+const unitV = (d: V2): V2 => { const m = Math.hypot(d[0], d[1]) || 1; return [d[0] / m, d[1] / m]; };
 const gridPts = (xs: readonly number[], ys: readonly number[]): V2[] => xs.flatMap((x) => ys.map((y) => P2(x, y)));
 
 // ═════════════════════════ ode.equations ═════════════════════════
@@ -88,8 +89,17 @@ const decSketch = defineProbe<DecI, number[]>({
     txt([10, 4.2], k === 1 ? 'ẋ = −x' : 'ẋ = −x/2', 28)),
   widget: () => ({ k: 'sketch', from: 0, to: DEC_S * DEC_T, samples: 31, yMin: -4.5, yMax: 4.5 }),
   truth: decTruth,
-  judge: sketchJudge(decTruth, 0.7),
-  reveal: ({ x0, k }) => [...plot((X) => x0 * Math.exp((-k * X) / DEC_S), 0, DEC_S * DEC_T, DEC_VIEW, 'truth', 3), truthText([12, x0 > 0 ? 1.4 : -1.4], 'creeps to 0', 16)],
+  // RMS alone lets a straight line that hits 0 at t = 2 through: also check the shape at t = 1/k and 2/k
+  // (one e-fold apart: the ratio must be near e^(−1) ≈ 0.37 and the curve must not have reached 0).
+  judge: (p, i) => {
+    const e = rms(p, decTruth(i)), s1 = p[Math.round(6 / i.k)]!, s2 = p[Math.round(12 / i.k)]!, sg = Math.sign(i.x0);
+    const shape = Math.sign(s1) === sg && Math.sign(s2) === sg && Math.abs(s2) >= 0.1 && s2 / s1 >= 0.12 && s2 / s1 <= 0.7;
+    return { ok: e <= 0.7 && shape, err: shape ? e : Math.max(e, 0.71) };
+  },
+  reveal: ({ x0, k }) => [...plot((X) => x0 * Math.exp((-k * X) / DEC_S), 0, DEC_S * DEC_T, DEC_VIEW, 'truth', 3),
+    // tangent arrows at t = 0, 1, 2, 3: the slope ẋ = −k·x shrinks as x does
+    ...[0, 1, 2, 3].map((t) => { const x = x0 * Math.exp(-k * t), d = normalize([1, (-k * x) / DEC_S]); return truthArrow([DEC_S * t, x], [DEC_S * t + d[0]! * 2, x + d[1]! * 2]); }),
+    truthText([12, x0 > 0 ? 1.4 : -1.4], 'creeps to 0', 16)],
   hints: ({ x0, k }) => {
     const m = (-k * x0) / DEC_S, d = normalize([1, m]), th = Math.log(2) / k;
     return [
@@ -102,6 +112,7 @@ const decSketch = defineProbe<DecI, number[]>({
   misconceptions: [
     { test: (p, { x0, k }) => rms(p, xsOf(0, DEC_S * DEC_T, 31).map((X) => clamp(x0 * (1 - (k * X) / DEC_S), -4.5, 4.5))) < 0.8, hint: () => [note([10, -3.4], 'slows near 0')] },
     { test: (p, { x0 }) => Math.abs(last(p)) > Math.abs(x0), hint: () => [note([10, -3.4], 'ẋ opposes x')] },
+    { test: (p, { x0, k }) => Math.abs(x0) * Math.exp(-2) > 0.3 && p.slice(Math.round(12 / k)).every((y) => Math.abs(y) < 0.05), hint: () => [note([10, -3.4], 'slows, never stops')] },
   ],
 });
 
@@ -202,11 +213,23 @@ const ORD_CASES: OrdCase[] = [
   { t: 'ẋ = 4 − x', g: (x) => 4 - x, x0: 0, exact: (t) => 4 - 4 * Math.exp(-t) },
   { t: 'ẋ = 1 − x', g: (x) => 1 - x, x0: 6, exact: (t) => 1 + 5 * Math.exp(-t) },
   { t: 'ẋ = 6 − x', g: (x) => 6 - x, x0: 1, exact: (t) => 6 - 5 * Math.exp(-t) },
+  // a big first step overshoots the rest value: h = ½ ends above the exact curve, h = 1 below it
+  { t: 'ẋ = 1.5(2 − x)', g: (x) => 1.5 * (2 - x), x0: 0, exact: (t) => 2 - 2 * Math.exp(-3 * t) },
 ];
+/** The curve bends the other way after a big Euler step jumps past the rest value. */
+const ordOvershoot = (C: OrdCase) => (euEnd(C, 1) - C.exact(2)) * (euEnd(C, 0.5) - C.exact(2)) < 0;
 const euEnd = (c: OrdCase, h: number) => { let x = c.x0; for (let k = 0; k < Math.round(2 / h); k++) x += h * c.g(x); return x; };
 const euPath = (c: OrdCase, h: number, S: number): V2[] => { const out: V2[] = [[0, c.x0]]; let x = c.x0; for (let k = 1; k <= Math.round(2 / h); k++) { x += h * c.g(x); out.push([k * h * S, x]); } return out; };
 interface OrdI { c: number; shown: number[] }
-const ORD_S = 5, ORD_VIEW: Box = [-1.6, -1.2, 15.5, 8.6];
+const ORD_S = 5, ORD_VIEW: Box = [-1.6, -1.2, 15.5, 8.6], ORD_LX = 11.4;
+/** Label heights at t = 2 for [h = 1, h = ½, exact]: the exact label stays at its curve, the others move ≥ 0.6 away. */
+function ordLabelYs(C: OrdCase): number[] {
+  const v = [euEnd(C, 1), euEnd(C, 0.5), C.exact(2)].map((y) => clamp(y, 0.3, 7.9)), ys = [...v];
+  const up = [0, 1].filter((k) => v[k]! >= v[2]!).sort((a, b) => v[a]! - v[b]!), dn = [0, 1].filter((k) => v[k]! < v[2]!).sort((a, b) => v[b]! - v[a]!);
+  let y = ys[2]!; for (const k of up) { y = Math.max(v[k]!, y + 0.6); ys[k] = y; }
+  y = ys[2]!; for (const k of dn) { y = Math.min(v[k]!, y - 0.6); ys[k] = y; }
+  return ys;
+}
 const ordVals = ({ c }: OrdI) => { const C = ORD_CASES[c]!; return [euEnd(C, 1), euEnd(C, 0.5), C.exact(2)]; };
 const ordTruth = (i: OrdI) => [0, 1, 2].sort((a, b) => ordVals(i)[i.shown[a]!]! - ordVals(i)[i.shown[b]!]!);
 const ORD_TILES = ['h = 1', 'h = ½', 'exact'];
@@ -225,15 +248,16 @@ const eulerOrder = defineProbe<OrdI, number[]>({
       ...[2, 4, 6].map((y) => txt([-0.6, y], String(y), 12, 'fixed')),
       ...plot((X) => C.exact(X / ORD_S), 0, 2 * ORD_S, ORD_VIEW, 'given', 3),
       seg([2 * ORD_S, -0.2], [2 * ORD_S, 8.2], 'fixed', 1, { dash: true }),
-      pt([0, C.x0], 'accent', 7), txt([2 * ORD_S + 0.9, Math.min(7.6, C.exact(2) + 0.5)], 'exact', 15),
+      pt([0, C.x0], 'accent', 7), txt([ORD_LX, ordLabelYs(C)[2]!], 'exact', 15),
       txt([13.5, 7.9], C.t, 24), txt([13.5, 6.9], 'x(0) = ' + n(C.x0), 16), txt([13.5, 5.9], 'lowest first', 15, 'accent'));
   },
   widget: (i) => ({ k: 'order', tiles: i.shown.map((k) => ORD_TILES[k]!) }),
   truth: ordTruth,
   reveal: ({ c }) => {
     const C = ORD_CASES[c]!;
+    const ys = ordLabelYs(C);
     return [poly(euPath(C, 1, ORD_S), 'truth', 2.5), poly(euPath(C, 0.5, ORD_S), 'truth', 1.8, { dash: true }),
-      truthText([2 * ORD_S + 1.3, clamp(euEnd(C, 1), 0.3, 8)], 'h = 1', 14), truthText([2 * ORD_S + 1.3, clamp(euEnd(C, 0.5), 0.3, 8) + (euEnd(C, 0.5) > euEnd(C, 1) ? 0.5 : -0.5)], 'h = ½', 14)];
+      truthText([ORD_LX, ys[0]!], 'h = 1', 14), truthText([ORD_LX, ys[1]!], 'h = ½', 14)];
   },
   hints: ({ c }) => {
     const C = ORD_CASES[c]!, m = C.g(C.x0) / ORD_S, d = normalize([1, m]);
@@ -241,13 +265,13 @@ const eulerOrder = defineProbe<OrdI, number[]>({
     return [
       [ring([0, C.x0], 0.5), seg([0, C.x0], [d[0]! * 4, C.x0 + d[1]! * 4], 'hint', 2.5, { dash: true })],
       [note([8, 7.6], 'steps follow tangents', 15)],
-      [note([8, 6.8], up ? 'curve bends down' : 'curve bends up', 15)],
+      [note([8, 6.8], ordOvershoot(C) ? 'big step overshoots' : up ? 'curve bends down' : 'curve bends up', 15)],
       [poly(euPath(C, 1, ORD_S).slice(0, 2), 'hint', 2.5), mark(euPath(C, 1, ORD_S)[1]!, 'h = 1')],
     ];
   },
   misconceptions: [{
     test: (p, i) => p.map((k) => i.shown[k]!)[1] === 2 && ordTruth(i).map((k) => i.shown[k]!)[1] !== 2,
-    hint: () => [note([8, 5.9], 'small h hugs')],
+    hint: (i) => [note([8, 5.9], ordOvershoot(ORD_CASES[i.c]!) ? 'h = 1 overshoots' : 'small h hugs')],
   }],
 });
 
@@ -268,7 +292,18 @@ const fatePick = defineProbe<FateI, number>({
     pt([3.4, -0.6], 'given', 6)),
   widget: ({ a, order }) => ({ k: 'choice', options: order.map((f) => scene2(FATE_MINI, ...tAxes(4, -0.3, 3.1, 't', 'x'), ...plot(fateCurve(f, a), 0, 4, FATE_MINI, 'given', 3))) }),
   truth: ({ a, order }) => order.indexOf(fateOf(a)),
-  reveal: ({ a }) => [truthText([0, -1.9], fateOf(a) === 'grow' ? 'blows up' : fateOf(a) === 'decay' ? 'dies out' : 'stays put', 20)],
+  // the true x(t) = e^(at) in the inset (origin at (3.4, −1.6), one unit per unit), with slope ticks ẋ = a·x
+  reveal: ({ a }) => {
+    const O: V2 = [3.4, -1.6], xs = a > 0 ? [1, 2, 3] : a < 0 ? [1, 0.5, 0.25] : [1, 1, 1];
+    return [
+      ...plot((t) => Math.exp(a * t), 0, 4.5, [0, -0.3, 4.6, 3.1], 'truth', 3).map((e) => shift(e, O[0], O[1])),
+      // forward tangent arrows: the slope is a·x, so it steepens as x grows (or flattens as x shrinks)
+      ...xs.flatMap((x, j) => { const t = a === 0 ? 1.5 * j : Math.log(x) / a, d = normalize([1, a * x]), e: V2 = [t + d[0]! * 0.8, x + d[1]! * 0.8];
+        return e[1] > 3.1 ? [] : [shift(truthArrow([t, x], e), O[0], O[1])]; }),
+      truthText([O[0] + 3.4, O[1] + 3.0], 'slope = a·x', 15),
+      truthText([0, -1.9], fateOf(a) === 'grow' ? 'blows up' : fateOf(a) === 'decay' ? 'dies out' : 'stays put', 20),
+    ];
+  },
   hints: ({ a }) => [
     [ring([a, 0], 0.45)],
     [note([0, -1.3], 'sign of a decides', 15)],
@@ -315,7 +350,14 @@ const readRate = defineProbe<RateI, number>({
     pt([0, x0], 'accent', 7, `x(0) = ${x0}`), txt([9.5, 6.2], 'x = x(0)·e^(at)', 18)),
   widget: () => ({ k: 'value', min: -2, max: 2, step: 0.25, start: 0, display: 'slider' }),
   truth: ({ a }) => a,
-  reveal: ({ a, x0 }) => [slopeSeg([0.9, x0 + (a * x0 * 0.9) / RATE_S], (a * x0) / RATE_S, 1.3, 'truth', 3), truthText([5, 5.2], `a = ${n(a)}`, 22)],
+  // the tangent at t = 0 as the same rise/run triangle as hint 4, and the division that gives a
+  reveal: ({ a, x0 }) => {
+    const dt = Math.abs(a) >= 1 ? 0.5 : 1, end: V2 = [RATE_S * dt, x0 + a * x0 * dt];
+    return [seg([0, x0], end, 'truth', 3), poly([[0, x0], [end[0], x0], end], 'truth', 1.5, { dash: true }),
+      truthText([5, 5.2], `a = ${n(a)}`, 22), truthText([5, 4.4], `ẋ(0) ÷ x(0) = ${n(a * x0)} ÷ ${n(x0)}`, 16)];
+  },
+  // a dashed tangent from x(0) with the slope a·x(0) of the current guess: line it up with the curve
+  live: ({ x0 }, p) => { const d = normalize([RATE_S, p * x0]); return [seg([0, x0], [d[0]! * 3.2, x0 + d[1]! * 3.2], 'given', 1.8, { dash: true })]; },
   hints: ({ a, x0 }) => {
     const dt = Math.abs(a) >= 1 ? 0.5 : 1, rise = a * x0 * dt, end: V2 = [RATE_S * dt, x0 + rise];
     return [
@@ -417,8 +459,8 @@ type MapK = 'rot' | 'rotBack' | 'stretch' | 'squeeze' | 'shear' | 'shearY';
 const FLOWMAP: Record<MapK, { t: string; tt: string; F: (p: V2) => V2; M: Mat; opp: MapK }> = {
   rot: { t: 'F = (−y, x)', tt: 't = π/2', F: ([x, y]) => [-y, x], M: [[0, -1], [1, 0]], opp: 'rotBack' },
   rotBack: { t: 'F = (y, −x)', tt: 't = π/2', F: ([x, y]) => [y, -x], M: [[0, 1], [-1, 0]], opp: 'rot' },
-  stretch: { t: 'F = (x, −y)', tt: 't = ln 2', F: ([x, y]) => [x, -y], M: [[2, 0], [0, 0.5]], opp: 'squeeze' },
-  squeeze: { t: 'F = (−x, y)', tt: 't = ln 2', F: ([x, y]) => [-x, y], M: [[0.5, 0], [0, 2]], opp: 'stretch' },
+  stretch: { t: 'F = (x, −y)', tt: 't ≈ 0.7', F: ([x, y]) => [x, -y], M: [[2, 0], [0, 0.5]], opp: 'squeeze' },
+  squeeze: { t: 'F = (−x, y)', tt: 't ≈ 0.7', F: ([x, y]) => [-x, y], M: [[0.5, 0], [0, 2]], opp: 'stretch' },
   shear: { t: 'F = (y, 0)', tt: 't = 1', F: ([, y]) => [y, 0], M: [[1, 1], [0, 1]], opp: 'shearY' },
   shearY: { t: 'F = (0, x)', tt: 't = 1', F: ([x]) => [0, x], M: [[1, 0], [1, 1]], opp: 'shear' },
 };
@@ -437,10 +479,10 @@ const blobFlow = defineProbe<BlobI, number>({
     { k: 'field', f: FLOWMAP[m].F, step: 1, role: 'fixed', opacity: 0.55 },
     poly(blobPts(c), 'accent', 2.5, { closed: true, fill: true }),
     txt([-4.3, 2.9], FLOWMAP[m].t, 20), txt([4.6, 2.9], `flow for ${FLOWMAP[m].tt}`, 17)),
-  widget: ({ c, opts }) => ({ k: 'choice', options: opts.map((k) => scene2([-3.8, -3.6, 3.8, 3.6],
+  widget: ({ c, opts }) => ({ k: 'choice', tall: true, options: opts.map((k) => scene2([-3.8, -3.6, 3.8, 3.6],
     seg([-3.6, 0], [3.6, 0], 'fixed', 1), seg([0, -3.5], [0, 3.5], 'fixed', 1),
     poly(blobPts(c), 'fixed', 1.5, { closed: true, dash: true }),
-    poly(blobPts(c).map((p) => applyM(FLOWMAP[k].M, p)), 'given', 2.5, { closed: true, fill: true }))) }),
+    poly(blobPts(c).map((p) => applyM(FLOWMAP[k].M, p)), 'given', 3, { closed: true, fill: true }))) }),
   truth: ({ m, opts }) => opts.indexOf(m),
   reveal: ({ m, c }) => [poly(blobPts(c).map((p) => applyM(FLOWMAP[m].M, p)), 'truth', 3, { closed: true, fill: true })],
   hints: ({ m, c }) => {
@@ -449,10 +491,10 @@ const blobFlow = defineProbe<BlobI, number>({
       [ring(ctr, 1)],
       [...arrowsAt(F, blobPts(c).slice(0, 3), 'hint', 0.7, 0.8), note([4.6, 2.1], 'corners ride arrows', 14)],
       [poly(path, 'hint', 2.5, { dash: true })],
-      [mark(last(path), 'centre lands')],
+      [mark(last(path), 'centre lands'), ...(m === 'stretch' ? [note([4.6, 1.3], 'x doubles, y halves', 14)] : m === 'squeeze' ? [note([4.6, 1.3], 'x halves, y doubles', 14)] : [])],
     ];
   },
-  misconceptions: [{ test: (p, i) => i.opts[p] === FLOWMAP[i.m].opp, hint: () => [note([4.6, 1.3], 'check arrow direction', 14)] }],
+  misconceptions: [{ test: (p, i) => i.opts[p] === FLOWMAP[i.m].opp, hint: () => [note([4.6, 0.5], 'check arrow direction', 14)] }],
 });
 
 // Carry one point along the flow for time t.
@@ -478,18 +520,21 @@ const carryPoint = defineProbe<CarryI, V2>({
   scene: ({ k, p }) => scene2(CARRY_VIEW, { k: 'grid', step: 1, role: 'fixed' },
     { k: 'field', f: CARRY[k].F, step: 1, role: 'fixed', opacity: 0.55 },
     pt(p, 'accent', 8, 'start'), txt([-4.9, 3.35], CARRY[k].t, 20), txt([4.9, 3.35], CARRY[k].tt, 20)),
-  widget: ({ p }) => ({ k: 'point', start: p, snap: 0.5 }),
+  widget: ({ p }) => ({ k: 'point', start: [p[0] + 0.5, p[1] + 0.5], snap: 0.5 }),
   truth: ({ k, p }) => CARRY[k].go(p),
   tolerance: 0.2,
   reveal: ({ k, p }) => [...clipPts(flowPath((x) => CARRY[k].F(x), p, CARRY[k].T, 80), CARRY_VIEW, 'truth', 2.5), truthPoint(CARRY[k].go(p))],
   hints: ({ k, p }) => {
     const C = CARRY[k], d = C.F(p), m = Math.hypot(d[0], d[1]) || 1, full = flowPath((x) => C.F(x), p, C.T, 80);
+    // straight fields: the ray from p along the arrow, cut where it leaves the view
+    const u: V2 = [d[0] / m, d[1] / m], B = CARRY_VIEW;
+    const exit = Math.min(...[0, 1].map((j) => (u[j]! > 1e-9 ? (B[j + 2]! - p[j]!) / u[j]! : u[j]! < -1e-9 ? (B[j]! - p[j]!) / u[j]! : Infinity)));
     const path: El2[] = k === 'rot' || k === 'rot2' ? [{ k: 'circle', c: [0, 0], r: Math.hypot(p[0], p[1]), role: 'hint', dash: true }]
-      : [seg(p, [p[0] + (d[0] / m) * 8, p[1] + (d[1] / m) * 8], 'hint', 6, { opacity: 0.45 })];
+      : [seg(p, [p[0] + u[0] * exit, p[1] + u[1] * exit], 'hint', 6, { opacity: 0.45 })];
     return [
       [ring(p, 0.5)],
-      [nudge(p, [p[0] + (d[0] / m) * 1.3, p[1] + (d[1] / m) * 1.3]), note([4.9, 2.5 + 0.75], 'follow arrows', 14)],
-      [...path.flatMap((e) => (e.k === 'segment' ? clipPts([e.a, e.b], CARRY_VIEW, 'hint', 6, { opacity: 0.45 }) : [e])), note([4.9, 2.5], 'stays on this', 14)],
+      [nudge(p, [p[0] + u[0] * 1.3, p[1] + u[1] * 1.3]), note([4.9, 2.9], 'follow arrows', 14)],
+      [...path, note([4.9, 2.2], 'stays on this', 14)],
       [mark(full[40]!), note([full[40]![0], full[40]![1] - 0.55], 'halfway', 14)],
     ];
   },
@@ -514,11 +559,14 @@ const mulA = (A: Mat, p: V2): V2 => applyM(A, p);
 const MINI: Box = [-3, -3, 3, 3];
 function portrait(A: Mat, role: Role = 'given'): El2[] {
   const starts: V2[] = [[2.6, 0.9], [-2.6, -0.9], [0.9, -2.6], [-0.9, 2.6], [2.2, -2.2], [-2.2, 2.2], [0.4, 0.15], [-0.4, -0.15]];
-  const sp = Math.max(...eig2(A).map((e) => Math.hypot(e.re, e.im)));
+  const ev = eig2(A), sp = Math.max(...ev.map((e) => Math.hypot(e.re, e.im)));
+  // sources and outward spirals: run the edge starts backward so the curves grow out of the centre
+  const out = Math.min(...ev.map((e) => e.re)) > 0;
   return [
     { k: 'field', f: (p) => mulA(A, p), step: 1, role: 'fixed', opacity: 0.6 },
     ...starts.flatMap((s) => {
-      const fw = flowPath((p) => mulA(A, p), s, 3.5 / sp, 140);
+      const edge = Math.hypot(s[0], s[1]) > 1;
+      const fw = out && edge ? flowPath((p) => mulA(A, p), s, -3.5 / sp, 140).reverse() : flowPath((p) => mulA(A, p), s, 3.5 / sp, 140);
       const cut = fw.findIndex((p) => !inBox(p, MINI));
       const pts = cut < 0 ? fw : fw.slice(0, cut);
       if (pts.length < 3) return [];
@@ -529,6 +577,15 @@ function portrait(A: Mat, role: Role = 'given'): El2[] {
 }
 interface PortI { k: Kind; a: number; opts: Kind[] }
 const portA = ({ k, a }: PortI) => KINDS[k].As[a]!;
+/** Hint 4: 40% of one true trajectory, drawn in the empty axes at the right (centre (3.5, 0), scale 0.9). */
+function portTrail(A: Mat): El2[] {
+  const ev = eig2(A), sp = Math.max(...ev.map((e) => Math.hypot(e.re, e.im))), out = Math.min(...ev.map((e) => e.re)) > 0;
+  const path = flowPath((p) => mulA(A, p), out ? [0.35, 0.12] : [2.6, 0.9], (out ? 2.1 : 1.4) / sp, 80).map((p): V2 => [3.5 + 0.9 * p[0], 0.9 * p[1]]);
+  const pts = clipPts(path, [0.8, -2.7, 6.2, 2.7], 'hint', 2.5);
+  const inPts = path.filter((p) => inBox(p, [0.8, -2.7, 6.2, 2.7]));
+  const a = inPts[Math.max(0, inPts.length - 3)]!, b = last(inPts);
+  return [...pts, pt(path[0]!, 'hint', 4), arr(a, b, 'hint', 2.5)];
+}
 const eigText = (A: Mat) => { const e = eig2(A); return e[0]!.im === 0 ? `λ = ${n(e[0]!.re)}, ${n(e[1]!.re)}` : `λ = ${n(e[0]!.re)} ± ${n(Math.abs(e[0]!.im))}i`; };
 const pickPortrait = defineProbe<PortI, number>({
   id: 'ode.linear-systems/pick-portrait', concept: 'ode.linear-systems', pattern: 'pick-picture', prompt: 'Which phase picture does A make?', difficulty: 3,
@@ -546,7 +603,7 @@ const pickPortrait = defineProbe<PortI, number>({
       [ring([-3.9, 0.2], 1.45)],
       [arr([4.7, 0], [4.7 + e1[0] * s, e1[1] * s], 'hint', 2.5, 'A·e₁'), arr([3.5, 1.2], [3.5 + e2[0] * s, 1.2 + e2[1] * s], 'hint', 2.5, 'A·e₂'), pt([4.7, 0], 'hint', 4), pt([3.5, 1.2], 'hint', 4)],
       [note([-4.2, -1.8], eig2(A)[0]!.im === 0 ? 'real λ: no spin' : 'complex λ: spins', 15)],
-      [note([-4.2, -2.6], eigText(A), 16)],
+      portTrail(A),
     ];
   },
   misconceptions: [
@@ -586,26 +643,76 @@ const placeFlow = defineProbe<ExpI, V2>({
     ...[-3, -2, -1, 1, 2, 3, 4, 5, 6].map((x) => txt([x, -0.3], String(x), 11, 'fixed')),
     ...[-3, -2, -1, 1, 2, 3].map((y) => txt([-0.3, y], String(y), 11, 'fixed')),
     txt([-6.6, -1.0], i.k === 'rot' ? 't = π/2' : `t = ${n(i.t)}`, 20)),
-  widget: (i) => ({ k: 'point', start: i.p, snap: 0.5 }),
+  widget: (i) => ({ k: 'point', start: [i.p[0] + 0.5, i.p[1] + 0.5], snap: 0.5 }),
   truth: (i) => applyM(expM(i), i.p),
   tolerance: 0.2,
-  reveal: (i) => [...clipPts(flowPath((x) => mulA(expA(i), x), i.p, i.t, 80), EXP_VIEW, 'truth', 2.5), truthPoint(applyM(expM(i), i.p), 'x(t)')],
+  reveal: (i) => [...clipPts(flowPath((x) => mulA(expA(i), x), i.p, i.t, 80), EXP_VIEW, 'truth', 2.5), truthPoint(applyM(expM(i), i.p), 'x(t)'),
+    truthText([-6.6, -3.4], i.k === 'diag' ? `x₁ ${i.a > 0 ? '×2' : i.a < 0 ? '÷2' : 'stays'}, x₂ ${i.b > 0 ? '×2' : '÷2'}` : i.k === 'rot' ? '¼ turn left' : `x₁ + ${n(i.t)}·x₂`, 15)],
   hints: (i) => {
-    const half = last(flowPath((x) => mulA(expA(i), x), i.p, i.t / 2, 60));
-    const dir: El2[] = i.k === 'diag'
-      ? [note([-6.6, -1.9], `x₁ ${i.a > 0 ? '×2' : i.a < 0 ? '÷2' : 'stays'}, x₂ ${i.b > 0 ? '×2' : '÷2'}`.replace('×2', i.t === 1 ? '×2' : '×4'), 15)]
-      : i.k === 'rot' ? [note([-6.6, -1.9], 'turns left', 15)] : [note([-6.6, -1.9], 'slides along x₁', 15)];
+    const path = flowPath((x) => mulA(expA(i), x), i.p, i.t / 2, 60), half = last(path);
+    const Ap = mulA(expA(i), i.p), m = Math.hypot(Ap[0], Ap[1]) || 1;
     return [
       [ring(i.p, 0.5)],
-      dir,
+      [nudge(i.p, [i.p[0] + (Ap[0] / m) * 1.3, i.p[1] + (Ap[1] / m) * 1.3]), note([-6.6, -1.9], 'starts along A x', 15)],
       [note([-7.3, -2.6], 'e^(At) =', 15), { k: 'matrix', at: [-5.6, -2.3], rows: expM(i).map((r) => r.map((v) => Number(v.toFixed(2)))), cell: 26, role: 'hint' }],
-      [mark(half, 'halfway')],
+      [...clipPts(path, EXP_VIEW, 'hint', 2, { dash: true }), mark(half, 'halfway')],
     ];
   },
   misconceptions: [{
     test: (q, i) => { const Ap = mulA(expA(i), i.p); return Math.hypot(q[0] - Ap[0], q[1] - Ap[1]) < 0.3 || Math.hypot(q[0] - i.p[0] - Ap[0], q[1] - i.p[1] - Ap[1]) < 0.3; },
     hint: () => [note([2, 3.5], 'flow with e^(At), not A', 14)],
   }],
+});
+
+// Start on an eigenvector: the state slides along its line, x(t) = e^(λt)·x(0).
+interface ElI { s: 1 | -1; p: V2; t: number }
+/** λ for the direction of x(0): A = s·ln 2·[0 1; 1 0] has λ = s·ln 2 on (1, 1) and −s·ln 2 on (1, −1). */
+const elLam = ({ s, p }: ElI) => (p[0] * p[1] > 0 ? s : -s) * LN2;
+const elAt = (i: ElI, t: number): V2 => { const g = Math.exp(elLam(i) * t); return [i.p[0] * g, i.p[1] * g]; };
+const EL_STARTS: V2[] = [[1, 1], [-1, -1], [0.5, 0.5], [1.5, 1.5], [-1.5, -1.5], [2, -2], [-2, 2], [1, -1], [-1, 1], [3, -3], [-3, 3], [2, 2]];
+const eigenLine = defineProbe<ElI, V2>({
+  id: 'ode.linear-systems/eigen-line', concept: 'ode.linear-systems', pattern: 'place-point', prompt: 'Where is x(t) = e^(At) x(0)?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const i: ElI = { s: r.sign() as 1 | -1, p: r.pick(EL_STARTS), t: r.pick([1, 2]) }, q = elAt(i, i.t);
+      if (q[0] < -3.8 || q[0] > 6.8 || Math.abs(q[1]) > 3.6) continue;
+      return i;
+    }
+  },
+  scene: (i) => scene2(EXP_VIEW,
+    ...[-3, -2, -1, 1, 2, 3].map((y) => seg([-4, y], [7, y], 'fixed', 0.7, { opacity: 0.5 })),
+    ...[-3, -2, -1, 1, 2, 3, 4, 5, 6].map((x) => seg([x, -3.8], [x, 3.8], 'fixed', 0.7, { opacity: 0.5 })),
+    seg([-4, 0], [7, 0], 'fixed', 1.6), seg([0, -3.8], [0, 3.8], 'fixed', 1.6),
+    ...[-3, -2, -1, 1, 2, 3, 4, 5, 6].map((x) => txt([x, -0.3], String(x), 11, 'fixed')),
+    ...[-3, -2, -1, 1, 2, 3].map((y) => txt([-0.3, y], String(y), 11, 'fixed')),
+    pt(i.p, 'accent', 8, 'x(0)'),
+    txt([-8.3, 2.8], 'A =', 20),
+    { k: 'matrix', at: [-7.6, 3.3], rows: [[0, lnText(i.s)], [lnText(i.s), 0]], cell: 44 },
+    txt([-6.6, -1.0], `t = ${i.t}`, 20)),
+  widget: () => ({ k: 'point', start: [5.5, -3], snap: 0.25 }),
+  truth: (i) => elAt(i, i.t),
+  tolerance: 0.2,
+  reveal: (i) => {
+    const q = elAt(i, i.t), lam = elLam(i);
+    return [seg(i.p, q, 'truth', 4), truthPoint(q, 'x(t)'), truthText([-6.6, -1.9], 'e^(λt)·x(0)', 16),
+      truthText([-6.6, -2.7], `λ = ${lam > 0 ? '' : '−'}ln 2: ${lam > 0 ? '×' : '÷'}${2 ** i.t}`, 15)];
+  },
+  hints: (i) => {
+    const u = normalize(i.p), L = 9, Ap = mulA([[0, i.s * LN2], [i.s * LN2, 0]], i.p), grow = elLam(i) > 0;
+    const far: V2 = [u[0]! * L, u[1]! * L], ln = clipPts([[-far[0], -far[1]], far], [-4, -3.8, 7, 3.8], 'hint', 2, { dash: true });
+    const side: V2 = grow ? [u[0]! * L, u[1]! * L] : [0, 0];
+    return [
+      [ring(i.p, 0.5), ...ln],
+      [arr(i.p, [i.p[0] + Ap[0], i.p[1] + Ap[1]], 'hint', 3, 'A x'), note([-6.6, -1.9], 'A x ∥ x', 15)],
+      [...clipPts([i.p, side], [-4, -3.8, 7, 3.8], 'hint', 7, { opacity: 0.4 }), note([-6.6, -2.6], 'stays on line', 15)],
+      [mark(elAt(i, i.t / 2), `t = ${n(i.t / 2)}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => { const w = elAt({ ...i, s: (-i.s) as 1 | -1 }, i.t); return Math.hypot(q[0] - w[0], q[1] - w[1]) < 0.3; }, hint: (i) => [note([2, 3.4], elLam(i) > 0 ? 'A x points outward' : 'A x points inward', 14)] },
+    { test: (q, i) => Math.abs(q[0] * i.p[1] - q[1] * i.p[0]) > 0.5 * Math.hypot(...i.p), hint: () => [note([2, 3.4], 'it stays on this line', 14)] },
+    { test: (q, i) => i.t === 2 && (() => { const w = elAt(i, 1); return Math.hypot(q[0] - w[0], q[1] - w[1]) < 0.3; })(), hint: () => [note([2, 3.4], 'that is only t = 1', 14)] },
+  ],
 });
 
 // ═════════════════════════ ode.equilibrium ═════════════════════════
@@ -645,6 +752,15 @@ const findRest = defineProbe<EqI, V2>({
 interface CntI { roots: number[]; dbl: number; s: 1 | -1 }
 const cntF = ({ roots, dbl, s }: CntI) => (x: number) => 2.4 * s * roots.reduce((acc, r, k) => acc * Math.tanh(x - r) ** (k === dbl ? 2 : 1), 1);
 const CNT_VIEW: Box = [-6, -3.2, 6, 3.2];
+/** Where the 'ẋ = 0 line' note fits: under the axis where the curve is well above it (else above where it is well below). */
+function cntNoteAt(i: CntI): V2 {
+  const f = cntF(i), span = (X: number) => xsOf(X - 0.8, X + 0.8, 9).map(f);
+  for (const X of [3, -3, 1, -1, 5, -5]) {
+    if (span(X).every((y) => y > 0.9)) return [X, -0.45];
+    if (span(X).every((y) => y < -0.9)) return [X, 0.45];
+  }
+  return [3.6, -2.85];
+}
 const countRest = defineProbe<CntI, number>({
   id: 'ode.equilibrium/count-rest', concept: 'ode.equilibrium', pattern: 'count', prompt: 'How many resting points?', difficulty: 2,
   generate: (r) => {
@@ -658,7 +774,7 @@ const countRest = defineProbe<CntI, number>({
   truth: ({ roots }) => roots.length,
   reveal: ({ roots }) => [...roots.map((r) => truthPoint([r, 0])), truthText([3.6, 2.7], `${roots.length} rest points`, 18)],
   hints: (i) => [
-    [seg([-5.6, 0], [5.6, 0], 'hint', 4, { opacity: 0.6 }), note([3.6, -0.45], 'ẋ = 0 line', 14)],
+    [seg([-5.6, 0], [5.6, 0], 'hint', 4, { opacity: 0.6 }), note(cntNoteAt(i), 'ẋ = 0 line', 14)],
     [note([3.6, 2.7], 'rest where ẋ = 0', 15)],
     [mark([i.roots[0]!, 0], 'one')],
     i.dbl >= 0 ? [ring([i.roots[i.dbl]!, 0], 0.5), note([i.roots[i.dbl]!, -0.9], 'touching counts', 13)]
@@ -667,6 +783,57 @@ const countRest = defineProbe<CntI, number>({
   misconceptions: [
     { test: (p, i) => i.dbl >= 0 && p === i.roots.length - 1, hint: (i) => [note([i.roots[i.dbl]!, 1.1], 'touching counts too', 14)] },
     { test: (p, i) => p > i.roots.length, hint: () => [note([3.6, 1.9], 'zeros, not bumps', 14)] },
+  ],
+});
+
+// Start a state exactly on a rest point (or just beside it) and sketch x(t).
+// Left: ẋ = f(x) drawn sideways (x up, ẋ to the right, centre X = SH_FX); right: t–x axes, world X = 2t.
+interface ShI { roots: number[]; s: 1 | -1; r: number; d: number }
+const SH_S = 2, SH_T = 6, SH_FX = -3.6, SH_VIEW: Box = [-6.4, -3.8, 13.4, 4.4];
+const shF = ({ roots, s }: ShI) => (x: number) => 1.5 * s * roots.reduce((acc, r) => acc * Math.tanh(x - r), 1);
+const shX0 = (i: ShI) => i.roots[i.r]! + i.d;
+const shSol = (i: ShI, x0 = shX0(i)) => solve1((_t, x) => shF(i)(x), x0, SH_T);
+const shTruth = (i: ShI) => { const f = shSol(i); return xsOf(0, SH_S * SH_T, 31).map((X) => clamp(f(X / SH_S), -3.3, 3.3)); };
+const SH_ROOTS = [[0], [-2, 2], [-2, 0, 2], [-1.5, 1.5], [-2, 1], [-1, 2]];
+const startHere = defineProbe<ShI, number[]>({
+  id: 'ode.equilibrium/start-here', concept: 'ode.equilibrium', pattern: 'sketch-curve', prompt: 'Sketch x(t) from the marked dot.', difficulty: 2,
+  generate: (r) => { const roots = r.pick(SH_ROOTS); return { roots, s: r.sign() as 1 | -1, r: r.int(0, roots.length - 1), d: r.pick([0, 0, 0.5, -0.5]) }; },
+  scene: (i) => {
+    const f = shF(i), x0 = shX0(i), others = [-0.5, 0, 0.5].map((d) => i.roots[i.r]! + d).filter((x) => Math.abs(x - x0) > 0.1);
+    return scene2(SH_VIEW,
+      arr([SH_FX, -3.5], [SH_FX, 3.7], 'fixed', 1.6), txt([SH_FX - 0.35, 3.6], 'x', 15, 'fixed'),
+      txt([SH_FX + 1.5, -3.5], 'ẋ > 0', 12, 'fixed'), txt([SH_FX - 1.5, -3.5], 'ẋ < 0', 12, 'fixed'),
+      ...clipPts(xsOf(-3.4, 3.4, 140).map((y): V2 => [SH_FX + 0.9 * f(y), y]), SH_VIEW, 'given', 2.5),
+      txt([SH_FX, 4.1], 'ẋ = f(x)', 20),
+      ...tAxes(SH_S * SH_T, -3.5, 3.7, 't', 'x', intTicks(SH_T, SH_S)),
+      ...[-3, -2, -1, 1, 2, 3].map((y) => txt([-0.45, y], n(y), 11, 'fixed')),
+      ...others.map((x) => pt([0, x], 'fixed', 5)),
+      pt([0, x0], 'accent', 9));
+  },
+  widget: () => ({ k: 'sketch', from: 0, to: SH_S * SH_T, samples: 31, yMin: -3.4, yMax: 3.4 }),
+  truth: shTruth,
+  judge: (p, i) => { const e = rms(p, shTruth(i)), e0 = Math.abs(p[0]! - shX0(i)); return { ok: e <= 0.45 && e0 <= 0.35, err: Math.max(e, e0) }; },
+  reveal: (i) => {
+    const x0 = shX0(i);
+    return [...[-0.5, 0, 0.5].flatMap((d) => { const g = shSol(i, i.roots[i.r]! + d), w = Math.abs(i.roots[i.r]! + d - x0) < 0.1 ? 3 : 1.5;
+      return plot((X) => clamp(g(X / SH_S), -3.6, 3.6), 0, SH_S * SH_T, [0, -3.5, 12.5, 3.5], 'truth', w, w < 2 ? { dash: true } : {}); }),
+    truthText([SH_S * SH_T - 1.5, 4.0], i.d === 0 ? 'rests forever' : 'leaves or settles', 15)];
+  },
+  hints: (i) => {
+    const f = shF(i), x0 = shX0(i), g = f(x0), path = shSol(i);
+    const restLines = i.roots.map((r) => seg([0, r], [SH_S * SH_T, r], 'hint', 2, { dash: true }));
+    return [
+      [ring([SH_FX + 0.9 * g, x0], 0.45), seg([SH_FX + 0.9 * g, x0], [0, x0], 'hint', 1.5, { dash: true })],
+      i.d === 0 ? [note([SH_FX + 1.6, x0 + 0.5], 'ẋ = 0 here', 14)]
+        : [nudge([0, x0], [1.2, x0 + Math.sign(g) * 0.9], g > 0 ? 'ẋ > 0: up' : 'ẋ < 0: down')],
+      i.d === 0 ? [note([6, 4.0], 'nothing pushes it', 14)] : [...restLines, note([6, 4.0], 'rest lines block', 14)],
+      plot((X) => clamp(path(X / SH_S), -3.4, 3.4), 0, SH_S * 1.5, [0, -3.5, 12.5, 3.5], 'hint', 3),
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => i.d === 0 && Math.max(...p) - Math.min(...p) > 0.6, hint: () => [note([6, 3.3], 'ẋ = 0: it never moves', 14)] },
+    { test: (p, i) => i.d !== 0 && (last(p) - shX0(i)) * shF(i)(shX0(i)) < 0 && Math.abs(last(p) - shX0(i)) > 0.3, hint: () => [note([6, 3.3], 'sign of f: which way', 14)] },
+    { test: (p, i) => i.d !== 0 && i.roots.some((r) => (shX0(i) - r) * (last(p) - r) < 0 && Math.abs(last(p) - r) > 0.3), hint: () => [note([6, 3.3], 'it can’t cross rest', 14)] },
   ],
 });
 
@@ -712,33 +879,44 @@ const pendArc = defineProbe<PendI, number[]>({
   ],
 });
 
-// In the pendulum's phase plane, where is the state when it next stops?
-interface StopI { th0: number }
+// In the pendulum's phase plane, where is the state when it next stops (ω = 0)?
+interface StopI { th0: number; w0: number }
 const STOP_VIEW: Box = [-4.8, -2.7, 4.8, 2.7];
+const pendF = ([t, w]: V2): V2 => [w, -Math.sin(t)];
+/** Next stop: the energy curve ½ω² − cos θ = const meets ω = 0 on the side the state is moving to. */
+const stopTh = ({ th0, w0 }: StopI) => (w0 === 0 ? -th0 : Math.sign(w0) * Math.acos(Math.cos(th0) - (w0 * w0) / 2));
+/** The flow from the start up to the next stop (first change of sign of ω after it starts moving). */
+function stopPath(i: StopI): V2[] {
+  const path = flowPath(pendF, [i.th0, i.w0], 12, 1200), s0 = Math.sign(path[1]![1]);
+  const k = path.findIndex((p, j) => j > 1 && Math.sign(p[1]) !== s0);
+  return path.slice(0, k < 0 ? path.length : k + 1);
+}
 const nextStop = defineProbe<StopI, V2>({
   id: 'ode.phase-portraits/next-stop', concept: 'ode.phase-portraits', pattern: 'place-point', prompt: 'Where is the state when it next stops?', difficulty: 3,
-  generate: (r) => ({ th0: r.sign() * r.pick([1, 1.5, 2, 2.5]) }),
-  scene: ({ th0 }) => scene2(STOP_VIEW,
-    { k: 'field', f: ([t, w]) => [w, -Math.sin(t)], step: 0.5, role: 'fixed' },
+  generate: (r) => r() < 0.25 ? { th0: r.sign() * r.pick([1, 1.5, 2, 2.5]), w0: 0 } : { th0: r.pick([0, 0.5, -0.5, 1, -1]), w0: r.sign() * r.pick([0.8, 1.2]) },
+  scene: ({ th0, w0 }) => scene2(STOP_VIEW,
+    { k: 'field', f: pendF, step: 0.5, role: 'fixed' },
     arr([-4.6, 0], [4.6, 0], 'fixed', 1.6), arr([0, -2.6], [0, 2.6], 'fixed', 1.6), txt([4.6, -0.3], 'θ', 16, 'fixed'), txt([-0.3, 2.5], 'ω', 16, 'fixed'),
-    pt([th0, 0], 'accent', 8, 'released'), txt([-3.2, 2.3], 'θ̇ = ω, ω̇ = −sin θ', 15)),
+    ...[-3, -2, -1, 1, 2, 3].flatMap((x): El2[] => [seg([x, -0.08], [x, 0.08], 'fixed', 1.5), txt([x, -0.3], String(x), 11, 'fixed')]),
+    ...[-2, -1, 1, 2].flatMap((y): El2[] => [seg([-0.08, y], [0.08, y], 'fixed', 1.5), txt([-0.3, y], String(y), 11, 'fixed')]),
+    pt([th0, w0], 'accent', 8, 'start'), txt([-3.2, 2.3], 'θ̇ = ω, ω̇ = −sin θ', 15)),
   widget: () => ({ k: 'point', start: [0, 0], snap: 0.1 }),
-  truth: ({ th0 }) => [-th0, 0],
+  truth: (i) => [stopTh(i), 0],
   tolerance: 0.2,
-  reveal: ({ th0 }) => [...clipPts(flowPath(([t, w]) => [w, -Math.sin(t)], [th0, 0], 30, 900).slice(0, 900), STOP_VIEW, 'truth', 2), truthPoint([-th0, 0], 'stops')],
-  hints: ({ th0 }) => {
-    const path = flowPath(([t, w]) => [w, -Math.sin(t)], [th0, 0], 12, 600);
-    const k0 = path.findIndex((p, k) => k > 0 && Math.sign(p[0]) !== Math.sign(th0));
+  reveal: (i) => [...clipPts(flowPath(pendF, [i.th0, i.w0], 30, 900), STOP_VIEW, 'truth', 2), truthPoint([stopTh(i), 0], 'stops')],
+  hints: (i) => {
+    const { th0, w0 } = i, d = pendF([th0, w0]), m = Math.hypot(d[0], d[1]) || 1, path = stopPath(i);
     return [
-      [ring([th0, 0], 0.4), note([th0, 0.6], 'ω = 0', 14)],
-      [nudge([th0, 0], [th0 * 0.85, -Math.sign(th0) * 0.8], 'falls back')],
-      [seg([0, -2.6], [0, 2.6], 'hint', 2, { dash: true }), note([1.6 * -Math.sign(th0), 2.3], 'mirror side', 14)],
-      [poly(path.slice(0, Math.max(2, k0)), 'hint', 2.5)],
+      [ring([th0, w0], 0.4), note([th0, w0 + (w0 < 0 ? -0.6 : 0.6)], `ω = ${n(w0)}`, 14)],
+      [nudge([th0, w0], [th0 + (d[0] / m) * 0.9, w0 + (d[1] / m) * 0.9], w0 === 0 ? 'falls back' : 'follow arrows')],
+      [poly(path.slice(0, Math.max(2, Math.round(path.length * 0.3))), 'hint', 2.5, { dash: true })],
+      [poly(path.slice(0, Math.max(2, Math.round(path.length * 0.85))), 'hint', 2.5)],
     ];
   },
   misconceptions: [
-    { test: (q, { th0 }) => Math.abs(q[0]) < 0.3 && Math.abs(q[1]) > 0.5 && Math.abs(th0) > 0, hint: () => [note([0, -2.3], 'stopped means ω = 0', 14)] },
-    { test: (q, { th0 }) => Math.hypot(q[0] - th0, q[1]) < 0.2, hint: () => [note([0, -2.3], 'other side', 14)] },
+    { test: (q) => Math.abs(q[1]) > 0.5, hint: () => [note([0, -2.3], 'stopped means ω = 0', 14)] },
+    { test: (q, i) => Math.hypot(q[0] + stopTh(i), q[1]) < 0.2 && Math.abs(stopTh(i)) > 0.3, hint: (i) => [note([0, -2.3], i.w0 === 0 ? 'it swings across' : 'it goes the way ω says', 14)] },
+    { test: (q, i) => i.w0 !== 0 && Math.hypot(q[0] - i.th0, q[1]) < 0.2, hint: () => [note([0, -2.3], 'ω ≠ 0: it moves', 14)] },
   ],
 });
 
@@ -903,7 +1081,12 @@ const sketchDamp = defineProbe<DampI, number[]>({
   widget: () => ({ k: 'sketch', from: 0, to: W_S * W_T, samples: 41, yMin: -3.8, yMax: 3.8 }),
   truth: dampTruth,
   judge: sketchJudge(dampTruth, 0.5),
-  reveal: (i) => { const s = dampSol(i); return plot((X) => s(X / W_S), 0, W_S * W_T, W_VIEW, 'truth', 3); },
+  reveal: (i) => {
+    const s = dampSol(i), env = (X: number) => Math.abs(i.x0) * Math.exp((-i.c * X) / (2 * W_S));
+    return [...plot((X) => s(X / W_S), 0, W_S * W_T, W_VIEW, 'truth', 3),
+      ...plot(env, 0, W_S * W_T, W_VIEW, 'truth', 1.5, { dash: true }), ...plot((X) => -env(X), 0, W_S * W_T, W_VIEW, 'truth', 1.5, { dash: true }),
+      truthText([W_S * W_T - 0.8, env(W_S * W_T) + 0.45], `e^(−${n(i.c)}t/2)`, 13)];
+  },
   hints: (i) => {
     const s = dampSol(i), env = (X: number) => Math.abs(i.x0) * Math.exp((-i.c * X) / (2 * W_S)), wd = Math.sqrt(4 - (i.c * i.c) / 4), tr = PI / wd;
     return [
@@ -919,31 +1102,37 @@ const sketchDamp = defineProbe<DampI, number[]>({
   ],
 });
 
-// Four damping levels: which x(t) belongs to the given c?
-const DAMP_CS = [0, 1, 4, 10];
-interface DcI { c: number; order: number[] }
-const dampCurve = (c: number) => { const path = flowPath(([x, v]) => [v, -4 * x - c * v], [2, 0], 8, 400); return (t: number) => path[clamp(Math.round((t / 8) * 400), 0, 400)]![0]; };
+// Four damping levels: which x(t) belongs to the given c? The spring k varies, so the same c can mean
+// light or heavy friction: compare c with the no-swing value c* = 2√k.
+const DAMP_LV = [0, 0.25, 1, 2.5];          // c as a multiple of c*
+interface DcI { k: number; lv: number; order: number[] }
+const dcStar = (k: number) => 2 * Math.sqrt(k);
+const dcC = (k: number, lv: number) => DAMP_LV[lv]! * dcStar(k);
+const dampCurve = (k: number, c: number) => { const path = flowPath(([x, v]) => [v, -k * x - c * v], [2, 0], 8, 400); return (t: number) => path[clamp(Math.round((t / 8) * 400), 0, 400)]![0]; };
 const DC_MINI: Box = [-0.6, -2.6, 8.6, 2.6];
+const kEq = (k: number) => `ẍ = −${k === 1 ? '' : k}x − c ẋ`;
 const pickDamp = defineProbe<DcI, number>({
   id: 'ode.damping/pick-curve', concept: 'ode.damping', pattern: 'pick-picture', prompt: 'Which x(t) has this much friction?', difficulty: 3,
-  generate: (r) => ({ c: r.pick(DAMP_CS), order: r.shuffle([0, 1, 2, 3]) }),
-  scene: ({ c }) => scene2([-1.2, -2, 11.2, 3.2],
-    { k: 'numberline', from: 0, to: 10, step: 1, role: 'fixed' },
-    pt([c, 0], 'accent', 9), txt([c, 0.6], `c = ${c}`, 20, 'accent'),
-    txt([5, 2.5], 'ẍ = −4x − c ẋ', 26), txt([5, 1.6], 'x(0) = 2, at rest', 15)),
-  widget: ({ order }) => ({ k: 'choice', options: order.map((j) => scene2(DC_MINI, ...tAxes(8, -2.4, 2.4, 't', 'x'), ...plot(dampCurve(DAMP_CS[j]!), 0, 8, DC_MINI, 'given', 2.5))) }),
-  truth: ({ c, order }) => order.indexOf(DAMP_CS.indexOf(c)),
-  reveal: ({ c }) => [truthText([5, -1.5], c === 0 ? 'swings forever' : c < 4 ? 'shrinking swings' : c === 4 ? 'fastest, no swing' : 'slow creep back', 20)],
-  hints: ({ c }) => [
+  generate: (r) => ({ k: r.pick([1, 4, 9]), lv: r.int(0, 3), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ k, lv }) => { const c = dcC(k, lv); return scene2([-1.2, -2.2, 16.2, 3.2],
+    { k: 'numberline', from: 0, to: 15, step: 1, role: 'fixed' },
+    pt([c, 0], 'accent', 9), txt([c, 0.6], `c = ${n(c)}`, 20, 'accent'),
+    txt([7.5, 2.5], kEq(k), 26), txt([7.5, 1.6], 'x(0) = 2, at rest', 15)); },
+  widget: ({ k, order }) => ({ k: 'choice', options: order.map((j) => scene2(DC_MINI, ...tAxes(8, -2.4, 2.4, 't', 'x'), ...plot(dampCurve(k, dcC(k, j)), 0, 8, DC_MINI, 'given', 2.5))) }),
+  truth: ({ lv, order }) => order.indexOf(lv),
+  reveal: ({ k, lv }) => [truthText([7.5, -1.6], lv === 0 ? 'swings forever' : lv === 1 ? 'shrinking swings' : lv === 2 ? 'fastest, no swing' : 'slow creep back', 20),
+    truthText([dcStar(k), -0.95], `c* = ${n(dcStar(k))}`, 15)],
+  hints: ({ k, lv }) => { const c = dcC(k, lv), cs = dcStar(k); return [
     [ring([c, 0], 0.5)],
-    [note([5, -1.0], 'more c, fewer swings', 15)],
-    [mark([4, 0]), note([4, -0.75], 'c = 4: no swing', 13)],
-    [note([5, -1.6], c > 4 ? 'past 4: slower' : c === 4 ? 'just enough' : 'below 4: swings', 15)],
-  ],
+    [note([7.5, -1.0], 'more c, fewer swings', 15)],
+    [mark([cs, 0]), note([cs, 1.25], '2√k: no swing', 13)],
+    [note([7.5, -1.6], lv === 0 ? 'no friction' : c > cs ? 'past 2√k: slower' : c === cs ? 'just enough' : 'below 2√k: swings', 15)],
+  ]; },
   misconceptions: [
-    { test: (p, i) => (i.c === 10 && DAMP_CS[i.order[p]!] === 4) || (i.c === 4 && DAMP_CS[i.order[p]!] === 10), hint: () => [note([8.5, 1.6], 'big c: slow', 14)] },
-    { test: (p, i) => i.c >= 4 && DAMP_CS[i.order[p]!]! < 4, hint: () => [note([8.5, 1.6], 'c ≥ 4: no swing', 14)] },
-    { test: (p, i) => i.c === 0 && DAMP_CS[i.order[p]!] !== 0, hint: () => [note([8.5, 1.6], 'c = 0: no loss', 14)] },
+    { test: (p, i) => (i.lv === 3 && i.order[p] === 2) || (i.lv === 2 && i.order[p] === 3), hint: () => [note([13, 1.6], 'too much c: slow', 14)] },
+    { test: (p, i) => i.lv >= 2 && i.order[p]! < 2, hint: () => [note([13, 1.6], 'c ≥ 2√k: no swing', 14)] },
+    { test: (p, i) => i.lv === 1 && i.order[p]! >= 2, hint: () => [note([13, 1.6], 'c < 2√k: it swings', 14)] },
+    { test: (p, i) => i.lv === 0 && i.order[p] !== 0, hint: () => [note([13, 1.6], 'c = 0: no loss', 14)] },
   ],
 });
 
@@ -976,18 +1165,19 @@ const pairPick = defineProbe<PairI, number>({
   truth: ({ order }) => order.indexOf('real'),
   reveal: ({ f }) => pathEls(pairPaths(f, 'real'), 'truth'),
   hints: ({ f }) => {
-    const E = EX_FIELDS[f]!, q: V2 = [-1.5, -1.5], d = E.F(q), m = Math.hypot(d[0], d[1]) || 1;
+    const E = EX_FIELDS[f]!, cr = pairPaths(f, 'cross'), A = cr[0]!, B = cr[1]!, k = 60, q = A[k]!;
+    const tA = unitV([A[k + 1]![0] - A[k - 1]![0], A[k + 1]![1] - A[k - 1]![1]]), tB = unitV([B[k + 1]![0] - B[k - 1]![0], B[k + 1]![1] - B[k - 1]![1]]);
     return [
-      [ring(q, 0.6), arr(q, [q[0] + (d[0] / m) * 0.9, q[1] + (d[1] / m) * 0.9], 'hint', 3)],
-      [note([-4.6, 2.7], 'one arrow each', 15)],
-      [note([-4.6, 1.9], 'meeting = same future', 15)],
+      [ring(q, 0.6), arr(q, [q[0] + tA[0] * 0.9, q[1] + tA[1] * 0.9], 'hint', 3)],
+      [arr(q, [q[0] + tB[0] * 0.9, q[1] + tB[1] * 0.9], 'hint', 2), note([-4.6, 2.7], 'one arrow each', 15), note([-4.6, 1.9], 'only one fits', 15)],
+      clipPts(flowPath(E.F, E.B, E.T, 120), MINI3, 'hint', 2.5, { dash: true }),
       clipPts(flowPath(E.F, E.A, E.T, 120), MINI3, 'hint', 2.5),
     ];
   },
   misconceptions: [
-    { test: (p, i) => i.order[p] === 'cross', hint: () => [note([4.4, -2.7], 'crossing: two arrows?', 14)] },
-    { test: (p, i) => i.order[p] === 'merge', hint: () => [note([4.4, -2.7], 'run it backward', 14)] },
-    { test: (p, i) => i.order[p] === 'split', hint: () => [note([4.4, -2.7], 'one future only', 14)] },
+    { test: (p, i) => i.order[p] === 'cross', hint: (i) => [ring(pairPaths(i.f, 'cross')[0]![60]!, 0.4), note([4.4, -2.7], 'crossing: two arrows?', 14)] },
+    { test: (p, i) => i.order[p] === 'merge', hint: (i) => [ring(pairPaths(i.f, 'merge')[0]![60]!, 0.4), note([4.4, -2.7], 'run it backward', 14)] },
+    { test: (p, i) => i.order[p] === 'split', hint: (i) => [ring(pairPaths(i.f, 'split')[0]![0]!, 0.4), note([4.4, -2.7], 'one future only', 14)] },
   ],
 });
 
@@ -1194,7 +1384,7 @@ const slowTwice = defineProbe<SlI, number>({
 // ═════════════════════════ ode.lipschitz ═════════════════════════
 type ConeK = 'sinIn' | 'lineIn' | 'waveIn' | 'sqrt' | 'steep' | 'square' | 'cubic';
 const CONE_F: Record<ConeK, (L: number) => (x: number) => number> = {
-  sinIn: (L) => (x) => 0.8 * L * Math.sin(x), lineIn: (L) => (x) => -0.5 * L * x, waveIn: (L) => (x) => 0.6 * L * x * Math.cos(x),
+  sinIn: (L) => (x) => 0.8 * L * Math.sin(x), lineIn: (L) => (x) => -0.5 * L * x, waveIn: (L) => (x) => 0.5 * L * x + 0.3 * L * Math.sin(x),   // slope ≤ 0.8 L everywhere
   sqrt: (L) => (x) => Math.sign(x) * Math.sqrt(Math.abs(x)) * Math.max(1.2, L), steep: (L) => (x) => 1.7 * L * x,
   square: (L) => (x) => 0.7 * L * x * x, cubic: (L) => (x) => -0.3 * L * x ** 3,
 };
@@ -1215,7 +1405,13 @@ const coneStay = defineProbe<ConeI, number>({
     txt([-4.6, 2.2], `slope ±${n(L)}`, 20), txt([4.6, 2.2], '|f(x) − f(0)| ≤ L|x|', 17)),
   widget: ({ L, opts }) => ({ k: 'choice', options: opts.map((o) => scene2(CONE_MINI, ...coneEls(L, 2.6), seg([-2.6, 0], [2.6, 0], 'fixed', 1), ...plot(CONE_F[o](L), -2.6, 2.6, CONE_MINI, 'given', 2.5))) }),
   truth: ({ good, opts }) => opts.indexOf(good),
-  reveal: ({ L, good }) => [...plot(CONE_F[good](L), -2.8, 2.8, [-2.8, -3, 2.8, 3], 'truth', 3), truthText([4.6, -2.2], 'never leaves', 18)],
+  // a second cone with its apex on the graph at x = 1.5: the bound holds from every point
+  reveal: ({ L, good }) => {
+    const f = CONE_F[good](L), c: V2 = [1.5, f(1.5)];
+    return [...plot(f, -2.8, 2.8, [-2.8, -3, 2.8, 3], 'truth', 3),
+      ...([1, -1] as const).map((sd) => poly(conePts(L, 1.1, sd).map((p) => P2(p[0] + c[0], p[1] + c[1])), 'truth', 1, { closed: true, fill: true, opacity: 0.25 })),
+      pt(c, 'truth', 5), truthText([4.6, -2.2], 'never leaves', 18)];
+  },
   hints: ({ L }) => [
     [ring([0, 0], 0.6), note([1.6, -0.6], 'look near 0', 14)],
     [note([4.6, 1.4], `steeper than ${n(L)} leaves`, 14)],
@@ -1386,17 +1582,31 @@ interface BlI { x0: number }
 const BL_S = 3, BL_T = 3, BL_VIEW: Box = [-1.3, -0.9, 11.4, 6.6];
 const blX = (x0: number) => (t: number) => (t < 1 / x0 ? Math.min(6, x0 / (1 - x0 * t)) : 6);
 const blTruth = ({ x0 }: BlI) => xsOf(0, BL_S * BL_T, 31).map((X) => blX(x0)(X / BL_S));
+/** The exponential look-alike x(0)·e^(x(0)t) (same start and start slope), capped at the chart top. */
+/** Keep only the samples before the escape (plus one step). */
+const blPick = (x0: number) => (ys: readonly number[]) => ys.filter((_, k) => (k * BL_T) / 30 < 1 / x0 + 0.1);
+const blExp = (x0: number) => xsOf(0, BL_S * BL_T, 31).map((X) => Math.min(6, x0 * Math.exp((x0 * X) / BL_S)));
 const blowUp = defineProbe<BlI, number[]>({
   id: 'ode.finite-escape/sketch-blowup', concept: 'ode.finite-escape', pattern: 'sketch-curve', prompt: 'Sketch x(t) for ẋ = x².', difficulty: 3,
-  generate: (r) => ({ x0: r.pick([0.5, 1, 2, 0.75]) }),
+  generate: (r) => ({ x0: r.pick([0.4, 0.5, 0.75, 1]) }),
   scene: ({ x0 }) => scene2(BL_VIEW, ...tAxes(BL_S * BL_T, -0.3, 6.3, 't', 'x', intTicks(BL_T, BL_S)),
     ...[1, 2, 3, 4, 5].map((y) => txt([-0.45, y], String(y), 11, 'fixed')),
     seg([0, 6], [BL_S * BL_T, 6], 'fixed', 1.2, { dash: true }), txt([BL_S * BL_T + 1.0, 6], 'off chart', 13, 'fixed'),
     pt([0, x0], 'accent', 7, `x(0) = ${n(x0)}`), txt([7, 4.6], 'ẋ = x²', 28)),
   widget: () => ({ k: 'sketch', from: 0, to: BL_S * BL_T, samples: 31, yMin: 0, yMax: 6 }),
   truth: blTruth,
-  judge: sketchJudge(blTruth, 0.6),
-  reveal: ({ x0 }) => [...plot((X) => x0 / (1 - (x0 * X) / BL_S), 0, BL_S / x0 - 0.01, [0, 0, 10, 6.2], 'truth', 3, {}, 400), seg([BL_S / x0, 0], [BL_S / x0, 6.2], 'truth', 1.5, { dash: true }), truthText([BL_S / x0 + 0.2, -0.55], `gone at t = ${n(1 / x0)}`, 14)],
+  // Past the escape time there is no solution, so only the samples before it are judged; the sketch must also
+  // reach the top by then, and must be nearer the escaping curve than the exponential x(0)·e^(x(0)t).
+  judge: (p, i) => {
+    const T = 1 / i.x0, ts = xsOf(0, BL_T, 31), pick = blPick(i.x0);
+    const e = rms(pick(p), pick(blTruth(i))), eExp = rms(pick(p), pick(blExp(i.x0)));
+    const top = Math.max(...p.filter((_, k) => ts[k]! <= T + 0.15)) >= 5.5;
+    return { ok: e <= 0.6 && top && e < eExp, err: e };
+  },
+  reveal: ({ x0 }) => [...plot((X) => x0 / (1 - (x0 * X) / BL_S), 0, BL_S / x0 - 0.01, [0, 0, 10, 6.2], 'truth', 3, {}, 400), seg([BL_S / x0, 0], [BL_S / x0, 6.2], 'truth', 1.5, { dash: true }),
+    poly([[BL_S / x0, 0], [BL_S * BL_T, 0], [BL_S * BL_T, 6.2], [BL_S / x0, 6.2]], 'fixed', 1, { closed: true, fill: true, opacity: 0.25 }),
+    txt([(BL_S / x0 + BL_S * BL_T) / 2, 3.2], 'no solution', 13, 'fixed'),
+    truthText([BL_S / x0 + 0.2, -0.55], `gone at t = ${n(1 / x0)}`, 14)],
   hints: ({ x0 }) => {
     const T = 1 / x0;
     return [
@@ -1407,7 +1617,7 @@ const blowUp = defineProbe<BlI, number[]>({
     ];
   },
   misconceptions: [
-    { test: (p, { x0 }) => rms(p, xsOf(0, BL_S * BL_T, 31).map((X) => Math.min(6, x0 * Math.exp((x0 * X) / BL_S)))) < 0.6, hint: () => [note([7, 3.0], 'x² beats e^t', 15)] },
+    { test: (p, { x0 }) => { const k = blPick(x0); return rms(k(p), k(blExp(x0))) < rms(k(p), k(blTruth({ x0 }))); }, hint: () => [note([7, 3.0], 'x² beats e^t', 15)] },
     { test: (p, { x0 }) => rms(p, xsOf(0, BL_S * BL_T, 31).map((X) => Math.min(6, x0 + x0 * x0 * (X / BL_S)))) < 0.6, hint: () => [note([7, 3.0], 'rate ∝ x²', 15)] },
   ],
 });
@@ -1430,17 +1640,64 @@ const escTime = defineProbe<EscI, number>({
   truth: ({ k, x0 }) => 1 / (k * x0),
   reveal: ({ k, x0 }) => { const T = 1 / (k * x0), sg = 0.5 / x0; return [...plot((t) => sg * x0 / (1 - k * x0 * t), 0, T * 0.995, [0, 0, 5, 3.4], 'truth', 3, {}, 400), seg([T, 0], [T, 3.4], 'truth', 1.5, { dash: true }), truthPoint([T, 0], `T = ${n(T)}`)]; },
   hints: ({ k, x0 }) => {
-    const T = 1 / (k * x0);
+    const T = 1 / (k * x0), T1 = 1 / x0, sg = 0.5 / x0;
+    // hint 2: beside this curve, the ẋ = x² curve from the same start (k = 1): the k-times-faster field
+    // reaches each height in 1/k of the time
+    const base: El2[] = k === 1 ? [] : [...plot((t) => sg * x0 / (1 - x0 * t), 0, Math.min(T1 / 3, 5), ESC_VIEW, 'hint', 2, { dash: true }),
+      note([Math.min(T1 / 3, 4.6) + 0.2, sg * x0 / (1 - x0 * Math.min(T1 / 3, 4.6)) + 0.35], 'ẋ = x²', 13)];
     return [
       [ring([0, 0.5], 0.35)],
-      [note([3.6, 1.6], 'each doubling quicker', 13)],
+      [...base, note([3.6, 1.6], k === 1 ? 'each doubling quicker' : k > 1 ? `${n(k)}× as fast` : `${n(1 / k)}× slower`, 13)],
       [mark([T / 2, 1], 'x doubled')],
-      [mark([(3 * T) / 4, 2], '×4'), ...(7 * T / 8 <= 5 ? [mark([(7 * T) / 8, 4 * 0.5 * 2 > 3.4 ? 3.3 : 4], '×8')] : [])],
+      [mark([(3 * T) / 4, 2], '×4'), ...(7 * T / 8 <= 5 ? [arr([(7 * T) / 8, 2.9], [(7 * T) / 8, 3.45], 'hint', 2.5, '×8 ↑')] : [])],
     ];
   },
   misconceptions: [
     { test: (p, { k, x0 }) => Math.abs(p - x0) < 0.13 && Math.abs(x0 - 1 / (k * x0)) > 0.2, hint: () => [note([3.6, 0.9], 'T = 1/(k·x(0))', 14)] },
     { test: (p) => p >= 4.9, hint: () => [note([3.6, 0.9], 'it does escape', 14)] },
+  ],
+});
+
+// The stepping stone to the escape time: for ẋ = x², each doubling of x takes half as long as the one before
+// (twice as far to go at four times the speed). Given the first doubling, when is x at 4 or 8 times its start?
+interface DbI { x0: number; m: 4 | 8 }
+const DB_VIEW: Box = [-0.5, -1.3, 5.2, 3.9], DB_SG = 0.4;   // x is drawn at height DB_SG·x/x(0)
+const dbTime = ({ x0, m }: DbI) => (1 - 1 / m) / x0;        // x0/(1 − x0 t) = m·x0
+const doublingTimes = defineProbe<DbI, number>({
+  id: 'ode.finite-escape/doubling-times', concept: 'ode.finite-escape', pattern: 'place-point', prompt: 'When does x reach the marked height?', difficulty: 2,
+  generate: (r) => ({ x0: r.pick([0.25, 0.5, 1]), m: r.pick([4, 8] as const) }),
+  scene: ({ x0, m }) => {
+    const d = 1 / (2 * x0), h = (q: number) => DB_SG * q;
+    return scene2(DB_VIEW, { k: 'numberline', from: 0, to: 4.5, step: 0.25, role: 'fixed' }, arr([0, 0], [0, 3.6], 'fixed', 1.5),
+      txt([4.9, -0.45], 't', 15, 'fixed'), txt([-0.3, 3.5], 'x', 15, 'fixed'),
+      ...plot((t) => h(1 / (1 - x0 * t)), 0, d, DB_VIEW, 'given', 3), pt([0, h(1)], 'accent', 7, `x(0) = ${n(x0)}`),
+      seg([0, h(2)], [d, h(2)], 'fixed', 1, { dash: true }), seg([d, 0], [d, h(2)], 'fixed', 1, { dash: true }), pt([d, h(2)], 'given', 6, '×2'),
+      { k: 'interval', a: 0, b: d, y: -0.85, role: 'given' }, txt([d / 2, -0.55], n(d), 13),
+      seg([0, h(m)], [4.5, h(m)], 'accent', 2, { dash: true }), txt([4.2, h(m) + 0.3], `x = ${n(m * x0)}`, 15, 'accent'),
+      txt([3.4, 3.6], 'ẋ = x²', 22));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 4.5, step: 0.125, start: 0, display: 'numberline' }),
+  truth: dbTime,
+  tolerance: 0.07,
+  reveal: (i) => {
+    const T = 1 / i.x0, h = (q: number) => DB_SG * q;
+    const bars = Array.from({ length: 5 }, (_, j) => { const a = T * (1 - 2 ** -j), b = T * (1 - 2 ** -(j + 1)); const y = -0.85 + (j % 2) * 0.16; return seg([a, y], [b, y], 'truth', 6 - j); });
+    return [...plot((t) => h(1 / (1 - i.x0 * t)), 0, Math.min(dbTime(i) + 0.02, 4.5), DB_VIEW, 'truth', 3), ...bars,
+      seg([T, 0], [T, 3.6], 'truth', 1.5, { dash: true }), truthText([Math.min(T, 4.4), 3.75], 'wall', 13),
+      truthPoint([dbTime(i), 0], `t = ${n(dbTime(i))}`), truthText([2.4, 1.6], 'halves each time', 15)];
+  },
+  hints: (i) => {
+    const d = 1 / (2 * i.x0), h = (q: number) => DB_SG * q;
+    return [
+      [ring([d / 2, -0.85], 0.5), note([d / 2, -1.15], 'first doubling', 13)],
+      [arr([0, h(1)], [0.35, h(1) + 0.35 * DB_SG * i.x0 * 1], 'hint', 2.5), arr([d, h(2)], [d + 0.35, h(2) + 0.35 * 4 * DB_SG * i.x0], 'hint', 2.5), note([2.4, 2.6], 'speed ×4, way ×2', 14)],
+      [bracket(d, 2 * d, -0.85)],
+      [{ k: 'interval', a: d, b: d + d / 2, y: -0.85, role: 'hint' }, note([d * 1.25, -1.15], `${n(d)} ÷ 2`, 13), ...(i.m === 8 ? [mark([d * 1.5, h(4)], '×4')] : [])],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => Math.abs(p - (i.m === 4 ? 2 : 3) / (2 * i.x0)) < 0.07, hint: () => [note([2.4, 2.0], 'each doubling is quicker', 14)] },
+    { test: (p, i) => Math.abs(p - 1 / i.x0) < 0.07, hint: () => [note([2.4, 2.0], 'that is the wall', 14)] },
   ],
 });
 
@@ -1451,7 +1708,8 @@ const FC_FIELDS: { F: (p: V2) => V2; p: V2 }[] = [
   { F: ([x, y]) => [-0.25 * x - 0.6 * y, 0.6 * x - 0.25 * y], p: [3.4, 0] },
   { F: ([, y]) => [0.5 + 0.35 * y, -0.5], p: [-4, 2] },
 ];
-const FC_TASKS: [number, number][] = [[1, 2], [2, 1], [3, -2], [3, -3], [1, -1], [-1, 2]];
+// sums 0–4: most land on an unlabelled 1 s tick, so the learner has to walk the ticks along the path
+const FC_TASKS: [number, number][] = [[1, 2], [2, 1], [3, -3], [1, -1], [1, 1], [2, 2], [3, 1], [-1, 3], [4, -1], [-1, 2]];
 interface FcI { f: number; task: number }
 const FC_VIEW: Box = [-7, -3.8, 7, 3.8];
 const fcAt = (f: number, T: number): V2 => (T === 0 ? FC_FIELDS[f]!.p : last(flowPath(FC_FIELDS[f]!.F, FC_FIELDS[f]!.p, T, 200)));
@@ -1461,14 +1719,15 @@ const oneThenTwo = defineProbe<FcI, V2>({
   scene: ({ f, task }) => {
     const [a, b] = FC_TASKS[task]!;
     return scene2(FC_VIEW, { k: 'field', f: FC_FIELDS[f]!.F, step: 1, role: 'fixed', opacity: 0.5 },
-      poly(flowPath(FC_FIELDS[f]!.F, FC_FIELDS[f]!.p, 3, 150), 'fixed', 1.5, { dash: true }),
-      pt(fcAt(f, 0), 'given', 7, '0 s'), pt(fcAt(f, 1), 'given', 7, '1 s'), pt(fcAt(f, 3), 'given', 7, '3 s'),
+      poly(flowPath(FC_FIELDS[f]!.F, FC_FIELDS[f]!.p, 4, 200), 'fixed', 1.5, { dash: true }),
+      ...[2, 3, 4].map((T) => pt(fcAt(f, T), 'fixed', 5)),
+      pt(fcAt(f, 0), 'given', 7, '0 s'), pt(fcAt(f, 1), 'given', 7, '1 s'),
       txt([-4.6, 3.3], `flow ${n(a)} s, then ${n(b)} s`, 20, 'accent'));
   },
   widget: () => ({ k: 'point', start: [5.5, -3], snap: 0.1 }),
   truth: ({ f, task }) => { const [a, b] = FC_TASKS[task]!; return fcAt(f, a + b); },
   tolerance: 0.3,
-  reveal: ({ f, task }) => { const [a, b] = FC_TASKS[task]!; return [truthPoint(fcAt(f, a + b), `${n(a + b)} s`)]; },
+  reveal: ({ f, task }) => { const [a, b] = FC_TASKS[task]!; return [...clipPts(flowPath(FC_FIELDS[f]!.F, fcAt(f, a), b, 100), FC_VIEW, 'truth', 3), truthPoint(fcAt(f, a + b), `${n(a + b)} s`)]; },
   hints: ({ f, task }) => {
     const [a, b] = FC_TASKS[task]!, A = fcAt(f, a), path = flowPath(FC_FIELDS[f]!.F, FC_FIELDS[f]!.p, a, 100);
     return [
@@ -1495,6 +1754,10 @@ const BK: Record<BkK, { t: string; F: (p: V2) => V2; fwd: (p: V2) => V2; back: (
 };
 interface BkI { k: BkK; q: V2; r: V2 }
 const BK_VIEW: Box = [-7, -3.8, 7, 3.8];
+/** The 1 s flow path from p (an arc for the turn, a straight run for the others), with an arrowhead. */
+const bkTrail = (k: BkK, p: V2, role: Role, w: number): El2[] => { const P = flowPath(BK[k].F, p, 1, 60); return [poly(P.slice(0, 58), role, w), arr(P[56]!, P[60]!, role, w)]; };
+/** Where the '1 s' label of the example path sits: beside its middle, off the path. */
+const bkLabelAt = (k: BkK, p: V2): V2 => { const P = flowPath(BK[k].F, p, 1, 60), m = P[30]!, d = unitV([P[32]![0] - P[28]![0], P[32]![1] - P[28]![1]]); return [m[0] - d[1] * 0.45, m[1] + d[0] * 0.45]; };
 const okIn = (p: V2) => Math.abs(p[0]) <= 6.2 && Math.abs(p[1]) <= 3.3;
 const backOne = defineProbe<BkI, V2>({
   id: 'ode.flow-composition/back-one', concept: 'ode.flow-composition', pattern: 'place-point', prompt: 'Which point lands here after 1 s?', difficulty: 3,
@@ -1508,12 +1771,12 @@ const backOne = defineProbe<BkI, V2>({
     }
   },
   scene: ({ k, q, r }) => scene2(BK_VIEW, { k: 'grid', step: 1, role: 'fixed' }, { k: 'field', f: BK[k].F, step: 1, role: 'fixed', opacity: 0.45 },
-    pt(r, 'fixed', 6), arr(r, BK[k].fwd(r), 'fixed', 2, '1 s'),
+    pt(r, 'fixed', 6), ...bkTrail(k, r, 'fixed', 2), txt(bkLabelAt(k, r), '1 s', 14, 'fixed'),
     pt(q, 'accent', 8, 'lands here'), txt([-4.8, 3.35], BK[k].t, 20)),
-  widget: ({ q }) => ({ k: 'point', start: q, snap: 0.5 }),
+  widget: ({ q }) => ({ k: 'point', start: [q[0] + 0.5, q[1] + 0.5], snap: 0.5 }),
   truth: ({ k, q }) => BK[k].back(q),
   tolerance: 0.2,
-  reveal: ({ k, q }) => [truthPoint(BK[k].back(q), 'start'), truthArrow(BK[k].back(q), q)],
+  reveal: ({ k, q }) => [truthPoint(BK[k].back(q), 'start'), ...bkTrail(k, BK[k].back(q), 'truth', 3)],
   hints: ({ k, q }) => {
     const C = BK[k], d = C.F(q), m = Math.hypot(d[0], d[1]) || 1, half = last(flowPath(C.F, q, -0.5, 80));
     return [
@@ -1529,10 +1792,10 @@ const backOne = defineProbe<BkI, V2>({
 // ═════════════════════════ ode.flow-loop-gap ═════════════════════════
 type Leg = 'dx' | 'xdy' | 'ydx' | 'dy';
 const LEG: Record<Leg, { t: string; F: (p: V2) => V2; go: (p: V2, s: number) => V2 }> = {
-  dx: { t: '∂/∂x', F: () => [1, 0], go: ([x, y], s) => [x + s, y] },
-  xdy: { t: 'x ∂/∂y', F: ([x]) => [0, x], go: ([x, y], s) => [x, y + x * s] },
-  ydx: { t: 'y ∂/∂x', F: ([, y]) => [y, 0], go: ([x, y], s) => [x + y * s, y] },
-  dy: { t: '∂/∂y', F: () => [0, 1], go: ([x, y], s) => [x, y + s] },
+  dx: { t: '(1, 0)', F: () => [1, 0], go: ([x, y], s) => [x + s, y] },
+  xdy: { t: '(0, x)', F: ([x]) => [0, x], go: ([x, y], s) => [x, y + x * s] },
+  ydx: { t: '(y, 0)', F: ([, y]) => [y, 0], go: ([x, y], s) => [x + y * s, y] },
+  dy: { t: '(0, 1)', F: () => [0, 1], go: ([x, y], s) => [x, y + s] },
 };
 const LOOP_CASES: { X: Leg; Y: Leg; first: 'X' | 'Y' }[] = [
   { X: 'dx', Y: 'xdy', first: 'X' }, { X: 'dx', Y: 'xdy', first: 'Y' }, { X: 'ydx', Y: 'dy', first: 'X' }, { X: 'ydx', Y: 'dy', first: 'Y' },
@@ -1581,30 +1844,44 @@ const fourLegs = defineProbe<FlI, V2>({
   ],
 });
 
-// Shrink t by k: by how much does the gap shrink?
+// Shrink t by k: by how much does the gap shrink? Only the small loop's first leg is shown (it scales like t);
+// the learner predicts the gap, which scales like t².
 interface HtI { t: number; k: number }
 const htLoop = (t: number): V2[] => loopPts({ c: 0, t, p: [-t / 2, 0] });
+const HT_BIG: V2 = [-3.4, -1.9], HT_SM: V2 = [3.0, -1.9];
+const htPlace = (t: number, sg: number, o: V2) => htLoop(t).map((p): V2 => [p[0] * sg + o[0], p[1] * sg + o[1]]);
 const halveT = defineProbe<HtI, number>({
   id: 'ode.flow-loop-gap/halve-t', concept: 'ode.flow-loop-gap', pattern: 'count', prompt: 'How many times smaller is the new gap?', difficulty: 3,
   generate: (r) => ({ t: r.pick([2, 3]), k: r.pick([2, 3]) }),
   scene: ({ t, k }) => {
-    const sg = 3.4 / (t * t), big = htLoop(t).map((p): V2 => [p[0] * sg - 3.6, p[1] * sg - 1.8]), sm = htLoop(t / k).map((p): V2 => [p[0] * sg + 3.2, p[1] * sg - 1.8]);
+    const sg = 3.4 / (t * t), big = htPlace(t, sg, HT_BIG), sm = htPlace(t / k, sg, HT_SM);
     return scene2([-7, -2.6, 7, 2.6],
       poly(big, 'given', 2.5), pt(big[0]!, 'given', 6), seg([big[0]![0] - 0.35, big[0]![1]], [big[0]![0] - 0.35, last(big)[1]], 'accent', 4), txt([big[0]![0] - 1.0, (big[0]![1] + last(big)[1]) / 2], 'gap', 14, 'accent'),
-      poly(sm, 'given', 2.5), pt(sm[0]!, 'given', 6), seg([sm[0]![0] - 0.25, sm[0]![1]], [sm[0]![0] - 0.25, last(sm)[1]], 'accent', 4), txt([sm[0]![0] - 0.7, last(sm)[1] + 0.35], '?', 16, 'accent'),
-      txt([-3.6, -2.25], `t = ${n(t)}`, 18), txt([3.2, -2.25], `t = ${t % k === 0 ? n(t / k) : `${t}/${k}`}`, 18),
-      txt([0, 2.25], 'X = ∂/∂x,  Y = x ∂/∂y', 16));
+      arr(sm[0]!, sm[1]!, 'given', 2.5), pt(sm[0]!, 'given', 6), txt([sm[0]![0] - 0.5, sm[0]![1] + 0.5], '?', 18, 'accent'),
+      txt([HT_BIG[0], -2.35], `t = ${n(t)}`, 18), txt([HT_SM[0], -2.35], `t = ${t % k === 0 ? n(t / k) : `${t}/${k}`}`, 18),
+      // the two fields sampled on the big loop (its own x, y): X = (1, 0) everywhere, Y = (0, x) grows with x
+      ...[-0.5, 0, 0.5].flatMap((u): El2[] => { const xl = u * t, P: V2 = [HT_BIG[0] + sg * xl * 0.8, HT_BIG[1] + 1.7];
+        return Math.abs(xl) < 1e-9 ? [pt(P, 'y', 3)] : [arr(P, [P[0], P[1] + 0.6 * Math.sign(xl)], 'y', 1.8)]; }),
+      ...[0.3, 0.7].map((v) => { const P: V2 = [HT_BIG[0] - sg * t / 2 - 0.9, HT_BIG[1] + sg * v * t * t]; return arr(P, [P[0] + 0.55, P[1]], 'x', 1.8); }),
+      txt([0, 2.25], 'X = (1, 0),  Y = (0, x)', 16));
   },
   widget: () => ({ k: 'count', max: 12, start: 0 }),
   truth: ({ k }) => k * k,
-  reveal: ({ k }) => [truthText([0, 1.4], `${k}² = ${k * k} times`, 20)],
+  reveal: ({ t, k }) => {
+    const sg = 3.4 / (t * t), sm = htPlace(t / k, sg, HT_SM), big = htPlace(t, sg, HT_BIG), g = last(big)[1] - big[0]![1], X = HT_SM[0] + 2.2;
+    return [poly(sm, 'truth', 2.5), seg([sm[0]![0] - 0.25, sm[0]![1]], [sm[0]![0] - 0.25, last(sm)[1]], 'truth', 4),
+      // the big gap beside it, cut into k² equal pieces: one piece is the new gap
+      seg([X, big[0]![1]], [X, big[0]![1] + g], 'truth', 3),
+      ...Array.from({ length: k * k + 1 }, (_, j) => seg([X - 0.15, big[0]![1] + (g * j) / (k * k)], [X + 0.15, big[0]![1] + (g * j) / (k * k)], 'truth', 2)),
+      truthText([0, 1.4], `${k}² = ${k * k} times`, 20)];
+  },
   hints: ({ t, k }) => {
-    const sg = 3.4 / (t * t), sm = htLoop(t / k).map((p): V2 => [p[0] * sg + 3.2, p[1] * sg - 1.8]);
+    const sg = 3.4 / (t * t), sm = htPlace(t / k, sg, HT_SM);
     return [
-      [ring([sm[0]![0] - 0.25, (sm[0]![1] + last(sm)[1]) / 2], 0.6)],
+      [ring([sm[0]![0] - 0.25, sm[0]![1] + 0.3], 0.6)],
       [note([0, 1.4], 'shrinks faster than t', 15)],
       [note([0, 0.7], `more than ${k}`, 15)],
-      [note([0, 0.0], 'gap ≈ t × t', 15)],
+      [arr(sm[1]!, sm[2]!, 'hint', 2.5), note([0, 0.0], 'gap ≈ t × t', 15)],
     ];
   },
   misconceptions: [
@@ -1615,17 +1892,17 @@ const halveT = defineProbe<HtI, number>({
 
 // Which pair of fields gives a closed loop?
 const PAIRS_OK: { X: string; Y: string; FX: (p: V2) => V2; FY: (p: V2) => V2 }[] = [
-  { X: '∂/∂x', Y: '∂/∂y', FX: () => [1, 0], FY: () => [0, 1] },
-  { X: '∂/∂x', Y: 'y ∂/∂y', FX: () => [1, 0], FY: ([, y]) => [0, y] },
-  { X: 'x ∂/∂x', Y: 'y ∂/∂y', FX: ([x]) => [x, 0], FY: ([, y]) => [0, y] },
-  { X: '∂/∂y', Y: 'x ∂/∂x', FX: () => [0, 1], FY: ([x]) => [x, 0] },
+  { X: '(1, 0)', Y: '(0, 1)', FX: () => [1, 0], FY: () => [0, 1] },
+  { X: '(1, 0)', Y: '(0, y)', FX: () => [1, 0], FY: ([, y]) => [0, y] },
+  { X: '(x, 0)', Y: '(0, y)', FX: ([x]) => [x, 0], FY: ([, y]) => [0, y] },
+  { X: '(0, 1)', Y: '(x, 0)', FX: () => [0, 1], FY: ([x]) => [x, 0] },
 ];
 const PAIRS_NO: typeof PAIRS_OK = [
-  { X: '∂/∂x', Y: 'x ∂/∂y', FX: () => [1, 0], FY: ([x]) => [0, x] },
-  { X: 'y ∂/∂x', Y: '∂/∂y', FX: ([, y]) => [y, 0], FY: () => [0, 1] },
-  { X: '∂/∂y', Y: 'y ∂/∂y', FX: () => [0, 1], FY: ([, y]) => [0, y] },
-  { X: 'x ∂/∂x', Y: '∂/∂x', FX: ([x]) => [x, 0], FY: () => [1, 0] },
-  { X: '−y ∂/∂x + x ∂/∂y', Y: '∂/∂x', FX: ([x, y]) => [-y, x], FY: () => [1, 0] },
+  { X: '(1, 0)', Y: '(0, x)', FX: () => [1, 0], FY: ([x]) => [0, x] },
+  { X: '(y, 0)', Y: '(0, 1)', FX: ([, y]) => [y, 0], FY: () => [0, 1] },
+  { X: '(0, 1)', Y: '(0, y)', FX: () => [0, 1], FY: ([, y]) => [0, y] },
+  { X: '(x, 0)', Y: '(1, 0)', FX: ([x]) => [x, 0], FY: () => [1, 0] },
+  { X: '(−y, x)', Y: '(1, 0)', FX: ([x, y]) => [-y, x], FY: () => [1, 0] },
 ];
 interface CpI { ok: number; no: number[]; order: number[] }
 const cpPair = (i: CpI, k: number) => (k === 0 ? PAIRS_OK[i.ok]! : PAIRS_NO[i.no[k - 1]!]!);
@@ -1651,9 +1928,14 @@ const commutePick = defineProbe<CpI, number>({
     [note([4.2, -1.7], 'and X along Y?', 15)],
     [note([4.2, -2.3], 'no change ⇒ closed', 15)],
   ],
-  misconceptions: [{ test: (p, i) => i.order[p]! > 0, hint: () => [note([-4.4, 2.0], 'Y changes along X', 14)] }],
+  // which field changes as you slide along the other one, for the card actually picked
+  misconceptions: [{ test: (p, i) => i.order[p]! > 0, hint: (i, p) => {
+    const pr = cpPair(i, i.order[(p as number) ?? 0]!), pts = gridPts([-1, 0, 1.5], [-1, 0.5, 1]);
+    const moves = (A: (q: V2) => V2, B: (q: V2) => V2) => pts.some((q) => { const a = A(q), b = B([q[0] + 0.5 * a[0], q[1] + 0.5 * a[1]]), b0 = B(q); return Math.hypot(b[0] - b0[0], b[1] - b0[1]) > 1e-6; });
+    return [note([-4.4, 2.0], moves(pr.FX, pr.FY) ? 'Y changes along X' : 'X changes along Y', 14)];
+  } }],
 });
 
-export const probes = [decSketch, turnTangent, eulerThree, eulerOrder, fatePick, readRate, leafPath, drawArrow, blobFlow, carryPoint, pickPortrait, placeFlow, findRest, countRest, pendArc, nextStop,
+export const probes = [decSketch, turnTangent, eulerThree, eulerOrder, fatePick, readRate, leafPath, drawArrow, blobFlow, carryPoint, pickPortrait, placeFlow, eigenLine, findRest, countRest, startHere, pendArc, nextStop,
   springLoop, phaseArrow, newPeriod, sketchWave, sketchDamp, pickDamp, pairPick, barrier, chaser, laterStart, eigDecaySketch, decayRegion, slowTwice,
-  coneStay, lateLeave, notLip, envelope, rootRate, breaksRule, blowUp, escTime, oneThenTwo, backOne, fourLegs, halveT, commutePick];
+  coneStay, lateLeave, notLip, envelope, rootRate, breaksRule, blowUp, doublingTimes, escTime, oneThenTwo, backOne, fourLegs, halveT, commutePick];

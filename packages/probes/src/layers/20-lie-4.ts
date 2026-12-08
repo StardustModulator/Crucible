@@ -1117,7 +1117,7 @@ P.push(defineProbe<BT, number[]>({
   scene: ({ motion }) => scene2([-5, -3, 5, 3],
     ...tableEls([0, -0.6], 1.9),
     arr([-4.2, -2.2], [-3.2, -2.2], 'x', 'x', 2.5), arr([-4.2, -2.2], [-4.2, -1.2], 'z', 'z', 2.5), txt([-4.2, -2.6], 'y into page', 13, 'fixed'),
-    txt([0, 2.4], 'f(g) = 0: flat on table', 18), txt([-3.3, 2.4], 'frictionless', 14, 'fixed'),
+    txt([0, 2.4], 'f(g) = 0: flat on table', 18), txt([3.3, 2.6], 'frictionless', 14, 'fixed'),
     txt([3.3, 2.0], motion ? 'free twists?' : 'constraint wrenches?', 16, motion ? 'given' : 'accent')),
   widget: ({ ks }) => ({ k: 'pick', options: ks.map(bwCard), tall: true }),
   truth: ({ ks }) => ks.map((k, j) => (BW_OK[k] ? j : -1)).filter((j) => j >= 0),
@@ -1821,7 +1821,7 @@ P.push(defineProbe<CB, number>({
     return [poly(rectP(i.ta - w, i.sg - h, i.ta + w, i.sg + h), 'pred', 1.5, true, true)];
   },
   reveal: (i) => i.fam === 'aff'
-    ? [poly(cbAffBox(i), 'truth', 2.5, false, true, true), truthText([4.5, 3.55], `= ${n(cbT(i))}`, 18), truthText([4.5, 3.0], i.side === 'left' ? 'ds dt / s² kept' : 'ds dt / s kept', 15)]
+    ? [poly(cbAffBox(i), 'truth', 2.5, false, true, true), truthText([1.4, 4.35], `area = ${n(cbT(i))}`, 18), truthText([1.4, 3.8], i.side === 'left' ? 'ds dt / s² kept' : 'ds dt / s kept', 15)]
     : [truthText([2.8, -1.3], `vol = ${n(i.a)}·${n(i.b)}·${n(i.dt)} = ${n(cbT(i))}`, 18)],
   hints: (i) => i.fam === 'aff' ? [
     [ring([i.ta, i.sg], 0.35), box([4.5, 4.15], 3.4, 0.5)],
@@ -1849,12 +1849,12 @@ interface BCC { k: BCK; vl: number; vr: number }
 interface BC { mode: 'bi' | 'left' | 'right'; cs: BCC[] }
 const bcFits = (mode: BC['mode'], k: BCK) => (mode === 'bi' ? k === 'B' : mode === 'left' ? k === 'L' || k === 'B' : k === 'R' || k === 'B');
 const bcCard = (c: BCC): Scene2 => {
-  const sq = (ctr: V2, v: number, role: Role): El2[] => { const h = 0.32 * Math.sqrt(v / 2); return [rect(ctr[0] - h, ctr[1] - h, ctr[0] + h, ctr[1] + h, role, true, 1.5), txt([ctr[0] + h + 0.3, ctr[1]], n(v), 15, role)]; };
+  const sq = (ctr: V2, v: number, role: Role): El2[] => { const h = 0.32 * Math.sqrt(v / 2); return [rect(ctr[0] - h, ctr[1] - h, ctr[0] + h, ctr[1] + h, role, true, 1.5), txt(ctr, n(v), 15, role)]; };
   return card([-2.1, -1.5, 2.1, 1.5],
     ...sq([-1.3, 0], 2, 'given'), txt([-1.3, -0.75], 'at e', 12, 'fixed'),
     arr([-0.6, 0.15], [0.35, 0.7], 'fixed', undefined, 1.5), txt([-0.35, 0.85], 'L_g', 13, 'fixed'),
     arr([-0.6, -0.15], [0.35, -0.7], 'fixed', undefined, 1.5), txt([-0.35, -0.85], 'R_g', 13, 'fixed'),
-    ...sq([0.95, 0.8], c.vl, 'accent'), ...sq([0.95, -0.8], c.vr, 'accent'));
+    ...sq([1.25, 0.8], c.vl, 'accent'), ...sq([1.25, -0.8], c.vr, 'accent'));
 };
 P.push(defineProbe<BC, number[]>({
   id: 'lie.invariant-volume/bi-condition', concept: 'lie.invariant-volume', pattern: 'pick-picture', prompt: 'Pick every bi-invariant volume.', difficulty: 2,
@@ -1910,7 +1910,7 @@ P.push(defineProbe<DA, number>({
       txt([-3.3, 2.0], `R: ${daTxt[i.rk]}`, 17), txt([-3.3, 1.2], `p = ${tup(i.p)}`, 17),
       L !== 1 && txt([-3.3, 0.5], `then lengths ×${n(L)}`, 16, 'accent'),
       txt([-3.3, -0.2], L === 1 ? 'det Ad_h = ?' : 'det = ?', 22, 'accent'),
-      txt([DA_M[0] - 4.0 + 0.95, DA_M[1]], L === 1 ? 'Ad_h =' : 'M =', 18),
+      txt([L === 1 ? DA_M[0] - 3.05 : DA_M[0] - 2.3, DA_M[1]], L === 1 ? 'Ad_h =' : 'M =', 18),
       ...bmat(DA_M, rows.map((r) => r.map((x) => n(x))), cw, ch, 'given', 14),
       seg([DA_M[0], y0], [DA_M[0], y0 + 6 * ch], 'fixed', 1, true), seg([x0, DA_M[1]], [x0 + 6 * cw, DA_M[1]], 'fixed', 1, true),
       txt([DA_M[0] - 1.5 * cw, DA_M[1] + 3 * ch + 0.3], L === 1 ? 'R' : `${n(L)}R`, 13, 'fixed'), txt([DA_M[0] + 1.5 * cw, DA_M[1] + 3 * ch + 0.3], L === 1 ? 'p̂R' : `${n(L)}p̂R`, 13, 'fixed'));
@@ -1950,7 +1950,7 @@ P.push(defineProbe<MV, number>({
     const kind = r() < 0.5 ? 'vol' : 'len';
     return tryGen(r, () => ({ kind, c: [r.int(-2, 2), r.int(-2, 2)] as V2, p: [r.int(-2, 2), r.int(-2, 1)] as V2, th: r.pick([0, 90, -90, 180]), V: r.int(2, 9) }), (i) => {
       const a = mvLen(i.c, [0, 0]), b = mvLen(i.c, i.p);
-      return len2(i.p) >= 2 && a !== b && b <= 20 && i.V !== a && i.V !== b && dist2(i.c, i.p) > 0.5 && len2(i.c) > 0.5;
+      return len2(i.p) >= 2 && a !== b && b <= 20 && i.V !== a && i.V !== b && dist2(i.c, i.p) > 1.4 && len2(i.c) > 1.4;
     });
   },
   scene: (i) => {
@@ -1959,7 +1959,7 @@ P.push(defineProbe<MV, number>({
       rect(3.0, -3.1, 6.55, 3.1, 'fixed', true, 1),
       fr(pose(0, 0, 0), 'fixed', 'A', 0.7), fr(pose(i.th, i.p[0], i.p[1]), 'given', 'B', 0.7),
       arr(mul2(d, 0.3), c2(sub2(i.p, mul2(d, 0.35))), 'fixed', undefined, 1.5), txt(c2(add2(mid, mul2(perp(d), 0.35))), 'h', 15, 'fixed'),
-      ...axisDot(i.c, 1, 'accent', 0.45), txt([i.c[0], i.c[1] - 0.8], 'ξ₁', 15, 'accent'),
+      ...axisDot(i.c, 1, 'accent', 0.45), txt([i.c[0] + 0.75, i.c[1] - 0.45], 'ξ₁', 15, 'accent'),
       txt([MV_X, 2.6], '|ξ|² = |v|² + ω²', 15, 'fixed'),
       txt([MV_X, 1.9], 'ξ₁: spin, ω = 1', 15, 'accent'),
       txt([MV_X, 1.2], `|ξ₁|²_A = ${mvLen(i.c, [0, 0])}`, 17),

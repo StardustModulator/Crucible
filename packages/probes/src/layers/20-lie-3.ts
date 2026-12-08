@@ -267,12 +267,14 @@ const skOpts = (i: SK): { w: V3; ang: number }[] => {
   const L = logSO3(skR(i)), w = v3(L.w);
   return [{ w, ang: Math.round(L.theta / DEG) }, { w, ang: a + b }, { w: z, ang: a + b }, { w: AXV[ax2], ang: a + b }];
 };
-const V_SKC = cam(6.2, [0, 0, 0.45], -0.9, 0.22);
-const skCard = ({ w, ang }: { w: V3; ang: number }): ReturnType<typeof scene3> => scene3([
+/** Camera per instance: look across the single axis so its tilt shows (same camera for the scene and the cards). */
+const skYaw = (i: SK) => { if (i.same) return -0.9; const w = logSO3(skR(i)).w; return Math.atan2(w[1]!, w[0]!) - PI / 2 + 0.35; };
+const skCamC = (i: SK) => cam(4, [0, 0, 0.3], skYaw(i), 0.3);
+const skCard = (i: SK, { w, ang }: { w: V3; ang: number }): ReturnType<typeof scene3> => scene3([
   floor(2), F3(I4, 'fixed', undefined, 0.7), { k: 'axis3', point: [0, 0, 0], dir: w, length: 2.2, role: 'given', solid: true, arrow: true, width: 3 },
-  ...curl3([0, 0, 0], w, 1, 'accent', 0.25, 0.85), hudT(V_SKC, 0.55, 0.55, `${ang}°`, 'accent', 20),
-], V_SKC);
-const V_SK = cam(5, [-0.6, -0.5, 0.3]);
+  ...curl3([0, 0, 0], w, 1, 'accent', 0.25, 0.85), hudT(skCamC(i), 0.6, 0.6, `${ang}°`, 'accent', 20),
+], skCamC(i));
+const V_SK0 = (i: SK) => cam(5, [0, 0, 0.3], skYaw(i), 0.4);
 P.push(defineProbe<SK, number>({
   id: 'lie.canonical-second-kind/one-turn', concept: 'lie.canonical-second-kind', pattern: 'pick-picture', prompt: 'Which single turn gives g?', difficulty: 3,
   generate: (r) => {
@@ -281,21 +283,21 @@ P.push(defineProbe<SK, number>({
     return { same, a, b, ax2: same ? 'z' : r.pick(['x', 'y'] as Ax[]), ord: r.shuffle([0, 1, 2, 3]) };
   },
   scene: (i) => scene3([
-    floor(4), F3(homog(identity(3), [-1.7, -1.35, 0]), 'fixed', 'S', 0.7), F3(I4, 'fixed', undefined, 1.25, 0.35), F3(homog(skR(i), [0, 0, 0]), 'given', 'g', 1.25),
-    hudT(V_SK, -0.55, 0.9, `g = e^(ẑ·${i.a}°)e^(${HAT[i.ax2]}·${i.b}°)`, 'given', 19),
-  ], V_SK),
-  widget: (i) => ({ k: 'choice', options: i.ord.map((k) => skCard(skOpts(i)[k]!)) }),
+    floor(4), F3(homog(identity(3), up(hud(V_SK0(i), -0.7, -0.3), -hud(V_SK0(i), -0.7, -0.3)[2])), 'fixed', 'S', 0.7), F3(I4, 'fixed', undefined, 1.25, 0.35), F3(homog(skR(i), [0, 0, 0]), 'given', 'g', 1.25),
+    hudT(V_SK0(i), -0.55, 0.9, `g = e^(ẑ·${i.a}°)e^(${HAT[i.ax2]}·${i.b}°)`, 'given', 19),
+  ], V_SK0(i)),
+  widget: (i) => ({ k: 'choice', options: i.ord.map((k) => skCard(i, skOpts(i)[k]!)) }),
   truth: (i) => i.ord.indexOf(0),
   reveal: (i) => {
     const o = skOpts(i)[0]!;
     return [{ k: 'axis3', point: [0, 0, 0], dir: o.w, length: 3.4, role: 'truth', solid: true }, ...curl3([0, 0, 0], o.w, 1, 'truth', 0.3, 1.5),
-      { k: 'path3', pts: turnPath(o.w, [1.25, 0, 0], o.ang * DEG), role: 'truth', width: 3 }, hudT(V_SK, -0.55, 0.76, `one turn: ${o.ang}°`, 'truth', 17)];
+      { k: 'path3', pts: turnPath(o.w, [1.25, 0, 0], o.ang * DEG), role: 'truth', width: 3 }, hudT(V_SK0(i), -0.55, 0.76, `one turn: ${o.ang}°`, 'truth', 17)];
   },
   hints: (i) => {
     const R = skR(i), zT = v3(sc3(mulV(R, [0, 0, 1]), 1.25)), aT = v3(sc3(mulV(R, AXV[i.ax2 === 'z' ? 'x' : i.ax2]), 1.25));
     if (i.same) return [
       [ring3([0, 0, 1.25], 0.16), note3([0.2, 0, 1.6], 'ẑ stays put')],
-      [hudT(V_SK, 0.55, 0.9, 'both about ẑ', 'hint', 15)],
+      [hudT(V_SK0(i), 0.55, 0.9, 'both about ẑ', 'hint', 15)],
       [{ k: 'path3', pts: turnPath([0, 0, 1], [1.25, 0, 0], i.a * DEG), role: 'hint', width: 3 }, note3(v3(mulV(rotZ(i.a * DEG / 2), [1.6, 0, 0.1])), `${i.a}°`)],
       [{ k: 'path3', pts: turnPath([0, 0, 1], v3(mulV(rotZ(i.a * DEG), [1.25, 0, 0])), i.b * DEG), role: 'hint', width: 3 }, note3(v3(mulV(rotZ((i.a + i.b / 2) * DEG), [1.6, 0, 0.1])), `then ${i.b}°`)],
     ];
@@ -303,14 +305,14 @@ P.push(defineProbe<SK, number>({
     return [
       [ring3([0, 0, 1.25], 0.14), ring3(zT, 0.14), note3(up(zT, 0.3), 'ẑ moved')],
       [ring3(v3(sc3(AXV[i.ax2], 1.25)), 0.14), ring3(aT, 0.14), note3(up(aT, 0.3), `${HAT[i.ax2]} moved`)],
-      [hudT(V_SK, 0.55, 0.9, 'axis stays put', 'hint', 15)],
-      [{ k: 'path3', pts: turnPath(v3(L.w), [1.25, 0, 0], L.theta), role: 'hint', width: 3 }, hudT(V_SK, 0.55, 0.78, 'one arc', 'hint', 15)],
+      [hudT(V_SK0(i), 0.55, 0.9, 'axis stays put', 'hint', 15)],
+      [{ k: 'path3', pts: turnPath(v3(L.w), [1.25, 0, 0], L.theta), role: 'hint', width: 3 }, hudT(V_SK0(i), 0.55, 0.78, 'one arc', 'hint', 15)],
     ];
   },
   misconceptions: [
-    { test: (p, i) => !i.same && i.ord[p] === 1, hint: () => [hudT(V_SK, 0.55, 0.66, 'angles add on one axis', 'hint', 15)] },
-    { test: (p, i) => !i.same && (i.ord[p] === 2 || i.ord[p] === 3), hint: () => [hudT(V_SK, 0.55, 0.66, 'that axis moved', 'hint', 15)] },
-    { test: (p, i) => i.same && i.ord[p] !== 0, hint: () => [hudT(V_SK, 0.55, 0.66, 'one axis: angles add', 'hint', 15)] },
+    { test: (p, i) => !i.same && i.ord[p] === 1, hint: (i) => [hudT(V_SK0(i), 0.55, 0.66, 'angles add on one axis', 'hint', 15)] },
+    { test: (p, i) => !i.same && (i.ord[p] === 2 || i.ord[p] === 3), hint: (i) => [hudT(V_SK0(i), 0.55, 0.66, 'that axis moved', 'hint', 15)] },
+    { test: (p, i) => i.same && i.ord[p] !== 0, hint: (i) => [hudT(V_SK0(i), 0.55, 0.66, 'one axis: angles add', 'hint', 15)] },
   ],
 }));
 
@@ -592,8 +594,8 @@ P.push(defineProbe<{ ref: number; cards: TC[] }, number[]>({
     ...wedge([-6.6, -0.6], 0.8, ref, 'truth'), txt([-5.2, -0.6], `±${ref}°`, 16, 'truth')],
   hints: ({ ref }) => [
     [box([-5.8, 2.2], 4.4, 0.7)],
-    [...wedge([4.6, -0.9], 0.9, ref, 'hint'), pt([4.6, -0.9], 'hint', 'gẑ ⊙', 4), arr([2.5, -1.1], [3.9, -1.1], 'hint', undefined, 2), note([5.8, 0.6], 'same arc, moved', 14)],
-    [arcR([0, -1.2], 2.4, 0, ref * DEG, 'hint', true), note([5.8, -0.1], 'the angle stays', 15)],
+    [...wedge([4.6, -0.9], 0.9, ref, 'hint'), pt([4.6, -0.9], 'hint', 'gẑ ⊙', 4), arr([2.5, -1.1], [3.9, -1.1], 'hint', undefined, 2), note([5.8, 0.9], 'same arc, moved', 14)],
+    [arcR([0, -1.2], 2.4, 0, ref * DEG, 'hint', true), note([5.8, 0.35], 'the angle stays', 15)],
     [...wedge([3.0, -1.9], 0.6, -ref, 'hint', true), txt([3.0, -1.5], '−ω ⊙', 13, 'hint'), note([5.0, -2.5], `−${ref}° about −ω`, 14)],
   ],
   misconceptions: [
@@ -728,7 +730,7 @@ P.push(defineProbe<CO, number>({
     const col = tmPos([-2.4, 1.0], 3, 3, 1, 2, 0.75, 0.6), row = tmPos([5.2, 1.0], 3, 3, 2, 1, 0.7, 0.55);
     return [...tmat([5.2, 1.0], coMat('T', g), 'truth', 0.7, 0.55, 16),
       { ...box(col, 0.6, 1.9), role: 'truth' }, { ...box(row, 2.2, 0.48), role: 'truth' },
-      arr([col[0], col[1] - 1.0], [row[0] - 1.15, row[1] - 0.1], 'truth', 'column → row', 2)];
+      arr([col[0], col[1] - 1.0], [row[0] - 1.15, row[1] - 0.1], 'truth', undefined, 2), truthText([1.4, -0.2], 'column → row', 14)];
   },
   hints: ({ g }) => {
     const A = adSE2(g);
@@ -812,7 +814,7 @@ P.push(defineProbe<CBK, number>({
     const [q] = bkMove('inv', i);
     return [
       [ring(org(i.g), 0.55)],
-      [arr([0, 0], org(i.g), 'hint', 'k = g: e → g', 2), note([6.2, 1.6], 'Ad*_g = Φ(g⁻¹, ·)', 15)],
+      [note([6.2, 1.6], 'Ad*_g = Φ(g⁻¹, ·)', 15)],
       [arr(org(i.g), [0, 0], 'hint', 'k = g⁻¹', 2.5), note([6.2, 0.9], 'Ad* runs backwards', 15)],
       [ring(q, 0.35), note(add2(q, [0, -0.6]), 'g⁻¹·a', 14)],
     ];
@@ -1363,7 +1365,7 @@ P.push(defineProbe<SP2, V2>({
       poly(rectP(INSET[0] - 2.4, INSET[1] - 2.6, INSET[0] + 2.4, INSET[1] + 2.6), 'fixed', 1.5, true, true),
       fr({ t: 0, x: INSET[0], y: INSET[1] }, 'given', undefined, 1), txt([INSET[0], INSET[1] + 3.0], 'body axes', 16),
       ...[-2, -1, 1, 2].flatMap((k) => [seg([INSET[0] + k, INSET[1] - 0.12], [INSET[0] + k, INSET[1] + 0.12], 'given', 1.5), seg([INSET[0] - 0.12, INSET[1] + k], [INSET[0] + 0.12, INSET[1] + k], 'given', 1.5)]),
-      txt([INSET[0] + 1, INSET[1] - 0.4], '1', 12, 'fixed'), txt([INSET[0] - 0.35, INSET[1] + 1], '1', 12, 'fixed'),
+      txt([INSET[0] + 1, INSET[1] - 0.4], '1', 12, 'fixed'), txt([INSET[0] + 0.3, INSET[1] + 1], '1', 12, 'fixed'),
       txt([INSET[0] + 1.35, INSET[1] - 0.3], 'x_b', 14, 'fixed'), txt([INSET[0] - 0.35, INSET[1] + 1.3], 'y_b', 14, 'fixed'),
       txt([-7.2, 3.7], 'V̂^b = g⁻¹ġ', 20), txt([-7.2, 2.9], 'spins about c', 15, 'fixed'));
   },
@@ -1395,7 +1397,8 @@ P.push(defineProbe<BV, number>({
   id: 'lie.body-velocity-left/which-side', concept: 'lie.body-velocity-left', pattern: 'pick-picture', prompt: 'Which slide does this product give at e?', difficulty: 2,
   generate: (r) => tryGen(r, () => ({ g: pose(r.pick([90, -90, 60, -60, 120, -120, 45, -45]), r.pick([-3, -2, 2, 3]), r.pick([-1, 1])), v: r.pick([[1.5, 0], [0, 1.5], [1, 1], [-1, 1.2], [1.4, -0.6]] as V2[]),
     ask: r.pick(['b', 's'] as const), ord: r.shuffle(['body', 'world', 'fwd', 'neg'] as BO[]) }),
-    (i) => (['body', 'world', 'fwd', 'neg'] as BO[]).every((a, x, all) => all.every((b, y) => y <= x || dist2(bvArrow(a, i), bvArrow(b, i)) > 0.8))),
+    (i) => (['body', 'world', 'fwd', 'neg'] as BO[]).every((a, x, all) => all.every((b, y) => y <= x || dist2(bvArrow(a, i), bvArrow(b, i)) > 0.8))
+      && [0, 1, 2, 3].every((k) => Math.abs(angleDiffS(Math.atan2(i.v[1], i.v[0]), i.g.t + k * PI / 2)) > 20 * DEG)),
   scene: (i) => scene2(WV, grid(1), fr(E2, 'fixed', 'e', 0.8), fr(i.g, 'given', 'g', 1.1),
     arr(org(i.g), c2(add2(org(i.g), i.v)), 'accent', 'ġ', 3),
     txt([-5.8, 2.2], `${bvProd(i)} = ?`, 22), txt([-5.8, 1.5], 'ġ: slide, no turn', 15, 'fixed')),
@@ -1799,8 +1802,8 @@ interface FC { t: number; p: V2 }
 const fcCard = ({ t, p }: FC): Scene2 => {
   const turn = len2(p) === 0, B: V2 = [-1.4 + p[0], -0.9 + p[1]];
   return card([-3.6, -1.9, 3.6, 1.9], grid(0),
-    turn ? fr({ t: 0, x: -1.4, y: -0.9 }, 'fixed', undefined, 0.8, true) : fr({ t: 0, x: -1.4, y: -0.9 }, 'fixed', 'A', 0.8), turn && txt([-2.0, -1.35], 'A', 15, 'fixed'),
-    fr({ t: t * DEG, x: B[0], y: B[1] }, 'given', 'B', 0.8),
+    turn ? fr({ t: 0, x: -1.4, y: -0.9 }, 'fixed', undefined, 0.8, true) : fr({ t: 0, x: -1.4, y: -0.9 }, 'fixed', 'A', 0.8), turn && txt([-1.4, -1.6], 'A', 15, 'fixed'),
+    fr({ t: t * DEG, x: B[0], y: B[1] }, 'given', turn ? undefined : 'B', 0.8), turn && txt(c2(add2(B, mul2(u2(t * DEG), 1.15))), 'B', 15),
     ...(t ? [arcR(B, turn ? 0.7 : 0.45, Math.min(0, t * DEG), Math.max(0, t * DEG), 'accent')] : []),
     turn && txt(c2(add2(B, mul2(u2(t * DEG / 2), 1.1))), deg(t), 14, 'accent'));
 };
@@ -1964,7 +1967,7 @@ P.push(defineProbe<{ R: number; ids: number[] }, number[]>({
   reveal: ({ R, ids }) => [truthText([-5.6, -0.4], ids.map((j, a) => `${String.fromCharCode(65 + a)}${R === 180 || isScalar(FI_POOL[j]!) ? '✓' : '✗'}`).join('  '), 18)],
   hints: ({ R }) => {
     // a sample: Ψ = diag(1, 4) (an ellipse) and Ψ = 2I (a circle); arrows at scale TMK from each centre
-    const C1: V2 = [3.4, -1.5], C2: V2 = [6.8, -1.5], TMK = 0.35, t = R * DEG;
+    const C1: V2 = [3.4, -1.5], C2: V2 = [6.8, -1.5], TMK = 0.45, t = R * DEG;
     const Re: V2 = u2(t), PsiRe: V2 = [Re[0], 4 * Re[1]];
     const at = (c: V2, v: V2) => c2(add2(c, mul2(v, TMK)));
     return [
@@ -1972,7 +1975,7 @@ P.push(defineProbe<{ R: number; ids: number[] }, number[]>({
       [note(add2(C1, [0, -1.1]), 'Ψ = diag(1, 4)', 14), arr(C1, at(C1, [1, 0]), 'hint', 'e₁', 2),
         seg(C1, at(C1, Re), 'hint', 2.5, true), note([5.6, 1.9], 'turn the eigenvector', 14)],
       R === 180 ? [arr(C1, at(C1, PsiRe), 'hint', 'both', 2.5), note([5.6, 1.2], 'same arrow?', 15)]
-        : [arr(C1, at(C1, PsiRe), 'hint', 'Ψ(Re₁)', 2.5), arr(C1, at(C1, Re), 'hint', 'R(Ψe₁)', 3.5), note([5.6, 1.2], 'same arrow?', 15)],
+        : [arr(C1, at(C1, PsiRe), 'hint', 'Ψ(Re₁)', 2.5), arr(c2(add2(C1, mul2(perp(Re), 0.3))), c2(add2(at(C1, Re), mul2(perp(Re), 0.3))), 'hint', 'R(Ψe₁)', 3.5), note([5.6, 1.2], 'same arrow?', 15)],
       [note(add2(C2, [0, -1.1]), 'Ψ = 2I', 14), arr(C2, at(C2, mul2(Re, 2)), 'hint', 'both', 2.5), note([5.6, 0.5], R === 180 ? 'R = −I here' : 'circle: λ₁ = λ₂', 15)],
     ];
   },
@@ -2009,35 +2012,35 @@ P.push(defineProbe<{ k: number }, number>({
 // Lemma step: if ΨR = RΨ and Ψe₁ = λe₁, then Ψ(Re₁) = RΨe₁ = λ·Re₁: the turned eigenvector keeps its λ.
 interface TE { e: V2; lam: number; R: number }
 const teT = ({ e, lam, R }: TE): V2 => c2(mul2(rot2v(e, R * DEG), lam));
-const V_TE: Box4 = [-8.4, -3.8, 8.4, 3.8];
+const V_TE: Box4 = [-7, -3.6, 7, 3.6];
 P.push(defineProbe<TE, V2>({
   id: 'lie.commute-with-rotations/turned-eigen', concept: 'lie.commute-with-rotations', pattern: 'place-point', prompt: 'Where does Ψ send the turned arrow?', difficulty: 3,
-  generate: (r) => ({ e: r.pick([[1, 0], [0, 1]] as V2[]), lam: r.pick([0.5, 1.5, 2, 3]), R: r.pick([90, 180, -90]) }),
+  generate: (r) => ({ e: r.pick([[0.6, 0.8], [0.8, 0.6], [-0.6, 0.8], [0.8, -0.6]] as V2[]), lam: r.pick([0.5, 1.5, 2, 3]), R: r.pick([90, 180, -90]) }),
   scene: (i) => {
     const Re = c2(rot2v(i.e, i.R * DEG)), a0 = Math.atan2(i.e[1], i.e[0]);
     return scene2(V_TE, grid(1),
       arr([0, 0], c2(mul2(i.e, i.lam)), 'accent', 'Ψe₁', 3), arr([0, 0], i.e, 'given', 'e₁', 2.5),
       seg([0, 0], Re, 'given', 2.5, true), txt(c2(add2(mul2(Re, 1.35), [0.1, 0.1])), 'Re₁', 15),
       arcR([0, 0], 0.55, Math.min(a0, a0 + i.R * DEG), Math.max(a0, a0 + i.R * DEG), 'fixed'),
-      txt([-6.0, 3.1], 'ΨR = RΨ', 20), txt([-6.0, 2.4], `Ψe₁ = ${n(i.lam)}e₁`, 18, 'accent'), txt([-6.0, 1.7], `R: turn ${deg(i.R)}`, 16, 'fixed'),
-      txt([5.8, 3.1], 'Ψ(Re₁) = ?', 20));
+      txt([-5.0, 3.0], 'ΨR = RΨ', 20), txt([-5.0, 2.3], `Ψe₁ = ${n(i.lam)}e₁`, 18, 'accent'), txt([-5.0, 1.6], `R: turn ${deg(i.R)}`, 16, 'fixed'),
+      txt([5.0, 3.0], 'Ψ(Re₁) = ?', 20));
   },
-  widget: () => ({ k: 'point', start: [-6, -2.5], snap: 0.5 }),
+  widget: () => ({ k: 'point', start: [-5, -2.5], snap: 0.1 }),
   truth: teT,
-  reveal: (i) => [truthArrow([0, 0], teT(i), 'λRe₁'), truthText([5.8, 2.3], `= ${n(i.lam)}·Re₁`, 18), truthText([5.8, 1.6], 'same λ', 16)],
+  reveal: (i) => [truthArrow([0, 0], teT(i), 'λRe₁'), truthText([5.0, 2.3], `= ${n(i.lam)}·Re₁`, 18), truthText([5.0, 1.6], 'same λ', 16)],
   hints: (i) => {
     const Re = c2(rot2v(i.e, i.R * DEG)), a0 = Math.atan2(i.e[1], i.e[0]);
     return [
       [ring(c2(mul2(i.e, i.lam)), 0.4), ring(Re, 0.35)],
-      [note([5.8, 2.3], 'swap: RΨ(e₁)', 15)],
-      [arcR([0, 0], i.lam, Math.min(a0, a0 + i.R * DEG), Math.max(a0, a0 + i.R * DEG), 'hint', true), note([5.8, 1.6], 'turn Ψe₁ by R', 15)],
-      [seg([0, 0], c2(mul2(Re, 3.6)), 'hint', 2, true), note([5.8, 0.9], `length ${n(i.lam)}`, 15)],
+      [note([5.0, 2.3], 'swap: RΨ(e₁)', 15)],
+      [arcR([0, 0], i.lam, Math.min(a0, a0 + i.R * DEG), Math.max(a0, a0 + i.R * DEG), 'hint', true), note([5.0, 1.6], 'turn Ψe₁ by R', 15)],
+      [seg([0, 0], c2(mul2(Re, 3.6)), 'hint', 2, true), note([5.0, 0.9], `length ${n(i.lam)}`, 15)],
     ];
   },
   misconceptions: [
-    { test: (p, i) => dist2(p, c2(rot2v(i.e, i.R * DEG))) < 0.3, hint: () => [note([5.8, -2.6], 'Ψ scales it by λ', 15)] },
-    { test: (p, i) => dist2(p, c2(mul2(i.e, i.lam))) < 0.3, hint: () => [note([5.8, -2.6], 'turn it first', 15)] },
-    { test: (p, i) => i.R !== 180 && dist2(p, c2(mul2(rot2v(i.e, -i.R * DEG), i.lam))) < 0.3, hint: () => [note([5.8, -2.6], 'turn the way R turns', 15)] },
+    { test: (p, i) => dist2(p, c2(rot2v(i.e, i.R * DEG))) < 0.3, hint: () => [note([5.0, -2.9], 'Ψ scales it by λ', 15)] },
+    { test: (p, i) => dist2(p, c2(mul2(i.e, i.lam))) < 0.3, hint: () => [note([5.0, -2.9], 'turn it first', 15)] },
+    { test: (p, i) => i.R !== 180 && dist2(p, c2(mul2(rot2v(i.e, -i.R * DEG), i.lam))) < 0.3, hint: () => [note([5.0, -2.9], 'turn the way R turns', 15)] },
   ],
 }));
 

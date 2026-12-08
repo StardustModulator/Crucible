@@ -1993,7 +1993,7 @@ const zoomGrid = defineProbe<ZoomI, number>({
   reveal: (i) => {
     const f = warpF(i)(i.x0, i.y0), J = zJ(i), c1 = normalize(colOf(J, 0)), c2 = normalize(colOf(J, 1));
     const line = (c: number[], role: Role, w: number) => seg([f[0] - c[0]! * 1.5, f[1] - c[1]! * 1.5], [f[0] + c[0]! * 1.5, f[1] + c[1]! * 1.5], role, w);
-    return [line(c1, 'truth', 7), line(c2, 'truth', 7), line(c1, 'x', 3), line(c2, 'y', 3), truthText(clampV([f[0], f[1] + 1.0], ZG_VIEW, 0.6), 'columns of J', 15)];
+    return [line(c1, 'truth', 7), line(c2, 'truth', 7), line(c1, 'x', 3), line(c2, 'y', 3), truthText(clampV([f[0] + 0.9, f[1] - 1.1], ZG_VIEW, 0.6), 'columns of J', 15)];
   },
   hints: (i) => {
     const f = warpF(i)(i.x0, i.y0), J = zJ(i), c1 = normalize(colOf(J, 0)), c2 = normalize(colOf(J, 1)), F = warpF(i);
@@ -2183,7 +2183,7 @@ const flatKind = defineProbe<FlatI, number>({
   },
   hints: (i) => {
     const C = P2(i.cx, i.cy), box: V2 = [i.cx > 0 ? -3.2 : 3.2, i.cy > 0 ? -2.2 : 2.2];
-    const slice = (l: number, role: Role): El2[] => plot((t) => box[1] - 0.55 + 0.9 * l * t * t + (l < 0 ? 1.1 : 0), box[0] - 0.95, box[0] + 0.95, [box[0] - 1.05, box[1] - 0.8, box[0] + 1.05, box[1] + 0.8], role, 3);
+    const slice = (l: number, role: Role): El2[] => plot((x) => box[1] - 0.55 + 0.9 * l * (x - box[0]) ** 2 + (l < 0 ? 1.1 : 0), box[0] - 0.95, box[0] + 0.95, [box[0] - 1.05, box[1] - 0.8, box[0] + 1.05, box[1] + 0.8], role, 3);
     return [
       [ring(C, 0.5)],
       [seg(fkXY(i, -3, 0), fkXY(i, 3, 0), 'x', 2, { dash: true }), seg(fkXY(i, 0, -3), fkXY(i, 0, 3), 'y', 2, { dash: true }), note(clampV([C[0], C[1] - 0.8], FK_VIEW, 0.4), 'two slices', 14)],

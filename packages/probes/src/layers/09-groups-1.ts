@@ -121,8 +121,15 @@ const combineTurns = defineProbe<{ a: number; b: number; k: number }, V2>({
   widget: () => ({ k: 'point', start: GC, snap: 0.1 }),
   truth: ({ a, b, k }) => add2(GC, ap(mul(rot2(b * DEG), rot2(a * DEG)), sub2(corner(k), GC))),
   reveal: ({ a, b, k }) => {
-    const t = add2(GC, ap(mul(rot2(b * DEG), rot2(a * DEG)), sub2(corner(k), GC)));
-    return [...turnArrow(GC, GS * 1.6, (45 + 90 * k) * DEG, (45 + 90 * k + a + b) * DEG, 'truth'), truthPoint(t, 'A'), truthText([GC[0], -2.85], `${sgnDeg(a)} then ${sgnDeg(b)} = ${sgnDeg(((a + b + 540) % 360) - 180)}`, 18)];
+    const t = add2(GC, ap(mul(rot2(b * DEG), rot2(a * DEG)), sub2(corner(k), GC))), a0 = 45 + 90 * k, net = ((a + b + 540) % 360) - 180;
+    // both steps drawn one after the other (outer rings), the net turn inside the square only when it is not 0°
+    return [
+      ...turnArrow(GC, GS * 1.47, a0 * DEG, (a0 + a) * DEG, 'truth'), dot(corner(k, a), 'truth', undefined, 5),
+      ...turnArrow(GC, GS * 1.66, (a0 + a) * DEG, (a0 + a + b) * DEG, 'truth'),
+      ...(net !== 0 ? turnArrow(GC, GS * 0.55, a0 * DEG, (a0 + net) * DEG, 'truth') : []),
+      truthPoint(t, 'A'), truthText([4.0, -1.55], `${sgnDeg(a)} then ${sgnDeg(b)}`, 17),
+      truthText([4.0, -2.3], net === 0 ? '= 0°: stay' : `= ${sgnDeg(net)}`, 20),
+    ];
   },
   hints: ({ a, b, k }) => {
     const t = add2(GC, ap(mul(rot2(b * DEG), rot2(a * DEG)), sub2(corner(k), GC)));
@@ -172,6 +179,65 @@ const undoMove = defineProbe<{ m: number; opts: number[]; answer: number }, numb
     { test: (p, { m, opts }) => opts[p] === m && inverse(m) !== m, hint: () => [note([0, 1.6], 'that turns further')] },
     { test: (p, { m, opts }) => D4[m]!.kind === 'flip' && D4[opts[p]!]!.kind === 'turn', hint: () => [note([0, 1.6], 'flip undoes flip')] },
     { test: (p, { m, opts }) => D4[m]!.kind === 'turn' && D4[opts[p]!]!.kind === 'flip', hint: () => [note([0, 1.6], 'turn undoes turn')] },
+  ],
+});
+
+/** Three moves in a row, bracketed two ways: (a then b) then c and a then (b then c). Which square do both rows end on? */
+const TM_Y = 1.45, TM_G: V2 = [1.45, 0];
+const tmRow = (y: number, ms: readonly number[], left: boolean): El2[] => {
+  // left: "(a then b) then c" · right: "a then (b then c)"
+  const xs = left ? [-4.75, -3.15, -1.3] : [-5.0, -3.1, -1.5], th = left ? [-3.95, -2.05] : [-4.2, -2.3], br = left ? [-5.3, -2.6] : [-3.65, -0.82];
+  return [
+    ...ms.flatMap((m, j) => moveIcon(m, [xs[j]!, y], 0.42, 'accent', 10)),
+    ...th.map((x) => txt([x, y], 'then', 'fixed', 12)),
+    txt([br[0]!, y], '(', 'given', 38), txt([br[1]!, y], ')', 'given', 38),
+  ];
+};
+const threeMoves = defineProbe<{ ms: number[]; opts: number[]; answer: number }, number>({
+  id: 'groups.group/three-moves', concept: 'groups.group', pattern: 'pick-picture', prompt: 'Which square do both rows end on?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const ms = [r.pick([R1, R2, R3, FH, FV, FD, FA]), r.pick([R1, R3, FH, FV, FD, FA]), r.pick([R1, R2, R3, FH, FV, FD, FA])];
+      if (r() < 0.3) ms[r.int(0, 2)] = E;
+      const [a, b, c] = ms as [number, number, number], t = then(then(a, b), c);
+      if (t === E && r() < 0.6) continue;
+      const cand = [then(a, b), then(then(c, b), a), then(then(b, a), c), then(b, c), then(a, c)];
+      const wrong = [...new Set(cand.filter((x) => x !== t))];
+      for (const x of r.shuffle([E, R1, R2, R3, FH, FV, FD, FA])) if (wrong.length < 3 && x !== t && !wrong.includes(x)) wrong.push(x);
+      const { options, answer } = shuffled(r, t, wrong.slice(0, 3));
+      return { ms, opts: options, answer };
+    }
+  },
+  scene: ({ ms }) => scene2([-6.9, -2.9, 6.6, 2.9],
+    ...tile(D4[E]!.M, [-6.15, 0], 0.55), txt([-6.15, 0.9], 'start', 'given', 13),
+    arr([-5.95, 0.65], [-5.55, TM_Y - 0.5], 'fixed'), arr([-5.95, -0.65], [-5.55, -TM_Y + 0.5], 'fixed'),
+    ...tmRow(TM_Y, ms, true), ...tmRow(-TM_Y, ms, false),
+    arr([0.05, TM_Y], [0.55, TM_Y], 'fixed'), arr([0.05, -TM_Y], [0.55, -TM_Y], 'fixed'),
+    sqr([TM_G[0], TM_Y], 0.72, 'ghost', true, 2), txt([2.5, TM_Y], '?', 'ghost', 26),
+    sqr([TM_G[0], -TM_Y], 0.72, 'ghost', true, 2), txt([2.5, -TM_Y], '?', 'ghost', 26)),
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((i) => scene2([-1.5, -1.3, 1.5, 1.3], ...tile(D4[i]!.M, [0, 0], 1))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ ms }) => {
+    const [a, b, c] = ms as [number, number, number], t = then(then(a, b), c);
+    return [
+      fShape(D4[t]!.M, [TM_G[0], TM_Y], 0.72, 'truth', true, false, 2.5), fShape(D4[t]!.M, [TM_G[0], -TM_Y], 0.72, 'truth', true, false, 2.5),
+      truthText([TM_G[0], 0], '=', 30), truthText([4.6, 0.4], 'same square', 18), truthText([4.6, -0.4], 'brackets don’t matter', 15),
+      ...(ms.includes(E) ? [truthText([4.6, -1.2], 'stay changes nothing', 15)] : []),
+    ];
+  },
+  hints: ({ ms }) => {
+    const [a, b, c] = ms as [number, number, number], t = then(then(a, b), c), ab = then(a, b);
+    return [
+      [{ k: 'polyline', pts: [[-5.5, TM_Y - 0.62], [-2.42, TM_Y - 0.62], [-2.42, TM_Y + 0.62], [-5.5, TM_Y + 0.62]], closed: true, role: 'hint', width: 2.5 }],
+      [nudge([-5.3, 2.5], [-0.5, 2.5], 'left first')],
+      [note([4.6, -2.3], D4[t]!.kind === 'flip' ? 'ends as a flip' : 'ends as a turn', 15)],
+      [sqr([4.6, 1.6], 0.6, 'hint'), fShape(D4[ab]!.M, [4.6, 1.6], 0.6, 'hint', false), note([4.6, 2.5], 'after ( )', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { ms, opts }) => ms[2] !== E && opts[p] === then(ms[0]!, ms[1]!), hint: () => [note([4.6, -1.6], 'do the last move', 15)] },
+    { test: (p, { ms, opts }) => opts[p] === then(then(ms[2]!, ms[1]!), ms[0]!) && opts[p] !== then(then(ms[0]!, ms[1]!), ms[2]!), hint: () => [note([4.6, -1.6], 'left move goes first', 15)] },
+    { test: (p, { ms, opts }) => opts[p] === then(then(ms[1]!, ms[0]!), ms[2]!) && opts[p] !== then(then(ms[0]!, ms[1]!), ms[2]!), hint: () => [note([4.6, -1.6], 'keep the order', 15)] },
   ],
 });
 
@@ -227,16 +293,24 @@ const SETS: Mx[][] = [
 ];
 const missing = (S: readonly Mat[]): Mx | null => { for (const A of S) for (const B of S) { const P = mul(A, B); if (!S.some((X) => same(X, P))) return P; } return null; };
 const closedSet = (S: readonly Mat[]) => missing(S) === null;
+/** A 2 × 2 matrix drawn in world units (so it scales with a small card): centred at c, half-width 0.62·k. */
+function wmat(c: P2, A: Mat, role: Role = 'given', k = 1, fs = 13): El2[] {
+  const hx = 0.62 * k, hy = 0.5 * k, lip = 0.12 * k, out: El2[] = [];
+  out.push({ k: 'polyline', pts: [add2(c, [-hx + lip, hy]), add2(c, [-hx, hy]), add2(c, [-hx, -hy]), add2(c, [-hx + lip, -hy])], role, width: 1.6 },
+    { k: 'polyline', pts: [add2(c, [hx - lip, hy]), add2(c, [hx, hy]), add2(c, [hx, -hy]), add2(c, [hx - lip, -hy])], role, width: 1.6 });
+  A.forEach((row, i) => row.forEach((x, j) => out.push(txt(add2(c, [(j - 0.5) * 0.6 * k, (0.5 - i) * 0.5 * k]), n(clean(x)), role, fs))));
+  return out;
+}
 /** One card: the set in braces; up to 3 matrices in a row, 4 as a 2 × 2 block. */
 function setCard(S: readonly Mat[]): Scene2 {
-  const els: El2[] = [], m = S.length, cols = m === 4 ? 2 : m, rowsN = m === 4 ? 2 : 1, dx = 1.45;
+  const els: El2[] = [], m = S.length, cols = m === 4 ? 2 : m, rowsN = m === 4 ? 2 : 1, dx = 1.6;
   S.forEach((A, j) => {
-    const cx = ((j % cols) - (cols - 1) / 2) * dx, cy = (rowsN === 2 ? (j < 2 ? 0.5 : -0.55) : 0);
-    els.push(mat([cx - 0.55, cy + 0.42], A, 'given', 26));
+    const cx = ((j % cols) - (cols - 1) / 2) * dx, cy = (rowsN === 2 ? (j < 2 ? 0.62 : -0.62) : 0);
+    els.push(...wmat([cx, cy], A, 'given'));
   });
-  const w = ((cols - 1) * dx) / 2 + 0.9;
+  const w = ((cols - 1) * dx) / 2 + 0.98;
   els.push(txt([-w, 0], '{', 'given', rowsN === 2 ? 64 : 40), txt([w, 0], '}', 'given', rowsN === 2 ? 64 : 40));
-  return scene2([-2.6, -1.4, 2.6, 1.4], ...els);
+  return scene2([-3.1, -1.4, 3.1, 1.4], ...els);
 }
 /** A little multiplication table for a set of numbers (the 1 × 1 version of a matrix set). */
 function numTable(c: P2, xs: number[], bad: boolean): El2[] {
@@ -256,10 +330,14 @@ const closedSets = defineProbe<{ ids: number[] }, number[]>({
   scene: () => scene2([-6.5, -3.1, 6.5, 3.1],
     txt([-3.2, 2.5], '{1, −1}', 'given', 24), ...numTable([-3.2, 1.0], [1, -1], false), txt([-3.2, -1.6], 'closed ✓', 'given', 18),
     txt([3.2, 2.5], '{1, 2}', 'given', 24), ...numTable([3.2, 1.0], [1, 2], true), txt([3.2, -1.6], 'not closed', 'accent', 18),
-    txt([0, -2.65], 'A·B must stay inside', 'fixed', 16)),
+    txt([0, -2.95], 'A·B must stay inside', 'fixed', 16)),
   widget: ({ ids }) => ({ k: 'pick', options: ids.map((k) => setCard(SETS[k]!)) }),
   truth: ({ ids }) => ids.map((k, i) => (closedSet(SETS[k]!) ? i : -1)).filter((i) => i >= 0),
-  reveal: ({ ids }) => [truthText([0, 2.8], ids.map((k, i) => (closedSet(SETS[k]!) ? L(i) : '')).filter(Boolean).join(' · '), 24)],
+  reveal: ({ ids }) => [truthText([0, 2.8], ids.map((k, i) => (closedSet(SETS[k]!) ? L(i) : '')).filter(Boolean).join(' · '), 24),
+    // one slot per card: ✓ when closed, otherwise a product that escapes the set
+    ...ids.flatMap((k, i) => { const x = -4.8 + i * 3.2, P = missing(SETS[k]!);
+      return P ? [truthText([x - 1.0, -2.15], `${L(i)}:`, 17), mat([x - 0.6, -1.85], P, 'truth', 20), truthText([x + 0.75, -2.15], '∉', 20)]
+        : [truthText([x - 0.2, -2.15], `${L(i)}: ✓`, 17)]; })],
   hints: ({ ids }) => {
     const first = ids.findIndex((k) => !closedSet(SETS[k]!)), P = missing(SETS[ids[first]!]!)!;
     return [
@@ -275,36 +353,105 @@ const closedSets = defineProbe<{ ids: number[] }, number[]>({
   ],
 });
 
-/** A matrix moves the F; which matrix undoes it? */
-const MT: V2 = [2.6, -0.1], MS = 1.75;
-const inverseMatrix = defineProbe<{ m: number; opts: number[]; answer: number }, number>({
-  id: 'groups.matrix-groups/inverse-matrix', concept: 'groups.matrix-groups', pattern: 'pick-picture', prompt: 'Which matrix is A⁻¹?', difficulty: 2,
+/** Closed is not enough: a matrix group also needs I and an undo A⁻¹ for every A, inside the set. */
+const PS: Mx = [[1, 0], [0, 0]], NPS: Mx = [[-1, 0], [0, 0]], ZM: Mx = [[0, 0], [0, 0]], NSW: Mx = [[0, -1], [-1, 0]];
+const GSETS: Mx[][] = [[I2, NI], [I2, T90, NI, T270], [I2, H2, V2m, NI], [I2, H2], [I2, SW], [I2, NI, SW, NSW]];
+const CLOSED_NOT: Mx[][] = [[PS], [I2, PS], [I2, NI, PS, NPS], [ZM], [I2, ZM]];
+const OPEN_SETS: Mx[][] = [[I2, T90], [H2, V2m], [I2, NI, T90], [I2, [[2, 0], [0, 2]]]];
+const hasI = (S: readonly Mat[]) => S.some((A) => same(A, I2));
+const noUndo = (S: readonly Mat[]) => S.find((A) => !S.some((X) => same(mul(A, X), I2)));
+const matGroup = (S: readonly Mat[]) => hasI(S) && closedSet(S) && !noUndo(S);
+/** Why a set fails (first rule broken), or null for a group. */
+const whyNotGroup = (S: readonly Mat[]): 'no I' | 'no undo' | Mx | null =>
+  (!hasI(S) ? 'no I' : missing(S) ?? (noUndo(S) ? 'no undo' : null));
+const pickGroups = defineProbe<{ sets: Mx[][] }, number[]>({
+  id: 'groups.matrix-groups/pick-groups', concept: 'groups.matrix-groups', pattern: 'pick-picture', prompt: 'Pick every matrix group', difficulty: 3,
   generate: (r) => {
-    const m = r.pick([R1, R3, R1, R3, FD, FA, FH, R2]), inv = inverse(m), neg = idx(mul(NI, D4[m]!.M));
-    const pref = [m, neg].filter((x, j, a) => x !== inv && a.indexOf(x) === j);
-    const rest = r.shuffle([R1, R2, R3, FH, FV, FD, FA].filter((x) => x !== inv && !pref.includes(x)));
-    const { options, answer } = shuffled(r, inv, [...pref, ...rest].slice(0, 3));
-    return { m, opts: options, answer };
+    const ng = r.int(1, 2), nc = r.int(1, 2);
+    return { sets: r.shuffle([...r.shuffle([...GSETS]).slice(0, ng), ...r.shuffle([...CLOSED_NOT]).slice(0, nc), ...r.shuffle([...OPEN_SETS]).slice(0, 4 - ng - nc)]) };
   },
-  scene: ({ m }) => scene2([-6, -2.9, 5.2, 2.9],
-    txt([-4.6, 0], 'A =', 'given', 26), mat([-3.75, 0.55], D4[m]!.M, 'given', 40),
-    sqr(MT, MS, 'fixed'), fShape(D4[E]!.M, MT, MS, 'fixed', false, true), fShape(D4[m]!.M, MT, MS, 'given'),
-    txt([MT[0], 2.35], 'dashed: before A', 'fixed', 14)),
-  widget: ({ opts }) => ({ k: 'choice', options: opts.map((i) => scene2([-1.6, -1.2, 1.6, 1.2], mat([-0.72, 0.62], D4[i]!.M, 'given', 36))) }),
-  truth: ({ answer }) => answer,
-  reveal: ({ m }) => [txt([-4.6, -1.8], 'A⁻¹ =', 'truth', 22), mat([-3.75, -1.25], D4[inverse(m)]!.M, 'truth', 34), fShape(D4[E]!.M, MT, MS, 'truth', false, false, 3)],
-  hints: ({ m }) => {
-    const tip = add2(MT, sc2(ap(D4[m]!.M, FTIP), MS)), home = add2(MT, sc2(FTIP, MS)), inv = inverse(m);
+  scene: () => scene2([-6.5, -3.0, 6.5, 3.0],
+    txt([0, 2.55], 'a group needs', 'given', 20),
+    txt([-4.2, 1.7], 'A·B ∈ set', 'given', 22), txt([-4.2, 1.05], 'closed', 'fixed', 15),
+    txt([0, 1.7], 'I ∈ set', 'given', 22), txt([0, 1.05], 'do-nothing', 'fixed', 15),
+    txt([4.2, 1.7], 'A⁻¹ ∈ set', 'given', 22), txt([4.2, 1.05], 'undo each A', 'fixed', 15)),
+  widget: ({ sets }) => ({ k: 'pick', options: sets.map((S) => setCard(S)) }),
+  truth: ({ sets }) => sets.map((S, i) => (matGroup(S) ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ sets }) => [
+    truthText([0, -0.6], sets.map((S, i) => (matGroup(S) ? L(i) : '')).filter(Boolean).join(' · '), 24),
+    ...sets.flatMap((S, i) => {
+      const x = -4.8 + i * 3.2, w = whyNotGroup(S);
+      if (w === null) return [truthText([x, -2.2], `${L(i)}: ✓`, 18)];
+      if (typeof w === 'string') return [truthText([x, -2.2], `${L(i)}: ${w}`, 18)];
+      return [truthText([x - 1.0, -2.2], `${L(i)}:`, 18), mat([x - 0.6, -1.9], w, 'truth', 20), truthText([x + 0.75, -2.2], '∉', 20)];
+    }),
+  ],
+  hints: ({ sets }) => {
+    const bad = sets.findIndex((S) => !matGroup(S)), w = whyNotGroup(sets[bad]!)!;
     return [
-      [ring(MT, 2.1)],
-      [arr(tip, home, 'hint', 'undo', 2)],
-      [note([-3.2, -1.6], D4[inv]!.kind === 'flip' ? 'A⁻¹ is a flip' : 'A⁻¹ is a turn')],
-      [arr(MT, add2(MT, sc2(ap(D4[inv]!.M, [1, 0]), 1.2)), 'hint', 'A⁻¹ x̂', 3), note([-3.2, -2.3], 'column 1 = A⁻¹ x̂', 15)],
+      [{ k: 'polyline', pts: [[-6.1, 0.65], [6.1, 0.65], [6.1, 2.15], [-6.1, 2.15]], closed: true, role: 'hint', width: 2.5 }],
+      [note([0, 0.25], 'find I first', 16)],
+      [{ k: 'matrix', at: [-4.6, -0.55], rows: [['1', '0'], ['0', '0']], role: 'hint', cell: 24 }, note([-3.35, -0.8], '·', 22),
+        { k: 'matrix', at: [-3.1, -0.55], rows: [['a', 'b'], ['c', 'd']], role: 'hint', cell: 24 }, note([-1.85, -0.8], '=', 20),
+        { k: 'matrix', at: [-1.6, -0.55], rows: [['a', 'b'], ['0', '0']], role: 'hint', cell: 24 }, note([1.0, -0.8], 'never I: no undo', 15)],
+      typeof w === 'string' ? [note([3.6, -1.6], `${L(bad)}: ${w}`, 17)]
+        : [note([2.6, -1.6], `${L(bad)}:`, 17), { k: 'matrix', at: [3.0, -1.3], rows: w.map((row) => row.map((x) => n(clean(x)))), role: 'hint', cell: 20 }, note([4.4, -1.6], '∉', 20)],
     ];
   },
   misconceptions: [
-    { test: (p, { m, opts }) => opts[p] === m && inverse(m) !== m, hint: () => [note([-3.2, 2.2], 'A·A ≠ I')] },
-    { test: (p, { m, opts }) => opts[p] !== m && opts[p] !== inverse(m), hint: () => [note([-3.2, 2.2], 'need A⁻¹A = I')] },
+    { test: (p, { sets }) => p.some((i) => !matGroup(sets[i]!) && hasI(sets[i]!) && closedSet(sets[i]!)), hint: (i, p) => [note([0, 0.25], `${L(p!.find((x) => !matGroup(i.sets[x]!) && hasI(i.sets[x]!) && closedSet(i.sets[x]!))!)}: some A has no undo`, 15)] },
+    { test: (p, { sets }) => p.some((i) => !hasI(sets[i]!)), hint: (i, p) => [note([0, 0.25], `${L(p!.find((x) => !hasI(i.sets[x]!))!)}: I is missing`, 15)] },
+    { test: (p, { sets }) => p.some((i) => !closedSet(sets[i]!)), hint: (i, p) => [note([0, 0.25], `${L(p!.find((x) => !closedSet(i.sets[x]!))!)}: a product escapes`, 15)] },
+  ],
+});
+
+/** A matrix moves the F; which matrix undoes it? Square moves (A⁻¹ = Aᵀ) and shears or stretches (A⁻¹ ≠ Aᵀ). */
+const MT: V2 = [2.6, -0.1];
+const inv2 = (A: Mat): Mx => { const d = A[0]![0]! * A[1]![1]! - A[0]![1]! * A[1]![0]!; return [[A[1]![1]! / d, -A[0]![1]! / d], [-A[1]![0]! / d, A[0]![0]! / d]].map((r) => r.map((x) => clean(x) + 0)); };
+const tr2 = (A: Mat): Mx => [[A[0]![0]!, A[1]![0]!], [A[0]![1]!, A[1]![1]!]];
+const neg2 = (A: Mat): Mx => A.map((r) => r.map((x) => (x === 0 ? 0 : -x)));
+const OTHER_MATS: Mx[] = [[[1, 1], [0, 1]], [[1, -1], [0, 1]], [[1, 0], [1, 1]], [[1, 0], [-1, 1]], [[2, 0], [0, 1]], [[1, 0], [0, 2]]];
+const isOrth = (A: Mat) => same(mul(tr2(A), A), I2);
+/** How big to draw the unit square so the moved F stays on the stage. */
+const mtScale = (A: Mat) => (isOrth(A) ? 1.75 : 1.05);
+const kindOf = (A: Mat) => { const i = idx(A); return i >= 0 ? (D4[i]!.kind === 'flip' ? 'a flip' : 'a turn') : Math.abs(A[0]![1]! + A[1]![0]!) > 0 ? 'a shear' : 'a stretch'; };
+const inverseMatrix = defineProbe<{ A: Mx; opts: Mx[]; answer: number }, number>({
+  id: 'groups.matrix-groups/inverse-matrix', concept: 'groups.matrix-groups', pattern: 'pick-picture', prompt: 'Which matrix is A⁻¹?', difficulty: 2,
+  generate: (r) => {
+    const A = r() < 0.35 ? r.pick(OTHER_MATS) : D4[r.pick([R1, R3, R1, R3, FD, FA, FH, R2])]!.M, inv = inv2(A);
+    // wrong options: A itself, Aᵀ, −A⁻¹, then other square moves; never a copy of A⁻¹ or of each other
+    const wrong: Mx[] = [];
+    for (const W of [A, tr2(A), neg2(inv), ...r.shuffle(D4.slice(1).map((m) => m.M)), [[1, 0], [0, 0.5]] as Mx])
+      if (wrong.length < 3 && !same(W, inv) && !wrong.some((X) => same(X, W))) wrong.push(W);
+    const { options, answer } = shuffled(r, inv, wrong);
+    return { A, opts: options, answer };
+  },
+  scene: ({ A }) => {
+    const s = mtScale(A), corners: V2[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    return scene2([-6, -2.9, 5.2, 2.9],
+      txt([-4.6, 0], 'A =', 'given', 26), mat([-3.75, 0.55], A, 'given', 40),
+      sqr(MT, s, 'fixed', true), fShape(I2, MT, s, 'fixed', false, true),
+      { k: 'polyline', pts: corners.map((c) => add2(MT, sc2(ap(A, c), s))), closed: true, role: 'given', width: 2 }, fShape(A, MT, s, 'given'),
+      txt([MT[0], 2.45], 'dashed: before A', 'fixed', 14));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((M) => scene2([-1.6, -1.2, 1.6, 1.2], mat([-0.72, 0.62], M, 'given', 36))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ A }) => [txt([-4.6, -1.8], 'A⁻¹ =', 'truth', 22), mat([-3.75, -1.25], inv2(A), 'truth', 34), fShape(I2, MT, mtScale(A), 'truth', false, false, 3),
+    truthText([-3.2, -2.6], 'A⁻¹A = I', 16)],
+  hints: ({ A }) => {
+    const s = mtScale(A), tip = add2(MT, sc2(ap(A, FTIP), s)), home = add2(MT, sc2(FTIP, s)), inv = inv2(A);
+    return [
+      [ring(MT, 2.1)],
+      [arr(tip, home, 'hint', 'undo', 2)],
+      [note([-3.2, -1.6], `A⁻¹ is ${kindOf(inv)}`)],
+      [arr(MT, add2(MT, sc2(ap(inv, [1, 0]), 1.2)), 'hint', 'A⁻¹ x̂', 3), note([-3.2, -2.3], 'column 1 = A⁻¹ x̂', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { A, opts }) => same(opts[p]!, A) && !same(A, inv2(A)), hint: () => [note([-3.2, 2.2], 'A·A ≠ I')] },
+    { test: (p, { A, opts }) => same(opts[p]!, tr2(A)) && !same(tr2(A), inv2(A)), hint: () => [note([-3.2, 2.2], 'here Aᵀ ≠ A⁻¹', 15)] },
+    { test: (p, { A, opts }) => same(opts[p]!, neg2(inv2(A))), hint: () => [note([-3.2, 2.2], 'sign flipped: check A⁻¹A', 15)] },
+    { test: (p, { A, opts }) => !same(opts[p]!, A) && !same(opts[p]!, inv2(A)), hint: () => [note([-3.2, 2.2], 'need A⁻¹A = I')] },
   ],
 });
 
@@ -318,22 +465,24 @@ const rotationProduct = defineProbe<{ a: number; b: number }, number>({
     return { a, b };
   },
   scene: ({ a, b }) => {
-    const dial = (c: V2, d: number, name: string): El2[] => [
-      { k: 'circle', c, r: 1, role: 'fixed' }, arr(c, add2(c, [1, 0]), 'fixed'), arr(c, add2(c, unit(d * DEG)), 'accent', `${name}x̂`),
-      ...turnArrow(c, 0.45, 0, d * DEG, 'accent'), txt(add2(c, [0, -1.45]), sgnDeg(d), 'accent', 16),
-    ];
+    // bare dials: only x̂ is drawn; where A and B send x̂ must be read from the matrices (column 1)
+    const dial = (c: V2): El2[] => [{ k: 'circle', c, r: 1, role: 'fixed' }, arr(c, add2(c, [1, 0]), 'fixed', 'x̂')];
     return scene2([-7.4, -3.2, 7.4, 3.2],
-      txt([-6.6, 2.35], 'A =', 'given', 20), mat([-6.05, 2.75], rotEntries(a), 'given', 34), ...dial([-5.3, -0.9], a, 'A'),
-      txt([4.3, 2.35], 'B =', 'given', 20), mat([4.85, 2.75], rotEntries(b), 'given', 34), ...dial([5.4, -0.9], b, 'B'),
+      txt([-6.6, 2.35], 'A =', 'given', 20), mat([-6.05, 2.75], rotEntries(a), 'given', 34), ...dial([-5.3, -0.9]),
+      txt([4.3, 2.35], 'B =', 'given', 20), mat([4.85, 2.75], rotEntries(b), 'given', 34), ...dial([5.4, -0.9]),
       { k: 'circle', c: [0, 0], r: 2, role: 'fixed' }, arr([0, 0], [2, 0], 'given', 'x̂'), txt([0, 2.65], 'AB x̂ = ?', 'given', 22));
   },
   widget: () => ({ k: 'angle', center: [0, 0], radius: 2, start: 0, snap: 15 * DEG }),
   truth: ({ a, b }) => { const P = mul(rot2(a * DEG), rot2(b * DEG)); return Math.atan2(P[1]![0]!, P[0]![0]!); },
-  reveal: ({ a, b }) => [arr([0, 0], sc2(unit((a + b) * DEG), 2), 'truth', 'AB x̂', 3), ...turnArrow([0, 0], 0.8, 0, (a + b) * DEG, 'truth'), truthText([0, -2.6], `${sgnDeg(b)} then ${sgnDeg(a)}`, 18)],
+  reveal: ({ a, b }) => [arr([0, 0], sc2(unit((a + b) * DEG), 2), 'truth', 'AB x̂', 3), ...turnArrow([0, 0], 0.8, 0, (a + b) * DEG, 'truth'),
+    arr([-5.3, -0.9], add2([-5.3, -0.9], unit(a * DEG)), 'truth', sgnDeg(a), 2.5), arr([5.4, -0.9], add2([5.4, -0.9], unit(b * DEG)), 'truth', sgnDeg(b), 2.5),
+    truthText([-3.0, -2.55], `${sgnDeg(b)} then ${sgnDeg(a)}`, 17), txt([-0.3, -2.55], 'AB =', 'truth', 18), mat([0.2, -1.95], rotEntries(a + b), 'truth', 30)],
   hints: ({ a, b }) => {
     const t = a + b, off = (b > 0 ? 1 : -1) * 15;
     return [
-      [ring([-5.3, -0.9], 1.25), ring([5.4, -0.9], 1.25)],
+      // H1: column 1 of each matrix is where x̂ goes: draw it on its dial
+      [arr([-5.3, -0.9], add2([-5.3, -0.9], unit(a * DEG)), 'hint', 'Ax̂', 2.5), arr([5.4, -0.9], add2([5.4, -0.9], unit(b * DEG)), 'hint', 'Bx̂', 2.5),
+        note([-5.3, 0.65], 'column 1 = Ax̂', 14)],
       [...turnArrow([0, 0], 1.2, 0, b * DEG, 'hint'), note(sc2(unit((b / 2) * DEG), 0.75), 'B first', 14)],
       [wedge([0, 0], 2.3, (t - 45 + off) * DEG, (t + 45 + off) * DEG)],
       [arr([0, 0], sc2(unit(b * DEG), 2), 'hint', 'B x̂', 2.5), ...turnArrow([0, 0], 2.45, b * DEG, (b + Math.sign(a) * 25) * DEG, 'hint')],
@@ -367,25 +516,88 @@ const pickCommuting = defineProbe<{ pairs: number[] }, number[]>({
     const m = r.int(1, 3);
     return { pairs: r.shuffle([...r.shuffle([...c]).slice(0, m), ...r.shuffle([...nc]).slice(0, 4 - m)]) };
   },
-  scene: () => scene2([-5.9, -3.2, 6.1, 3.2],
+  scene: () => scene2([-5.9, -3.2, 9.5, 3.2],
     ...tile(D4[E]!.M, [-5.1, 0], 0.7), txt([-5.1, 1.05], 'start', 'given', 14),
     ...exampleRow(1.6, R1, FH), ...exampleRow(-1.6, FH, R1),
     txt([2.8, 0.05], '≠', 'accent', 34), txt([4.9, 0.05], 'order matters', 'accent', 16)),
   widget: ({ pairs }) => ({ k: 'pick', options: pairs.map((k) => { const [i, j] = PAIRS[k]!; return scene2([-2.5, -1.25, 2.5, 1.25], ...moveIcon(i, [-1.25, 0], 0.75, 'accent', 15), txt([0, 0], '&', 'fixed', 18), ...moveIcon(j, [1.25, 0], 0.75, 'accent', 15)); }) }),
   truth: ({ pairs }) => pairs.map((k, i) => (commutes(PAIRS[k]!) ? i : -1)).filter((i) => i >= 0),
-  reveal: ({ pairs }) => [truthText([4.9, -1.0], pairs.map((k, i) => (commutes(PAIRS[k]!) ? L(i) : '')).filter(Boolean).join(' · '), 22)],
+  reveal: ({ pairs }) => [truthText([4.9, -1.0], pairs.map((k, i) => (commutes(PAIRS[k]!) ? L(i) : '')).filter(Boolean).join(' · '), 22),
+    // every card justified: its two end squares side by side, = or ≠
+    ...pairs.flatMap((k, i) => { const [a, b] = PAIRS[k]!, y = 2.25 - i * 1.5, ok = commutes(PAIRS[k]!);
+      return [truthText([6.55, y], L(i), 18), ...tile(D4[then(a, b)]!.M, [7.3, y], 0.5), truthText([8.1, y], ok ? '=' : '≠', 24), ...tile(D4[then(b, a)]!.M, [8.9, y], 0.5)]; })],
   hints: ({ pairs }) => {
-    const first = pairs.findIndex((k) => commutes(PAIRS[k]!));
+    const bad = Math.max(0, pairs.findIndex((k) => !commutes(PAIRS[k]!))), [a, b] = PAIRS[pairs[bad]!]!;
+    const row = (y: number, i: number, j: number): El2[] => [...moveIcon(i, [6.55, y], 0.32, 'hint', 8), ...moveIcon(j, [7.3, y], 0.32, 'hint', 8),
+      arr([7.7, y], [8.1, y], 'hint', undefined, 2), sqr([8.75, y], 0.5, 'hint'), fShape(D4[then(i, j)]!.M, [8.75, y], 0.5, 'hint', false)];
     return [
       [ring([2.8, 1.6], 1.05), ring([2.8, -1.6], 1.05)],
       [note([4.9, 1.0], 'same end: ✓', 15)],
       [note([4.9, -2.0], plural(pairs.filter((k) => commutes(PAIRS[k]!)).length, 'pair commutes', 'pairs commute'), 16)],
-      [note([4.9, 2.4], `${L(first)} commutes`, 16)],
+      [note([7.7, 2.5], `try ${L(bad)}`, 16), ...row(1.3, a, b), ...row(-0.3, b, a), note([8.75, 0.5], commutes([a, b]) ? '=' : '≠', 22)],
     ];
   },
   misconceptions: [
     { test: (p) => p.length === 4, hint: () => [note([4.9, -2.7], 'not every pair', 15)] },
-    { test: (p, { pairs }) => p.some((i) => !commutes(PAIRS[pairs[i]!]!)), hint: (i) => [note([4.9, -2.7], `${L(i.pairs.findIndex((k) => !commutes(PAIRS[k]!)))}: orders differ`, 15)] },
+    { test: (p, { pairs }) => p.some((i) => !commutes(PAIRS[pairs[i]!]!)), hint: (i, p) => [note([4.9, -2.7], `${L(p!.find((x) => !commutes(PAIRS[i.pairs[x]!]!))!)}: orders differ`, 15)] },
+  ],
+});
+
+/** A whole set is commutative when every pair in it commutes. Pick the sets where order never matters. */
+const ABEL_BASES = [[R1, R2, R3], [FH, FV, R2], [FD, FA, R2]];
+const clash = (S: readonly number[]): [number, number] | null => {
+  for (const a of S) for (const b of S) if (!commutes([a, b])) return [a, b];
+  return null;
+};
+const whichCommutative = defineProbe<{ sets: number[][] }, number[]>({
+  id: 'groups.commutative/which-commutative', concept: 'groups.commutative', pattern: 'pick-picture', prompt: 'Pick every set where order never matters', difficulty: 2,
+  generate: (r) => {
+    const sets: number[][] = [], key = (S: number[]) => [...S].sort().join(',');
+    const abel = (): number[] => {
+      const base = r.pick(ABEL_BASES), S = r.shuffle([...base]).slice(0, r.int(2, 3));
+      return r() < 0.35 ? [E, ...S] : S;
+    };
+    const m = r.int(1, 3);
+    while (sets.length < 4) {
+      let S = abel();
+      if (sets.length >= m) {
+        // spoil one move with a move from outside its little group, so one pair clashes
+        const j = S.findIndex((x) => x !== E && x !== R2), out = [R1, R3, FH, FV, FD, FA].filter((x) => !S.includes(x));
+        if (j < 0) continue;
+        S = S.map((x, k) => (k === j ? r.pick(out) : x));
+        if (!clash(S)) continue;
+      }
+      if (!sets.some((T) => key(T) === key(S))) sets.push(S);
+    }
+    return { sets: r.shuffle(sets) };
+  },
+  scene: () => scene2([-6.8, -3.0, 6.8, 3.0],
+    txt([-2.6, 2.45], 'order never matters', 'given', 20), txt([-2.6, 1.7], 'a then b = b then a', 'given', 17), txt([-2.6, 1.05], 'for every pair', 'fixed', 15),
+    ...moveIcon(R1, [-5.6, -0.6], 0.45, 'accent', 10), ...moveIcon(FH, [-4.55, -0.6], 0.45, 'accent', 10),
+    arr([-3.95, -0.6], [-3.45, -0.6], 'fixed'),
+    ...tile(D4[then(R1, FH)]!.M, [-2.6, -0.6], 0.6), txt([-1.55, -0.6], '≠', 'accent', 26), ...tile(D4[then(FH, R1)]!.M, [-0.5, -0.6], 0.6),
+    txt([-2.6, -1.6], 'one clash: no', 'accent', 15)),
+  widget: ({ sets }) => ({ k: 'pick', options: sets.map((S) => subsetCard(S)) }),
+  truth: ({ sets }) => sets.map((S, i) => (clash(S) ? -1 : i)).filter((i) => i >= 0),
+  reveal: ({ sets }) => sets.flatMap((S, i) => {
+    const y = 2.2 - i * 1.25, c = clash(S);
+    return c ? [truthText([2.6, y], `${L(i)}:`, 18), ...moveIcon(c[0], [3.5, y], 0.4, 'truth', 9), ...moveIcon(c[1], [4.45, y], 0.4, 'truth', 9), truthText([5.5, y], '≠ order', 16)]
+      : [truthText([2.6, y], `${L(i)}:`, 18), truthText([4.0, y], '✓ all pairs', 16)];
+  }),
+  hints: ({ sets }) => {
+    const bad = sets.findIndex((S) => clash(S) !== null), [a, b] = clash(sets[bad]!)!;
+    return [
+      [{ k: 'polyline', pts: [[-5.3, 1.35], [0.1, 1.35], [0.1, 2.05], [-5.3, 2.05]], closed: true, role: 'hint', width: 2.5 }],
+      [note([-2.6, -2.35], 'test every pair', 16)],
+      [note([4.0, 2.4], plural(sets.filter((S) => !clash(S)).length, 'set passes', 'sets pass'), 16)],
+      [note([2.6, 0.9], `${L(bad)}:`, 18), ...moveIcon(a, [3.5, 0.9], 0.4, 'hint', 9), ...moveIcon(b, [4.45, 0.9], 0.4, 'hint', 9),
+        sqr([3.5, -0.6], 0.55, 'hint'), fShape(D4[then(a, b)]!.M, [3.5, -0.6], 0.55, 'hint', false),
+        sqr([5.2, -0.6], 0.55, 'hint'), fShape(D4[then(b, a)]!.M, [5.2, -0.6], 0.55, 'hint', false), note([4.35, -0.6], '?', 20)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { sets }) => p.some((i) => clash(sets[i]!) !== null), hint: (i, p) => [note([-2.6, -2.35], `${L(p!.find((x) => clash(i.sets[x]!) !== null)!)}: one pair clashes`, 15)] },
+    { test: (p, { sets }) => sets.some((S, i) => !clash(S) && S.some((x) => D4[x]!.kind === 'flip') && !p.includes(i)), hint: () => [note([-2.6, -2.35], 'flips can commute too', 15)] },
   ],
 });
 
@@ -406,7 +618,7 @@ const otherOrder = defineProbe<{ a: number; b: number; opts: number[]; answer: n
     ...moveIcon(a, [-3.4, 1.6], 0.55, 'accent', 12), txt([-2.45, 1.6], 'then', 'fixed', 13), ...moveIcon(b, [-1.5, 1.6], 0.55, 'accent', 12),
     arr([-0.8, 1.6], [-0.1, 1.6], 'fixed'), ...tile(D4[then(a, b)]!.M, [0.9, 1.6], 0.85),
     ...moveIcon(b, [-3.4, -1.6], 0.55, 'accent', 12), txt([-2.45, -1.6], 'then', 'fixed', 13), ...moveIcon(a, [-1.5, -1.6], 0.55, 'accent', 12),
-    arr([-0.8, -1.6], [-0.1, -1.6], 'fixed'), sqr([0.9, -1.6], 0.85, 'ghost', true, 2), txt([0.9, -1.6], '?', 'ghost', 30)),
+    arr([-0.8, -1.6], [-0.1, -1.6], 'fixed'), sqr([0.9, -1.6], 0.85, 'ghost', true, 2), txt([2.1, -1.6], '?', 'ghost', 30)),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((i) => scene2([-1.5, -1.3, 1.5, 1.3], ...tile(D4[i]!.M, [0, 0], 1))) }),
   truth: ({ answer }) => answer,
   reveal: ({ a, b }) => [fShape(D4[then(b, a)]!.M, [0.9, -1.6], 0.85, 'truth', true, false, 2.5), truthText([4.0, 0], then(a, b) === then(b, a) ? 'same: they commute' : 'different', 18)],
@@ -699,7 +911,7 @@ const completeGroup = defineProbe<{ g: number; hid: number; opts: number[]; answ
       txt([0, 2.0], 'make it a group', 'given', 18),
       txt([-5.1, 0], '{', 'given', 80), txt([5.1, 0], '}', 'given', 80),
       ...shown.flatMap((i, j) => moveIcon(i, [-3.45 + j * 2.3, 0], 0.85, 'accent', 16)),
-      sqr([3.45, 0], 0.85, 'ghost', true, 2), txt([3.45, 0], '?', 'ghost', 30));
+      sqr([3.45, 0], 0.85, 'ghost', true, 2), txt([3.45, 1.25], '?', 'ghost', 28));
   },
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((i) => scene2([-1.9, -1.4, 1.9, 1.4], ...moveIcon(i, [0, 0], 1.0, 'accent', 18))) }),
   truth: ({ answer }) => answer,
@@ -876,9 +1088,9 @@ const plusToTimes = defineProbe<{ c: number; a: number; b: number }, number>({
 });
 
 export const probes = [
-  combineTurns, undoMove, backHome,
-  closedSets, inverseMatrix, rotationProduct,
-  pickCommuting, otherOrder, shiftTurn,
+  combineTurns, undoMove, backHome, threeMoves,
+  closedSets, pickGroups, inverseMatrix, rotationProduct,
+  pickCommuting, whichCommutative, otherOrder, shiftTurn,
   twoMoves, orbitSize, fixedPoints,
   pickSubgroups, clockTurns, completeGroup,
   pickHoms, framePower, plusToTimes,
