@@ -23,7 +23,7 @@ export class AttemptRunner<I = unknown> {
     this.started = now;
   }
 
-  /** All hint elements currently visible (cumulative ladder + targeted misconception hints). */
+  /** All hint elements currently visible: the cumulative ladder plus the note for the latest recognised mistake (older notes are dropped so they never pile up or describe an answer no longer on screen). */
   visibleHints(): El[] {
     const ladder = this.probe.hints(this.instance);
     return [...ladder.slice(0, Math.min(this.level, 4)).flat(), ...this.extraHints];
@@ -39,11 +39,12 @@ export class AttemptRunner<I = unknown> {
     const k = mis.findIndex((m, idx) => !this.shownMisconceptions.has(idx) && m.test(p as never, this.instance));
     if (k >= 0) {
       this.shownMisconceptions.add(k);
-      this.extraHints.push(...mis[k]!.hint(this.instance, p as never));
+      this.extraHints = [...mis[k]!.hint(this.instance, p as never)];
       this.level = Math.max(this.level, 1);
       const detour = mis[k]!.detour;
       return { kind: 'wrong', judged, hint: this.visibleHints(), level: this.level, ...(detour ? { detour } : {}) };
     }
+    this.extraHints = [];
     this.level = Math.min(this.level + 1, 5);
     const detour = this.level >= 5 ? this.prereqs[0] : undefined;
     return { kind: 'wrong', judged, hint: this.visibleHints(), level: this.level, ...(detour ? { detour } : {}) };
