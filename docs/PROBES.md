@@ -12,7 +12,7 @@ and 3 when its concept entry sketches 3.
 
 | Rule | Why |
 |---|---|
-| Prompt ≤ 8 words. Each `text`/`label` ≤ 3 words. Math (`7 + 2 = 9`, `θ`, `Rᵀ`) is free. | No paragraphs. The picture teaches. |
+| Prompt ≤ 8 words. Each `text`/`label` (scene, hints, reveal, cards, tiles) ≤ 3 words; a wrong-answer note ≤ 5. Math (`7 + 2 = 9`, `θ`, `Rᵀ`, `R_ab`, `e^(ξ̂θ)`) is free. `_`/`^` render as sub/superscripts (`_{a b}` for groups). | No paragraphs. The picture teaches. |
 | `truth` is reachable with the widget and judged right. A clearly wrong answer is judged wrong. | No ambiguity, no unfair tolerance. |
 | The untouched widget is almost never already right (≤ 3 of 30 seeds). | Pressing Check without thinking must fail. |
 | 4 hint levels, each non-empty with at least one `role: 'hint'` element. | The hint ladder never runs dry. |

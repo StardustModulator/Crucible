@@ -15,7 +15,9 @@ const SEEDS = Array.from({ length: 30 }, (_, k) => 1 + k * 7919);
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 /** Words in a label: only tokens with 2+ letters count — math (7 + 2 = 9, θ, x²) is free. */
-const wordsIn = (s: string) => s.trim().split(/\s+/).filter((t) => /\p{L}{2,}/u.test(t) && !/^(sin|cos|tan|exp|log|ln|det|tr|max|min|rank|span|ker|im|Ad|ad)\b/.test(t)).length;
+// sub/superscript groups (R_ab, Ad_(g), e^(ξθ)) are notation, not words
+const MARK = /_(\{[^}]*\}|\([^)]*\)|[\p{L}\p{N}\p{M}′]+)|\^(\{[^}]*\}|\([^)]*\)|[^\s_^{}()]\p{M}*)/gu;
+const wordsIn = (s: string) => s.replace(MARK, '').trim().split(/\s+/).filter((t) => /\p{L}{2,}/u.test(t) && !/^(sin|cos|tan|exp|log|ln|det|tr|max|min|rank|span|ker|im|Ad|ad)\b/.test(t)).length;
 
 /** Every text/label in a tree of elements. */
 function texts(x: unknown, out: string[] = []): string[] {
@@ -153,9 +155,12 @@ function check(p: ProbeDef) {
     const rev = p.reveal(i);
     expect(rev.some((e: El) => e.role === 'truth'), `${tag}: reveal needs a role 'truth' element`).toBe(true);
     expect(finite(rev), `${tag}: non-finite in reveal`).toBe(null);
-    for (const m of p.misconceptions ?? []) expect(m.hint(i, wrongValue(w, t)).length, `${tag}: empty misconception hint`).toBeGreaterThan(0);
+    const misHints = (p.misconceptions ?? []).map((m) => m.hint(i, wrongValue(w, t)));
+    for (const mh of misHints) expect(mh.length, `${tag}: empty misconception hint`).toBeGreaterThan(0);
 
-    const all = [...texts(sc), ...texts(hints), ...texts(rev), ...(w.k === 'order' ? w.tiles : [])];
+    // targeted notes for a wrong answer may run to 5 words; everything else on screen stays ≤ 3
+    for (const s2 of texts(misHints)) expect(wordsIn(s2), `${tag}: note "${s2}" > 5 words`).toBeLessThanOrEqual(5);
+    const all = [...texts(sc), ...texts(hints), ...texts(rev), ...(w.k === 'order' ? w.tiles : []), ...(w.k === 'choice' || w.k === 'pick' ? texts(w.options) : [])];
     for (const s2 of all) expect(wordsIn(s2), `${tag}: text "${s2}" > 3 words`).toBeLessThanOrEqual(3);
     if (w.k === 'choice' || w.k === 'pick') for (const o of w.options) expect(finite(o), `${tag}: non-finite in choice`).toBe(null);
   }
