@@ -53,14 +53,18 @@ export function Stage3D({ scene, overlays = [], widget, value, onChange, locked,
   );
 }
 
-interface Label3 { at: V3; text: string; cls: string; size?: number }
-function collectLabels(els: readonly El3[]): Label3[] {
+export interface Label3 { at: V3; text: string; cls: string; size?: number }
+/** The + end of a drawn axis3 line (it runs `length` long, centred on `point`). */
+const axisEnd = (e: Extract<El3, { k: 'axis3' }>, past = 0): V3 => add(e.point, scale(normalize(e.dir), (e.length ?? 4) / 2 + past)) as unknown as V3;
+/** Where each element's label sits: a point, a frame's origin, an arrow's tip, a segment's end, a sphere's centre, just past an axis's + end. */
+export function collectLabels(els: readonly El3[]): Label3[] {
   const out: Label3[] = [];
   for (const e of els) {
     const cls = `lbl3 r-${e.role ?? 'given'}`;
     if (e.k === 'text3') out.push({ at: e.at, text: e.text, cls, ...(e.size ? { size: e.size } : {}) });
     else if (e.label) {
-      const at: V3 | null = e.k === 'point3' ? e.at : e.k === 'frame3' ? [e.g[0]![3]!, e.g[1]![3]!, e.g[2]![3]!] : e.k === 'arrow3' ? e.to : e.k === 'segment3' ? e.b : e.k === 'sphere3' ? e.c : null;
+      const at: V3 | null = e.k === 'point3' ? e.at : e.k === 'frame3' ? [e.g[0]![3]!, e.g[1]![3]!, e.g[2]![3]!] : e.k === 'arrow3' ? e.to : e.k === 'segment3' ? e.b
+        : e.k === 'sphere3' ? e.c : e.k === 'axis3' ? axisEnd(e, 0.12) : null;
       if (at) out.push({ at, text: e.label, cls });
     }
   }
@@ -123,7 +127,14 @@ function Element3({ e }: { e: El3 }) {
     case 'arrow3': return <Arrow3 from={e.from} to={e.to} color={c} width={e.width} dashed={e.dash} />;
     case 'path3': return <Line points={[...e.pts, ...(e.closed && e.pts.length ? [e.pts[0]!] : [])].map(V)} color={c} lineWidth={e.width ?? 2.5} dashed={e.dash} transparent={transparent} opacity={op} />;
     case 'frame3': return <Frame3 g={e.g} len={e.len} role={e.role} label={e.label} dashed={e.dash} />;
-    case 'axis3': { const L = e.length ?? 4, u = normalize(e.dir); return <Line points={[V(add(e.point, scale(u, -L / 2)) as unknown as V3), V(add(e.point, scale(u, L / 2)) as unknown as V3)]} color={c} lineWidth={e.width ?? 1.5} dashed={!e.solid} dashSize={0.12} gapSize={0.08} transparent={transparent} opacity={op} />; }
+    case 'axis3': {
+      const L = e.length ?? 4, u = normalize(e.dir), end = axisEnd(e), head = 0.2;
+      const line = <Line points={[V(add(e.point, scale(u, -L / 2)) as unknown as V3), V(end)]} color={c} lineWidth={e.width ?? 1.5} dashed={!e.solid} dashSize={0.12} gapSize={0.08} transparent={transparent} opacity={op} />;
+      if (!e.arrow) return line;
+      // the turning sense: a cone whose tip is the + end
+      const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), V(u as unknown as V3));
+      return <group>{line}<mesh position={V(axisEnd(e, -head / 2))} quaternion={q}><coneGeometry args={[head * 0.35, head, 16]} /><meshStandardMaterial color={c} transparent={transparent} opacity={op} /></mesh></group>;
+    }
     case 'box3': {
       const m = new Matrix4().set(e.g[0]![0]!, e.g[0]![1]!, e.g[0]![2]!, e.g[0]![3]!, e.g[1]![0]!, e.g[1]![1]!, e.g[1]![2]!, e.g[1]![3]!, e.g[2]![0]!, e.g[2]![1]!, e.g[2]![2]!, e.g[2]![3]!, 0, 0, 0, 1);
       return <mesh matrixAutoUpdate={false} matrix={m}><boxGeometry args={[e.half[0] * 2, e.half[1] * 2, e.half[2] * 2]} /><meshStandardMaterial color={c} transparent opacity={e.opacity ?? 0.35} /></mesh>;

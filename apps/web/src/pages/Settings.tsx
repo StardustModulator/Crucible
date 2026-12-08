@@ -1,6 +1,6 @@
 // Settings: self-limits on "Show answer", plus backup / restore / reset of local progress.
 import { useRef, useState } from 'react';
-import { useLearner, saveSettings, loadLearner } from '../store/learner.ts';
+import { useLearner, saveSettings, loadLearner, clearOutbox } from '../store/learner.ts';
 import { exportAll, importAll, resetAll, type Backup } from '../store/db.ts';
 
 export function Settings() {
@@ -16,12 +16,12 @@ export function Settings() {
     URL.revokeObjectURL(url); setMsg('Saved a backup file.');
   };
   const upload = async (f: File) => {
-    try { await importAll(JSON.parse(await f.text()) as Backup); await loadLearner(); setMsg('Progress restored.'); }
+    try { await importAll(JSON.parse(await f.text()) as Backup); clearOutbox(); await loadLearner(); setMsg('Progress restored.'); }
     catch (e) { setMsg(`Could not restore: ${(e as Error).message}`); }
   };
   const reset = async () => {
     if (!confirm('Erase all progress on this device? This cannot be undone.')) return;
-    await resetAll(); await loadLearner(); setMsg('All progress erased.');
+    await resetAll(); clearOutbox(); await loadLearner(); setMsg('All progress erased.');
   };
 
   // never show defaults or "0 predictions stored" while the store loads: it looks like lost progress

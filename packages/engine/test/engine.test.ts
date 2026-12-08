@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { defineProbe, judge, AttemptRunner, conceptStates, nextTask, bookOrder, newCard, review, unaided, type Attempt } from '../src/index.ts';
+import { defineProbe, judge, judgeSketch, peakX, AttemptRunner, conceptStates, nextTask, bookOrder, newCard, review, unaided, credited, type Attempt, type Widget } from '../src/index.ts';
 
 // A tiny probe: predict a + b on a number line.
 const addProbe = defineProbe<{ a: number; b: number }, number>({
@@ -39,6 +39,55 @@ describe('judging and the attempt runner', () => {
     const run = new AttemptRunner(addProbe, 3);
     expect(run.commit(run.instance.a + run.instance.b).kind).toBe('correct');
     expect(unaided(run.toAttempt())).toBe(true);
+  });
+});
+
+describe('sketch judging', () => {
+  // a lopsided hump on [0, 6] (like σ_min as an elbow opens): zero at both ends, peak at x = 4.2
+  const w: Extract<Widget, { k: 'sketch' }> = { k: 'sketch', from: 0, to: 6, samples: 25, yMin: 0, yMax: 2.2 };
+  const xs = Array.from({ length: 25 }, (_, k) => (6 * k) / 24);
+  const truth = xs.map((x) => 0.8 * Math.sin(Math.PI * (x / 6) ** 1.9) / 0.93);
+  const top = Math.max(...truth);
+  const symmetric = xs.map((x) => top * Math.sin((Math.PI * x) / 6));     // right height, peak at 3
+  it('finds where a curve peaks, a flat top at its middle', () => {
+    expect(peakX(w, truth)).toBeGreaterThan(3.9);
+    expect(peakX(w, symmetric)).toBeCloseTo(3, 5);
+    expect(peakX(w, xs.map((x) => (x >= 2 && x <= 4 ? 1 : 0)))).toBeCloseTo(3, 5);
+  });
+  it('the default RMS judge passes a symmetric hump of the right height; a peak check fails it', () => {
+    expect(judgeSketch(w, symmetric, truth).ok).toBe(true);
+    expect(judgeSketch(w, symmetric, truth, { peak: 0.5 }).ok).toBe(false);
+    expect(judgeSketch(w, truth, truth, { peak: 0.5 })).toEqual({ ok: true, err: 0 });
+    // a sketch a little off but peaking in the right place still passes
+    expect(judgeSketch(w, truth.map((y) => y * 0.9 + 0.05), truth, { peak: 0.5 }).ok).toBe(true);
+    // the RMS tolerance still applies with a peak check
+    expect(judgeSketch(w, truth.map((y) => y + 0.5), truth, { peak: 0.5 }).ok).toBe(false);
+  });
+  it('is the default judge of a sketch probe', () => {
+    const probe = defineProbe<{ k: number }, number[]>({
+      id: 'x.y/sketch', concept: 'x.y', pattern: 'sketch-curve', difficulty: 1, generate: () => ({ k: 1 }),
+      scene: () => ({ dim: 2, view: [0, 0, 6, 2.2], els: [] }), widget: () => w, truth: () => truth, reveal: () => [], hints: () => [[], [], [], []],
+    });
+    expect(judge(probe, { k: 1 }, symmetric)).toEqual(judgeSketch(w, symmetric, truth));
+  });
+});
+
+describe('leaving a task partway', () => {
+  it('keeps wrong tries and hints as an unsolved attempt, so a quick unaided solve after it does not count', () => {
+    const run = new AttemptRunner(addProbe, 7, [], 0);
+    expect(run.leave(1000)).toBeNull();                       // nothing tried: nothing to keep
+    run.commit(99);
+    const left = run.leave(30_000)!;
+    expect(left).toMatchObject({ probe: 'arith.add/hop', tries: 1, hintsSeen: 1, correct: false, revealed: false, left: true, ms: 30_000 });
+    expect(unaided(left)).toBe(false);
+    const again = att('arith.add/hop', 'arith.add', 60_000);
+    expect(credited([left, again])).toEqual([false, false]);
+    expect(credited([again])).toEqual([true]);
+    // a finished attempt is recorded by onFinish, never again on the way out
+    run.commit(run.instance.a + run.instance.b);
+    expect(run.leave(90_000)).toBeNull();
+    const shown = new AttemptRunner(addProbe, 8, [], 0); shown.commit(99); shown.reveal();
+    expect(shown.leave(1)).toBeNull();
   });
 });
 

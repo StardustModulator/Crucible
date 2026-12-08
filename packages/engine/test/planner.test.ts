@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { rng } from '@crucible/math';
 import { State } from 'ts-fsrs';
 import {
-  defineProbe, AttemptRunner, conceptStates, nextTask, foldAttempt, dueReviews, credited, coolingDown, solvedProbes,
+  defineProbe, AttemptRunner, conceptStates, nextTask, nextTaskAt, foldAttempt, dueReviews, credited, coolingDown, solvedProbes, COOLDOWN_MS,
   warmupOrder, newPerReview, dayOf, REVIEW_HOLD, COOLDOWN_TASKS, type Attempt, type ConceptInfo, type ReviewCard, type PlanInput,
 } from '../src/index.ts';
 
@@ -157,6 +157,33 @@ describe('lapses (#3)', () => {
     // a first failure on a never-solved probe is not a lapse: nothing else moves
     const fresh = foldAttempt(cards, base, att('c/1', at, shown), dependentsOf, probesOf);
     expect([...fresh].filter(([p, c]) => p !== 'c/1' && c !== cards.get(p))).toEqual([]);
+  });
+});
+
+describe('when nothing can be served now', () => {
+  // the end of the book: one concept, learned; the only review due is the probe just shown
+  const one: ConceptInfo[] = [{ id: 'a', prereqs: [], order: 0 }];
+  const at = (attempts: Attempt[], now: number) => ({ concepts: one, probesOf, attempts, cards: foldAll(attempts), now });
+  it('says when the review resting after its last try comes back', () => {
+    const attempts = [...learn('a', 0), att('a/2', DAY), att('a/3', DAY + MIN), att('a/1', DAY + 2 * MIN, { ...shown, review: true })];
+    const now = DAY + 20 * MIN, inp = at(attempts, now);
+    const states = conceptStates(one, probesOf, attempts);
+    expect(dueReviews(inp.cards, attempts, states, now).map((d) => d.probe)).toEqual(['a/1']);   // Home counts it …
+    expect(nextTask(inp)).toBeNull();                                                              // … but it rests first
+    const w = nextTaskAt(inp)!;
+    expect(w).toBe(DAY + 2 * MIN + COOLDOWN_MS);
+    expect(nextTask({ ...inp, now: w })).toEqual({ probe: 'a/1', concept: 'a', kind: 'review' });
+    expect(nextTask({ ...inp, now: w - 1 })).toBeNull();
+  });
+  it('is now when there is a task, and the first card coming due when nothing is due', () => {
+    const attempts = [...learn('a', 0), ...learn('a', DAY)];
+    expect(nextTaskAt(at([], 5))).toBe(5);                                        // a task now: now
+    const now = DAY + 10 * MIN, inp = at(attempts, now);                          // mastered, nothing due yet
+    expect(nextTask(inp)).toBeNull();
+    const w = nextTaskAt(inp)!;
+    expect(w).toBe(Math.min(...[...inp.cards.values()].map((c) => new Date(c.due).getTime())));
+    expect(nextTask({ ...inp, now: w })?.kind).toBe('review');
+    expect(nextTaskAt({ concepts: one, probesOf: () => [], attempts: [], cards: new Map(), now })).toBeNull();   // nothing ever comes back
   });
 });
 

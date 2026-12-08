@@ -1,7 +1,9 @@
 // Home: one big Start, what is next, and how far through the book you are.
-import { useLearner, plan, streak, dueNow } from '../store/learner.ts';
+import { useLearner, plan, streak, dueNow, nextAt } from '../store/learner.ts';
+import { waitNote } from '../learn/recap.ts';
 import { concepts, pages, byId, LAYER_TITLES } from '../data.ts';
 import { CHAPTERS, chapterSets } from '../chapters.ts';
+import { Title } from '../stage/rich.tsx';
 
 /** Each chapter's true concept set, from the page map (every chapter 1–9 and both appendices). */
 const SETS = chapterSets(pages, concepts);
@@ -11,6 +13,8 @@ export function Home() {
   if (!L.ready) return <div className="center-note eyebrow">Loading…</div>;
   const next = plan(L, 0);
   const due = dueNow(L).length;   // the same reviews a session serves first
+  // nothing to serve now: the same words as the session (a due review may be resting after a try)
+  const wait = next ? null : waitNote(due, nextAt(L), Date.now());
   const learned = [...L.states.values()].filter((s) => s.status === 'learned' || s.status === 'mastered').length;
   const mastered = [...L.states.values()].filter((s) => s.status === 'mastered').length;
   const flagged = [...L.states.entries()].filter(([, s]) => s.flagged);
@@ -34,8 +38,8 @@ export function Home() {
         ) : (
           <>
             <div className="eyebrow">{days > 0 ? `${days}-day streak` : 'Welcome back'}</div>
-            <h1>{next ? byId.get(next.concept)?.title : 'All caught up'}</h1>
-            <p className="eyebrow">{next ? `${next.kind === 'review' ? 'Review' : 'Next up'} · ${LAYER_TITLES[byId.get(next.concept)!.layer]}` : 'Nothing is due. Come back later.'}</p>
+            <h1>{next ? <Title text={byId.get(next.concept)?.title} /> : wait!.title.replace(/\.$/, '')}</h1>
+            <p className="eyebrow">{next ? `${next.kind === 'review' ? 'Review' : 'Next up'} · ${LAYER_TITLES[byId.get(next.concept)!.layer]}` : wait!.note}</p>
           </>
         )}
         <a className={`primary huge as-link ${next ? '' : 'disabled'}`} href={next ? '#/learn' : undefined}>{first ? 'Start with addition →' : 'Continue →'}</a>
@@ -63,7 +67,7 @@ export function Home() {
         </ul>
         {flagged.length > 0 && <>
           <div className="eyebrow" style={{ marginTop: 24 }}>Flagged · answer shown 3+ times</div>
-          <div className="chips">{flagged.slice(0, 12).map(([id]) => <a key={id} className="chip warn" href={`#/practice/${id}`}>{byId.get(id)?.title}</a>)}</div>
+          <div className="chips">{flagged.slice(0, 12).map(([id]) => <a key={id} className="chip warn" href={`#/practice/${id}`}><Title text={byId.get(id)?.title} /></a>)}</div>
         </>}
       </section>
     </div>

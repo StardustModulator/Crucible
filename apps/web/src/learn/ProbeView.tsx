@@ -1,6 +1,6 @@
 // One prediction: see the setup → move the ? → Check → hints until right (or Show answer).
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { htmlRich } from '../stage/rich.tsx';
+import { htmlRich, Title } from '../stage/rich.tsx';
 import { AttemptRunner, promptOf, startValue, warmupOrder, type Attempt, type El, type Prediction, type Task } from '@crucible/engine';
 import { byId as probeById } from '@crucible/probes';
 import { Stage } from '../stage/Stage.tsx';
@@ -15,17 +15,35 @@ export interface ProbeViewProps {
   onFinish: (a: Attempt) => void;      // correct or revealed: the attempt is complete
   onNext: () => void;
   onDetour?: (concept: string, a: Attempt) => void;
+  /** Left unfinished after wrong tries (the view goes away, or the tab closes): the attempt so far, not solved. */
+  onLeave?: (a: Attempt) => void;
+  /** Set to a function that hands over the unfinished attempt now (before the session plans past this task). */
+  leaveRef?: { current: (() => void) | null };
 }
 
 type Phase = 'predict' | 'wrong' | 'correct' | 'revealed';
 
-export function ProbeView({ task, seed, onFinish, onNext, onDetour }: ProbeViewProps) {
+export function ProbeView({ task, seed, onFinish, onNext, onDetour, onLeave, leaveRef }: ProbeViewProps) {
   const probe = probeById.get(task.probe)!;
   const concept = byId.get(task.concept)!;
   const learner = useLearner();
   // the warm-up (H5) goes to the weakest prerequisite first
   const runner = useMemo(() => new AttemptRunner(probe, seed, warmupOrder(concept.prereqs, getLearner().states)), [probe, seed, concept]);
   const inst = runner.instance;
+  // Leaving partway (exit practice, done for today, another page, closing the tab) keeps the wrong tries
+  // and hints seen as an unsolved attempt, once: a later quick solve is then not taken for a first-try one.
+  const handedOver = useRef(false);                    // the attempt went to the session already (left or detour)
+  const leaveCb = useRef(onLeave); leaveCb.current = onLeave;
+  useEffect(() => {
+    const leave = () => {
+      if (handedOver.current || !leaveCb.current) return;
+      const a = runner.leave(Date.now(), task.kind === 'review');
+      if (a) { handedOver.current = true; leaveCb.current(a); }
+    };
+    if (leaveRef) leaveRef.current = leave;
+    addEventListener('pagehide', leave);
+    return () => { removeEventListener('pagehide', leave); if (leaveRef?.current === leave) leaveRef.current = null; leave(); };
+  }, [runner]);
   const widget = useMemo(() => probe.widget(inst), [probe, inst]);
   const [value, setValue] = useState<Prediction | null>(null);
   const valueRef = useRef<Prediction | null>(null); // the latest prediction, even before React re-renders
@@ -88,7 +106,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour }: ProbeViewP
     if (widget.k === 'order') { valueRef.current = probe.truth(inst); setValue(valueRef.current); } // tiles slide into the right order
     onFinish(runner.toAttempt(Date.now(), task.kind === 'review'));
   };
-  const takeDetour = () => { if (detour && onDetour) onDetour(detour, runner.toAttempt(Date.now(), task.kind === 'review')); };
+  const takeDetour = () => { if (detour && onDetour) { handedOver.current = true; onDetour(detour, runner.toAttempt(Date.now(), task.kind === 'review')); } };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -121,7 +139,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour }: ProbeViewP
   return (
     <div className={`probe phase-${phase}`}>
       <header className="probe-head">
-        <div className="eyebrow">{task.kind === 'review' ? '↻ Review · ' : task.kind === 'detour' ? '↓ Warm-up · ' : ''}{LAYER_TITLES[concept.layer]} · {htmlRich(concept.title)}</div>
+        <div className="eyebrow">{task.kind === 'review' ? '↻ Review · ' : task.kind === 'detour' ? '↓ Warm-up · ' : ''}{LAYER_TITLES[concept.layer]} · <Title text={concept.title} /></div>
         <h1 className="prompt">{htmlRich(promptOf(probe, inst))}</h1>
         {finished && concept.gist && <Idea gist={concept.gist} />}
       </header>
@@ -139,7 +157,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour }: ProbeViewP
           {flash && <span className={`flash ${phase}`} role="status">{flash}</span>}
         </div>
         <div className="bar-mid">
-          {detour && !finished && onDetour && <button className="detour" onClick={takeDetour}>↓ Warm up: {byId.get(detour)?.title ?? detour}</button>}
+          {detour && !finished && onDetour && <button className="detour" onClick={takeDetour}>↓ Warm up: <Title text={byId.get(detour)?.title ?? detour} /></button>}
           <button className="primary" onClick={check} disabled={!canCheck && !finished}>{finished ? 'Next →' : phase === 'wrong' ? 'Check again' : 'Check'}</button>
         </div>
         <div className="bar-right">

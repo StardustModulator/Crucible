@@ -1,7 +1,7 @@
 // The learner's progress: attempts + review cards + self-limits, mirrored in memory and
 // persisted to IndexedDB. Components read it with useLearner().
 import { useSyncExternalStore } from 'react';
-import { conceptStates, foldAttempt, dueReviews, bookOrder, dayOf, nextTask, type Attempt, type ConceptInfo, type ConceptState, type ReviewCard, type Task } from '@crucible/engine';
+import { conceptStates, foldAttempt, dueReviews, bookOrder, dayOf, nextTask, nextTaskAt, type Attempt, type ConceptInfo, type ConceptState, type ReviewCard, type Task } from '@crucible/engine';
 import { probeIdsOf, byId as probeById } from '@crucible/probes';
 import { rng } from '@crucible/math';
 import { coachKind, type CoachKind } from '../learn/coach.ts';
@@ -33,12 +33,40 @@ const set = (patch: Partial<LearnerState>) => {
   emit();
 };
 
-export async function loadLearner() {
+/** Load (or reload) everything from IndexedDB. Loads run one after another, so an outbox entry is filed once. */
+export function loadLearner(): Promise<void> {
+  return (loading = loading.then(load, load));
+}
+let loading: Promise<void> = Promise.resolve();
+async function load() {
   const [attempts, cards, s, seen] = await Promise.all([db.attempts.orderBy('at').toArray(), db.cards.toArray(), db.meta.get('settings'), db.meta.get(SEEN_KEY)]);
   set({
     ready: true, attempts, cards: new Map(cards.map((c) => [c.probe, c.card])), settings: { ...DEFAULT_SETTINGS, ...((s?.value as Partial<Settings>) ?? {}) },
     seen: new Set([...(Array.isArray(seen?.value) ? (seen.value as CoachKind[]) : []), ...kindsTried(attempts)]),
   });
+  // attempts saved as the last page closed, whose IndexedDB write may not have finished: file them now, once
+  const same = (a: Attempt, b: Attempt) => a.probe === b.probe && a.seed === b.seed && a.at === b.at;
+  for (const a of outbox()) if (!state.attempts.some((b) => same(a, b))) await record(a);
+  setOutbox([]);
+}
+
+// ───────────── the outbox ─────────────
+/** localStorage key of attempts recorded on the way out (see `recordLeaving`). */
+export const OUTBOX_KEY = 'crucible:outbox';
+const outbox = (): Attempt[] => { try { const v: unknown = JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]'); return Array.isArray(v) ? (v as Attempt[]) : []; } catch { return []; } };
+/** Forget attempts waiting in the outbox (progress erased or replaced by a backup). */
+export const clearOutbox = () => setOutbox([]);
+const setOutbox = (xs: readonly Attempt[]) => { try { if (xs.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(xs)); else localStorage.removeItem(OUTBOX_KEY); } catch { /* no storage: nothing kept */ } };
+
+/**
+ * Record an attempt left unfinished. It may be the tab closing, when an IndexedDB write started now
+ * is not finished before the page goes: so it is first kept in localStorage (synchronous), and
+ * `loadLearner` files it on the next visit if it never reached IndexedDB.
+ */
+export async function recordLeaving(a: Attempt) {
+  setOutbox([...outbox(), a]);
+  await record(a);
+  setOutbox(outbox().filter((b) => !(b.probe === a.probe && b.seed === a.seed && b.at === a.at)));
 }
 
 /** The meta key of the seen widget kinds (part of every backup, like all of `meta`). */
@@ -65,7 +93,7 @@ export async function markSeen(kind: CoachKind) {
 }
 
 export function useLearner(): LearnerState {
-  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state);
+  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state, () => state);   // the same store when rendered to a string (tests)
 }
 export const getLearner = () => state;
 
@@ -99,6 +127,14 @@ export const revealsToday = (s: LearnerState) => s.attempts.filter((a) => a.reve
 /** The next task. `sessionNew` = new tasks done this session: while 0, due reviews come first. */
 export function plan(s: LearnerState, recentNew: number, sessionNew = 0): Task | null {
   return nextTask({ concepts: curriculum, probesOf, attempts: s.attempts, cards: s.cards, now: Date.now(), recentNew, sessionNew });
+}
+
+/**
+ * When the planner has nothing now: the time it will have a task again (a due review that has rested
+ * after the last try at it, or the next card coming due); null when nothing is in review.
+ */
+export function nextAt(s: LearnerState): number | null {
+  return nextTaskAt({ concepts: curriculum, probesOf, attempts: s.attempts, cards: s.cards, now: Date.now() });
 }
 
 /** Reviews due now: the same list the planner serves. */

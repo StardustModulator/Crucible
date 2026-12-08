@@ -105,13 +105,36 @@ export function judge<I>(probe: ProbeDef<I, any>, i: I, p: Prediction): Judged {
       const tp = tol ?? 0.2, ta = (12 * Math.PI) / 180;
       return { ok: ep <= tp && ea <= ta, err: ep / tp + ea / ta };
     }
-    case 'sketch': {
-      const a = p as number[], b = t as number[];
-      const rms = Math.sqrt(a.reduce((s, x, k) => s + (x - b[k]!) ** 2, 0) / a.length);
-      const span = w.yMax - w.yMin;
-      return { ok: rms <= (tol ?? 0.12 * span), err: rms };
-    }
+    case 'sketch': return judgeSketch(w, p as number[], t as number[], tol === undefined ? {} : { tol });
   }
+}
+
+type SketchWidget = Extract<Widget, { k: 'sketch' }>;
+/**
+ * Where a sampled curve peaks (x): the middle of the run of samples around its highest one that lie
+ * within `band` of the top, so a flat-topped stroke peaks at its centre, not at its first sample.
+ */
+export function peakX(w: SketchWidget, ys: readonly number[], band = 0.02 * (w.yMax - w.yMin)): number {
+  if (!ys.length) return w.from;
+  let k = 0;
+  ys.forEach((y, j) => { if (y > ys[k]!) k = j; });
+  let lo = k, hi = k;
+  while (lo > 0 && ys[lo - 1]! >= ys[k]! - band) lo--;
+  while (hi < ys.length - 1 && ys[hi + 1]! >= ys[k]! - band) hi++;
+  return w.from + ((w.to - w.from) * ((lo + hi) / 2)) / Math.max(1, ys.length - 1);
+}
+
+/**
+ * The sketch judge: the RMS distance to the truth samples, within `tol` (default 0.12 of the y span).
+ * With `peak` (x units), the sketch's highest point must also lie within `peak` of the truth's, so a hump
+ * of the right height in the wrong place (a symmetric guess at a lopsided curve) is not accepted.
+ * `err` is the RMS; a misplaced peak fails whatever the RMS.
+ */
+export function judgeSketch(w: SketchWidget, p: readonly number[], t: readonly number[], opts: { tol?: number; peak?: number } = {}): Judged {
+  const rms = Math.sqrt(p.reduce((s, x, k) => s + (x - t[k]!) ** 2, 0) / p.length);
+  const near = rms <= (opts.tol ?? 0.12 * (w.yMax - w.yMin));
+  const placed = opts.peak === undefined || Math.abs(peakX(w, p) - peakX(w, t)) <= opts.peak + 1e-9;
+  return { ok: near && placed, err: rms };
 }
 
 export const promptOf = (p: ProbeDef, i?: unknown) => (i !== undefined && p.promptFor ? p.promptFor(i) : p.prompt ?? PATTERNS[p.pattern]);

@@ -11,6 +11,7 @@ import { Settings } from './pages/Settings.tsx';
 import { Shelf } from './pages/Shelf.tsx';
 import { Locked } from './learn/Locked.tsx';
 import { homeConcept } from './mapView.ts';
+import { parseRoute, ROUTE_REPLACED } from './route.ts';
 import { useLearner, loadLearner, probesOf, streak, orderOf } from './store/learner.ts';
 
 // Dev-only: the list of probe ids, for the browser play-through (scripts/playthrough.mjs).
@@ -26,16 +27,26 @@ function useIsDesktop() {
   );
 }
 
-function useRoute(): string[] {
-  const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  const [r, setR] = useState(read);
-  useEffect(() => { const f = () => setR(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+/**
+ * The route, and a count of real navigations. A URL rewritten in place (`replaceRoute`) updates the
+ * route but not the count, so a session keyed by the count stays mounted: a practice run that hands
+ * over to the planner becomes #/learn without restarting, and the nav then reads Learn like the URL.
+ */
+function useRoute(): { route: string[]; visit: number } {
+  const read = () => parseRoute(location.hash);
+  const [r, setR] = useState(() => ({ route: read(), visit: 0 }));
+  useEffect(() => {
+    const go = () => setR((x) => ({ route: read(), visit: x.visit + 1 }));
+    const replaced = () => setR((x) => ({ route: read(), visit: x.visit }));
+    addEventListener('hashchange', go); addEventListener(ROUTE_REPLACED, replaced);
+    return () => { removeEventListener('hashchange', go); removeEventListener(ROUTE_REPLACED, replaced); };
+  }, []);
   return r;
 }
 
 export function App() {
   const desktop = useIsDesktop();
-  const route = useRoute();
+  const { route, visit } = useRoute();
   const L = useLearner();
   const [query, setQuery] = useState('');
   useEffect(() => { void loadLearner(); }, []);
@@ -52,14 +63,15 @@ export function App() {
   const learned = [...L.states.values()].filter((s) => s.status === 'learned' || s.status === 'mastered').length;
   let body: React.ReactNode;
   switch (page) {
-    case 'learn': body = <Session key="learn" />; break;
+    // one key per visit: a new visit starts a new session, a URL rewritten in place keeps the one on show
+    case 'learn': body = <Session key={`s${visit}`} />; break;
     case 'practice': { // #/practice/<concept>[/<probe-name>]: a short run on that concept, then the planner
       const c = arg && byId.has(arg) && probesOf(arg).length ? arg : null;
       const one = c && route[2] && probeById.has(`${c}/${route[2]}`) ? `${c}/${route[2]}` : undefined;
       body = !c ? <Missing />
         : !L.ready ? <div className="center-note eyebrow">Loading…</div>
         : L.states.get(c)?.status === 'locked' ? <Locked id={c} />   // prerequisites first: never practised by URL
-        : <Session key={`p-${c}-${route[2] ?? ''}`} focus={{ concept: c, probe: one }} />;
+        : <Session key={`s${visit}`} focus={{ concept: c, probe: one }} />;
       break;
     }
     case 'probe': { // preview one probe with a fixed seed (no progress is saved)

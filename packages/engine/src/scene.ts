@@ -44,7 +44,7 @@ export type El3 =
   | ({ k: 'path3'; pts: readonly V3[]; closed?: boolean; width?: number } & Base) // width in px (default 2.5)
   | ({ k: 'frame3'; g: Mat; len?: number } & Base)                    // 4×4 homogeneous pose
   | ({ k: 'box3'; g: Mat; half: V3 } & Base)
-  | ({ k: 'axis3'; point: V3; dir: V3; length?: number; width?: number; solid?: boolean } & Base)      // an infinite-looking line (joint/screw axis); dashed unless solid
+  | ({ k: 'axis3'; point: V3; dir: V3; length?: number; width?: number; solid?: boolean; arrow?: boolean } & Base)      // an infinite-looking line (joint/screw axis); dashed unless solid; arrow: a cone at the + end (the turning sense matters); label sits just past the + end
   | ({ k: 'plane3'; point: V3; normal: V3; size?: number } & Base)
   | ({ k: 'sphere3'; c: V3; r: number } & Base)
   | ({ k: 'arm3'; joints: readonly V3[]; width?: number } & Base)

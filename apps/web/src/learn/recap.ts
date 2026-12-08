@@ -16,6 +16,28 @@ export interface Recap {
   dueTomorrow: number;
 }
 
+/** How long until something, for a short label: "in 12 min", "in 3 h", "tomorrow", "in 4 days". */
+export function waitText(ms: number): string {
+  const min = Math.ceil(ms / 60_000);
+  if (min <= 1) return 'in a minute';
+  if (min < 60) return `in ${min} min`;
+  const h = Math.round(ms / 3_600_000);
+  if (h < 24) return `in ${h} h`;
+  const d = Math.round(ms / DAY);
+  return d <= 1 ? 'tomorrow' : `in ${d} days`;
+}
+
+/**
+ * What to say when the planner has nothing to serve. `due` reviews are due (Home counts them) but each
+ * is resting after a recent try; `wait` is when the next task comes (null: nothing comes back).
+ */
+export function waitNote(due: number, wait: number | null, now: number): { title: string; note: string; ready: boolean } {
+  const ready = wait !== null && wait <= now, when = wait === null ? '' : waitText(wait - now);
+  if (ready) return { title: 'Ready again.', note: due ? `${due} review${due > 1 ? 's' : ''} due` : 'A review is due', ready };
+  if (due > 0) return { title: wait === null ? 'All caught up.' : `Next review ${when}.`, note: `${due} review${due > 1 ? 's' : ''} due · resting after your last try`, ready };
+  return { title: 'All caught up.', note: `Nothing new is unlocked and no reviews are due. ${wait === null ? 'Come back later.' : `Next review ${when}.`}`, ready };
+}
+
 const known = (s: ConceptState | undefined) => s?.status === 'learned' || s?.status === 'mastered';
 
 /**

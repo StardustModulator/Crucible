@@ -11,6 +11,7 @@ export interface Attempt {
   correct: boolean;           // ended with a correct prediction (by the learner, not by reveal)
   ms: number;                 // time spent
   review: boolean;            // was this a spaced review?
+  left?: boolean;             // left unfinished after wrong tries (not solved; its tries and hints still count)
 }
 export const unaided = (a: Attempt) => a.correct && a.tries === 1 && a.hintsSeen === 0 && !a.revealed;
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -265,6 +266,32 @@ export function nextTask(inp: PlanInput): Task | null {
   if (first) return { probe: probesOf(first.id).find((p) => !solved.has(p)) ?? probesOf(first.id)[0]!, concept: first.id, kind: 'new' };
   // Only reviews still cooling down are left: they wait (a solve now would not count, and the card would move on).
   return null;
+}
+
+/**
+ * When `nextTask` has nothing now: the earliest time it will have something, with the log as it is.
+ * That is a due review that has rested long enough after the last try at it, a card coming due, or
+ * the next day (when a not-yet-mastered probe is checked again). Null when nothing ever comes back
+ * (no card in review), or when there is a task now (the answer is `now` then).
+ * The candidates are tried in time order, at most `tries` of them, so this stays cheap.
+ */
+export function nextTaskAt(inp: PlanInput, tries = 64): number | null {
+  const { attempts, now } = inp;
+  if (nextTask(inp)) return now;
+  const { conceptOf } = ledger(attempts);
+  const states = conceptStates(inp.concepts, inp.probesOf, attempts);
+  const times = new Set<number>();
+  // the cooldowns after help, and after the very last try, run out an hour after those tries
+  const n = attempts.length;
+  for (let i = Math.max(0, n - COOLDOWN_TASKS); i < n; i++) times.add(attempts[i]!.at + COOLDOWN_MS);
+  const midnight = new Date(now); midnight.setUTCHours(24, 0, 0, 0);
+  times.add(midnight.getTime());
+  for (const [probe, c] of inp.cards) {
+    const st = states.get(conceptOf.get(probe) ?? '')?.status;
+    if (st === 'learned' || st === 'mastered') times.add(new Date(c.due).getTime());
+  }
+  const ahead = [...times].filter((t) => t > now).sort((a, b) => a - b).slice(0, tries);
+  return ahead.find((t) => nextTask({ ...inp, now: t }) !== null) ?? null;
 }
 
 /**

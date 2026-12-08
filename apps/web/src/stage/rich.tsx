@@ -68,3 +68,11 @@ export function htmlRich(s: string | undefined): string | JSX.Element[] | undefi
   const acc = (t: string, key: string) => runs(t).map((r, j) => (r.mark ? <span key={`${key}.${j}`} className="acc">{r.t}<span className="acc-m" aria-hidden>{r.mark}</span></span> : <span key={`${key}.${j}`}>{r.t}</span>));
   return parts(s).map((p, i) => (p.k === 'sub' ? <sub key={i}>{acc(p.t, `${i}`)}</sub> : p.k === 'sup' ? <sup key={i}>{acc(p.t, `${i}`)}</sup> : <span key={i}>{acc(p.t, `${i}`)}</span>));
 }
+
+/**
+ * A concept title (or any name with math in it) in its own letter case, math markup rendered. An
+ * uppercase eyebrow or tag around it never changes it: e and E, g and G mean different things.
+ */
+export function Title({ text }: { text: string | undefined }) {
+  return <span className="cased">{htmlRich(text)}</span>;
+}

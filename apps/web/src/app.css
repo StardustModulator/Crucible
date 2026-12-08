@@ -170,6 +170,9 @@ a.chip { text-decoration: none; color: var(--ink); }
 .goal-bar { width: 56px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .goal-bar i { display: block; height: 100%; background: var(--cardinal); }
 .focus-tag { color: var(--cardinal); }
+/* a locked concept on the map panel: what it waits for */
+.unlock-row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: -4px 0 14px; }
+.panel .unlock-row .eyebrow { margin: 0; }
 .recap { max-width: 920px; margin: 0 auto; padding: 48px 64px; display: grid; gap: 28px; align-content: start; }
 .recap h1 { font: 700 48px/1.0 var(--display); letter-spacing: -0.045em; margin: 10px 0 0; }
 .recap-stats { margin-top: 0; }

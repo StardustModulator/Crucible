@@ -57,6 +57,16 @@ export class AttemptRunner<I = unknown> {
     return this.probe.reveal(this.instance);
   }
 
+  /**
+   * The learner leaves before finishing (exits, ends the day, closes the tab). Wrong tries and the hints
+   * they brought are kept as an attempt that is not solved, so a later unaided solve is not taken for a
+   * first-try one; nothing is recorded when nothing was tried or the attempt is already complete.
+   */
+  leave(now = Date.now(), review = false): Attempt | null {
+    if (this.correct || this.revealed || this.tries === 0) return null;
+    return { ...this.toAttempt(now, review), left: true };
+  }
+
   toAttempt(now = Date.now(), review = false): Attempt {
     return {
       probe: this.probe.id, concept: this.probe.concept, seed: this.seed, at: now,

@@ -2,6 +2,7 @@
 import { dayOf } from '@crucible/engine';
 import { useLearner, revealsBeforeSolve, revealsToday } from '../store/learner.ts';
 import { concepts, byId, usedLayers, LAYER_TITLES } from '../data.ts';
+import { Title } from '../stage/rich.tsx';
 
 export function Progress() {
   const L = useLearner();
@@ -37,11 +38,11 @@ export function Progress() {
         </section>
         <section>
           <div className="eyebrow">Flagged · answer shown 3+ times</div>
-          {flagged.length ? <ul className="log">{flagged.map(([id, s]) => <li key={id}><a href={`#/practice/${id}`}>{byId.get(id)?.title}</a><span className="pill warn">{s.reveals} shown</span></li>)}</ul> : <p className="muted">None. Keep it that way.</p>}
+          {flagged.length ? <ul className="log">{flagged.map(([id, s]) => <li key={id}><a href={`#/practice/${id}`}><Title text={byId.get(id)?.title} /></a><span className="pill warn">{s.reveals} shown</span></li>)}</ul> : <p className="muted">None. Keep it that way.</p>}
           <div className="eyebrow" style={{ marginTop: 28 }}>Answer shown, not yet solved alone</div>
-          {stillOpen.length ? <ul className="log">{stillOpen.map((x) => { const c = L.attempts.find((a) => a.probe === x.probe)!.concept; return <li key={x.probe}><a href={`#/practice/${c}`}>{byId.get(c)?.title}</a><span className="pill">{x.reveals}× shown</span></li>; })}</ul> : <p className="muted">Nothing open.</p>}
+          {stillOpen.length ? <ul className="log">{stillOpen.map((x) => { const c = L.attempts.find((a) => a.probe === x.probe)!.concept; return <li key={x.probe}><a href={`#/practice/${c}`}><Title text={byId.get(c)?.title} /></a><span className="pill">{x.reveals}× shown</span></li>; })}</ul> : <p className="muted">Nothing open.</p>}
           <div className="eyebrow" style={{ marginTop: 28 }}>Solved after seeing the answer</div>
-          {solvedAfterReveals.length ? <ul className="log">{solvedAfterReveals.slice(-20).reverse().map((x, k) => <li key={k}><span>{byId.get(x.concept)?.title}</span><span className="pill">{x.reveals}× shown first</span><span className="muted">{dayOf(x.at)}</span></li>)}</ul> : <p className="muted">Nothing yet.</p>}
+          {solvedAfterReveals.length ? <ul className="log">{solvedAfterReveals.slice(-20).reverse().map((x, k) => <li key={k}><span><Title text={byId.get(x.concept)?.title} /></span><span className="pill">{x.reveals}× shown first</span><span className="muted">{dayOf(x.at)}</span></li>)}</ul> : <p className="muted">Nothing yet.</p>}
           <p className="muted small">Limit answers in <a href="#/settings">Settings</a>.</p>
         </section>
       </div>

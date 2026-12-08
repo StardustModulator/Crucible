@@ -185,11 +185,11 @@ function Frame2({ pose, len, role, label, v, op = 1, dash }: { pose: Pose2; len:
 
 // ───────────── in-stage widgets ─────────────
 /** Screen-space path for the ghost hand: glide in to `at` from below right, then drag along `drag` (points after `at`). */
-function ghostPath(at: V2, drag: readonly V2[]): { path: string; approach: number } {
+function ghostPath(at: V2, drag: readonly V2[]): { path: string; approach: number; at: V2 } {
   const from: V2 = [at[0] + 36, at[1] + 44], all = [from, at, ...drag];
   let total = 0; const seg: number[] = [];
   for (let i = 1; i < all.length; i++) { const d = Math.hypot(all[i]![0] - all[i - 1]![0], all[i]![1] - all[i - 1]![1]); seg.push(d); total += d; }
-  return { path: all.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '), approach: total ? seg[0]! / total : 0.5 };
+  return { path: all.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '), approach: total ? seg[0]! / total : 0.5, at };
 }
 /** Points along a circle (screen space) from angle a0 to a1 (world radians, counter-clockwise on screen when a1 > a0). */
 const arcPts = (c: V2, r: number, a0: number, a1: number, n = 10): V2[] =>
@@ -226,7 +226,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked, coach, given }
   const Q = ({ at }: { at: V2 }): JSX.Element | null => { if (!untouched) return null; const [x, y] = v.S(at); return <g className="qmark"><circle cx={x + 18} cy={y - 18} r={11} /><text x={x + 18} y={y - 14} textAnchor="middle">?</text></g>; };
   const role = untouched ? 'ghost' : 'pred';
   let body: JSX.Element | null = null;
-  let ghost: { path: string; approach: number } | null = null;   // the ghost hand's demo stroke (screen space)
+  let ghost: { path: string; approach: number; at: V2 } | null = null;   // the ghost hand's demo stroke (screen space)
   switch (widget.k) {
     case 'point': {
       const p = (value as V2 | null) ?? widget.start ?? [(v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2];
@@ -339,6 +339,6 @@ function InStageWidget({ widget, value, onChange, v, svg, locked, coach, given }
       {/* its usual label spot (up right) is under the ?, so name it below instead */}
       <Label at={e.at} text={e.label} v={v} role={e.role} dx={-4} dy={30} />
     </g>)}</g>}
-    {coach && untouched && !locked && ghost && <Ghost2D path={ghost.path} approach={ghost.approach} />}
+    {coach && untouched && !locked && ghost && <Ghost2D path={ghost.path} approach={ghost.approach} at={ghost.at} />}
   </g>;
 }

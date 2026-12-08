@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useLearner, orderOf } from '../store/learner.ts';
 import { concepts, LAYER_TITLES } from '../data.ts';
-import { htmlRich } from '../stage/rich.tsx';
+import { htmlRich, Title } from '../stage/rich.tsx';
 import type { Concept } from '@crucible/content/schema';
 
 const CHAPTER: Record<string, string> = {
@@ -44,7 +44,7 @@ export function Shelf() {
           <div className="cards">
             {groups.get(g)!.map((c) => (
               <article key={c.id} className={`idea-card ${L.states.get(c.id)?.status}${L.states.get(c.id)?.slipping ? ' slipping' : ''}`}>
-                <h3>{htmlRich(c.title)}</h3>
+                <h3><Title text={c.title} /></h3>
                 <p>{htmlRich(c.gist)}</p>
                 <footer>
                   {c.book[0] && <span className="muted">§{c.book[0].sec}</span>}

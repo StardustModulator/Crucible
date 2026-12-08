@@ -1,6 +1,15 @@
 // The ghost hand: a one-shot cursor that shows how to work a widget the first time a learner meets it.
 // It never takes pointer events and fades out by itself (played twice).
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+
+const REDUCE = '(prefers-reduced-motion: reduce)';
+/** The learner asked the system for less motion (false where there is no window, e.g. in tests). */
+export function useReducedMotion(): boolean {
+  return useSyncExternalStore((cb) => {
+    if (typeof matchMedia !== 'function') return () => {};
+    const q = matchMedia(REDUCE); q.addEventListener('change', cb); return () => q.removeEventListener('change', cb);
+  }, () => typeof matchMedia === 'function' && matchMedia(REDUCE).matches, () => false);
+}
 
 /** An arrow cursor with its tip at (0, 0). */
 const CURSOR = 'M0,0 L0,17 L4.3,13 L7.4,19.6 L10.4,18.3 L7.4,11.9 L13,11.9 Z';
@@ -19,8 +28,21 @@ export const CursorIcon = () => <svg className="coach-icon" viewBox="-1 -1 16 22
 /**
  * The cursor inside an SVG stage: it glides in to the handle (`approach` = the share of `path` spent
  * getting there), presses, and drags along the rest of `path` (screen pixels) with a faint knob in tow.
+ * With reduced motion (`still`, by default the system setting) it just rests on the handle, like the CSS
+ * ghost does: SMIL ignores the CSS media query, so this is decided here.
  */
-export function Ghost2D({ path, approach }: { path: string; approach: number }) {
+export function Ghost2D({ path, approach, at, still }: { path: string; approach: number; at: readonly [number, number]; still?: boolean }) {
+  const reduce = useReducedMotion();
+  return (still ?? reduce) ? <StillGhost at={at} /> : <MovingGhost path={path} approach={approach} />;
+}
+
+function StillGhost({ at }: { at: readonly [number, number] }) {
+  return <g className="ghost2d still" transform={`translate(${at[0].toFixed(1)},${at[1].toFixed(1)})`} opacity={0.9} pointerEvents="none">
+    <path d={CURSOR} className="ghost-arrow" />
+  </g>;
+}
+
+function MovingGhost({ path, approach }: { path: string; approach: number }) {
   const g = useRef<SVGGElement>(null);
   // SMIL timing counts from the document start, so begin explicitly when the ghost appears
   useEffect(() => { g.current?.querySelectorAll('animate, animateMotion').forEach((a) => (a as SVGAnimationElement).beginElement?.()); }, []);

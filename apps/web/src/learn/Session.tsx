@@ -7,11 +7,12 @@ import type { Attempt, ConceptState, Task } from '@crucible/engine';
 import { solvedProbes, warmupOrder } from '@crucible/engine';
 import { ProbeView } from './ProbeView.tsx';
 import { focusLength, focusTask } from './practice.ts';
-import { SESSION_GOAL, sessionRecap, sessionScreen } from './recap.ts';
-import { useLearner, getLearner, record, plan, probesOf, orderOf } from '../store/learner.ts';
+import { SESSION_GOAL, sessionRecap, sessionScreen, waitNote } from './recap.ts';
+import { useLearner, getLearner, record, recordLeaving, plan, probesOf, orderOf, dueNow, nextAt } from '../store/learner.ts';
 import { byId } from '../data.ts';
-import { htmlRich } from '../stage/rich.tsx';
+import { htmlRich, Title } from '../stage/rich.tsx';
 import { preload3D } from '../stage/Stage.tsx';
+import { replaceRoute } from '../route.ts';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
@@ -38,6 +39,7 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
   const [goal, setGoal] = useState(SESSION_GOAL);
   const [recap, setRecap] = useState(false);
   const started = useRef<{ states: ReadonlyMap<string, ConceptState>; n: number } | null>(null);
+  const leave = useRef<(() => void) | null>(null);   // hands over the open task's wrong tries if it is left unfinished
 
   const advance = (rn = recentNew) => {
     const t = plan(getLearner(), rn, sessionNew);
@@ -47,7 +49,7 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
   const focusNext = (f: Focus) => focusTask(f.concept, probesOf(f.concept), solvedProbes(getLearner().attempts), f.served);
   const serveFocus = (f: Focus, task: Task) => { setFocus({ ...f, served: [...f.served, task.probe] }); setCur({ task, seed: newSeed() }); };
   /** Practice is over (done or left): the planner takes over, and a reload no longer restarts it. */
-  const leaveFocus = () => { setFocus(null); if (location.hash.startsWith('#/practice')) history.replaceState(null, '', '#/learn'); };
+  const leaveFocus = () => { setFocus(null); if (location.hash.startsWith('#/practice')) replaceRoute('#/learn'); };
 
   useEffect(() => {
     if (!learner.ready || cur || empty) return;
@@ -93,14 +95,24 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
     setStack([...stack, cur.task]);
     setCur({ task: { probe, concept: target, kind: 'detour' }, seed: newSeed() });
   };
-  const exitFocus = () => { leaveFocus(); setStack([]); advance(); };
+  const exitFocus = () => { leave.current?.(); leaveFocus(); setStack([]); advance(); };   // the task left partway is on record before the planner picks
   const endSession = () => { if (done === 0) location.hash = '#/'; else setRecap(true); };
+  /** Nothing was left to serve: look again (a review has rested, a card came due). */
+  const resume = () => { setEmpty(false); advance(); };
   const keepGoing = () => {
     setRecap(false);
     setGoal(done + SESSION_GOAL);
-    if (empty) return;
+    if (empty) { resume(); return; }
     if (!cur || cur.finished) proceed(true);     // the task on screen is done: on to the next one
   };
+  // While nothing can be served, say honestly when the next review comes (and offer it once it has)
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!empty) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 20_000);
+    return () => clearInterval(id);
+  }, [empty]);
 
   const screen = sessionScreen(recap, empty, !!cur, done);
   const showRecap = screen === 'recap' || screen === 'recap-over-task';
@@ -114,16 +126,18 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
   }, [showRecap]);
 
   if (!learner.ready) return <div className="center-note eyebrow">Loading…</div>;
+  // nothing to serve: the reviews Home counts as due are resting after a try, or none is due yet
+  const wait = empty ? waitNote(dueNow(learner).length, nextAt(learner), now) : null;
   const recapCard = showRecap && <RecapCard
     recap={sessionRecap(started.current?.states ?? new Map(), started.current?.n ?? learner.attempts.length, learner, Date.now(), orderOf)}
-    caughtUp={screen === 'recap'} onKeep={keepGoing} />;
+    caughtUp={screen === 'recap'} wait={wait} onKeep={keepGoing} />;
   if (screen === 'recap') return recapCard;
   if (screen === 'caught-up' || !cur) return (
     <div className="caught-up">
       <div className="big-check">✓</div>
-      <h1>All caught up.</h1>
-      <p className="eyebrow">Nothing new is unlocked and no reviews are due. Come back later.</p>
-      <a className="primary as-link" href="#/">Home</a>
+      <h1>{wait?.title ?? 'All caught up.'}</h1>
+      <p className="eyebrow">{wait?.note ?? 'Nothing new is unlocked and no reviews are due. Come back later.'}</p>
+      {wait?.ready ? <button className="primary" onClick={resume}>Continue →</button> : <a className="primary as-link" href="#/">Home</a>}
     </div>
   );
   const focusTitle = focus ? byId.get(focus.concept)?.title : undefined;
@@ -132,22 +146,24 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
     <div className="session" style={showRecap ? { display: 'none' } : undefined}>
       <div className="session-meta eyebrow">
         <span className="goal" title="Session goal"><span className="goal-bar"><i style={{ width: `${Math.min(100, (100 * done) / goal)}%` }} /></span>{done} / {goal}</span>
-        {focus && stack.length === 0 && <span className="focus-tag">Practising: {htmlRich(focusTitle)} · {focus.served.length}/{focus.n}</span>}
+        {focus && stack.length === 0 && <span className="focus-tag">Practising: <Title text={focusTitle} /> · {focus.served.length}/{focus.n}</span>}
         {focus && <button className="link-btn" onClick={exitFocus}>Exit practice</button>}
-        {stack.length > 0 && <span className="detour-tag">↓ warm-up · returns to {byId.get(stack[stack.length - 1]!.concept)?.title}</span>}
+        {stack.length > 0 && <span className="detour-tag">↓ warm-up · returns to <Title text={byId.get(stack[stack.length - 1]!.concept)?.title} /></span>}
         <button className="end link-btn" onClick={endSession}>End session</button>
       </div>
-      <ProbeView key={`${cur.task.probe}:${cur.seed}`} task={cur.task} seed={cur.seed} onFinish={onFinish} onNext={onNext} onDetour={onDetour} />
+      <ProbeView key={`${cur.task.probe}:${cur.seed}`} task={cur.task} seed={cur.seed} onFinish={onFinish} onNext={onNext} onDetour={onDetour}
+        onLeave={(a) => void recordLeaving(a)} leaveRef={leave} />
     </div>
   </>);
 }
 
 /** What this session did: new ideas (with their gists), reviews, answers shown, tomorrow's reviews. */
-function RecapCard({ recap: r, caughtUp, onKeep }: { recap: ReturnType<typeof sessionRecap>; caughtUp: boolean; onKeep: () => void }) {
+function RecapCard({ recap: r, caughtUp, wait, onKeep }: { recap: ReturnType<typeof sessionRecap>; caughtUp: boolean; wait: ReturnType<typeof waitNote> | null; onKeep: () => void }) {
+  const more = !caughtUp || !!wait?.ready;   // caught up: Keep going comes back once a review has rested
   return (
     <div className="recap">
       <div className="recap-head">
-        <div className="eyebrow">{caughtUp ? 'All caught up' : 'Session recap'}</div>
+        <div className="eyebrow">{!caughtUp ? 'Session recap' : wait ? `${wait.title.replace(/\.$/, '')} · ${wait.note}` : 'All caught up'}</div>
         <h1>{r.learned.length ? `${r.learned.length} new idea${r.learned.length > 1 ? 's' : ''}.` : 'Good work.'}</h1>
       </div>
       <div className="today-stats recap-stats">
@@ -157,8 +173,8 @@ function RecapCard({ recap: r, caughtUp, onKeep }: { recap: ReturnType<typeof se
         <div><b>{r.dueTomorrow}</b><span>due tomorrow</span></div>
       </div>
       <div className="btn-row">
-        {!caughtUp && <button className="primary" onClick={onKeep}>Keep going</button>}
-        <a className={`${caughtUp ? 'primary' : 'secondary'} as-link`} href="#/">Done for today</a>
+        {more && <button className="primary" onClick={onKeep}>Keep going</button>}
+        <a className={`${more ? 'secondary' : 'primary'} as-link`} href="#/">Done for today</a>
       </div>
       {r.learned.length > 0 && (
         <div className="recap-ideas">

@@ -11,6 +11,8 @@ html, body, #root { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 .eyebrow { font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+/* concept titles and math keep their own case inside uppercase labels (e ≠ E, g ≠ G) */
+.cased { text-transform: none; }
 .mark { display: inline-block; width: 22px; height: 22px; background: var(--cardinal); border-radius: 3px; position: relative; flex: none; }
 .mark::after { content: ""; position: absolute; inset: 5px; border: 1.5px solid #fff; border-radius: 50%; border-right-color: transparent; transform: rotate(-30deg); }
 

@@ -40,6 +40,8 @@
 .stage2d .stroke[class*="r-"] { stroke: var(--c); }
 .stage2d .fillsoft[class*="r-"] { fill: var(--c); }
 .stage2d .dot[class*="r-"], .stage2d .lbl[class*="r-"], .stage2d .matrix[class*="r-"] .cellnum { fill: var(--c); }
+/* an open interval end (strict < or >): a hollow ring in the element's colour, so it never reads as included */
+.stage2d .openend { fill: #fff; stroke: var(--c, var(--ink)); stroke-width: 2.5; }
 .stage2d .fill-given { fill: var(--r-given); } .stage2d .fill-fixed { fill: var(--r-fixed); }
 .stage2d .fill-ghost { fill: var(--r-ghost); } .stage2d .fill-pred { fill: var(--r-pred); }
 .stage2d .fill-truth { fill: var(--r-truth); } .stage2d .fill-hint { fill: var(--r-hint); }
@@ -84,7 +86,11 @@
   0% { opacity: 0; transform: translate(20px, 26px); } 15% { opacity: 1; }
   30% { transform: translate(0, 0) scale(1); } 38% { transform: translate(0, 0) scale(.85); }
   80% { opacity: 1; transform: translate(90px, 0) scale(.85); } 100% { opacity: 0; transform: translate(90px, 0); } }
-@media (prefers-reduced-motion: reduce) { .ghost-cursor { animation: none; opacity: .9; } }
+/* reduced motion: the ghosts rest on their spot (the SVG one is made still in Ghost2D) and handles stop pulsing */
+@media (prefers-reduced-motion: reduce) {
+  .ghost-cursor { animation: none; opacity: .9; }
+  .stage2d .handle.pulse .knob, .stage2d .handle.pulse .ring, .untouched .w-readout { animation: none; }
+}
 .hand3 { margin: 4px 0 0 4px; display: inline-block; }
 .hand3 .ghost-cursor { position: static; }
 

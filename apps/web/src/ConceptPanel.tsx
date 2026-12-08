@@ -1,5 +1,7 @@
 import { byId, dependents, ancestors, pathFromRoot, depth, LAYER_TITLES } from './data.ts';
-import { useLearner, probesOf } from './store/learner.ts';
+import { useLearner, probesOf, orderOf } from './store/learner.ts';
+import { blockers, firstOpen } from './learn/practice.ts';
+import { Title } from './stage/rich.tsx';
 import { byId as probeById } from '@crucible/probes';
 import { promptOf, solvedProbes } from '@crucible/engine';
 
@@ -8,7 +10,7 @@ const STATUS: Record<string, string> = { locked: 'Locked', frontier: 'Ready to l
 function Chip({ id, onSelect }: { id: string; onSelect: (id: string) => void }) {
   const c = byId.get(id);
   if (!c) return <span className="chip missing">{id}</span>;
-  return <button className={`chip L-${c.layer}`} onClick={() => onSelect(id)}>{c.title}</button>;
+  return <button className={`chip L-${c.layer}`} onClick={() => onSelect(id)}><Title text={c.title} /></button>;
 }
 
 export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (id: string) => void }) {
@@ -32,16 +34,24 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
   const nProbes = probesOf(id).length;
   const solved = solvedProbes(learner.attempts);
   const open = !!st && st.status !== 'locked';   // nothing is practisable until the learner has loaded and the concept is open
+  // a locked concept shows what it waits for (its prerequisites not yet learned) and where to start, not a solved count
+  const needs = open ? [] : blockers(c.prereqs, learner.states);
+  const start = open || !learner.ready ? null : firstOpen(id, (x) => byId.get(x)?.prereqs ?? [], learner.states, orderOf);
   return (
     <aside className="panel">
       {!learner.ready ? <div className="status-row"><span className="eyebrow">Loading…</span></div> :
       <div className={`status-row st-${st?.status ?? 'locked'}${st?.slipping ? ' slipping' : ''}`}>
         <span className="status-pill">{st?.slipping ? 'Slipping' : STATUS[st?.status ?? 'locked']}</span>
-        {st && st.probesNeeded > 0 && <span className="eyebrow">{st.probesSolved}/{st.probesNeeded} solved{st.reveals ? ` · ${st.reveals} reveal${st.reveals > 1 ? 's' : ''}` : ''}{st.flagged ? ' · flagged' : ''}</span>}
+        {st && open && st.probesNeeded > 0 && <span className="eyebrow">{st.probesSolved}/{st.probesNeeded} solved{st.reveals ? ` · ${st.reveals} reveal${st.reveals > 1 ? 's' : ''}` : ''}{st.flagged ? ' · flagged' : ''}</span>}
         {nProbes > 0 && open && <a className="primary small as-link" href={`#/practice/${id}`}>Practise →</a>}
+        {!open && start && <a className="primary small as-link" href={`#/practice/${start}`}>Start: <Title text={byId.get(start)?.title} /> →</a>}
+      </div>}
+      {learner.ready && !open && needs.length > 0 && <div className="unlock-row">
+        <span className="eyebrow">Opens after</span>
+        <div className="chips">{needs.map((p) => <Chip key={p} id={p} onSelect={onSelect} />)}</div>
       </div>}
       <div className="eyebrow">{LAYER_TITLES[c.layer]} · depth {depth.get(id)} · {below} concepts beneath</div>
-      <h2>{c.title}</h2>
+      <h2><Title text={c.title} /></h2>
       <p className="gist">{c.gist}</p>
 
       <section>
@@ -72,7 +82,7 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
       </section>
       <section>
         <div className="eyebrow">Full ladder from addition ({chain.length} steps)</div>
-        <ol className="chain">{chain.map((x) => <li key={x}><button onClick={() => onSelect(x)}>{byId.get(x)?.title ?? x}</button></li>)}</ol>
+        <ol className="chain">{chain.map((x) => <li key={x}><button onClick={() => onSelect(x)}><Title text={byId.get(x)?.title ?? x} /></button></li>)}</ol>
       </section>
     </aside>
   );
