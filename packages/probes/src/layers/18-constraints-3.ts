@@ -100,8 +100,9 @@ const skW = (p: Plot, N = 31) => ({ k: 'sketch' as const, from: p.X(p.x0), to: p
 const skT = (p: Plot, f: (t: number) => number, N = 31) =>
   Array.from({ length: N }, (_, k) => cl(clamp(p.Y(f(p.x0 + ((p.x1 - p.x0) * k) / (N - 1))), p.Y(p.lo), p.Y(p.hi))));
 const skV = (p: Plot, ys: readonly number[], k: number) => (ys[k]! - p.Y(p.lo)) / (p.Y(p.hi) - p.Y(p.lo)) * (p.hi - p.lo) + p.lo;
-function plotCard(p: Plot, xl: string, yl: string, f: (t: number) => number, extra: El2[] = [], role: Role = 'given'): Scene2 {
-  return scene2(p.view, ...axesP(p, xl, yl), ...curveP(p, f, p.x0, p.x1, role, 3, false, 40), ...extra);
+function plotCard(p: Plot, xl: string, yl: string, f: (t: number) => number, label: string): Scene2 {
+  const v = p.view;
+  return scene2([v[0], v[1] - 1.1, v[2], v[3]], ...axesP(p, xl, yl), ...curveP(p, f, p.x0, p.x1, 'accent', 3.5, false, 40), txt([p.X(p.x0) + p.W / 2, p.Y(p.lo) - 1.1], label, 'given', 22));
 }
 /** A small square grid panel [x0, x1] × [y0, y1] (world units) with axes through `o`. */
 function panel(x0: number, y0: number, x1: number, y1: number, o: V2, step = 1, xl = '', yl = '', lab = 0): El2[] {
@@ -418,7 +419,7 @@ P.push(defineProbe<{ J: number; order: Why[] }, number>({
       ...fingerEls(a, 'given', false), ...Array.from({ length: J }, (_, k) => rect(jx(a, k) - 0.45, 1.6 - 0.45, jx(a, k) + 0.45, 1.6 + 0.45, 'given', true)),
       txt([-4.2, -0.4], 'motors at joints', 'given', 14),
       ...fingerEls(b, 'given', false), ...tendonEls(b, Array(J).fill(1), J, 'accent', 0), ...tendonEls(b, Array(J).fill(-1), J, 'accent', 0),
-      rect(-0.6, 0.6, 0.35, 2.6, 'fixed', true), txt([3.6, -0.4], 'motors in palm', 'given', 14));
+      txt([3.6, -0.4], 'motors in palm', 'given', 14));
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map(whyCard) }),
   truth: ({ order }) => at(order, 'lighter'),
@@ -590,7 +591,7 @@ const NZ = [-2, -1, 1, 2];
 P.push(defineProbe<CmI, V2>({
   id: 'constraints.coupling-matrix/first-column', concept: 'constraints.coupling-matrix', pattern: 'place-vector', prompt: 'Draw the first column of P.', difficulty: 2,
   generate: (r) => { let i: CmI; let t = 0; do i = { a: r.pick(NZ), b: r.pick(NZ), c: r.pick(NZ), d: r.pick(NZ) }; while (i.b === i.c && t++ < 30); return i; },
-  scene: ({ a, b, c, d }) => scene2([-3.6, -3.4, 9.6, 3.6], ...panel(-3, -3, 3, 3, [0, 0], 1, 'P_{1·}', 'P_{2·}', 1),
+  scene: ({ a, b, c, d }) => scene2([-3.6, -3.4, 9.6, 3.6], ...panel(-3, -3, 3, 3, [0, 0], 1, 'P_11', 'P_21', 1),
     txt([6.4, 2.4], hForm(1, a, b), 'given', 20), txt([6.4, 1.4], hForm(2, c, d), 'given', 20),
     txt([6.4, 0.0], 'P = (∂h/∂θ)ᵀ', 'given', 20), txt([6.4, -1.0], 'τ = P f', 'fixed', 16)),
   widget: () => ({ k: 'vector', from: [0, 0], snap: 1 }),
@@ -617,8 +618,8 @@ P.push(defineProbe<CtI2, V2>({
     const f = CT_F(i);
     return scene2([-15.2, -5.4, 6.2, 5.6], ...fingerEls(f),
       ...tendonEls(f, i.s2.map((x, k) => (x === i.s[k] ? -x : x)), 2, 'fixed', 0.12, '2', 1.5),
-      ...tendonEls(f, i.s, 2, 'accent', 0, '1', 3),
-      arr([f.o[0] - 1.2, f.o[1] + i.s[0]! * f.r[0]!], [f.o[0] - 2.4, f.o[1] + i.s[0]! * f.r[0]!], 'accent', `f = ${i.f}`, 3),
+      ...tendonEls(f, i.s, 2, 'accent', 0, undefined, 3),
+      arr([f.o[0] - 1.2, f.o[1] + i.s[0]! * f.r[0]!], [f.o[0] - 2.4, f.o[1] + i.s[0]! * f.r[0]!], 'accent', `f₁ = ${i.f}`, 3),
       ...[0, 1].map((k) => txt(addP(jp(f, k), [0.85, f.r[k]! + 0.4]), `r = ${n(i.r[k]!)}`, 'given', 13)),
       ...curl([-11.5, 3.2], 0.55, 20, 160, 'fixed'), txt([-9.6, 3.2], 'over top: +', 'fixed', 14),
       ...panel(-5, -5, 5, 5, [0, 0], 1, 'τ_1', 'τ_2', 2));
@@ -728,7 +729,7 @@ P.push(defineProbe<TlI, number>({
     const f = tlF(i);
     return scene2([-7.6, -2.8, 4.8, 2.8], ...fingerEls(f),
       ...[0, 1, 2, 3].flatMap((t) => (t === i.k ? [] : tendonEls(f, TL_SIDES[t]!, TL_END[t]!, 'fixed', TL_LANE[t]!, String(t + 1), 1.5))),
-      ...tendonEls(f, TL_SIDES[i.k]!, 2, 'accent', TL_LANE[i.k]!, String(i.k + 1), 3),
+      ...tendonEls(f, TL_SIDES[i.k]!, 2, 'accent', TL_LANE[i.k]!, undefined, 3),
       arr([f.o[0] - 1.2, TL_SIDES[i.k]![0]! * (f.r[0]! + 0.22)], [f.o[0] - 2.2, TL_SIDES[i.k]![0]! * (f.r[0]! + 0.22)], 'accent', `f = ${i.f}`, 3),
       txt([jx(f, 0) + 1.0, -2.2], `r₁ = ${n(i.r1)}`, 'given', 14), txt([jx(f, 1) + 1.0, -2.2], `r₂ = ${n(i.r2)}`, 'given', 14),
       ...curl([2.6, 2.0], 0.4, 20, 160, 'fixed'), txt([3.9, 2.0], 'τ > 0', 'fixed', 13));
@@ -1008,8 +1009,7 @@ P.push(defineProbe<{ rows: number[][] }, number[]>({
     }
     return { rows };
   },
-  scene: () => scene2([-6, -2.6, 6, 2.6], txt([0, 1.4], 'τ = P f,  every f_i > 0', 'given', 24), txt([0, 0.2], 'force closure:', 'given', 18), txt([0, -0.6], 'every τ reachable', 'given', 18),
-    ...pulleyTendons([-3.2, -1.6], 0.5, [1, -1], ['fixed', 'fixed']).map((e) => ({ ...e, opacity: 0.5 }))),
+  scene: () => scene2([-6, -2.6, 6, 2.6], txt([0, 1.4], 'τ = P f,  every f_i > 0', 'given', 24), txt([0, 0.2], 'force closure:', 'given', 18), txt([0, -0.6], 'every τ reachable', 'given', 18)),
   widget: ({ rows }) => ({ k: 'pick', options: rows.map((ps) => card([-5.2, -2.0, 3.4, 2.0], ...pulleyTendons([0, 0.1], 0.9, ps.map((x) => x * 0.6)), txt([-1.5, -1.6], `[${ps.map((x) => n(x)).join(', ')}]`, 'given', 26))) }),
   truth: ({ rows }) => rows.map((ps, k) => (mixed(ps) ? k : -1)).filter((k) => k >= 0),
   reveal: () => [truthText([0, -1.6], 'both signs present', 18)],
@@ -1235,15 +1235,15 @@ P.push(defineProbe<{ mu: number; order: GoalK[] }, number>({
   scene: ({ mu }) => {
     const ang = Math.atan(mu) / D;
     return scene2([-6, -3.2, 6, 3.2], rect(-1.3, -1.3, 1.3, 1.3, 'given', true), seg([-4.2, 0], [-1.3, 0], 'given', 6), seg([1.3, 0], [4.2, 0], 'given', 6),
-      ...[-1, 1].flatMap((s) => { const c: V2 = [s * 1.3, 0], d: V2 = [-s, 0]; return [seg(c, addP(c, mulP(rotP(d, ang), 2.2)), 'fixed', 1.5, true), seg(c, addP(c, mulP(rotP(d, -ang), 2.2)), 'fixed', 1.5, true)]; }),
-      arr([-1.3, 0], addP([-1.3, 0], mulP(rotP([1, 0], ang * 0.92), 2.0)), 'accent', 'f₁', 3), arr([1.3, 0], addP([1.3, 0], mulP(rotP([-1, 0], -ang * 0.92), 2.0)), 'accent', 'f₂', 3),
+      ...[-1, 1].flatMap((s) => { const c: V2 = [s * 1.3, 0], d: V2 = [-s, 0]; return [seg(c, clP(subP(c, mulP(rotP(d, ang), 2.4))), 'fixed', 1.5, true), seg(c, clP(subP(c, mulP(rotP(d, -ang), 2.4))), 'fixed', 1.5, true)]; }),
+      arr(clP(subP([-1.3, 0], mulP(rotP([1, 0], ang * 0.92), 2.2))), [-1.3, 0], 'accent', 'f₁', 3), arr(clP(subP([1.3, 0], mulP(rotP([-1, 0], -ang * 0.92), 2.2))), [1.3, 0], 'accent', 'f₂', 3),
       arr([0, -1.4], [0, -2.6], 'given', 'mg', 2.5), txt([0, 2.5], 'friction cones', 'fixed', 14));
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map(goalCard) }),
   truth: ({ order }) => at(order, 'squeeze'),
   reveal: () => [truthText([3.6, -2.6], 'internal force', 20)],
   hints: () => [
-    [ring([-0.2, 0.9], 0.7)],
+    [ring([-2.4, -0.6], 0.7)],
     [note([3.6, 2.6], 'near cone edge', 14)],
     [note([3.6, 2.0], 'more normal force', 14)],
     [note([3.6, 1.4], 'squeeze: internal', 14)],
@@ -1340,9 +1340,9 @@ P.push(defineProbe<TfI, V2>({
     const g: V2 = [i.F / 2, -i.F / 2];
     return [
       [ring([-9.4 + Math.sign(i.F) * 0.7, 2.2 + 1.1], 0.7)],
-      [nudge([0, 0], [Math.sign(i.F) * 1.5, -Math.sign(i.F) * 1.5], 'G⁺F splits')],
-      [mark(g, 'G⁺F'), seg(addP(g, [-2, -2]), addP(g, [3.5, 3.5]), 'hint', 1.5, true)],
-      [nudge(g, addP(g, [i.c || 1, i.c || 1]), i.c ? `+${i.c}(1, 1)` : 'c = 0')],
+      [nudge([0, 0], [Math.sign(i.F) * 0.8, -Math.sign(i.F) * 0.8], 'G⁺F splits')],
+      [note([-9.4, -3.4], `G⁺F = (F/2, −F/2)`, 15)],
+      [mark(g, 'G⁺F'), ...(i.c ? [nudge(g, addP(g, [0.6, 0.6]), 'then + c(1, 1)')] : [])],
     ];
   },
   misconceptions: [
@@ -1378,31 +1378,31 @@ P.push(defineProbe<{ what: 'squeeze' | 'force'; order: PartK[] }, number>({
 // ═════════════ constraints.internal-force-choice ═════════════
 interface IfI { W: number; mu: number }
 const ifN = ({ W, mu }: IfI) => cl(W / (2 * mu));
-const IF_S = 0.45;
+const IF_S = 0.3, IF_H = 2.2;
 function coneEls(c: V2, inward: V2, mu: number, len = 3.0): El2[] {
   const a = Math.atan(mu) / D;
   return [seg(c, clP(addP(c, mulP(rotP(inward, a), len))), 'fixed', 1.6, true), seg(c, clP(addP(c, mulP(rotP(inward, -a), len))), 'fixed', 1.6, true)];
 }
 const ifForces = (i: IfI, N: number, role: Role, label = false): El2[] => [-1, 1].map((s): El2 => {
-  const c: V2 = [s * 1.5, 0], v: V2 = [-s * N * IF_S, (i.W / 2) * IF_S];
+  const c: V2 = [s * IF_H, 0], v: V2 = [-s * N * IF_S, (i.W / 2) * IF_S];
   return arr(c, clP(addP(c, v)), role, label && s < 0 ? `N = ${n(N)}` : undefined, 3);
 });
 P.push(defineProbe<IfI, number>({
   id: 'constraints.internal-force-choice/slide-squeeze', concept: 'constraints.internal-force-choice', pattern: 'set-value', prompt: 'Lifted faster. Smallest squeeze N that holds?', difficulty: 3,
   generate: (r) => ({ W: r.pick([2, 3, 4, 6]), mu: r.pick([0.5, 1]) }),
-  scene: (i) => scene2([-6.4, -3.6, 6.4, 4.2], rect(-1.5, -1.5, 1.5, 1.5, 'given', true), seg([-5.2, 0], [-1.5, 0], 'given', 6), seg([1.5, 0], [5.2, 0], 'given', 6),
-    ...coneEls([-1.5, 0], [1, 0], i.mu), ...coneEls([1.5, 0], [-1, 0], i.mu),
+  scene: (i) => scene2([-7.0, -3.6, 7.0, 4.2], rect(-IF_H, -1.5, IF_H, 1.5, 'given', true), seg([-6.0, 0], [-IF_H, 0], 'given', 6), seg([IF_H, 0], [6.0, 0], 'given', 6),
+    ...coneEls([-IF_H, 0], [1, 0], i.mu, 2.1), ...coneEls([IF_H, 0], [-1, 0], i.mu, 2.1),
     arr([0, -1.6], [0, -1.6 - 0.25 * i.W], 'accent', `m(g + a) = ${i.W}`, 3), arr([-3.4, 2.4], [-3.4, 3.4], 'accent', 'lift faster', 2),
-    txt([3.8, 3.2], `μ = ${n(i.mu)}`, 'given', 18), txt([3.8, -2.6], 'forces on box', 'fixed', 13)),
+    txt([4.4, 3.2], `μ = ${n(i.mu)}`, 'given', 18), txt([4.4, -2.6], 'forces on box', 'fixed', 13)),
   widget: () => ({ k: 'value', min: 0, max: 8, step: 0.25, start: 0, display: 'slider' }),
   truth: ifN,
   live: (i, p) => ifForces(i, p, 'pred', true),
-  reveal: (i) => [...ifForces(i, ifN(i), 'truth'), truthText([3.8, 2.4], `N = ${n(ifN(i))}`, 20)],
+  reveal: (i) => [...ifForces(i, ifN(i), 'truth'), truthText([4.4, 2.4], `N = ${n(ifN(i))}`, 20)],
   hints: (i) => [
-    [ring([-1.5, 0], 0.5), ring([1.5, 0], 0.5)],
-    [note([-3.4, -1.6], `each lifts ${n(i.W / 2)}`, 14)],
-    [note([3.8, 1.6], `μN ≥ ${n(i.W / 2)}`, 15)],
-    [note([3.8, 1.0], `${n(i.mu)}·N = ${n(i.W / 2)}`, 15)],
+    [ring([-IF_H, 0], 0.5), ring([IF_H, 0], 0.5)],
+    [note([-4.4, -1.6], `each lifts ${n(i.W / 2)}`, 14), nudge([-IF_H - 0.4, 0], [-IF_H - 0.4, (i.W / 2) * IF_S])],
+    [note([4.4, 1.6], `μN ≥ ${n(i.W / 2)}`, 15)],
+    [seg([-IF_H, (i.W / 2) * IF_S], [-IF_H + (i.W / 2 / i.mu) * IF_S, (i.W / 2) * IF_S], 'hint', 2, true), mark([-IF_H + (i.W / 2 / i.mu) * IF_S, (i.W / 2) * IF_S], 'cone edge')],
   ],
   misconceptions: [
     { test: (p, i) => i.mu !== 1 && Math.abs(p - i.W / 2) < 0.13, hint: () => [note([0, -3.3], 'friction is only μ times N', 14)] },
@@ -1470,7 +1470,7 @@ P.push(defineProbe<{ order: RespK[] }, number>({
   generate: (r) => ({ order: perm(r, ['jump', 'ramp', 'ring'] as RespK[]) }),
   scene: () => scene2([-6.4, -2.6, 6.4, 3.0], ...wall([2.4, -2], [2.4, 2], [1, 0]), seg([-4.6, 0], [2.4, 0], 'given', 7), rect(-5.6, -0.6, -4.6, 0.6, 'fixed', true),
     txt([-1.2, 1.1], 'rigid finger', 'given', 15), txt([3.6, 2.4], 'rigid wall', 'fixed', 14), arr([-1, -0.9], [0.8, -0.9], 'accent', 'step at t = 1', 3)),
-  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => plotCard(RESP_P, 't', 'f', respF(k), [txt([4, 1.45 * 4 / 1.8 + 0.4], RESP_TXT[k], 'given', 18)])) }),
+  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => plotCard(RESP_P, 't', 'f', respF(k), RESP_TXT[k])) }),
   truth: ({ order }) => at(order, 'jump'),
   reveal: () => [truthText([0, -2.0], 'no delay: algebraic', 18)],
   hints: () => [
@@ -1494,7 +1494,7 @@ P.push(defineProbe<IcI, number[]>({
     seg([0, IC_EY], [10, IC_EY], 'fixed', 1.2), txt([-0.8, IC_EY + 0.5], 'f − f_d', 'accent', 14),
     poly([[0, IC_EY], [i.t1, IC_EY], [i.t1, IC_EY + 0.2 * IC_ES], [i.t1 + i.d, IC_EY + 0.2 * IC_ES], [i.t1 + i.d, IC_EY], [10, IC_EY]], 'accent', 3),
     txt([i.t1 + i.d / 2, IC_EY + 1.4], '0.2 too high', 'accent', 14),
-    txt([13.2, -1.0], `u = −${n(i.k)}∫(f − f_d)dt`, 'given', 16)),
+    txt([13.2, -1.0], `u = −${i.k === 1 ? '' : n(i.k)}∫(f − f_d)dt`, 'given', 16)),
   widget: () => skW(IC_P),
   truth: (i) => skT(IC_P, icU(i)),
   reveal: (i) => curveP(IC_P, icU(i), 0, 10, 'truth', 3),
@@ -1741,7 +1741,7 @@ const HQ_LEVELS = ['top level', 'attach: object', 'finger robots', 'joint sensor
 P.push(defineProbe<{ shown: number[] }, number[]>({
   id: 'constraints.hierarchical-controller/state-query', concept: 'constraints.hierarchical-controller', pattern: 'order-steps', prompt: 'The top asks for x. Order the steps.', difficulty: 2,
   generate: (r) => ({ shown: scramble(r, 4) }),
-  scene: () => scene2([-6.4, -3.6, 6.4, 3.6], ...stack(HQ_LEVELS, -2.2, -3.2, 4.2, 1.2, 0.5, [0], 'accent'), arr([-2.2, 3.0], [-2.2, 3.5], 'accent', 'x = ?', 2.5)),
+  scene: () => scene2([-6.4, -3.6, 6.4, 3.6], ...stack([...HQ_LEVELS].reverse(), -2.2, -3.2, 4.2, 1.2, 0.5, [3], 'accent'), arr([-2.2, 3.0], [-2.2, 3.5], 'accent', 'x = ?', 2.5)),
   widget: ({ shown }) => ({ k: 'order', tiles: shown.map((k) => HQ_TILES[k]!) }),
   truth: ({ shown }) => [0, 1, 2, 3].map((k) => shown.indexOf(k)),
   reveal: () => HQ_TILES.map((t, k) => truthText([3.8, -2.6 + k * 1.7], `${k + 1}. ${t}`, 15)),
@@ -1838,25 +1838,27 @@ P.push(defineProbe<{ shown: number[] }, number[]>({
 
 // ═════════════ constraints.two-finger-hierarchy ═════════════
 const TF_LAYERS = ['box computed torque', 'attach to box', 'finger feedforward', 'finger PD loops'];
+const TF_Y = (k: number) => -3.0 + (3 - k) * 1.55 + 0.5;
 P.push(defineProbe<{ fast: boolean; order: number[] }, number>({
   id: 'constraints.two-finger-hierarchy/reject-bump', concept: 'constraints.two-finger-hierarchy', pattern: 'pick-picture', prompt: 'Which layer handles the disturbance?', difficulty: 2,
   promptFor: ({ fast }) => (fast ? 'A quick bump hits one finger. Which layer?' : 'The box drifts slowly off path. Which layer?'),
   generate: (r) => ({ fast: r() < 0.65, order: perm(r, [0, 2, 3]) }),
-  scene: ({ fast }) => scene2([-6.4, -3.4, 6.4, 3.6], ...stack(TF_LAYERS, -2.4, -3.0, 5.0, 1.0, 0.55, []),
-    fast ? arr([4.4, -2.0], [2.6, -2.4], 'accent', 'quick bump', 3) : arr([4.4, 2.6], [2.6, 2.6], 'accent', 'slow drift', 3),
-    txt([4.2, 0.6], fast ? '1 kHz shake' : '0.5 Hz error', 'accent', 15)),
-  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => card([-3.4, -3.4, 3.4, 3.6], ...stack(TF_LAYERS.map(() => ''), 0, -3.0, 4.4, 0.95, 0.5, [k], 'accent'), txt([0, -3.0 + k * 1.45 + 0.47], TF_LAYERS[k]!, 'given', 18))) }),
+  scene: ({ fast }) => scene2([-7.4, -3.4, 7.4, 3.6], ...stack([...TF_LAYERS].reverse(), -3.4, -3.0, 5.0, 1.0, 0.55, []),
+    txt([-3.4, 3.3], 'top', 'fixed', 13), ...twoFingerBlock([4.2, 0.6], 0.65),
+    fast ? arr([6.8, -1.4], [6.0, -0.4], 'accent', 'quick bump', 3) : arr([3.0, 2.0], [4.8, 2.0], 'accent', 'slow drift', 3),
+    txt([4.2, -2.6], fast ? '≈ 1 kHz shake' : '≈ 0.5 Hz error', 'accent', 15)),
+  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(TF_LAYERS[k]!, 24)) }),
   truth: ({ fast, order }) => at(order, fast ? 3 : 0),
-  reveal: ({ fast }) => [rect(-4.9, -3.0 + (fast ? 3 : 0) * 1.55, 0.1, -2.0 + (fast ? 3 : 0) * 1.55, 'truth', false, 3.5), truthText([4.2, -0.2], fast ? 'fastest loop' : 'top: box error', 16)],
+  reveal: ({ fast }) => [rect(-5.9, TF_Y(fast ? 3 : 0) - 0.5, -0.9, TF_Y(fast ? 3 : 0) + 0.5, 'truth', false, 3.5), truthText([0.6, TF_Y(fast ? 3 : 0)], fast ? 'fastest' : 'box level', 15)],
   hints: ({ fast }) => [
-    [ring(fast ? [2.8, -2.4] : [2.8, 2.6], 0.6)],
-    [note([4.2, -0.8], fast ? 'fast needs low' : 'box error: top', 13)],
-    [note([4.2, -1.4], 'low = fast, local', 13)],
-    [note([4.2, 2.0], 'high = slow, global', 13)],
+    [ring(fast ? [6.0, -0.4] : [4.2, 0.6], 0.7)],
+    [note([1.4, -2.0], fast ? 'fast ⇒ low layer' : 'box error ⇒ top', 13)],
+    [note([1.4, -2.6], 'low = fast, local', 13)],
+    [note([1.4, 3.0], 'high = slow, global', 13)],
   ],
   misconceptions: [
-    { test: (p, { fast, order }) => fast && order[p] !== 3, hint: () => [note([0, 3.3], 'upper layers are too slow', 14)] },
-    { test: (p, { fast, order }) => !fast && order[p] !== 0, hint: () => [note([0, 3.3], 'finger loops never see x', 14)] },
+    { test: (p, { fast, order }) => fast && order[p] !== 3, hint: () => [note([1.4, 2.3], 'upper layers are too slow', 14)] },
+    { test: (p, { fast, order }) => !fast && order[p] !== 0, hint: () => [note([1.4, 2.3], 'finger loops never see x', 14)] },
   ],
 }));
 
@@ -1892,14 +1894,14 @@ const fbEls = (th: number, o: V2, s: number, role: Role = 'given'): El2[] => {
 };
 type TqK = 'const' | 'varies' | 'zero';
 const TQ_TXT: Record<TqK, string> = { const: 'constant', varies: 'varies with θ', zero: 'always zero' };
-const TQ_P = mkPlot(0, 360, -1.2, 1.6, 4, 8);
-const tqF = (k: TqK) => (t: number) => (k === 'const' ? 0.8 : k === 'zero' ? 0 : 0.5 + 0.7 * Math.sin(t * D) * Math.cos(t * D * 0.5 + 0.4));
+const TQ_P = mkPlot(0, 360, -1.2, 1.2, 4, 8);
+const tqF = (k: TqK) => (t: number) => (k === 'const' ? 0.8 : k === 'zero' ? 0 : 0.7 * Math.sin(2 * t * D) + 0.35 * Math.sin(t * D));
 P.push(defineProbe<{ th: number; order: TqK[] }, number>({
   id: 'constraints.four-bar-dynamics/crank-torque', concept: 'constraints.four-bar-dynamics', pattern: 'pick-picture', prompt: 'Crank at constant speed. Torque over θ?', difficulty: 3,
   generate: (r) => ({ th: r.pick([30, 60, 100, 140]), order: perm(r, ['const', 'varies', 'zero'] as TqK[]) }),
   scene: ({ th }) => scene2([-3.0, -1.6, 7.0, 4.4], ...fbEls(th, [0, 0], 1.2), ...curl([0, 0], 0.8, th + 15, th + 75, 'accent', 'ω const'),
     txt([1.8, 3.9], 'gravity off', 'fixed', 13), txt([5.2, 3.2], 'Mθ̈ + Cθ̇² = τ', 'given', 18)),
-  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => plotCard(TQ_P, 'θ', 'τ', tqF(k), [txt([4, 3.6], TQ_TXT[k], 'given', 18)])) }),
+  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => plotCard(TQ_P, 'θ', 'τ', tqF(k), TQ_TXT[k])) }),
   truth: ({ order }) => at(order, 'varies'),
   reveal: () => [truthText([5.2, 2.4], 'M(θ) changes', 18)],
   hints: ({ th }) => {
@@ -1966,7 +1968,7 @@ P.push(defineProbe<{ c: number; order: WfK[] }, number>({
   scene: ({ c }) => scene2([-1.6, -2.4, 6.4, 2.8], ...wall([c, -2.2], [c, 2.4], [1, 0]),
     armE(wallArm(c, -1.0, true), 'given', { width: 9, opacity: 0.3 }), armE(wallArm(c, 1.0, true), 'given', { width: 9 }),
     arr([c - 0.35, -0.6], [c - 0.35, 0.6], 'accent', 'ẏ const', 3), txt([4.6, 1.6], 'joint torques:', 'given', 15), txt([4.6, 1.0], 'track y only', 'given', 15)),
-  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => plotCard(WF_P, 't', 'f', wfF(k), [txt([4, 3.6], WF_TXT[k], 'given', 18)])) }),
+  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => plotCard(WF_P, 't', 'f', wfF(k), WF_TXT[k])) }),
   truth: ({ order }) => at(order, 'varies'),
   reveal: () => [truthText([4.6, -0.6], 'pose changes ⇒ f changes', 16)],
   hints: ({ c }) => [
