@@ -51,10 +51,10 @@ function spin(c: V2, s: number, role: Role = 'given', r = 0.55, label?: string):
     ...(label ? [T([c[0], c[1] + r + 0.35], label, 15, role)] : []),
   ];
 }
-/** A hinge axis seen end-on (⊙). */
-const hinge = (q: V2, role: Role = 'given', label?: string): El2[] => [
+/** A hinge axis seen end-on (⊙). The label sits straight below, clear of a spin arrow of radius ≤ 0.7 around it. */
+const hinge = (q: V2, role: Role = 'given', label?: string, off: V2 = [0, -1.05]): El2[] => [
   { k: 'circle', c: q, r: 0.2, role }, { k: 'point', at: q, role, size: 3.5 },
-  ...(label ? [T([q[0] + 0.15, q[1] - 0.5], label, 14, role)] : []),
+  ...(label ? [T(add2(q, off), label, 14, role)] : []),
 ];
 /** A moment drawn as a double-headed arrow (side view). */
 const dbl = (from: V2, to: V2, role: Role = 'given', label?: string): El2[] => {
@@ -97,28 +97,33 @@ const recip = (a: readonly number[], b: readonly number[]) => dot(a.slice(0, 3),
 
 // ═════════════ rigid.equivalent-wrench ═════════════
 const EW_VIEW = [-5.5, -4, 5.5, 4] as const;
-const eqMoment = defineProbe<{ b: V2; c: V2; f: V2; m: number }, number>({
+// C's axes may be turned: the moment about C does not care (in the plane it is one number), only f's
+// components in C's axes do — the reveal shows both.
+const eqMoment = defineProbe<{ b: V2; c: V2; f: V2; m: number; t: number }, number>({
   id: 'rigid.equivalent-wrench/moment-at-c', concept: 'rigid.equivalent-wrench', pattern: 'set-value', prompt: 'Move f to C. What moment appears?', difficulty: 2,
   generate: (r) => {
     for (;;) {
-      const b: V2 = [r.int(-3, 3), r.int(-2, 2)], c: V2 = [r.int(-3, 3), r.int(-2, 1)], f: V2 = [r.int(-2, 2), r.int(-2, 2)];
+      const b: V2 = [r.int(-3, 3), r.int(-2, 2)], c: V2 = [r.int(-3, 3), r.int(-2, 1)], f: V2 = [r.int(-2, 2), r.int(-2, 2)], t = r.pick([0, 90, -90, 180]);
       const m = cr2(sub2(b, c), f), tip = add2(b, f);
-      if (len2(f) >= 1 && len2(sub2(b, c)) >= 2 && m !== 0 && Math.abs(m) <= 10 && Math.abs(tip[0]) <= 4.5 && Math.abs(tip[1]) <= 3) return { b, c, f, m };
+      if (len2(f) >= 1 && len2(sub2(b, c)) >= 2 && m !== 0 && Math.abs(m) <= 10 && Math.abs(tip[0]) <= 4.5 && Math.abs(tip[1]) <= 3) return { b, c, f, m, t };
     }
   },
-  scene: ({ b, c, f }) => scene2(EW_VIEW, G(), rect(-4.6, -3.1, 4.6, 3.1),
-    frame(c[0], c[1], 0, 'given', 'C'), { k: 'point', at: b, role: 'given', label: 'B' }, force(b, f, 'accent', 'f'),
+  scene: ({ b, c, f, t }) => scene2(EW_VIEW, G(), rect(-4.6, -3.1, 4.6, 3.1),
+    frame(c[0], c[1], t * DEG, 'given', 'C'), { k: 'point', at: b, role: 'given', label: 'B' }, force(b, f, 'accent', 'f'),
     T([0, 3.6], 'moment at C = ?', 20)),
   widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: 0, display: 'slider' }),
   truth: ({ m }) => m,
-  reveal: ({ c, f, m }) => [...spin(c, m, 'truth', 0.65, `m = ${n(m)}`), A(c, add2(c, f), 'truth', undefined, 3)],
-  hints: ({ b, c, f, m }) => {
+  reveal: ({ c, f, m, t }) => {
+    const fc = c2(rot2v(f, -t * DEG));
+    return [...spin(c, m, 'truth', 0.65, `m = ${n(m)}`), A(c, add2(c, f), 'truth', undefined, 3), truthText([-3.4, 3.6], `f_C = (${n(fc[0])}, ${n(fc[1])})`, 16)];
+  },
+  hints: ({ b, c, f, m, t }) => {
     const u = unit2(f), foot = add2(b, mul2(u, dot2(sub2(c, b), u)));
     return [
       [ring(b, 0.4), ring(c, 0.55)],
       [...spin(c, m, 'hint', 1.0, m > 0 ? '↺ = +' : '↻ = −')],
       [lineThru(b, f), seg(c, foot, 'hint', false, 3, 'arm')],
-      [A(c, b, 'hint', 'r', 2.5), note([0, -3.55], `r = (${n(b[0] - c[0])}, ${n(b[1] - c[1])})`)],
+      [A(c, b, 'hint', 'r', 2.5), note([0, -3.55], `r = (${n(b[0] - c[0])}, ${n(b[1] - c[1])})`), ...(t !== 0 ? [note([3.3, 3.6], 'C’s turn: no change', 14)] : [])],
     ];
   },
   misconceptions: [
@@ -188,15 +193,177 @@ const momentSketch = defineProbe<{ a: number; fy: number }, number[]>({
   hints: ({ a, fy }) => [
     [ring([a * MK, RAIL], 0.5), ring([a * MK, 0], 0.4)],
     [note([4.5, 2.6], 'farther → bigger')],
-    [mark([a * MK, 0], 'C on line'), mark([(a - 2) * MK, MY * 2 * fy])],
-    [{ k: 'segment', a: [(a - 2) * MK, RAIL - 0.3], b: [a * MK, RAIL - 0.3], role: 'hint', width: 3, label: 'arm 2' }, note([(a - 2) * MK, MY * 2 * fy + 0.5], `m = ${n(2 * fy)}`, 14)],
+    [mark([a * MK, 0], 'C on line'), mark([-2 * MK, MY * (a + 2) * fy])],
+    [{ k: 'segment', a: [-2 * MK, RAIL - 0.3], b: [a * MK, RAIL - 0.3], role: 'hint', width: 3, label: `arm ${n(a + 2)}` }, note([-2 * MK + 0.3, MY * (a + 2) * fy + (fy > 0 ? 0.5 : -0.5)], `m = ${n((a + 2) * fy)}`, 14)],
   ],
   misconceptions: [
     { test: (p, { a, fy }) => rms(p, mSamples(a, fy, Math.abs)) < 0.5, hint: ({ a }) => [note([a * MK + 2.5, -2.6], 'sign flips across')] },
     { test: (p, { a, fy }) => rms(p, mSamples(a, fy, (m) => -m)) < 0.5, hint: () => [note([3, -2.6], '↺ is +')] },
   ],
 });
-probes.push(eqMoment, slideOrAdd, momentSketch);
+// F_b sits at B's origin (numbers in B's axes). Moved to C it gains the lever moment (p_b − p_c) × f, and both parts
+// are then written in C's turned axes: F_c = Adᵀ_(g_bc) F_b. Cards: the right numbers and three tempting mistakes.
+type WcK = 'truth' | 'reexp' | 'unturned' | 'flip';
+type WcI = { pb: V2; tb: number; pc: V2; tc: number; fb: V2; taub: number; kinds: WcK[] };
+const wcParts = ({ pb, tb, pc, tc, fb, taub }: WcI) => {
+  const fw = c2(rot2v(fb, tb * DEG)), lever = cl(cr2(sub2(pb, pc), fw)), fc = c2(rot2v(fw, -tc * DEG));
+  return { fw, lever, fc, tauc: taub + lever };
+};
+const wcNums = (i: WcI, k: WcK): [number, number, number] => {
+  const { fc, lever, tauc } = wcParts(i);
+  return k === 'truth' ? [fc[0], fc[1], tauc] : k === 'reexp' ? [fc[0], fc[1], i.taub] : k === 'unturned' ? [i.fb[0], i.fb[1], tauc] : [fc[0], fc[1], i.taub - lever];
+};
+const wrenchAtC = defineProbe<WcI, number>({
+  id: 'rigid.equivalent-wrench/wrench-at-c', concept: 'rigid.equivalent-wrench', pattern: 'pick-picture', prompt: 'Which numbers give the same wrench at C?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const pb: V2 = [r.int(-3, 0), r.int(-1, 2)], tb = r.pick([0, 0, 90, -90]), pc: V2 = [r.int(1, 3), r.int(-2, 1)], tc = tb + r.pick([90, 180, -90]);
+      const fb: V2 = [r.int(-2, 2), r.int(-2, 2)], taub = r.int(-2, 2), i = { pb, tb, pc, tc, fb, taub, kinds: [] as WcK[] };
+      const { fw, lever, tauc } = wcParts(i), tip = add2(pb, fw);
+      if (len2(fb) < 1 || lever === 0 || Math.abs(tauc) > 9 || Math.abs(tip[0]) > 4.6 || Math.abs(tip[1]) > 3.2 || pb[0] === 0 || pb[1] === 0 || pc[1] === 0) continue;
+      return { ...i, kinds: r.shuffle<WcK>(['truth', 'reexp', 'unturned', 'flip']) };
+    }
+  },
+  scene: (i) => {
+    const { pb, tb, pc, tc, fb, taub } = i, fw = wcParts(i).fw;
+    return scene2(EW_VIEW, G(), frame(pb[0], pb[1], tb * DEG, 'given', 'B'), frame(pc[0], pc[1], tc * DEG, 'given', 'C'),
+      force(pb, fw, 'accent', 'f'), ...(taub !== 0 ? spin(pb, taub, 'accent', 0.6) : []),
+      T([4.0, 3.5], `f_b = (${n(fb[0])}, ${n(fb[1])})`, 17), T([4.0, 2.9], `τ_b = ${n(taub)}`, 17), T([4.0, 2.35], 'in B’s axes', 14));
+  },
+  widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => { const [x, y, t] = wcNums(i, k); return card([-3, -1.7, 3, 1.7], T([0, 0.6], `f_C = (${n(x)}, ${n(y)})`, 24), T([0, -0.6], `τ_C = ${n(t)}`, 24)); }) }),
+  truth: ({ kinds }) => kinds.indexOf('truth'),
+  reveal: (i) => {
+    const { pc, tc } = i, { fw, fc, tauc } = wcParts(i);
+    return [A(pc, add2(pc, fw), 'truth', `f_C = (${n(fc[0])}, ${n(fc[1])})`, 3), ...(tauc !== 0 ? spin(pc, tauc, 'truth', 0.7, `τ_C = ${n(tauc)}`) : [truthText(add2(pc, [0, 1]), 'τ_C = 0', 15)]),
+      frame(pc[0], pc[1], tc * DEG, 'truth', undefined, 1.2)];
+  },
+  hints: (i) => {
+    const { pb, pc, tc } = i, { fw, lever } = wcParts(i);
+    return [
+      [ring(pb, 0.45), ring(pc, 0.55)],
+      [A(pc, add2(pc, fw), 'hint', 'f moved'), A(pc, add2(pc, rot2v([1.3, 0], tc * DEG)), 'hint', 'x_C', 2)],
+      [A(pc, pb, 'hint', 'r'), note([-2.5, -3.6], 'lever moment r × f')],
+      [note([0.3, -3.6], `r × f = ${n(lever)}`), note([3.1, -3.6], 'read f on x_C, y_C', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { kinds }) => kinds[p] === 'reexp', hint: () => [note([0, 3.6], 'point moved: add lever')] },
+    { test: (p, { kinds }) => kinds[p] === 'unturned', hint: () => [note([0, 3.6], 'turn into C’s axes')] },
+    { test: (p, { kinds }) => kinds[p] === 'flip', hint: () => [note([0, 3.6], 'r runs from C to B')] },
+  ],
+});
+
+// Equivalent = same work in EVERY motion. Each card: a wrench at C and, for three test motions (slide, spin about C,
+// spin about Q), the power of the original force at B (grey) next to the card's power (red).
+type SwK = 'truth' | 'noM' | 'flipF' | 'flipM';
+type SwI = { b: V2; c: V2; q: V2; f: V2; v: V2; kinds: SwK[] };
+const swWrench = ({ b, c, f }: SwI, k: SwK): { fc: V2; mc: number } => {
+  const m = cr2(sub2(b, c), f);
+  return k === 'truth' ? { fc: f, mc: m } : k === 'noM' ? { fc: f, mc: 0 } : k === 'flipF' ? { fc: mul2(f, -1), mc: m } : { fc: f, mc: -m };
+};
+/** Powers [slide, spin about C, spin about Q] of the force f at B, or of the wrench (fc, mc) at C. */
+const swPowB = ({ b, c, q, f, v }: SwI) => [dot2(f, v), cr2(sub2(b, c), f), cr2(sub2(b, q), f)];
+const swPowC = ({ c, q, v }: SwI, w: { fc: V2; mc: number }) => [dot2(w.fc, v), w.mc, cr2(sub2(c, q), w.fc) + w.mc];
+const SW_TESTS = ['slide', 'spin C', 'spin Q'];
+const swCard = (i: SwI, k: SwK): Scene2 => {
+  const w = swWrench(i, k), pb = swPowB(i), pc = swPowC(i, w), big = Math.max(...pb.map(Math.abs), ...pc.map(Math.abs)), K = 1.2 / big;
+  const fu = mul2(unit2(w.fc), 1.2), C0: V2 = [-2.9, 0.1];
+  return card([-4.2, -1.9, 4.2, 1.9], { k: 'point', at: C0, role: 'given', size: 5 }, A(C0, add2(C0, fu), 'accent', undefined, 3),
+    ...(w.mc !== 0 ? spin(C0, w.mc, 'accent', 0.4) : []), T([-2.9, -1.55], w.mc === 0 ? 'm = 0' : `m = ${n(w.mc)}`, 16), T([-3.75, -0.45], 'C', 15),
+    seg([-1.4, 0], [3.9, 0], 'fixed', false, 1.2),
+    ...[0, 1, 2].flatMap((j): El2[] => [
+      { k: 'bar', x: -0.6 + j * 1.8 - 0.25, h: pb[j]! * K, w: 0.45, role: 'fixed' }, { k: 'bar', x: -0.6 + j * 1.8 + 0.25, h: pc[j]! * K, w: 0.45, role: 'accent' },
+      T([-0.6 + j * 1.8, -1.6], SW_TESTS[j]!, 14, 'fixed')]));
+};
+const sameWork = defineProbe<SwI, number>({
+  id: 'rigid.equivalent-wrench/same-work-test', concept: 'rigid.equivalent-wrench', pattern: 'pick-picture', prompt: 'Which wrench at C always does equal work?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const b: V2 = [r.int(-3, -1), r.int(-1, 2)], c: V2 = [r.int(0, 3), r.int(-2, 1)], q: V2 = [r.int(-3, 3), r.int(-2, 2)];
+      const f: V2 = r.pick<V2>([[0, 2], [2, 0], [0, -2], [-2, 0], [1, 2], [2, -1], [-1, 2]]), v: V2 = r.pick<V2>([[1, 0], [0, 1], [1, 1], [-1, 1]]);
+      const i: SwI = { b, c, q, f, v, kinds: [] };
+      const m = cr2(sub2(b, c), f), pb = swPowB(i);
+      if (m === 0 || dot2(f, v) === 0 || cr2(sub2(c, q), f) === 0 || pb[2] === 0 || len2(sub2(q, c)) < 1.5 || len2(sub2(q, b)) < 1.5 || Math.abs(m) > 8) continue;
+      if (Math.abs(add2(b, f)[0]) > 4.6 || Math.abs(add2(b, f)[1]) > 3) continue;
+      return { ...i, kinds: r.shuffle<SwK>(['truth', 'noM', 'flipF', 'flipM']) };
+    }
+  },
+  scene: ({ b, c, q, f, v }) => scene2(EW_VIEW, G(0), rect(-4.6, -3.1, 4.6, 3.1),
+    { k: 'point', at: b, role: 'given', label: 'B' }, force(b, f, 'accent', 'f'), { k: 'point', at: c, role: 'given', size: 6, label: 'C' },
+    { k: 'point', at: q, role: 'fixed', size: 5, label: 'Q' }, ...spin(q, 1, 'fixed', 0.45), ...spin(c, 1, 'fixed', 0.45),
+    A([5.6, 1.6], add2([5.6, 1.6], mul2(unit2(v), 1.1)), 'fixed', 'slide test', 2.5), T([6.2, 0.2], 'spin tests: C, Q', 14), T([-3.4, 3.6], 'grey: f at B', 15)),
+  widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => swCard(i, k)) }),
+  truth: ({ kinds }) => kinds.indexOf('truth'),
+  reveal: ({ b, c, f }) => [A(c, add2(c, f), 'truth', 'same f', 3), ...spin(c, cr2(sub2(b, c), f), 'truth', 0.7, `m = ${n(cr2(sub2(b, c), f))}`), truthText([0, 3.6], 'same work always', 16)],
+  hints: ({ b, c, q }) => [
+    [ring(c, 0.55), ring(q, 0.55)],
+    [note([-1.4, -3.6], 'all must match')],
+    [A(c, b, 'hint', 'r'), note(add2(mul2(add2(b, c), 0.5), mul2(unit2(rot2v(sub2(b, c), PI / 2)), 0.45)), 'lever adds m', 14)],
+    [note([2.8, -3.6], 'm = r × f, same f')],
+  ],
+  misconceptions: [
+    { test: (p, { kinds }) => kinds[p] === 'noM' || kinds[p] === 'flipM', hint: () => [note([3.0, 3.6], 'one motion is not enough', 15)] },
+    { test: (p, { kinds }) => kinds[p] === 'flipF', hint: () => [note([3.0, 3.6], 'force keeps direction', 15)] },
+  ],
+});
+// In space the moment's numbers turn too: τ_C = R_bcᵀ(τ_b − p_bc × f_b), the lower half of Adᵀ_(g_bc) F_b.
+// B's axes are the scene's axes; C sits at p_bc, turned. The answer is placed in a panel drawn along C's axes.
+const TC_R: { R: Mat; lab: string }[] = [
+  { R: rotX(PI / 2), lab: 'Rot(x, 90°)' }, { R: rotX(-PI / 2), lab: 'Rot(x, −90°)' }, { R: rotZ(PI / 2), lab: 'Rot(z, 90°)' },
+  { R: rotZ(-PI / 2), lab: 'Rot(z, −90°)' }, { R: rotY(PI / 2), lab: 'Rot(y, 90°)' },
+];
+const TC_P: V3[] = [[1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 1], [0, 1, 1]];
+const TC_Q: V3 = [-1.5, -2.5, 0.5];
+type TcI = { k: number; p: V3; f: V3; tb: V3 };
+const tcParts = ({ k, p, f, tb }: TcI) => {
+  const R = TC_R[k]!.R, g = homog(R, p), Fc = mulV(transpose(adjoint(g)), [...f, ...tb]);
+  const atC = sub3(tb, cross(p, f));
+  return { R, g, tauC: a3(Fc.slice(3)), atC, flip: a3(mulV(transpose(R), add(tb, cross(p, f)))) };
+};
+const tauInC = defineProbe<TcI, V3>({
+  id: 'rigid.equivalent-wrench/tau-in-c-3d', concept: 'rigid.equivalent-wrench', pattern: 'place-point', prompt: 'Place τ_C’s tip in C’s own axes.', difficulty: 4,
+  generate: (r) => {
+    for (;;) {
+      const k = r.int(0, TC_R.length - 1), p = r.pick(TC_P), f = r.pick<V3>([[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [0, 0, -1]]), tb = r.pick<V3>([[0, 0, 1], [1, 0, 0], [0, 1, 0], [0, 0, -1], [-1, 0, 0]]);
+      const i = { k, p, f, tb }, { tauC, atC, flip } = tcParts(i);
+      if (norm(cross(p, f)) < 0.5 || norm(tauC) > 2.3 || norm(tauC) < 0.5 || norm(sub(tauC, atC)) < 0.5 || norm(sub(tauC, tb)) < 0.5 || norm(sub(tauC, flip)) < 0.5) continue;
+      return i;
+    }
+  },
+  scene: (i) => {
+    const { k, p, f, tb } = i, { g } = tcParts(i);
+    return scene3([floor(6), F3(I4, 'given', 'B', 0.8), F3(g, 'given', 'C', 0.8), S3([0, 0, 0], p, 'fixed', true),
+      A3([0, 0, 0], f, 'accent', 'f_b', 4), A3([0, 0, 0], sc3(tb, 0.8), 'accent', 'τ_b', 2.5),
+      T3([1.6, 1.8, 2.6], `f_b = ${vstr(f)}`, 'accent'), T3([1.6, 1.8, 2.2], `τ_b = ${vstr(tb)}`, 'accent'), T3([1.6, 1.8, 1.8], `p_bc = ${vstr(p)}`), T3([1.6, 1.8, 1.4], `R_bc = ${TC_R[k]!.lab}`),
+      A3(TC_Q, add3(TC_Q, [1.6, 0, 0]), 'x', 'x_C', 2.5), A3(TC_Q, add3(TC_Q, [0, 1.6, 0]), 'y', 'y_C', 2.5), A3(TC_Q, add3(TC_Q, [0, 0, 1.6]), 'z', 'z_C', 2.5),
+      A3(TC_Q, add3(TC_Q, [-1.6, 0, 0]), 'fixed', undefined, 1), A3(TC_Q, add3(TC_Q, [0, -1.6, 0]), 'fixed', undefined, 1), A3(TC_Q, add3(TC_Q, [0, 0, -0.5]), 'fixed', undefined, 1),
+      ...[-1, 1].flatMap((t) => [P3(add3(TC_Q, [t, 0, 0]), 'fixed', undefined, 0.04), P3(add3(TC_Q, [0, t, 0]), 'fixed', undefined, 0.04)]), P3(add3(TC_Q, [0, 0, 1]), 'fixed', undefined, 0.04),
+      T3(add3(TC_Q, [0, 0, 2.0]), 'in C’s axes')],
+    { distance: 8, target: [-0.3, -0.6, 0.6], yaw: -0.75, pitch: 0.45 });
+  },
+  widget: () => ({ k: 'point3', start: add3(TC_Q, [0.75, 0.75, 0.75]), snap: 0.25 }),
+  truth: (i) => add3(TC_Q, tcParts(i).tauC),
+  tolerance: 0.25,
+  reveal: (i) => {
+    const { p } = i, { R, tauC, atC } = tcParts(i);
+    return [A3(TC_Q, add3(TC_Q, tauC), 'truth', `τ_C = ${vstr(tauC)}`, 4), A3(p, add3(p, mulV(R, tauC)), 'truth', 'same arrow at C', 2.5), T3(add3(TC_Q, [0, 0, -1.0]), `B’s axes: ${vstr(atC)}`, 'truth')];
+  },
+  hints: (i) => {
+    const { p, f } = i, { R, atC } = tcParts(i), lever = sub3([0, 0, 0], cross(p, f));
+    return [
+      [ring3([0, 0, 0], 0.3), ring3(p, 0.3)],
+      [A3(p, [0, 0, 0], 'hint', 'r = −p_bc', 2.5), note3(add3(p, [0, 0, 0.7]), 'τ_b + r × f')],
+      [A3(p, add3(p, atC), 'hint', 'moment at C', 3), note3(add3(TC_Q, [0, 0, 2.5]), `r × f = ${vstr(lever)}`)],
+      [note3(add3(TC_Q, [0, 0, -0.6]), `B’s axes: ${vstr(atC)}`), ...(['x', 'y', 'z'] as const).map((a, j) => A3(p, add3(p, sc3([R[0]![j]!, R[1]![j]!, R[2]![j]!], 1.2)), 'hint', `${a}_C`, 2))],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => norm(sub(q, add(TC_Q, i.tb))) < 0.25, hint: () => [note3(add3(TC_Q, [0, 0, 3.0]), 'f misses C: add lever')] },
+    { test: (q, i) => norm(sub(q, add(TC_Q, tcParts(i).atC))) < 0.25, hint: () => [note3(add3(TC_Q, [0, 0, 3.0]), 'now turn into C’s axes')] },
+    { test: (q, i) => norm(sub(q, add(TC_Q, tcParts(i).flip))) < 0.25, hint: () => [note3(add3(TC_Q, [0, 0, 3.0]), 'r runs from C to B')] },
+  ],
+});
+probes.push(eqMoment, slideOrAdd, momentSketch, wrenchAtC, sameWork, tauInC);
 
 // ═════════════ rigid.adding-wrenches ═════════════
 const twoForces = (r: Rng) => {
@@ -393,7 +560,47 @@ const whichChanges = defineProbe<{ mode: WcMode; t1: number; d: V2; order: numbe
   },
   misconceptions: [{ test: (p, { order }) => order[p] === 3, hint: () => [note([0.5, -2.7], 'one view must change', 15)] }],
 });
-probes.push(pushInB, powerBoth, whichChanges);
+// F^s is the same push seen from the fixed origin S in S's axes: f^s = R f_b, τ^s = τ_b + p × f^s.
+type SmI = { p: V2; t: number; fb: V2; tb: number };
+const smParts = ({ p, t, fb, tb }: SmI) => { const fs = c2(rot2v(fb, t * DEG)), lever = cl(cr2(p, fs)); return { fs, lever, ts: tb + lever }; };
+const SM_BOX: V2[] = [[-0.8, -0.5], [0.8, -0.5], [0.8, 0.5], [-0.8, 0.5]];
+const spatialMoment = defineProbe<SmI, number>({
+  id: 'rigid.spatial-body-wrench/spatial-moment', concept: 'rigid.spatial-body-wrench', pattern: 'set-value', prompt: 'Set τˢ, the moment about S.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const p: V2 = [r.int(2, 3), r.int(-2, 2)], t = r.pick([90, 180, -90]), fb: V2 = [r.int(-2, 2), r.int(-2, 2)], tb = r.int(-2, 2), i = { p, t, fb, tb };
+      const { fs, lever, ts } = smParts(i), tip = add2(p, fs);
+      if (len2(fb) < 1 || lever === 0 || ts === 0 || Math.abs(ts) > 10 || tb + cr2(p, fb) === ts || Math.abs(tip[1]) > 3.3 || tip[0] > 5.2) continue;
+      return i;
+    }
+  },
+  scene: (i) => {
+    const { p, t, fb, tb } = i, { fs } = smParts(i);
+    return scene2([-4, -4, 7, 4], G(1), frame(0, 0, 0, 'given', 'S', 1),
+      { k: 'body', pose: { t: t * DEG, x: p[0], y: p[1] }, shape: SM_BOX, role: 'fixed' }, frame(p[0], p[1], t * DEG, 'given', 'B', 0.9),
+      force(p, fs, 'accent', 'f'), ...(tb !== 0 ? spin(p, tb, 'accent', 0.75) : []),
+      T([-2.4, 3.5], `f_b = (${n(fb[0])}, ${n(fb[1])})`, 17), T([-2.4, 2.9], `τ_b = ${n(tb)}`, 17), T([-2.4, 2.35], 'in B’s axes', 14),
+      T([2.5, 3.6], 'τˢ = ?', 20));
+  },
+  widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: 0, display: 'slider' }),
+  truth: (i) => smParts(i).ts,
+  reveal: (i) => { const { fs, ts } = smParts(i); return [A([0, 0], fs, 'truth', 'fˢ = R f_b', 3), ...spin([0, 0], ts, 'truth', 0.8, `τˢ = ${n(ts)}`)]; },
+  hints: (i) => {
+    const { p, tb } = i, { fs, lever } = smParts(i);
+    return [
+      [ring([0, 0], 0.6), ring(p, 0.6)],
+      [A([0, 0], p, 'hint', 'r'), note([2.5, -3.6], 'τˢ = τ_b + r × f')],
+      [seg(p, add2(p, [fs[0], 0]), 'hint', false, 3), seg(add2(p, [fs[0], 0]), add2(p, fs), 'hint', false, 3), note([-1.4, -3.6], `f in S: (${n(fs[0])}, ${n(fs[1])})`, 15)],
+      [...spin([0, 0], lever, 'hint', 1.3, `r × f = ${n(lever)}`), ...(tb === 0 ? [note([2.5, -3.0], 'τ_b = 0', 15)] : [])],
+    ];
+  },
+  misconceptions: [
+    { test: (x, { tb }) => x === tb, hint: () => [note([2.5, 3.0], 'S is far: add lever')] },
+    { test: (x, { p, fb, tb }) => x === tb + cr2(p, fb), hint: () => [note([2.5, 3.0], 'turn f_b into S axes')] },
+    { test: (x, i) => x === i.tb - smParts(i).lever, hint: () => [note([2.5, 3.0], 'r runs from S to B')] },
+  ],
+});
+probes.push(pushInB, powerBoth, whichChanges, spatialMoment);
 
 // ═════════════ rigid.grasp-wrench-preview ═════════════
 // A box with frame O at its centre; fingers push straight into faces.
@@ -518,12 +725,16 @@ const screwMoment = defineProbe<{ ax: 'x' | 'y' | 'z'; q: V3; h: number; M: numb
     const w = UNIT[ax]!, tip = add3(q, sc3(w, M));
     return scene3([floor(5), F3(I4, 'fixed', 'S', 0.6), AX3(q, w, 'accent', 5), A3(q, tip, 'accent', 'f'), P3(q, 'given', 'q'),
       T3(add3(q, add3(sc3(w, -1.6), [0, 0, 0.3])), `h = ${n(h)}, M = ${M}`)],
-      { distance: 6, target: [0, 0, 0.2], yaw: -1.05, pitch: 0.42 });
+      { distance: 7, target: [0, 0, -0.2], yaw: -1.05, pitch: 0.42 });
   },
   widget: ({ ax }) => ({ k: 'point3', start: ax === 'z' ? [0.6, -0.6, 0] : [0, 0, 0.8], snap: 0.25 }),
   truth: ({ ax, q, h, M }) => a3(scale(wrenchOf(UNIT[ax]!, q, h).slice(3), M)),
   tolerance: 0.25,
-  reveal: ({ ax, q, h, M }) => { const t = a3(scale(wrenchOf(UNIT[ax]!, q, h).slice(3), M)); return [A3([0, 0, 0], t, 'truth', 'τ'), P3(t, 'truth')]; },
+  // τ = q × f (lever part) + h f (pitch part), drawn tip to tail.
+  reveal: ({ ax, q, h, M }) => {
+    const w = UNIT[ax]!, t = a3(scale(wrenchOf(w, q, h).slice(3), M)), lever = sc3(cross(q, w), M);
+    return [A3([0, 0, 0], lever, 'truth', 'q × f', 2.5), ...(h !== 0 ? [A3(lever, t, 'truth', 'h f', 2.5)] : []), A3([0, 0, 0], t, 'truth', 'τ', 4), P3(t, 'truth')];
+  },
   hints: ({ ax, q, h, M }) => {
     const w = UNIT[ax]!, lever = sc3(cross(q, w), M);
     return [
@@ -638,7 +849,16 @@ const axisPoint = defineProbe<{ ax: 'x' | 'y' | 'z'; a: number; tau: V3 }, V3>({
   widget: ({ ax, a }) => ({ k: 'point3', start: sc3(UNIT[ax]!, -1.4 * Math.sign(a)), snap: 0.25 }),
   truth: ({ ax, a, tau }) => a3(scale(cross(scale(UNIT[ax]!, a), tau), 1 / (a * a))),
   tolerance: 0.25,
-  reveal: ({ ax, a, tau }) => { const p = a3(scale(cross(scale(UNIT[ax]!, a), tau), 1 / (a * a))); return [P3(p, 'truth', 'on axis', 0.1), AX3(p, UNIT[ax]!, 'truth', 5)]; },
+  // While dragging: the moment left over when the wrench is moved to the learner's point. It lines up with f only on the axis.
+  live: ({ ax, a, tau }, p) => {
+    const rest = sub(tau, cross(p, sc3(UNIT[ax]!, a))), L = norm(rest);
+    return L < 1e-6 ? [T3(add3(p, [0, 0, 0.35]), 'moment here = 0', 'given')] : [A3(p, add3(p, sc3(rest, Math.min(1.4, L) / L)), 'given', 'moment here', 2.5)];
+  },
+  reveal: ({ ax, a, tau }) => {
+    const f = sc3(UNIT[ax]!, a), p = a3(scale(cross(f, tau), 1 / (a * a))), rest = sub3(tau, cross(p, f));
+    return [P3(p, 'truth', 'on axis', 0.1), AX3(p, UNIT[ax]!, 'truth', 5),
+      norm(rest) > 1e-6 ? A3(p, add3(p, rest), 'truth', 'τ − q × f ∥ f', 3) : T3(add3(p, [0, 0, 0.4]), 'τ − q × f = 0', 'truth')];
+  },
   hints: ({ ax, a, tau }) => {
     const c = cross(scale(UNIT[ax]!, a), tau);
     return [
@@ -723,7 +943,14 @@ const axisPierce = defineProbe<{ fz: number; tau: V2; tz: number }, V2>({
     T([-2.6, 3.6], `τ_z = ${n(tz)}`, 16), T([2.6, 3.6], fz > 0 ? '⊙ out of page' : '⊗ into page', 15)),
   widget: () => ({ k: 'point', start: [-3.5, -3.4], snap: 0.5 }),
   truth: ({ fz, tau }) => c2([-tau[1] / fz, tau[0] / fz]),
-  reveal: ({ fz, tau }) => [truthPoint(c2([-tau[1] / fz, tau[0] / fz]), 'axis'), { k: 'circle', c: c2([-tau[1] / fz, tau[0] / fz]), r: 0.3, role: 'truth' }],
+  // The axis pierces the floor at q = f × τ / ‖f‖²: τ_xy turned 90° (way set by f), shrunk by |f|.
+  reveal: ({ fz, tau }) => {
+    const q = c2([-tau[1] / fz, tau[0] / fz]);
+    return [truthArrow([0, 0], q), T(add2(mul2(q, 0.5), mul2(unit2(rot2v(q, PI / 2)), 0.45)), `‖τ‖ / ${Math.abs(fz)}`, 14, 'truth'),
+      { k: 'circle', c: q, r: 0.3, role: 'truth', width: 2.5 },
+      fz > 0 ? truthPoint(q) : seg(add2(q, [-0.2, -0.2]), add2(q, [0.2, 0.2]), 'truth', false, 2.5), ...(fz < 0 ? [seg(add2(q, [-0.2, 0.2]), add2(q, [0.2, -0.2]), 'truth', false, 2.5)] : []),
+      T(add2(q, mul2(unit2(q), 0.7)), fz > 0 ? 'axis ⊙' : 'axis ⊗', 15, 'truth')];
+  },
   hints: ({ fz, tau }) => {
     const turned = rot2v(unit2(tau), fz > 0 ? PI / 2 : -PI / 2);
     return [
@@ -743,7 +970,7 @@ type FzKind = 'along' | 'perp' | 'zero' | 'square';
 const fZero = defineProbe<{ tau: V2; order: FzKind[] }, number>({
   id: 'rigid.wrench-screw-coords/f-zero', concept: 'rigid.wrench-screw-coords', pattern: 'pick-picture', prompt: 'f = 0. Pick the axis and magnitude.', difficulty: 2,
   generate: (r) => ({ tau: r.pick<V2>([[2, 0], [0, 2], [-3, 0], [0, -3], [2, 2], [-2, 2]]), order: r.shuffle<FzKind>(['along', 'perp', 'zero', 'square']) }),
-  scene: ({ tau }) => scene2([-4, -3, 4, 3], G(0), A([0, 0], tau, 'accent', 'τ', 3.5), T([-2.6, 2.5], 'f = 0', 24)),
+  scene: ({ tau }) => scene2([-4, -3.6, 4, 3.6], G(0), A([0, 0], tau, 'accent', 'τ', 3.5), T([-2.6, 3.0], 'f = 0', 24)),
   widget: ({ tau, order }) => ({
     k: 'choice', options: order.map((k) => {
       const d = k === 'perp' ? rot2v(tau, PI / 2) : tau, M = k === 'zero' ? 0 : k === 'square' ? dot2(tau, tau) : len2(tau);
@@ -751,19 +978,57 @@ const fZero = defineProbe<{ tau: V2; order: FzKind[] }, number>({
     }),
   }),
   truth: ({ order }) => order.indexOf('along'),
-  reveal: ({ tau }) => [lineThru([0, 0], tau, 6, 'truth', true), truthText([2.4, -2.5], `M = ‖τ‖ = ${n(len2(tau))}`, 18)],
+  reveal: ({ tau }) => [lineThru([0, 0], tau, 6, 'truth', true), truthText([2.2, 3.0], `M = ‖τ‖ = ${n(len2(tau))}`, 18)],
   hints: ({ tau }) => [
-    [box([-2.6, 2.5], 2.4, 0.8)],
-    [note([0, -2.5], 'pure moment: h = ∞')],
+    [box([-2.6, 3.0], 2.4, 0.8)],
+    [note([-2.2, -3.2], 'pure moment: h = ∞')],
     [nudge(mul2(unit2(tau), 0.5), mul2(unit2(tau), 2.2), 'axis way')],
-    [note([2.4, -1.8], 'M = size of τ', 15)],
+    [note([2.4, -2.5], 'M = size of τ', 15)],
   ],
   misconceptions: [
-    { test: (p, { order }) => order[p] === 'perp', hint: () => [note([0, -2.5], 'axis ∥ τ when f = 0')] },
-    { test: (p, { order }) => order[p] === 'zero' || order[p] === 'square', hint: () => [note([0, -2.5], 'M = ‖τ‖')] },
+    { test: (p, { order }) => order[p] === 'perp', hint: () => [note([2.2, -3.2], 'axis ∥ τ when f = 0')] },
+    { test: (p, { order }) => order[p] === 'zero' || order[p] === 'square', hint: () => [note([2.2, -3.2], 'M = ‖τ‖')] },
   ],
 });
-probes.push(wrenchPitch, axisPierce, fZero);
+// The magnitude of a wrench: ‖f‖ whenever f ≠ 0 (τ only matters when f = 0).
+const F_POOL: V3[] = [[2, 1, 2], [1, 2, 2], [2, 2, 1], [-2, 1, 2], [2, -2, 1], [0, 0, 2], [2, 0, 0], [0, -2, 0], [0, 0, 1], [-1, 0, 0], [0, 1, 0]];
+const T_POOL: V3[] = [[0, 0, 1], [1, 0, 0], [0, -1, 0], [0, 0, 2], [-2, 0, 0], [0, 2, 0], [1, 2, 2], [2, -1, 2], [-2, 2, 1]];
+const wrenchMag = defineProbe<{ f: V3; tau: V3 }, number>({
+  id: 'rigid.wrench-screw-coords/magnitude', concept: 'rigid.wrench-screw-coords', pattern: 'set-value', prompt: 'Set the magnitude M of this wrench.', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const f: V3 = r() < 0.25 ? [0, 0, 0] : r.pick(F_POOL), tau = r.pick(T_POOL), nf = norm(f), nt = norm(tau);
+      if (nf === nt || (nf > 0 && norm(cross(f, tau)) / (nf * nf) > 2.2)) continue;
+      return { f, tau };
+    }
+  },
+  scene: ({ f, tau }) => scene3([floor(5), F3(I4, 'fixed', 'O', 0.5),
+    ...(norm(f) > 0 ? [A3([0, 0, 0], f, 'accent', `f = ${vstr(f)}`)] : [T3([1.6, -1.6, 2.4], 'f = (0, 0, 0)', 'accent')]),
+    A3([0, 0, 0], tau, 'given', `τ = ${vstr(tau)}`), T3([-1.6, 1.6, 2.4], 'M = ?')],
+  { distance: 8.5, target: [0, 0, 0.6], yaw: -1.0, pitch: 0.42 }),
+  widget: () => ({ k: 'value', min: 0, max: 4, step: 0.5, start: 0, display: 'slider' }),
+  truth: ({ f, tau }) => (norm(f) > 0 ? norm(f) : norm(tau)),
+  reveal: ({ f, tau }) => {
+    const nf = norm(f), d = nf > 0 ? sc3(f, 1 / nf) : sc3(tau, 1 / norm(tau)), q = nf > 0 ? sc3(cross(f, tau), 1 / (nf * nf)) : a3([0, 0, 0]), M = nf > 0 ? nf : norm(tau);
+    return [AX3(q, d, 'truth', 6), A3(q, add3(q, sc3(d, M)), 'truth', `M = ${n(M)}`, 4), T3([-1.6, 1.6, 1.9], nf > 0 ? 'M = ‖f‖' : 'f = 0: M = ‖τ‖', 'truth')];
+  },
+  hints: ({ f, tau }) => {
+    const nf = norm(f), big = nf > 0 ? f : tau;
+    return [
+      [ring3(nf > 0 ? f : [0, 0, 0], 0.3), ring3(tau, 0.3)],
+      [note3([0, 0, -0.6], 'is f zero?')],
+      [AX3(nf > 0 ? sc3(cross(f, tau), 1 / (nf * nf)) : [0, 0, 0], big, 'hint', 6), note3(add3(big, [0, 0, 0.45]), nf > 0 ? 'axis along f' : 'axis along τ')],
+      [note3([-1.6, 1.6, 1.9], nf > 0 ? `‖f‖² = ${n(dot(f, f))}` : `‖τ‖² = ${n(dot(tau, tau))}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { f, tau }) => norm(f) > 0 && Math.abs(p - norm(tau)) < 0.01, hint: () => [note3([0, 0, 2.8], 'f ≠ 0: M = ‖f‖')] },
+    { test: (p, { f }) => norm(f) > 1 && Math.abs(p - dot(f, f)) < 0.01, hint: () => [note3([0, 0, 2.8], 'length, not squared')] },
+    { test: (p, { f, tau }) => norm(f) > 0 && Math.abs(p - norm(f)) > 0.01 && Math.abs(p - Math.hypot(norm(f), norm(tau))) < 0.26, hint: () => [note3([0, 0, 2.8], 'τ does not count')] },
+    { test: (p, { f }) => norm(f) === 0 && p === 0, hint: () => [note3([0, 0, 2.8], 'f = 0: M = ‖τ‖')] },
+  ],
+});
+probes.push(wrenchPitch, axisPierce, fZero, wrenchMag);
 
 // ═════════════ rigid.twist-wrench-duality ═════════════
 type DKind = 'hinge' | 'slide' | 'push' | 'couple' | 'bolt' | 'drill';
@@ -778,7 +1043,7 @@ const dualCard = (k: DKind): Scene2 => {
   const lab = T([0, -1.55], DUAL[k].what, 18);
   switch (k) {
     case 'hinge': return card([-3, -2, 3, 1.6], { k: 'body', pose: { t: 0, x: 0, y: 0 }, shape: [[-1.8, -0.15], [0, -0.15], [0, 0.15], [-1.8, 0.15]], role: 'fixed' },
-      { k: 'body', pose: { t: 0.7, x: 0, y: 0 }, shape: [[-1.8, -0.15], [0, -0.15], [0, 0.15], [-1.8, 0.15]], role: 'fixed', dash: true, opacity: 0.6 }, ...hinge([0, 0]), ...spin([0, 0], -1, 'accent', 0.7), lab);
+      { k: 'body', pose: { t: -0.7, x: 0, y: 0 }, shape: [[-1.8, -0.15], [0, -0.15], [0, 0.15], [-1.8, 0.15]], role: 'fixed', dash: true, opacity: 0.6 }, ...hinge([0, 0]), ...spin([0, 0], -1, 'accent', 0.7), lab);
     case 'slide': return card([-3, -2, 3, 1.6], base, ghost({ t: 0, x: 1.4, y: 0 }), A([-0.2, 0], [1.6, 0], 'accent', undefined, 3), seg([-2.6, -0.65], [2.6, -0.65], 'given', false, 3), lab);
     case 'bolt': return card([-3, -2, 3, 1.6], rect(-0.3, -0.9, 0.3, 1.0, 'fixed'), ...spin([0, 0.2], 1, 'accent', 0.65), A([0, 1.2], [0, 0.2], 'accent', undefined, 3), lab);
     case 'push': return card([-3, -2, 3, 1.6], base, A([-2.7, 0], [-1, 0], 'accent', undefined, 4), lab);
@@ -786,22 +1051,25 @@ const dualCard = (k: DKind): Scene2 => {
     case 'drill': return card([-3, -2, 3, 1.6], base, A([-2.7, 0], [-1, 0], 'accent', undefined, 4), ...spin([-1.9, 0], 1, 'accent', 0.45), lab);
   }
 };
-const dualPick = defineProbe<{ want: '0' | '∞'; order: DKind[] }, number[]>({
+type Want = '0' | '∞' | 'h';
+const WANT_LAB: Record<Want, string> = { '0': 'pitch h = 0', '∞': 'pitch h = ∞', h: 'pitch 0 < |h| < ∞' };
+const dualPick = defineProbe<{ want: Want; order: DKind[] }, number[]>({
   id: 'rigid.twist-wrench-duality/match-pitch', concept: 'rigid.twist-wrench-duality', pattern: 'pick-picture', prompt: 'Pick every picture with this pitch.', difficulty: 2,
-  generate: (r) => ({ want: r.pick<'0' | '∞'>(['0', '∞']), order: r.shuffle<DKind>(['hinge', 'slide', 'push', 'couple', 'bolt', 'drill']) }),
-  scene: ({ want }) => scene2([-5, -2.4, 5, 2.4], T([0, 1.1], `pitch h = ${want}`, 32), T([-2.4, -0.6], 'motion → twist', 16), T([2.4, -0.6], 'force → wrench', 16)),
+  generate: (r) => ({ want: r.pick<Want>(['0', '∞', 'h']), order: r.shuffle<DKind>(['hinge', 'slide', 'push', 'couple', 'bolt', 'drill']) }),
+  scene: ({ want }) => scene2([-5, -2.4, 5, 2.4], T([0, 1.1], WANT_LAB[want], 32), T([-2.4, -0.6], 'motion → twist', 16), T([2.4, -0.6], 'force → wrench', 16)),
   widget: ({ order }) => ({ k: 'pick', options: order.map(dualCard) }),
   truth: ({ want, order }) => order.map((k, i) => (DUAL[k].h === want ? i : -1)).filter((i) => i >= 0),
   reveal: ({ want, order }) => [truthText([0, -1.8], order.map((k, i) => (DUAL[k].h === want ? String.fromCharCode(65 + i) : '')).filter(Boolean).join(' · '), 26)],
   hints: ({ want }) => [
-    [box([0, 1.1], 5, 1)],
-    [note([-2.4, -1.3], want === '0' ? 'twist: pure turn' : 'twist: pure slide', 15)],
-    [note([2.4, -1.3], want === '0' ? 'wrench: pure force' : 'wrench: pure couple', 15)],
+    [box([0, 1.1], 5.4, 1)],
+    [note([-2.4, -1.3], want === '0' ? 'twist: pure turn' : want === '∞' ? 'twist: pure slide' : 'twist: turn + slide', 15)],
+    [note([2.4, -1.3], want === '0' ? 'wrench: pure force' : want === '∞' ? 'wrench: pure couple' : 'wrench: force + couple', 15)],
     [note([0, -2.1], 'motion and force', 15)],
   ],
   misconceptions: [
-    { test: (p, { want, order }) => p.length === 1, hint: () => [note([0, -2.1], 'motion and force', 15)] },
-    { test: (p, { want, order }) => p.some((j) => DUAL[order[j]!].h === 'h'), hint: () => [note([0, -2.1], 'mixed = finite pitch', 15)] },
+    { test: (p) => p.length === 1, hint: () => [note([0, -2.1], 'motion and force', 15)] },
+    { test: (p, { want, order }) => want !== 'h' && p.some((j) => DUAL[order[j]!].h === 'h'), hint: () => [note([0, -2.1], 'mixed = finite pitch', 15)] },
+    { test: (p, { want, order }) => want === 'h' && p.some((j) => DUAL[order[j]!].h !== 'h'), hint: () => [note([0, -2.1], 'pure = 0 or ∞', 15)] },
   ],
 });
 
@@ -932,31 +1200,50 @@ const slideXPick = defineProbe<{ dirs: number[]; ats: V2[] }, number[]>({
 probes.push(noWorkLine, powerTW, slideXPick);
 
 // ═════════════ rigid.reciprocal-screws ═════════════
-const aimLine = defineProbe<{ q: V2; p: V2 }, number>({
+// A hinge (⊙ at q) or a slider (block sliding along v). A zero-pitch line through P is reciprocal to a hinge when it
+// meets the hinge, and to a slide when it is ⟂ to the slide.
+type AimMode = 'hinge' | 'slide';
+const aimDir = ({ mode, q, p, v }: { mode: AimMode; q: V2; p: V2; v: V2 }) => (mode === 'hinge' ? Math.atan2(q[1] - p[1], q[0] - p[0]) : Math.atan2(v[1], v[0]) + PI / 2);
+const lineErr = (a: number, t: number) => Math.min(angleDiff(a, t), angleDiff(a, t + PI));
+const aimLine = defineProbe<{ mode: AimMode; q: V2; p: V2; v: V2 }, number>({
   id: 'rigid.reciprocal-screws/aim-line', concept: 'rigid.reciprocal-screws', pattern: 'set-angle', prompt: 'Turn the force line until it is reciprocal.', difficulty: 2,
   generate: (r) => {
     for (;;) {
-      const q: V2 = [r.int(-3, 3), r.int(-2, 2)], p: V2 = [r.int(-3, 3), r.int(-2, 2)];
-      const d = len2(sub2(q, p)), a = Math.atan2(q[1] - p[1], q[0] - p[0]);
-      if (d >= 2.5 && Math.min(angleDiff(a, 0.6), angleDiff(a + PI, 0.6)) > 25 * DEG) return { q, p };
+      const mode = r() < 0.35 ? 'slide' : 'hinge', q: V2 = [r.int(-3, 3), r.int(-2, 2)], p: V2 = [r.int(-3, 3), r.int(-2, 2)];
+      const v = rot2v([1, 0], r.pick([0, 90, 30, 150, 60, 120, 45, 135]) * DEG), i = { mode, q, p, v } as const;
+      if (mode === 'hinge' && len2(sub2(q, p)) < 2.5) continue;
+      if (mode === 'slide' && (len2(sub2(q, p)) < 2.5 || Math.abs(q[1]) > 1.5)) continue;
+      if (lineErr(0.6, aimDir(i)) > 25 * DEG) return { mode, q, p, v: c2(v) };
     }
   },
-  scene: ({ q, p }) => scene2([-5, -3.6, 5, 3.6], G(0), ...hinge(q, 'accent', 'hinge'), ...spin(q, 1, 'accent', 0.55),
+  scene: ({ mode, q, p, v }) => scene2([-5, -3.6, 5, 3.6], G(0),
+    ...(mode === 'hinge' ? [...hinge(q, 'accent', 'hinge'), ...spin(q, 1, 'accent', 0.55)]
+      : [{ k: 'body', pose: { t: Math.atan2(v[1], v[0]), x: q[0], y: q[1] }, shape: [[-0.6, -0.4], [0.6, -0.4], [0.6, 0.4], [-0.6, 0.4]], role: 'fixed' } as El2,
+        lineThru(q, v, 1.9, 'fixed', false), A(add2(q, mul2(v, 0.7)), add2(q, mul2(v, 1.9)), 'accent', 'slide', 3)]),
     { k: 'point', at: p, role: 'given', label: 'P' }, T([0, 3.2], 'zero-pitch line through P', 15)),
   widget: ({ p }) => ({ k: 'angle', center: p, start: 0.6, radius: 2.2 }),
-  truth: ({ q, p }) => Math.atan2(q[1] - p[1], q[0] - p[0]),
-  judge: (a, { q, p }) => { const t = Math.atan2(q[1] - p[1], q[0] - p[0]); const e = Math.min(angleDiff(a, t), angleDiff(a, t + PI)); return { ok: e <= 8 * DEG, err: e }; },
-  reveal: ({ q, p }) => [lineThru(p, sub2(q, p), 9, 'truth', false)],
-  hints: ({ q, p }) => {
-    const t = Math.atan2(q[1] - p[1], q[0] - p[0]);
+  truth: (i) => aimDir(i),
+  judge: (a, i) => { const e = lineErr(a, aimDir(i)); return { ok: e <= 8 * DEG, err: e }; },
+  // The whole family of zero-work lines, then the one through P.
+  reveal: (i) => {
+    const { mode, q, p, v } = i, fam: El2[] = mode === 'hinge'
+      ? [30, 90, 150].map((d) => ({ ...lineThru(q, rot2v([1, 0], aimDir(i) + d * DEG), 9, 'truth', true), width: 1, opacity: 0.45 } as El2))
+      : [-2, -1, 1, 2].map((k) => ({ ...lineThru(add2(p, mul2(v, k * 1.6)), rot2v(v, PI / 2), 9, 'truth', true), width: 1, opacity: 0.45 } as El2));
+    return [...fam, lineThru(p, rot2v([1, 0], aimDir(i)), 9, 'truth', false), truthText([0, -3.2], mode === 'hinge' ? 'lines through hinge' : 'every line ⟂ slide', 15)];
+  },
+  hints: (i) => {
+    const { mode, q, p, v } = i, t = aimDir(i);
     return [
-      [ring(q, 0.5)],
-      [note([0, -3.2], 'lines must meet')],
+      [ring(q, mode === 'hinge' ? 0.5 : 0.9)],
+      [note([0, -3.2], mode === 'hinge' ? 'lines must meet' : 'work = f · v')],
       [{ k: 'arc', c: p, r: 1.6, a0: t - 0.45, a1: t + 0.45, wedge: true, role: 'hint' }],
-      [note(add2(p, [0, -0.6]), 'aim at hinge', 14)],
+      [note(add2(p, [0, -0.6]), mode === 'hinge' ? 'aim at hinge' : 'f ⟂ slide', 14)],
     ];
   },
-  misconceptions: [{ test: (a, { q, p }) => { const t = Math.atan2(q[1] - p[1], q[0] - p[0]) + PI / 2; return Math.min(angleDiff(a, t), angleDiff(a, t + PI)) < 12 * DEG; }, hint: () => [note([0, -3.2], 'meet, not ⟂')] }],
+  misconceptions: [
+    { test: (a, i) => i.mode === 'hinge' && lineErr(a, aimDir(i) + PI / 2) < 12 * DEG, hint: () => [note([0, -3.2], 'meet, not ⟂')] },
+    { test: (a, i) => i.mode === 'slide' && lineErr(a, aimDir(i) + PI / 2) < 12 * DEG, hint: () => [note([0, -3.2], 'along slide: does work')] },
+  ],
 });
 
 type RsKind = 'hingeThru' | 'hingeMiss' | 'slidePerp' | 'slideAlong' | 'slideCouple' | 'hingeCouple';
@@ -1033,36 +1320,81 @@ const pitchRecip = defineProbe<{ h1: number; tilt: boolean; d: number }, number>
 probes.push(aimLine, recipPairs, pitchRecip);
 
 // ═════════════ rigid.reciprocal-product ═════════════
-const rpGeom = (alpha: number, d: number, h1: number, h2: number) => {
-  const w2 = [Math.cos(alpha * DEG), Math.sin(alpha * DEG), 0];
-  return cl(recip(twistOf([1, 0, 0], [0, 0, 0], h1), twistOf(w2, [0, 0, d], h2)));
+// S₁ runs along x through (0, 0, RZ); S₂ runs along (cos a, sin a, 0) through (0, 0, RZ + dz), dz < 0 = below S₁.
+// The common normal n points from S₁ to S₂ (±z), so the book's signed angle is α = atan2((ω₁ × ω₂)·n, ω₁·ω₂) = a·sign(dz).
+const RZ = 1.6;
+const rpGeom = (a: number, dz: number, h1: number, h2: number) => {
+  const w2 = [Math.cos(a * DEG), Math.sin(a * DEG), 0];
+  return cl(recip(twistOf([1, 0, 0], [0, 0, 0], h1), twistOf(w2, [0, 0, dz], h2)));
 };
-const productValue = defineProbe<{ alpha: number; d: number; h1: number; h2: number }, number>({
+const rpAlpha = (a: number, dz: number) => {
+  const w1 = [1, 0, 0], w2 = [Math.cos(a * DEG), Math.sin(a * DEG), 0], nn = [0, 0, Math.sign(dz)];
+  return cl(Math.atan2(dot(cross(w1, w2), nn), dot(w1, w2)) / DEG);
+};
+/** The two axes, their shadows on the floor, and the common normal n from S₁ up or down to S₂. */
+const rpAxes = (a: number, dz: number): El3[] => {
+  const w2: V3 = a3([Math.cos(a * DEG), Math.sin(a * DEG), 0]), o: V3 = [0, 0, RZ], o2: V3 = [0, 0, RZ + dz];
+  return [floor(4), AX3(o, [1, 0, 0], 'given', 4.5), A3(add3(o, [1.2, 0, 0]), add3(o, [1.9, 0, 0]), 'given', 'S₁'), AX3(o2, w2, 'accent', 4.5),
+    A3(add3(o2, sc3(w2, 1.2)), add3(o2, sc3(w2, 1.9)), 'accent', 'S₂'), A3(o, o2, 'given', 'n', 2.5),
+    S3([-2, 0, 0], [2, 0, 0], 'fixed', true), S3(sc3(w2, -2), sc3(w2, 2), 'accent', true), S3([0, 0, 0], o, 'fixed', true)];
+};
+const productValue = defineProbe<{ a: number; dz: number; h1: number; h2: number }, number>({
   id: 'rigid.reciprocal-product/value', concept: 'rigid.reciprocal-product', pattern: 'set-value', prompt: 'Set the reciprocal product of S₁ and S₂.', difficulty: 3,
   generate: (r) => {
     for (;;) {
-      const alpha = r.pick([0, 90, 90, 180]), d = r.pick([0.5, 1, 1.5]), h1 = r.pick([0, 0.5, 1, -0.5]), h2 = r.pick([0, 0.5, 1]);
-      const P = rpGeom(alpha, d, h1, h2);
-      if (P !== 0 && Math.abs(P) <= 3) return { alpha, d, h1, h2 };
+      const a = r.pick([0, 90, -90, 90, -90, 180]), dz = r.pick([0.5, 1, 1.5]) * r.sign(), h1 = r.pick([0, 0.5, 1, -0.5]), h2 = r.pick([0, 0.5, 1]);
+      const P = rpGeom(a, dz, h1, h2);
+      if (P !== 0 && Math.abs(P) <= 3) return { a, dz, h1, h2 };
     }
   },
-  scene: ({ alpha, d, h1, h2 }) => {
-    const w2: V3 = a3([Math.cos(alpha * DEG), Math.sin(alpha * DEG), 0]);
-    return scene3([floor(4), AX3([0, 0, 0], [1, 0, 0], 'given', 4.5), A3([1.2, 0, 0], [1.9, 0, 0], 'given', 'S₁'), AX3([0, 0, d], w2, 'accent', 4.5),
-      A3(add3([0, 0, d], sc3(w2, 1.2)), add3([0, 0, d], sc3(w2, 1.9)), 'accent', 'S₂'), S3([0, 0, 0], [0, 0, d], 'given', false), T3([0.15, -0.25, d / 2], `d = ${n(d)}`),
-      T3([-1.6, 0, 0.3], `h₁ = ${n(h1)}`), T3(add3([0, 0, d + 0.3], sc3(w2, -1.6)), `h₂ = ${n(h2)}`), T3([0, 0, d + 0.9], `α = ${alpha}°`)],
-    { distance: 5.5, target: [0, 0, d / 2], yaw: -0.55, pitch: 0.5 });
+  scene: ({ a, dz, h1, h2 }) => {
+    const w2: V3 = a3([Math.cos(a * DEG), Math.sin(a * DEG), 0]);
+    return scene3([...rpAxes(a, dz), T3([0.2, -0.35, RZ + dz / 2], `d = ${n(Math.abs(dz))}`),
+      T3([-1.6, 0, RZ + 0.3], `h₁ = ${n(h1)}`), T3(add3([0, 0, RZ + dz + 0.3], sc3(w2, -1.6)), `h₂ = ${n(h2)}`)],
+    { distance: 6, target: [0, 0, RZ + dz / 2 - 0.3], yaw: -0.55, pitch: 0.5 });
   },
   widget: () => ({ k: 'value', min: -3, max: 3, step: 0.25, start: 0, display: 'slider' }),
-  truth: ({ alpha, d, h1, h2 }) => rpGeom(alpha, d, h1, h2),
-  reveal: ({ alpha, d, h1, h2 }) => [T3([0, 0, d + 1.4], `= ${n(rpGeom(alpha, d, h1, h2))}`, 'truth')],
-  hints: ({ alpha, d }) => [
-    [ring3([0, 0, d / 2], 0.3)],
-    [note3([0, 0, -0.6], '(h₁+h₂)cos α − d sin α')],
-    [note3([1.5, 0, d + 0.5], `cos α = ${n(cl(Math.cos(alpha * DEG)))}, sin α = ${n(cl(Math.sin(alpha * DEG)))}`)],
-    [note3([-1.5, 0, d + 0.5], `h₁ + h₂ first`)],
+  truth: ({ a, dz, h1, h2 }) => rpGeom(a, dz, h1, h2),
+  reveal: ({ a, dz, h1, h2 }) => [T3([0, 0, RZ + Math.max(dz, 0) + 1.2], `α = ${rpAlpha(a, dz)}°: ${n(rpGeom(a, dz, h1, h2))}`, 'truth')],
+  hints: ({ a, dz, h1, h2 }) => {
+    const al = rpAlpha(a, dz), o: V3 = [0, 0, RZ], c = cross([1, 0, 0], [Math.cos(a * DEG), Math.sin(a * DEG), 0]);
+    return [
+      [ring3([0, 0, RZ + dz / 2], 0.3), note3([0, 0, -0.4], '(h₁+h₂)cos α − d sin α')],
+      [norm(c) > 0.1 ? A3(add3(o, [0.3, 0.3, 0]), add3(add3(o, [0.3, 0.3, 0]), sc3(c, 0.9)), 'hint', 'ω₁ × ω₂', 2.5) : note3(add3(o, [0.4, 0.4, 0.3]), 'ω₁ × ω₂ = 0'), note3([1.6, 0, RZ - 1.0], 'along n: α > 0')],
+      [note3([-1.6, 0, RZ - 0.6], `α = ${al}°`)],
+      [note3([1.6, 0, RZ - 1.4], `cos α = ${n(cl(Math.cos(al * DEG)))}, sin α = ${n(cl(Math.sin(al * DEG)))}`), note3([-1.6, 0, RZ - 1.0], `h₁ + h₂ = ${n(h1 + h2)}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => Math.abs(rpAlpha(i.a, i.dz)) === 90 && Math.abs(p + rpGeom(i.a, i.dz, i.h1, i.h2)) < 0.01, hint: ({ dz }) => [note3([0, 0, -0.9], dz < 0 ? 'n points down: α flips' : 'α’s sign: (ω₁×ω₂)·n')] },
+    { test: (p, i) => Math.abs(rpAlpha(i.a, i.dz)) !== 90 && Math.abs(p + rpGeom(i.a, i.dz, i.h1, i.h2)) < 0.01, hint: ({ a }) => [note3([0, 0, -0.9], a === 0 ? 'cos 0° = 1' : 'cos 180° = −1')] },
   ],
-  misconceptions: [{ test: (p, i) => Math.abs(p + rpGeom(i.alpha, i.d, i.h1, i.h2)) < 0.01, hint: () => [note3([0, 0, -1.0], 'minus d sin α')] }],
+});
+
+const readAlpha = defineProbe<{ a: number; dz: number }, number>({
+  id: 'rigid.reciprocal-product/read-alpha', concept: 'rigid.reciprocal-product', pattern: 'set-value', prompt: 'Set the angle α from S₁ to S₂.', difficulty: 3,
+  generate: (r) => ({ a: r.pick([45, 90, 135, -45, -90, -135]), dz: r.pick([1, 1.4]) * r.sign() }),
+  scene: ({ a, dz }) => scene3([...rpAxes(a, dz), T3([-1.8, -1.4, RZ + 1.4], 'α = ?')],
+    { distance: 6.4, target: [0, 0, RZ / 2 + 0.2], yaw: -0.6, pitch: 0.62 }),
+  widget: () => ({ k: 'value', min: -180, max: 180, step: 45, start: 0, display: 'slider' }),
+  truth: ({ a, dz }) => rpAlpha(a, dz),
+  reveal: ({ a, dz }) => {
+    const al = rpAlpha(a, dz), pts: V3[] = xsOf(0, a * DEG, 16).map((s) => [1.1 * Math.cos(s), 1.1 * Math.sin(s), 0.02]);
+    return [{ k: 'path3', pts, role: 'truth', width: 4 }, A3(pts[14]!, pts[15]!, 'truth', undefined, 3), T3([0, 0, RZ + Math.max(dz, 0) + 0.8], `α = ${al}°`, 'truth')];
+  },
+  hints: ({ a, dz }) => {
+    const o: V3 = [0, 0, RZ], c = cross([1, 0, 0], [Math.cos(a * DEG), Math.sin(a * DEG), 0]);
+    const pts: V3[] = xsOf(0, a * DEG, 16).map((s) => [1.1 * Math.cos(s), 1.1 * Math.sin(s), 0.02]);
+    return [
+      [ring3([0, 0, RZ + dz / 2], 0.3), note3([1.4, 0, RZ + dz / 2], 'n: S₁ → S₂')],
+      [A3(add3(o, [0.3, 0.3, 0]), add3(add3(o, [0.3, 0.3, 0]), sc3(c, 1.1 / Math.max(norm(c), 0.7))), 'hint', 'ω₁ × ω₂', 2.5)],
+      [note3([-1.8, -1.4, RZ + 1.0], 'along n: α > 0')],
+      [{ k: 'path3', pts, role: 'hint', width: 3 }, note3([0, 0, -0.4], 'size: read here')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { a, dz }) => p === -rpAlpha(a, dz), hint: ({ dz }) => [note3([0, 0, -0.8], dz < 0 ? 'n points down: flip' : 'sign: (ω₁×ω₂)·n')] },
+  ],
 });
 
 const RK = 2, RYK = 1;
@@ -1120,7 +1452,7 @@ const linePairs = defineProbe<{ kinds: LpKind[] }, number[]>({
   ],
   misconceptions: [{ test: (p, { kinds }) => p.some((j) => kinds[j] === 'skewPerp'), hint: () => [note([0, -2.2], 'gap and 90°: d ≠ 0')] }],
 });
-probes.push(productValue, productSketch, linePairs);
+probes.push(productValue, readAlpha, productSketch, linePairs);
 
 // ═════════════ rigid.reciprocal-product-coords ═════════════
 const coordsValue = defineProbe<{ x1: number[]; x2: number[] }, number>({
@@ -1270,7 +1602,7 @@ const CC_DIRS: Record<CcKind, V3[]> = {
 const concurrentDim = defineProbe<{ kind: CcKind; P: V3 }, number>({
   id: 'rigid.screw-system/concurrent-hinges', concept: 'rigid.screw-system', pattern: 'count', prompt: 'How many dimensions do these hinges span?', difficulty: 3,
   generate: (r) => ({ kind: r.pick<CcKind>(['three', 'three', 'plane', 'four', 'two']), P: [r.pick([-0.5, 0, 0.5]), r.pick([-0.5, 0, 0.5]), 1] }),
-  scene: ({ kind, P }) => scene3([floor(5), P3(P, 'given', 'P', 0.09), ...CC_DIRS[kind].flatMap((d, k) => [AX3(P, d, 'accent', 3.6), T3(add3(P, sc3(d, 1.9)), `ξ${'₁₂₃₄'[k]}`, 'accent')]),
+  scene: ({ kind, P }) => scene3([floor(5), P3(P, 'given', 'P', 0.09), ...CC_DIRS[kind].flatMap((d, k) => [AX3(P, d, 'accent', 3.6), T3(add3(P, sc3(d, 1.5)), `ξ${'₁₂₃₄'[k]}`, 'accent')]),
     ...(kind === 'plane' ? [{ k: 'plane3', point: P, normal: [0, 0, 1], size: 2.6, role: 'fixed', opacity: 0.15 } as El3] : []), T3([-2, 2, 2.4], 'all through P')],
   { distance: 6, target: P, yaw: -0.95, pitch: 0.42 }),
   widget: () => ({ k: 'count', max: 6, start: 0 }),
@@ -1279,10 +1611,10 @@ const concurrentDim = defineProbe<{ kind: CcKind; P: V3 }, number>({
   hints: ({ P }) => [
     [ring3(P, 0.3)],
     [note3([P[0], P[1], P[2] - 0.5], 'seen from P: ξ = (0, ω)')],
-    [note3([P[0], P[1], P[2] + 2.0], 'count independent ω')],
+    [note3([P[0], P[1], P[2] - 1.3], 'count independent ω')],
     [note3([P[0], P[1], P[2] - 0.9], 'one plane?')],
   ],
-  misconceptions: [{ test: (p, { kind }) => p === CC_DIRS[kind].length && kind !== 'three' && kind !== 'two', hint: () => [note3([0, 0, 2.6], 'some are dependent')] }],
+  misconceptions: [{ test: (p, { kind }) => p === CC_DIRS[kind].length && kind !== 'three' && kind !== 'two', hint: ({ P }) => [note3([P[0], P[1], P[2] + 1.2], 'some are dependent')] }],
 });
 probes.push(comboPole, stillRecip, concurrentDim);
 
@@ -1361,21 +1693,30 @@ const fourthPush = defineProbe<{ c: V2; edges: number[]; extra: number; mode: Fp
 });
 
 const HQ: V3 = [0, 0, 1.4];
+/** The push direction for a door hinged along ax: straight down, or level and ⟂ to the door. */
+const doorDir = (ax: 'x' | 'y', dir: 'z' | 'h'): V3 => (dir === 'z' ? [0, 0, -1] : ax === 'x' ? [0, 1, 0] : [1, 0, 0]);
+/** How far the push line through p misses the hinge line (0 = it meets the hinge). */
+const doorMiss = (p: readonly number[], ax: 'x' | 'y', dir: 'z' | 'h') => Math.abs(dot(sub(p, HQ), normalize(cross(UNIT[ax]!, doorDir(ax, dir)))));
+const onDoor = (p: readonly number[], ax: 'x' | 'y') => Math.abs(p[ax === 'x' ? 1 : 0]!) <= 0.15 && Math.abs(p[ax === 'x' ? 0 : 1]!) <= 1.2 && p[2]! >= 0.1 && p[2]! <= 1.4;
 const doorPush = defineProbe<{ ax: 'x' | 'y'; dir: 'z' | 'h' }, V3>({
   id: 'rigid.reciprocal-system/hinge-carries', concept: 'rigid.reciprocal-system', pattern: 'place-point', prompt: 'Place the push so the door stays still.', difficulty: 3,
   generate: (r) => ({ ax: r.pick<'x' | 'y'>(['x', 'y']), dir: r.pick<'z' | 'h'>(['z', 'h']) }),
-  scene: ({ ax, dir }) => {
-    const w = UNIT[ax]!, d: V3 = dir === 'z' ? [0, 0, -1] : ax === 'x' ? [0, 1, 0] : [1, 0, 0];
+  scene: ({ ax }) => {
+    const w = UNIT[ax]!;
     const door = homog(rotZ(0), [0, 0, 0.75]);
     return scene3([floor(5), AX3(HQ, w, 'accent', 4), T3(add3(HQ, sc3(w, 1.9)), 'hinge', 'accent'),
       { k: 'box3', g: door, half: ax === 'x' ? [1.1, 0.03, 0.6] : [0.03, 1.1, 0.6], role: 'fixed', opacity: 0.35 },
-      ...[-1, 1].map((s) => ({ k: 'box3', g: homog(rotZ(0), add3(HQ, sc3(w, 1.15 * s))), half: [0.12, 0.12, 0.12], role: 'given' } as El3)),
-      A3([-1.8, 1.8, 2.4], add3([-1.8, 1.8, 2.4], sc3(d, 0.9)), 'accent', 'push dir'), T3([-1.8, 1.8, 2.9], 'push direction')],
+      ...[-1, 1].map((s) => ({ k: 'box3', g: homog(rotZ(0), add3(HQ, sc3(w, 1.15 * s))), half: [0.12, 0.12, 0.12], role: 'given' } as El3))],
     { distance: 6.2, target: [0, 0, 0.8], yaw: ax === 'x' ? -1.15 : -0.45, pitch: 0.38 });
   },
-  widget: ({ ax, dir }) => { const w = UNIT[ax]!, d: V3 = dir === 'z' ? [0, 0, 1] : ax === 'x' ? [0, 1, 0] : [1, 0, 0], nn = normalize(cross(w, d)); return { k: 'point3', start: add3(dir === 'z' ? add3(sc3(w, 0.5), [0, 0, 0.7]) : add3(HQ, sc3(w, 0.5)), sc3(nn, 0.9)), snap: 0.05 }; },
+  // The push follows the learner's point: its arrow ends there and its whole line is dashed.
+  live: ({ ax, dir }, p) => {
+    const d = doorDir(ax, dir);
+    return [S3(sub3(p, sc3(d, 2.4)), add3(p, sc3(d, 2.4)), 'accent', true), A3(sub3(p, sc3(d, 0.9)), p, 'accent', 'push', 4)];
+  },
+  widget: ({ ax, dir }) => { const w = UNIT[ax]!, d = doorDir(ax, dir), nn = normalize(cross(w, d)); return { k: 'point3', start: add3(dir === 'z' ? add3(sc3(w, 0.5), [0, 0, 0.7]) : add3(HQ, sc3(w, 0.5)), sc3(nn, 0.9)), snap: 0.05 }; },
   truth: ({ ax, dir }) => { const w = UNIT[ax]!; return dir === 'z' ? add3(sc3(w, 0.5), [0, 0, 0.7]) : add3(HQ, sc3(w, 0.5)); },
-  judge: (p, { ax, dir }) => { const w = UNIT[ax]!, d = dir === 'z' ? [0, 0, 1] : ax === 'x' ? [0, 1, 0] : [1, 0, 0]; const e = Math.abs(dot(sub(p, HQ), normalize(cross(w, d)))); return { ok: e <= 0.2, err: e }; },
+  judge: (p, { ax, dir }) => { const e = doorMiss(p, ax, dir); return { ok: e <= 0.2, err: e }; },
   reveal: ({ ax, dir }) => [dir === 'z' ? { k: 'plane3', point: [0, 0, 0.75], normal: normalize(cross(UNIT[ax]!, [0, 0, 1])) as unknown as V3, size: 2.6, role: 'truth', opacity: 0.25 } : { k: 'plane3', point: HQ, normal: [0, 0, 1], size: 2.6, role: 'truth', opacity: 0.25 }, T3([0, 0, 2.3], 'line meets hinge', 'truth')],
   hints: ({ ax, dir }) => [
     [ring3(HQ, 0.3)],
@@ -1383,7 +1724,10 @@ const doorPush = defineProbe<{ ax: 'x' | 'y'; dir: 'z' | 'h' }, V3>({
     [note3([0, 0, -0.5], 'line meets hinge')],
     [note3(add3(HQ, [0, 0, 0.5]), dir === 'z' ? 'vertical: which plane?' : 'level: which height?')],
   ],
-  misconceptions: [],
+  misconceptions: [
+    { test: (p, { ax, dir }) => dir === 'h' && onDoor(p, ax) && doorMiss(p, ax, dir) > 0.2, hint: () => [note3([0, 0, 2.9], 'line misses the hinge')] },
+    { test: (p, { ax, dir }) => dir === 'z' && Math.abs(p[2] - HQ[2]) < 0.2 && doorMiss(p, ax, dir) > 0.2, hint: () => [note3([0, 0, 2.9], 'vertical line must cross it')] },
+  ],
 });
 probes.push(freePole, fourthPush, doorPush);
 
@@ -1399,20 +1743,52 @@ const wrenchOfPush = (p: Push3) => [...p.d, ...cross(p.at, p.d)];
 const pushEls3 = (ps: Push3[], role: Role = 'accent'): El3[] => ps.map((p) => A3(sub3(p.at, sc3(p.d, 0.75)), p.at, role, undefined, 4));
 const boxScene = (ps: Push3[], extra: El3[] = []) => scene3([floor(5), { k: 'box3', g: homog(rotZ(0), [0, 0, BOX_H[2]]), half: BOX_H, role: 'fixed', opacity: 0.3 }, ...pushEls3(ps), ...extra],
   { distance: 5.4, target: [0, 0, 0.3], yaw: -1.0, pitch: 0.5 });
+// The push pool: the six independent pushes, plus three that repeat one: 6 squeezes push 0's line from above,
+// 7 sits halfway between pushes 0 and 1 (their average), 8 squeezes push 3's line from the other side.
+const FC_POOL: Push3[] = [...PUSHES, { at: [-0.8, -0.5, 1], d: [0, 0, -1] }, { at: [0, -0.5, 0], d: [0, 0, 1] }, { at: [1, -0.35, 0.5], d: [-1, 0, 0] }];
+/** A simple free motion to show: a slide along an axis, or a turn about an axis-parallel line. */
+type FreeTw = { k: 'slide' | 'turn'; w: V3; q: V3; tw: number[] };
+const FREE_TW: FreeTw[] = (() => {
+  const out: FreeTw[] = [], ws: V3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], vals = [-1, -0.8, -0.5, -0.35, 0, 0.3, 0.4, 0.5, 0.8, 1];
+  for (const w of ws) out.push({ k: 'slide', w, q: [0, 0, BOX_H[2]], tw: [...w, 0, 0, 0] });
+  for (const w of ws) for (const a of vals) for (const b of vals) for (const c of [0.5, 0, 1]) { const q: V3 = [a, b, c]; out.push({ k: 'turn', w, q, tw: twistOf(w, q, 0) }); }
+  return out;
+})();
+const freeOf = (ids: number[]) => FREE_TW.find((c) => ids.every((k) => Math.abs(dot(c.tw, wrenchOfPush(FC_POOL[k]!))) < 1e-9));
+/** Every set of 2–5 pool pushes that leaves a simple free motion to draw, split by whether a push repeats. */
+const FC_SETS = (() => {
+  const dep: number[][] = [], ind: number[][] = [];
+  for (let m = 1; m < 1 << FC_POOL.length; m++) {
+    const ids = FC_POOL.map((_, k) => k).filter((k) => (m >> k) & 1);
+    if (ids.length < 2 || ids.length > 5 || !freeOf(ids)) continue;
+    (rank(ids.map((k) => wrenchOfPush(FC_POOL[k]!)), 1e-6) < ids.length ? dep : ind).push(ids);
+  }
+  return { dep, ind };
+})();
+const fcRank = (ids: number[]) => rank(ids.map((k) => wrenchOfPush(FC_POOL[k]!)), 1e-6);
 const freeCount = defineProbe<{ ids: number[] }, number>({
   id: 'rigid.reciprocal-dimension/free-count', concept: 'rigid.reciprocal-dimension', pattern: 'count', prompt: 'How many independent free motions remain?', difficulty: 2,
-  generate: (r) => ({ ids: r.shuffle([0, 1, 2, 3, 4, 5]).slice(0, r.int(1, 5)).sort() }),
-  scene: ({ ids }) => boxScene(ids.map((k) => PUSHES[k]!), [T3([-1.6, 1.6, 1.8], `${ids.length} independent pushes`)]),
+  generate: (r) => ({ ids: r.pick(r() < 0.45 ? FC_SETS.dep : FC_SETS.ind) }),
+  scene: ({ ids }) => boxScene(ids.map((k) => FC_POOL[k]!), [T3([-1.6, 1.6, 1.8], `${ids.length} pushes`)]),
   widget: () => ({ k: 'count', max: 6, start: 0 }),
-  truth: ({ ids }) => 6 - rank(ids.map((k) => wrenchOfPush(PUSHES[k]!)), 1e-6),
-  reveal: ({ ids }) => [T3([0, 0, 1.6], `${ids.length} + ${6 - ids.length} = 6`, 'truth')],
+  truth: ({ ids }) => 6 - fcRank(ids),
+  // One motion the pushes cannot resist (it does no work against any of them), and the count.
+  reveal: ({ ids }) => {
+    const rk = fcRank(ids), c = freeOf(ids)!;
+    return [T3([0, 0, 1.7], `${rk} + ${6 - rk} = 6`, 'truth'),
+      ...(c.k === 'slide' ? [A3(add3(c.q, sc3(c.w, 1.1)), add3(c.q, sc3(c.w, 2.0)), 'truth', 'free slide', 4)]
+        : [AX3(c.q, c.w, 'truth', 3.2), T3(add3(c.q, sc3(c.w, 1.7)), 'free turn', 'truth')])];
+  },
   hints: ({ ids }) => [
     [ring3([0, 0, 0.5], 0.9)],
     [note3([0, 0, 2.0], 'twists: 6 numbers')],
-    [note3([0, 0, 1.6], 'each blocks one')],
-    [note3([0, 0, -0.5], `6 − ${ids.length} = ?`)],
+    [...ids.map((k) => ({ k: 'axis3', point: FC_POOL[k]!.at, dir: FC_POOL[k]!.d, role: 'hint', length: 3 } as El3)), note3([0, 0, 1.6], 'same line: once')],
+    [note3([0, 0, -0.5], `${fcRank(ids)} independent pushes`)],
   ],
-  misconceptions: [{ test: (p, { ids }) => p === ids.length, hint: () => [note3([0, 0, 2.4], 'free = 6 − blocked')] }],
+  misconceptions: [
+    { test: (p, { ids }) => p === ids.length && p !== 6 - fcRank(ids), hint: () => [note3([0, 0, 2.4], 'free = 6 − blocked')] },
+    { test: (p, { ids }) => fcRank(ids) < ids.length && p === 6 - ids.length, hint: () => [note3([0, 0, 2.4], 'some pushes repeat')] },
+  ],
 });
 
 const dimSketch = defineProbe<{ mk: number }, number[]>({
@@ -2051,7 +2427,52 @@ const sliderPick = defineProbe<{ ks: SlK[] }, number[]>({
     { test: (p, { ks }) => p.some((i) => ks[i] === 'fxz' || ks[i] === 'fxy'), hint: () => [note3([0, 0, 2.2], 'any x part works')] },
   ],
 });
-probes.push(aimHinge, crossesAxis, sliderPick);
+// A door on a vertical hinge (the z axis through the origin). A wrench does no work on the hinge's turn exactly when its
+// moment about the z axis is 0: couples about x or y, forces that meet the axis or run parallel to it.
+type HcK = 'cx' | 'cy' | 'cz' | 'meet' | 'para' | 'tilt' | 'perp';
+const HC: Record<HcK, [V3, V3][]> = {
+  cx: [[[1.0, -0.6, 0.45], [0, 0, 1]], [[1.0, 0.6, 1.05], [0, 0, -1]]],
+  cy: [[[0.5, 0, 0.45], [0, 0, 1]], [[1.5, 0, 1.05], [0, 0, -1]]],
+  cz: [[[0.5, 0, 0.8], [0, 1, 0]], [[1.5, 0, 0.8], [0, -1, 0]]],
+  meet: [[[1.5, 0, 0.8], [-1, 0, 0]]], para: [[[1.3, 0, 1.5], [0, 0, -1]]], tilt: [[[1.2, 0, 1.2], a3(normalize([-1, 0, -1]))]],
+  perp: [[[1.3, 0, 0.8], [0, 1, 0]]],
+};
+const HC_LAB: Partial<Record<HcK, string>> = { cx: 'couple about x', cy: 'couple about y', cz: 'couple about z' };
+/** Moment about the hinge axis (z through the origin) = the work rate when the door turns at 1 rad/s. */
+const hcWork = (k: HcK) => HC[k].reduce((s, [at, d]) => s + cross(at, d)[2]!, 0);
+const hcCard = (k: HcK): Scene2 => card([-1.9, -0.75, 2.9, 2.05], seg(pr([0, 0, -0.3]), pr([0, 0, 1.9]), 'given', false, 3.5),
+  poly([pr([0, 0, 0.1]), pr([1.8, 0, 0.1]), pr([1.8, 0, 1.5]), pr([0, 0, 1.5])], 'fixed'), ...triad([-1.4, 0, 0.1]),
+  ...HC[k].map(([at, d]) => A(pr(sub3(at, sc3(d, 0.75))), pr(at), 'accent', undefined, 3)), ...(HC_LAB[k] ? [T([1.0, -0.5], HC_LAB[k]!, 15)] : []));
+const hingeCouples = defineProbe<{ ks: HcK[] }, number[]>({
+  id: 'rigid.reciprocal-basis-examples/hinge-couples', concept: 'rigid.reciprocal-basis-examples', pattern: 'pick-picture', prompt: 'Pick every wrench reciprocal to this hinge.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const ks = r.shuffle<HcK>(['cx', 'cy', 'cz', 'meet', 'para', 'tilt', 'perp']).slice(0, 5), yes = ks.filter((k) => Math.abs(hcWork(k)) < 1e-9).length;
+      if (yes >= 2 && yes <= 4 && ks.filter((k) => k[0] === 'c').length >= 2) return { ks };
+    }
+  },
+  scene: () => scene3([floor(5), F3(homog(rotZ(0), [-1.6, -1.4, 0]), 'fixed', undefined, 0.6), T3([-0.9, -1.4, 0.1], 'x', 'fixed'), T3([-1.6, -0.7, 0.1], 'y', 'fixed'), T3([-1.6, -1.4, 0.75], 'z', 'fixed'),
+    AX3([0, 0, 1], [0, 0, 1], 'given', 3.2), T3([0, 0, 2.75], 'hinge (z)', 'given'), { k: 'box3', g: homog(rotZ(0), [0.9, 0, 0.8]), half: [0.9, 0.03, 0.7], role: 'fixed', opacity: 0.35 },
+    { k: 'path3', pts: xsOf(0.2, 1.6 * PI, 24).map((a): V3 => [0.45 * Math.cos(a), 0.45 * Math.sin(a), 2.0]), role: 'accent', width: 3 },
+    A3([0.45 * Math.cos(1.5 * PI), 0.45 * Math.sin(1.5 * PI), 2.0], [0.45 * Math.cos(1.6 * PI), 0.45 * Math.sin(1.6 * PI), 2.0], 'accent', 'turns', 3)],
+  { distance: 6, target: [0.6, 0, 0.9], yaw: -1.2, pitch: 0.45 }),
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map(hcCard) }),
+  truth: ({ ks }) => ks.map((k, i) => (Math.abs(hcWork(k)) < 1e-9 ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [T3([0.9, 0, 2.5], ks.map((k, i) => (Math.abs(hcWork(k)) < 1e-9 ? String.fromCharCode(65 + i) : '')).filter(Boolean).join(' · '), 'truth'),
+    T3([0.9, 0, -0.4], 'five independent ones', 'truth')],
+  hints: () => [
+    [ring3([0, 0, 1], 0.35)],
+    [note3([1.0, 0, 2.6], 'work = ω τ_z')],
+    [note3([1.0, 0, -0.5], 'couple: only τ')],
+    [note3([1.6, 0, 1.9], 'force: meet or ∥')],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => p.some((i) => ks[i] === 'cz'), hint: () => [note3([0.9, 0, 3.0], 'couple about z turns it')] },
+    { test: (p, { ks }) => ks.some((k, i) => (k === 'cx' || k === 'cy') && !p.includes(i)), hint: () => [note3([0.9, 0, 3.0], 'couple ⟂ axis: no work')] },
+    { test: (p, { ks }) => p.some((i) => ks[i] === 'perp'), hint: () => [note3([0.9, 0, 3.0], 'that push misses the axis')] },
+  ],
+});
+probes.push(aimHinge, crossesAxis, sliderPick, hingeCouples);
 
 // ═════════════ rigid.coplanar-parallel-dependent ═════════════
 type Hg = { q: V3; w: V3 };
@@ -2327,6 +2748,54 @@ const moveOrigin = defineProbe<{ p: V2; pd: V2; d: V2; w: number }, V2>({
   ],
 });
 
+// Chaining hybrid velocities: link B (origin p_ab, turned θ, moving with ṗ_ab and spinning ω) carries a slider C at
+// p_bc (B's axes); C also slides on B with u = ṗ_bc in B's axes. ṗ_ac = ṗ_ab + ω ẑ × (R p_bc) + R u.
+type ChI = { pab: V2; th: number; w: number; pd: V2; pbc: V2; u: V2 };
+const chParts = ({ pab, th, w, pd, pbc, u }: ChI) => {
+  const rc = c2(rot2v(pbc, th * DEG)), C = add2(pab, rc), lever = zx(w, rc), Ru = c2(rot2v(u, th * DEG));
+  return { C, rc, lever, Ru, v: c2(add2(add2(pd, lever), Ru)) };
+};
+const chain = defineProbe<ChI, V2>({
+  id: 'rigid.hybrid-frame-dependence/chain', concept: 'rigid.hybrid-frame-dependence', pattern: 'place-vector', prompt: 'Draw ṗ_ac, the velocity of C’s origin.', difficulty: 4,
+  generate: (r) => {
+    for (;;) {
+      const pab: V2 = [r.int(-3, 0), r.int(-2, 1)], th = r.pick([90, -90, 180]), w = r.pick([1, -1]), pd = r.pick<V2>([[1, 0], [0, 1], [-1, 0], [1, 1], [0, -1]]);
+      const pbc = r.pick<V2>([[2, 0], [2, 1], [1, 1], [2, -1], [1, -1]]), u = r.pick<V2>([[1, 0], [-1, 0], [0, 1], [1, 1]]), i = { pab, th, w, pd, pbc, u };
+      const { C, v } = chParts(i), tip = add2(C, v);
+      if (len2(v) < 1 || [C, tip, add2(pab, pd)].some((q) => Math.abs(q[0]) > 4.5 || Math.abs(q[1]) > 3.2) || len2(sub2(C, [-4.2, -3])) < 1.5) continue;
+      return i;
+    }
+  },
+  scene: (i) => {
+    const { pab, th, w, pd, u } = i, { C } = chParts(i);
+    return scene2(HV_VIEW, G(1), frame(-4.2, -3, 0, 'fixed', 'A', 0.6), ...linkEls(pab, C), frame(pab[0], pab[1], th * DEG, 'given', 'B', 0.8),
+      A(pab, add2(pab, pd), 'accent', 'ṗ_ab', 3), ...spin(pab, w, 'accent', 0.5, `ω_ab = ${w}`),
+      { k: 'body', pose: { t: th * DEG, x: C[0], y: C[1] }, shape: [[-0.35, -0.3], [0.35, -0.3], [0.35, 0.3], [-0.35, 0.3]], role: 'given', opacity: 0.5 },
+      { k: 'point', at: C, role: 'given', size: 5, label: 'C' },
+      T([3.3, 3.25], `ṗ_bc = (${n(u[0])}, ${n(u[1])})`, 16, 'accent'), T([3.3, 2.65], 'in B’s axes', 14));
+  },
+  widget: (i) => { const { C } = chParts(i); return { k: 'vector', from: C, start: add2(C, [-0.5, -1]), snap: 0.5 }; },
+  truth: (i) => { const { C, v } = chParts(i); return c2(add2(C, v)); },
+  reveal: (i) => {
+    const { pd } = i, { C, lever, Ru, v } = chParts(i), a = add2(C, pd), b = add2(a, lever);
+    return [A(C, a, 'truth', 'ṗ_ab', 2), A(a, b, 'truth', 'ω × r', 2), A(b, add2(b, Ru), 'truth', 'R u', 2), truthArrow(C, add2(C, v), 'ṗ_ac')];
+  },
+  hints: (i) => {
+    const { pab, pd, w } = i, { C, lever, Ru } = chParts(i);
+    return [
+      [ring(C, 0.5)],
+      [A(C, add2(C, pd), 'hint', 'ṗ_ab copied'), note([0, -3.35], 'add three parts')],
+      [seg(pab, C, 'hint', true, 2, 'r'), A(C, add2(C, lever), 'hint', w > 0 ? 'ω × r ↺' : 'ω × r ↻')],
+      [A(C, add2(C, Ru), 'hint', 'u turned')],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => { const { C, v, Ru } = chParts(i); return len2(sub2(q, add2(add2(C, sub2(v, Ru)), i.u))) < 0.3; }, hint: () => [note([0, 3.35], 'turn u by B’s angle')] },
+    { test: (q, i) => { const { C, v, lever } = chParts(i); return len2(sub2(q, add2(C, sub2(v, lever)))) < 0.3; }, hint: () => [note([0, 3.35], 'B’s spin swings C')] },
+    { test: (q, i) => { const { C, v, lever } = chParts(i); return len2(sub2(q, add2(C, sub2(v, mul2(lever, 2))))) < 0.3; }, hint: () => [note([0, 3.35], 'check ↺ direction')] },
+  ],
+});
+
 type HwI = { r: V3; f: V3; k: number };
 const HW_P: V3 = [-0.4, -0.3, 0.8];
 const HW_R: Mat[] = [rotZ(PI / 2), rotZ(-PI / 2), rotX(PI / 2), mul(rotZ(PI / 2), rotY(PI / 2))];
@@ -2362,4 +2831,4 @@ const hybridWrench = defineProbe<HwI, V3>({
     { test: (q, { r, f, k }) => norm(sub(q, add(HW_P, mulV(transpose(HW_R[k]!), cross(r, f))))) < 0.25, hint: () => [note3([0, 0, -0.6], 'not B’s axes')] },
   ],
 });
-probes.push(slideOrTurn, moveOrigin, hybridWrench);
+probes.push(slideOrTurn, moveOrigin, chain, hybridWrench);

@@ -18,6 +18,28 @@ const lin = (a: number, b: number, v = 'x') => (a === 0 ? n(b) : b === 0 ? coef(
 const quad = (b: number, c: number) => `x²${b === 0 ? '' : b === 1 ? ' + x' : b === -1 ? ' − x' : sgn(b) + 'x'}${c === 0 ? '' : sgn(c)}`;
 /** A bracket hint clamped to the drawn line [lo, hi]. */
 const brk = (lo: number, hi: number, a: number, b: number, y = 0) => bracket(Math.max(a, lo), Math.min(b, hi), y);
+/** H3 bracket of half-width w around the answer, shifted by an offset derived from the instance (`key`), so the
+ *  answer is never the bracket's midpoint (clicking the middle must not be a free answer). */
+function offRange(lo: number, hi: number, ans: number, w: number, key: number): [number, number] {
+  const offs = w >= 3 ? [-2, -1, 1, 2] : [-1, 1], k0 = Math.abs(Math.round(key)) % offs.length;
+  for (let j = 0; j < offs.length; j++) {
+    const s = offs[(k0 + j) % offs.length]!;
+    let a = ans - w + s, b = ans + w + s;
+    if (b > hi) { a -= b - hi; b = hi; }             // slide back inside the line instead of clipping (clipping can re-centre it)
+    if (a < lo) { b += lo - a; a = lo; }
+    a = Math.max(a, lo); b = Math.min(b, hi);
+    if (ans >= a && ans <= b && Math.abs((a + b) / 2 - ans) > 1e-9) return [a, b];
+  }
+  return [Math.max(lo, ans - w), Math.min(hi, ans + w)];
+}
+const offBrk = (lo: number, hi: number, ans: number, w: number, key: number, y = 0) => { const [a, b] = offRange(lo, hi, ans, w, key); return bracket(a, b, y); };
+/** A complex number as text: "3 − 2i", "−1 + i", "−i", "4". */
+const cx = (a: number, b: number) => {
+  const bi = Math.abs(b) === 1 ? 'i' : `${n(Math.abs(b))}i`;
+  if (b === 0) return n(a);
+  if (a === 0) return b < 0 ? `−${bi}` : bi;
+  return `${n(a)}${b < 0 ? ' − ' : ' + '}${bi}`;
+};
 const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0);
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -103,7 +125,7 @@ const varShift = defineProbe<{ x: number; k: number }, number>({
   hints: ({ x, k }) => [
     [ring([x, 0])],
     [nudge([x, -0.9], [x + Math.sign(k) * 2.2, -0.9], k > 0 ? 'right' : 'left')],
-    [brk(-10, 10, x + k - 2, x + k + 2)],
+    [offBrk(-10, 10, x + k, 3, x - k)],
     hops(x, Math.sign(k), Math.abs(k), 'hint'),
   ],
   misconceptions: [
@@ -136,7 +158,7 @@ const varFollow = defineProbe<{ a: number; b: number; k: number }, number>({
   hints: ({ a, b, k }) => [
     [ring([b, 0])],
     [{ k: 'interval', a: Math.min(a, a + k), b: Math.max(a, a + k), y: -0.8, role: 'hint' }, note([a + k / 2, -1.5], 'same gap')],
-    [brk(-10, 10, b + k - 2, b + k + 2)],
+    [offBrk(-10, 10, b + k, 3, a + b)],
     hops(b, Math.sign(k), Math.abs(k), 'hint'),
   ],
   misconceptions: [
@@ -164,7 +186,7 @@ const exprLine = defineProbe<{ a: number; b: number; x: number }, number>({
   hints: ({ a, b, x }) => [
     [tbox([-12.8, -2.2, 12.8, 2.6], [6, 1.9], lin(a, b))],
     [note([6, 1.0], '× before +'), nudge([0, -0.9], [Math.sign(a * x) * 3, -0.9], a * x < 0 ? `${n(a)}x < 0` : `${n(a)}x > 0`)],
-    [brk(-12, 12, a * x + b - 3, a * x + b + 3)],
+    [offBrk(-12, 12, a * x + b, 3, a + b + x)],
     [mark([a * x, 0], `${n(a)} × ${n(x)}`)],
   ],
   misconceptions: [
@@ -180,8 +202,10 @@ const exprSquare = defineProbe<{ x: number; c: number }, number>({
   scene: ({ x, c }) => {
     const s = Math.abs(x), els: El2[] = [box(0, 0, s, s, 'given')];
     for (let k = 1; k < s; k++) els.push(seg([k, 0], [k, s], 'fixed', false, 1), seg([0, k], [s, k], 'fixed', false, 1));
-    return scene2([-1.5, -1.6, 9.5, 5.4], ...els,
-      { k: 'text', at: [s / 2, -0.8], text: n(x) }, { k: 'text', at: [-0.8, s / 2], text: n(x) },
+    // The tiles show the size |x|·|x| (a side is a length, never negative); the sign rule is written beside them.
+    return scene2([-1.5, -2.4, 9.5, 5.4], ...els,
+      { k: 'text', at: [s / 2, -0.7], text: String(s) }, { k: 'text', at: [-0.8, s / 2], text: String(s) },
+      x < 0 && { k: 'text', at: [s / 2, -1.6], text: `x² = (${n(x)})·(${n(x)})`, size: 16, role: 'fixed' },
       { k: 'text', at: [6.8, 3.2], text: `x = ${n(x)}` },
       { k: 'text', at: [6.8, 1.6], text: `x²${sgn(c)}` });
   },
@@ -192,11 +216,37 @@ const exprSquare = defineProbe<{ x: number; c: number }, number>({
     [ring([Math.abs(x) / 2, Math.abs(x) / 2], Math.abs(x) * 0.75)],
     [note([6.8, 4.6], x < 0 ? '− × − = +' : 'x × x')],
     [note([6.8, 0.2], c > 0 ? `tiles, then + ${c}` : `tiles, then − ${-c}`)],
-    [note([Math.abs(x) / 2, Math.abs(x) + 0.6], `${n(x)}² = ${x * x}`)],
+    [note([Math.abs(x) / 2, Math.abs(x) + 0.6], `${x < 0 ? `(${n(x)})` : n(x)}² = ${x * x}`)],
   ],
   misconceptions: [
     { test: (p, { x, c }) => p === -x * x + c, hint: () => [note([6.8, -0.9], 'square is positive')] },
     { test: (p, { x, c }) => p === 2 * x + c || p === 2 * Math.abs(x) + c, hint: () => [note([6.8, -0.9], 'x² = x · x')] },
+  ],
+});
+
+// −3² squares first (−9); (−3)² squares the bracket (9). The same rule makes −x² at x = −3 equal −9.
+type BrForm = 'neg-sq' | 'sq-neg' | 'neg-x';
+const brText = (s: number, f: BrForm) => (f === 'neg-sq' ? `−${s}²` : f === 'sq-neg' ? `(−${s})²` : '−x²');
+const brVal = (s: number, f: BrForm) => (f === 'sq-neg' ? s * s : -s * s);
+const exprBrackets = defineProbe<{ s: number; form: BrForm }, number>({
+  id: 'algebra.expressions/brackets-matter', concept: 'algebra.expressions', pattern: 'place-point', prompt: 'Where is the value on the line?', difficulty: 2,
+  generate: (r) => ({ s: r.int(2, 4), form: r.pick(['neg-sq', 'sq-neg', 'neg-x'] as const) }),
+  scene: ({ s, form }) => lineScene(-16, 16,
+    { k: 'text', at: [form === 'neg-x' ? 3 : 0, 1.9], text: brText(s, form), size: 24 },
+    form === 'neg-x' && { k: 'text', at: [-3, 1.9], text: `x = −${s}`, role: 'accent' }),
+  widget: () => ({ k: 'value', min: -16, max: 16, step: 1, start: 0, display: 'numberline' }),
+  truth: ({ s, form }) => brVal(s, form),
+  reveal: ({ s, form }) => [truthPoint([brVal(s, form), 0], n(brVal(s, form))),
+    truthText([0, -1.6], form === 'sq-neg' ? `(−${s})·(−${s}) = ${s * s}` : form === 'neg-sq' ? `−(${s}·${s}) = −${s * s}` : `−(−${s})² = −${s * s}`, 18)],
+  hints: ({ s, form }) => [
+    [tbox([-16.8, -2.2, 16.8, 2.6], [form === 'neg-x' ? 3 : 0, 1.9], `${brText(s, form)}  `)],
+    [note([0, 1.0], form === 'sq-neg' ? 'bracket first' : 'square first')],
+    [offBrk(-16, 16, brVal(s, form), 3, s + form.length)],
+    [note([-9, 1.0], `${s} · ${s} = ${s * s}`), note([9, 1.0], form === 'sq-neg' ? '− × − = +' : 'then the −')],
+  ],
+  misconceptions: [
+    { test: (p, { s, form }) => p === -brVal(s, form), hint: ({ form }) => [note([0, -1.6], form === 'sq-neg' ? '− × − = +' : 'square first, then −')] },
+    { test: (p, { s }) => Math.abs(p) === 2 * s, hint: ({ s }) => [note([0, -1.6], `${s}² = ${s} × ${s}`)] },
   ],
 });
 
@@ -210,10 +260,14 @@ const distArea = defineProbe<{ a: number; b: number; c: number }, number>({
     { k: 'text', at: [(b + c) / 2, a + 1.7], text: `${a}(${b} + ${c})` }),
   widget: () => ({ k: 'value', min: 0, max: 60, step: 1, display: 'slider', start: 0 }),
   truth: ({ a, b, c }) => a * (b + c),
-  reveal: ({ a, b, c }) => [truthText([(b + c) / 2, -0.7], `${a * b} + ${a * c} = ${a * (b + c)}`)],
+  reveal: ({ a, b, c }) => [
+    ...range(1, a - 1).map((k) => seg([0, k], [b + c, k], 'truth', false, 1)),
+    ...range(1, b + c - 1).map((k) => seg([k, 0], [k, a], 'truth', false, 1)),
+    truthText([b / 2, a / 2], String(a * b)), truthText([b + c / 2, a / 2], String(a * c)),
+    truthText([(b + c) / 2, -0.7], `${a * b} + ${a * c} = ${a * (b + c)}`)],
   hints: ({ a, b, c }) => [
     [ring([b / 2, a / 2], Math.min(b, a) * 0.5), ring([b + c / 2, a / 2], Math.min(c, a) * 0.55)],
-    [note([b / 2, a / 2], `${a} × ${b}`)],
+    [note([b / 2, a + 1.15], `${a} × ${b}`)],
     [note([b + c / 2, a / 2 - 0.9], `${a}×${c}`)],
     [...range(1, a - 1).map((k) => seg([0, k], [b, k], 'hint', false, 1)), ...range(1, b - 1).map((k) => seg([k, 0], [k, a], 'hint', false, 1)), note([b / 2, -0.7], `${a * b} + …`)],
   ],
@@ -243,6 +297,31 @@ const distExpand = defineProbe<{ a: number; c: number }, number>({
   misconceptions: [
     { test: (p, { c }) => p === c, hint: ({ a, c }) => [note([(5 + c) / 2, -1.8], `${a} rows, not 1`)] },
     { test: (p, { a, c }) => p === a + c, hint: ({ c }) => [note([(5 + c) / 2, -1.8], 'area = tall × wide')] },
+  ],
+});
+
+// a(x − c) with a signed multiplier: a box grid (row a, columns x and −c); the '?' cell is a × (−c).
+const distSigned = defineProbe<{ a: number; c: number }, number>({
+  id: 'algebra.distribute/signed-grid', concept: 'algebra.distribute', pattern: 'place-point', prompt: 'What goes in the empty box?', difficulty: 2,
+  generate: (r) => ({ a: r.pick([-3, -2, 2, 3]), c: r.int(1, 5) }),
+  scene: ({ a, c }) => scene2([-15.8, -2.2, 15.8, 8.6], { k: 'numberline', from: -15, to: 15, step: 1, role: 'fixed' },
+    box(-7, 3, -2, 5.4, 'given'), box(-2, 3, 3, 5.4, 'accent'),
+    { k: 'text', at: [-8.2, 4.2], text: n(a) }, { k: 'text', at: [-4.5, 6.1], text: 'x' }, { k: 'text', at: [0.5, 6.1], text: `−${c}`, role: 'accent' },
+    { k: 'text', at: [-4.5, 4.2], text: `${n(a)}x` }, { k: 'text', at: [0.5, 4.2], text: '?', role: 'accent' },
+    { k: 'text', at: [0, 7.6], text: `${n(a)}(x − ${c}) = ${n(a)}x + ?` }),
+  widget: () => ({ k: 'value', min: -15, max: 15, step: 1, start: 0, display: 'numberline' }),
+  truth: ({ a, c }) => -a * c,
+  reveal: ({ a, c }) => [truthText([0.5, 4.2], n(-a * c)), truthPoint([-a * c, 0], n(-a * c)),
+    truthText([9.6, 4.2], `${n(a)}x ${a > 0 ? '−' : '+'} ${Math.abs(a * c)}`)],
+  hints: ({ a, c }) => [
+    [box(-1.8, 3.2, 2.8, 5.2, 'hint')],
+    [note([0.5, 2.2], `${n(a)} × (−${c})`)],
+    [offBrk(-15, 15, -a * c, 3, a + c)],
+    [note([9.6, 4.2], a < 0 ? '− × − = +' : '+ × − = −'), note([9.6, 3.0], `${Math.abs(a)} × ${c} = ${Math.abs(a * c)}`)],
+  ],
+  misconceptions: [
+    { test: (p, { a, c }) => p === a * c, hint: ({ a }) => [note([9.6, 5.6], a < 0 ? '− × − = +' : 'the −c part is negative')] },
+    { test: (p, { c }) => Math.abs(p) === c, hint: () => [note([9.6, 5.6], 'multiply both parts')] },
   ],
 });
 
@@ -294,7 +373,7 @@ const solveUndo = defineProbe<{ a: number; x: number; b: number }, number>({
   hints: ({ a, x, b }) => [
     [tbox([-10.8, -2.2, 10.8, 2.6], [0, 1.9], `${lin(a, b)} = ${n(a * x + b)}`)],
     [note([0, 1.0], b > 0 ? `− ${b} both sides` : `+ ${-b} both sides`)],
-    [brk(-10, 10, x - 2, x + 2)],
+    [offBrk(-10, 10, x, 3, a + b + x)],
     [note([0, -1.6], `${n(a)}x = ${n(a * x)}`)],
   ],
   misconceptions: [
@@ -316,7 +395,7 @@ const ineqPaint = defineProbe<{ a: number; b: number; t: number; op: '>' | '<' }
     return [
       [tbox([-10.8, -2.2, 10.8, 2.6], [0, 1.9], `${lin(a, b)} ${op} ${n(a * t + b)}`)],
       [note([0, 1.0], a < 0 ? '÷ negative flips' : 'boundary first')],
-      [brk(-10, 10, t - 1, t + 1)],
+      [offBrk(-10, 10, t, 2, a + b + t)],
       [mark([tp, 0], `x = ${tp}: ${n(val)}`), note([tp, -1.6], (op === '>' ? val > a * t + b : val < a * t + b) ? 'true here' : 'false here')],
     ];
   },
@@ -383,7 +462,7 @@ const sumStack = defineProbe<{ term: number; n: number }, number>({
     return [
       [ring([f(1) / 2, 0.8], Math.max(0.6, f(1) / 2))],
       [note([20, 4.4], 'add every bar')],
-      [brk(0, 30, s - 3, s + 3)],
+      [offBrk(0, 30, s, 3, s + N)],
       [...hop(0, f(1), 'hint'), ...hop(f(1), f(1) + f(2), 'hint'), note([f(1) + f(2), -1.6], `${f(1)} + ${f(2)} + …`)],
     ];
   },
@@ -508,12 +587,96 @@ const setsCount = defineProbe<{ c: Record<Reg, number> }, number>({
   ],
 });
 
+// ⊂ "is a subset of": every member of the left set is also in the right set (its circle sits inside).
+type SubKind = 'AinB' | 'BinA' | 'overlap' | 'apart';
+function subCard(kind: SubKind, j: number): Scene2 {
+  const V: View = [-3, -2.2, 3, 2.2], dx = [0.1, 0.35, -0.1, 0.25][j % 4]!, dy = [-0.3, -0.1, -0.35, 0.05][j % 4]!;
+  const circ = (c: V2, r: number, set: 'A' | 'B'): El2 => ({ k: 'circle', c, r, role: set === 'A' ? 'given' : 'accent', fill: true });
+  const letter = (at: V2, set: 'A' | 'B'): El2 => ({ k: 'text', at, text: set, role: set === 'A' ? 'given' : 'accent', size: 20 });
+  if (kind === 'AinB' || kind === 'BinA') {
+    const [outer, inner] = kind === 'AinB' ? ['B', 'A'] as const : ['A', 'B'] as const, ci: V2 = [0.3 + dx, dy];
+    return scene2(V, circ([0, 0], 1.9, outer), circ(ci, 0.75, inner), letter([-1.05, 1.05], outer), letter(ci, inner));
+  }
+  if (kind === 'overlap') return scene2(V, circ([-0.8 - dx * 0.3, dy * 0.5], 1.25, 'A'), circ([0.8, -dy * 0.5], 1.25, 'B'), letter([-1.5, 0.95], 'A'), letter([1.5, 0.95], 'B'));
+  return scene2(V, circ([-1.55, dy * 0.5], 1.1, 'A'), circ([1.55, -dy * 0.5], 1.1, 'B'), letter([-1.55, dy * 0.5], 'A'), letter([1.55, -dy * 0.5], 'B'));
+}
+const setsSubset = defineProbe<{ inner: 'A' | 'B'; order: SubKind[]; j: number }, number>({
+  id: 'algebra.sets/subset-pick', concept: 'algebra.sets', pattern: 'pick-picture', prompt: 'Which picture fits the statement?', difficulty: 1,
+  generate: (r) => ({ inner: r.pick(['A', 'B'] as const), order: r.shuffle(['AinB', 'BinA', 'overlap', 'apart'] as SubKind[]), j: r.int(0, 3) }),
+  scene: ({ inner }) => scene2([-6, -3, 6, 3], { k: 'text', at: [0, 1.6], text: `${inner} ⊂ ${inner === 'A' ? 'B' : 'A'}`, size: 34 }),
+  widget: ({ order, j }) => ({ k: 'choice', options: order.map((k, i) => subCard(k, j + i)) }),
+  truth: ({ inner, order }) => order.indexOf(inner === 'A' ? 'AinB' : 'BinA'),
+  reveal: ({ inner }) => [truthText([0, -1.9], `all of ${inner} inside ${inner === 'A' ? 'B' : 'A'}`)],
+  hints: ({ inner }) => {
+    const outer = inner === 'A' ? 'B' : 'A';
+    return [
+      [box(-1.6, 1.0, 1.6, 2.2, 'hint')],
+      [note([0, 0.3], `x ∈ ${inner} ⇒ x ∈ ${outer}`)],
+      [note([0, -0.7], `no ${inner} outside ${outer}`)],
+      [note([0, -1.7], `${inner} sits inside`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { inner, order }) => order[p] === (inner === 'A' ? 'BinA' : 'AinB'), hint: ({ inner }) => [note([0, -2.6], `all of ${inner} in ${inner === 'A' ? 'B' : 'A'}`)] },
+    { test: (p, { order }) => order[p] === 'overlap', hint: ({ inner }) => [note([0, -2.6], `part of ${inner} sticks out`)] },
+    { test: (p, { order }) => order[p] === 'apart', hint: ({ inner }) => [note([0, -2.6], `${inner} must be in ${inner === 'A' ? 'B' : 'A'}`)] },
+  ],
+});
+
+// Set-builder notation {x : condition} and ∩ ("in both") on a number line.
+type MeetKind = 'between' | 'right' | 'left';
+interface Ray { dir: 1 | -1; at: number; strict: boolean }
+const rayText = (name: string, k: Ray) => `${name} = {x : x ${k.dir > 0 ? (k.strict ? '>' : '≥') : k.strict ? '<' : '≤'} ${n(k.at)}}`;
+const rayEnds = (k: Ray): [number, number] => (k.dir > 0 ? [k.at, 10] : [-10, k.at]);
+const meetOf = (A: Ray, B: Ray): [number, number] => { const [a0, a1] = rayEnds(A), [b0, b1] = rayEnds(B); return [Math.max(a0, b0), Math.min(a1, b1)]; };
+const setsMeet = defineProbe<{ A: Ray; B: Ray }, [number, number]>({
+  id: 'algebra.sets/shade-meet', concept: 'algebra.sets', pattern: 'mark-interval', prompt: 'Paint the asked set on the line.', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const kind = r.pick(['between', 'between', 'right', 'left'] as MeetKind[]), [p, q] = distinct(r, 2, -7, 7);
+      if (Math.abs(p! - q!) < 3) continue;
+      const lo = Math.min(p!, q!), hi = Math.max(p!, q!), s1 = r() < 0.7, s2 = r() < 0.7;
+      const rays: [Ray, Ray] = kind === 'between' ? [{ dir: 1, at: lo, strict: s1 }, { dir: -1, at: hi, strict: s2 }]
+        : kind === 'right' ? [{ dir: 1, at: p!, strict: s1 }, { dir: 1, at: q!, strict: s2 }] : [{ dir: -1, at: p!, strict: s1 }, { dir: -1, at: q!, strict: s2 }];
+      const [A, B] = r() < 0.5 ? rays : [rays[1], rays[0]], [ta, tb] = meetOf(A, B);
+      if (ta === -4 && tb === 2) continue;           // the untouched interval widget starts at [−4, 2]
+      return { A, B };
+    }
+  },
+  scene: ({ A, B }) => scene2([-10.8, -3.3, 10.8, 2.8], { k: 'numberline', from: -10, to: 10, step: 1, role: 'fixed' },
+    { k: 'text', at: [-6.2, 2.0], text: rayText('A', A) }, { k: 'text', at: [6.2, 2.0], text: rayText('B', B), role: 'accent' },
+    { k: 'text', at: [0, 2.0], text: 'A ∩ B', size: 24 }),
+  widget: () => ({ k: 'interval', min: -10, max: 10, step: 1 }),
+  truth: ({ A, B }) => meetOf(A, B),
+  reveal: ({ A, B }) => {
+    const [a, b] = meetOf(A, B), k = (x: number) => (x === A.at ? A : B);
+    return [{ k: 'interval', a, b, y: 0.7, role: 'truth', openA: a > -10 && k(a).strict, openB: b < 10 && k(b).strict },
+      truthText([(a + b) / 2, 1.3], 'in A and B', 18)];
+  },
+  hints: ({ A, B }) => {
+    const ray = (k: Ray, name: 'A' | 'B', y: number): El2[] => [
+      { k: 'interval', a: rayEnds(k)[0], b: rayEnds(k)[1], y, role: name === 'A' ? 'given' : 'accent', openA: k.dir > 0 && k.strict, openB: k.dir < 0 && k.strict },
+      note([k.dir > 0 ? k.at - 0.8 : k.at + 0.8, y], name, 18)];
+    return [
+      [box(-1.3, 1.55, 1.3, 2.45, 'hint')],
+      [note([0, 1.1], '∩: in both')],
+      ray(A, 'A', -1.3),
+      ray(B, 'B', -2.1),
+    ];
+  },
+  misconceptions: [
+    { test: (p, { A }) => p[0] === rayEnds(A)[0] && p[1] === rayEnds(A)[1], hint: () => [note([0, -2.9], 'B must hold too')] },
+    { test: (p, { B }) => p[0] === rayEnds(B)[0] && p[1] === rayEnds(B)[1], hint: () => [note([0, -2.9], 'A must hold too')] },
+    { test: (p, { A, B }) => { const [a0, a1] = rayEnds(A), [b0, b1] = rayEnds(B); return p[0] === Math.min(a0, b0) && p[1] === Math.max(a1, b1); }, hint: () => [note([0, -2.9], '∩: in both, not either')] },
+  ],
+});
+
 // ═════════════ algebra.coordinates ═════════════
 const PV: View = [-6.5, -6.5, 6.5, 6.5];
 const coordPlace = defineProbe<{ x: number; y: number }, V2>({
   id: 'algebra.coordinates/place', concept: 'algebra.coordinates', pattern: 'place-point', prompt: 'Place the point on the grid.', difficulty: 1,
   generate: (r) => ({ x: r.sign() * r.int(1, 5), y: r.sign() * r.int(1, 5) }),
-  scene: ({ x, y }) => plot(PV, { k: 'text', at: [-4.3, 5.6], text: `(${n(x)}, ${n(y)})` }, lbl([6.0, 0.15], 'x', 'fixed'), lbl([0.1, 6.0], 'y', 'fixed')),
+  scene: ({ x, y }) => plot(PV, { k: 'text', at: [-4.3, 5.6], text: `(${n(x)}, ${n(y)})` }, lbl([6.0, 0.15], 'x', 'fixed'), lbl([0.45, 6.15], 'y', 'fixed')),
   widget: () => ({ k: 'point', start: [0, 0], snap: 1 }),
   truth: ({ x, y }) => [x, y],
   reveal: ({ x, y }) => [truthArrow([0, 0], [x, 0]), truthArrow([x, 0], [x, y]), truthPoint([x, y], `(${n(x)}, ${n(y)})`)],
@@ -539,7 +702,7 @@ const coordRead = defineProbe<{ x: number; y: number }, number>({
   hints: ({ x, y }) => [
     [ring([x, y])],
     [nudge([x, y], [x, y - Math.sign(y) * 1.5], y > 0 ? 'straight down' : 'straight up')],
-    [brk(-6, 6, x - 1, x + 1)],
+    [offBrk(-6, 6, x, 2, x + y)],
     [seg([x, y], [x, 0], 'hint', true)],
   ],
   misconceptions: [{ test: (p, { y }) => p === y, hint: ({ x, y }) => [note([x, y + Math.sign(y) * 0.9], 'that is y'), nudge([x, y], [x, y - Math.sign(y) * 1.5])] }],
@@ -548,7 +711,7 @@ const coordRead = defineProbe<{ x: number; y: number }, number>({
 // ═════════════ algebra.functions ═════════════
 const fnMachine = defineProbe<{ a: number; b: number; x: number }, number>({
   id: 'algebra.functions/machine', concept: 'algebra.functions', pattern: 'place-point', prompt: 'What comes out of the machine?', difficulty: 1,
-  generate: (r) => { for (;;) { const a = r.pick([2, 3, -2]), b = r.sign() * r.int(1, 5), x = r.int(-4, 4); const v = a * x + b; if (x !== 0 && Math.abs(v) <= 12 && v !== x) return { a, b, x }; } },
+  generate: (r) => { for (;;) { const a = r.pick([2, 3, -2]), b = r.sign() * r.int(1, 5), x = r.int(-4, 4); const v = a * x + b; if (x !== 0 && v !== 0 && Math.abs(v) <= 12 && v !== x) return { a, b, x }; } },
   scene: ({ a, b, x }) => scene2([-13, -2.2, 13, 6.4], { k: 'numberline', from: -12, to: 12, step: 1, role: 'fixed' },
     box(-3, 2.6, 3, 5, 'given', true), { k: 'text', at: [0, 4.2], text: `× ${n(a)}` }, { k: 'text', at: [0, 3.3], text: `then ${b > 0 ? '+' : '−'} ${Math.abs(b)}` },
     { k: 'arrow', from: [-7.5, 3.8], to: [-3.1, 3.8], role: 'given' }, { k: 'text', at: [-8.6, 3.8], text: n(x), role: 'accent' },
@@ -559,7 +722,7 @@ const fnMachine = defineProbe<{ a: number; b: number; x: number }, number>({
   hints: ({ a, b, x }) => [
     [ring([-8.6, 3.8], 0.8)],
     [note([0, 5.7], `first × ${n(a)}`)],
-    [brk(-12, 12, a * x + b - 3, a * x + b + 3)],
+    [offBrk(-12, 12, a * x + b, 3, a + b - x)],
     [mark([a * x, 0], `${n(a)} × ${n(x)}`), ...hop(a * x, a * x + b, 'hint')],
   ],
   misconceptions: [
@@ -588,24 +751,73 @@ const fnPlot = defineProbe<{ rule: number; x: number }, V2>({
   misconceptions: [{ test: (p, { rule, x }) => p[0] === RULES[rule]!.f(x) && p[1] === x, hint: () => [note([3.6, 3.6], 'input goes across')] }],
 });
 
+// One output per input: a curve is the graph of a function of x when no upright line meets it twice.
+interface Shape1 { name: string; fn: boolean; el: (role: El2['role']) => El2 }
+const SV: View = [-3, -3, 3, 3];
+const SHAPES1: Shape1[] = [
+  { name: 'line', fn: true, el: (role) => clipCurve((x) => 0.6 * x + 0.5, -3, 3, -3, 3, role) },
+  { name: 'para', fn: true, el: (role) => clipCurve((x) => x * x - 2, -3, 3, -3, 3, role) },
+  { name: 'flat', fn: true, el: (role) => clipCurve(() => 1.2, -3, 3, -3, 3, role) },
+  { name: 'vee', fn: true, el: (role) => clipCurve((x) => Math.abs(x) - 1.5, -3, 3, -3, 3, role) },
+  { name: 'cubic', fn: true, el: (role) => clipCurve((x) => 0.4 * x ** 3 - 1.2 * x, -3, 3, -3, 3, role) },
+  { name: 'wave', fn: true, el: (role) => clipCurve((x) => 1.5 * Math.sin(1.6 * x), -3, 3, -3, 3, role) },
+  { name: 'side', fn: false, el: (role) => ({ k: 'param', f: (s) => [s * s - 2, s], from: -2.2, to: 2.2, role, width: 2.5 }) },
+  { name: 'circle', fn: false, el: (role) => ({ k: 'circle', c: [0, 0], r: 2, role, width: 2.5 }) },
+  { name: 'upright', fn: false, el: (role) => ({ k: 'segment', a: [1, -3], b: [1, 3], role, width: 2.5 }) },
+  { name: 'sideV', fn: false, el: (role) => ({ k: 'param', f: (s) => [Math.abs(s) - 1.5, s], from: -3, to: 3, role, width: 2.5 }) },
+  { name: 'sideS', fn: false, el: (role) => ({ k: 'param', f: (s) => [0.4 * s ** 3 - 1.2 * s, s], from: -2.6, to: 2.6, role, width: 2.5 }) },
+];
+const fnOneOut = defineProbe<{ ids: number[] }, number[]>({
+  id: 'algebra.functions/one-output', concept: 'algebra.functions', pattern: 'pick-picture', prompt: 'Pick every curve that is a function.', difficulty: 2,
+  generate: (r) => {
+    const fns = SHAPES1.map((s, k) => (s.fn ? k : -1)).filter((k) => k >= 0), non = SHAPES1.map((s, k) => (s.fn ? -1 : k)).filter((k) => k >= 0);
+    const nf = r.int(1, 3);
+    return { ids: r.shuffle([...r.shuffle(fns).slice(0, nf), ...r.shuffle(non).slice(0, 4 - nf)]) };
+  },
+  scene: () => scene2([-6, -3.2, 6, 3.2], { k: 'grid', step: 1, role: 'fixed' }, { k: 'text', at: [-3.6, 2.6], text: 'function of x?' }),
+  widget: ({ ids }) => ({ k: 'pick', options: ids.map((k) => scene2(SV, ...thumb(SV), SHAPES1[k]!.el('given'))) }),
+  truth: ({ ids }) => ids.map((k, i) => (SHAPES1[k]!.fn ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([3, 2.6], 'one y for each x')],
+  hints: ({ ids }) => [
+    [seg([1, -3.2], [1, 3.2], 'hint', true), note([1.2, -2.7], 'one x')],
+    [note([3.4, 2.6], 'one x → one y')],
+    [{ k: 'param', f: (t) => [1.9 * Math.cos(t) - 1.5, 1.3 * Math.sin(t)], from: 0, to: 2 * PI, role: 'hint', width: 2 },
+      seg([-0.5, -3.2], [-0.5, 3.2], 'hint', true), mark([-0.5, 1.3 * Math.sin(Math.acos(1 / 1.9))]), mark([-0.5, -1.3 * Math.sin(Math.acos(1 / 1.9))]), note([-4.4, -2.6], 'two y: no')],
+    [note([3.4, -2.6], `${ids.filter((k) => SHAPES1[k]!.fn).length} of 4 pass`)],
+  ],
+  misconceptions: [
+    { test: (p, { ids }) => p.some((i) => SHAPES1[ids[i]!]!.name === 'upright'), hint: () => [note([3.4, 1.6], 'x = 1: many y')] },
+    { test: (p, { ids }) => p.some((i) => !SHAPES1[ids[i]!]!.fn), hint: () => [note([3.4, 1.6], 'an upright line hits twice')] },
+    { test: (p, { ids }) => ids.some((k, i) => SHAPES1[k]!.name === 'flat' && !p.includes(i)), hint: () => [note([3.4, 1.6], 'flat: one y each')] },
+    { test: (p, { ids }) => ids.some((k, i) => SHAPES1[k]!.fn && !p.includes(i)), hint: () => [note([3.4, 1.6], 'bends are fine')] },
+  ],
+});
+
 // ═════════════ algebra.graphs ═════════════
 const GV: View = [-4.5, -6.5, 4.5, 6.5];
+/** Sketch range: steep lines get a narrower x-range so they stay inside the view. */
+const lineL = (m: number) => (Math.abs(m) >= 2 ? 2.5 : 4);
+const lineXs = (m: number) => xsOf(-lineL(m), lineL(m), 33);
 const graphLine = defineProbe<{ m: number; b: number }, number[]>({
   id: 'algebra.graphs/sketch-line', concept: 'algebra.graphs', pattern: 'sketch-curve', prompt: 'Sketch the graph of f.', difficulty: 2,
-  generate: (r) => { for (;;) { const m = r.pick([1, -1, 2, -2, 0.5]), b = r.int(-3, 3); if (Math.abs(m) * 4 + Math.abs(b) <= 6) return { m, b }; } },
+  generate: (r) => { for (;;) { const m = r.pick([2, -2, 1, -1, 0.5, -0.5, 0]), b = r.int(-3, 3); if (Math.abs(m) * lineL(m) + Math.abs(b) <= 6 && (m !== 0 || b !== 0)) return { m, b }; } },
   scene: ({ m, b }) => plot(GV, { k: 'text', at: [-2.2, 5.7], text: `f(x) = ${lin(m, b)}` }),
-  widget: () => ({ k: 'sketch', from: -4, to: 4, samples: 33, yMin: -6.5, yMax: 6.5 }),
-  truth: ({ m, b }) => xsOf(-4, 4, 33).map((x) => m * x + b),
-  reveal: ({ m, b }) => [curve((x) => m * x + b, -4, 4, 'truth')],
+  widget: ({ m }) => ({ k: 'sketch', from: -lineL(m), to: lineL(m), samples: 33, yMin: -6.5, yMax: 6.5 }),
+  // RMS 0.45: a careful line through the points passes; a slope off by ¼ or a flat line does not.
+  tolerance: 0.45,
+  truth: ({ m, b }) => lineXs(m).map((x) => m * x + b),
+  reveal: ({ m, b }) => [curve((x) => m * x + b, -lineL(m), lineL(m), 'truth')],
   hints: ({ m, b }) => [
     [ring([0, b]), lbl([0.3, b], `f(0) = ${n(b)}`, 'hint')],
     [mark([1, m + b], `f(1) = ${n(m + b)}`), nudge([0, b], [1, m + b])],
-    [mark([-2, -2 * m + b]), mark([2, 2 * m + b])],
-    range(-4, 4).map((x) => mark([x, m * x + b])),
+    [mark([-Math.min(2, lineL(m)), -Math.min(2, lineL(m)) * m + b]), mark([Math.min(2, lineL(m)), Math.min(2, lineL(m)) * m + b])],
+    range(-Math.floor(lineL(m)), Math.floor(lineL(m))).map((x) => mark([x, m * x + b])),
   ],
   misconceptions: [
-    { test: (p, { m, b }) => rms(p, xsOf(-4, 4, 33).map((x) => -m * x + b)) < 1, hint: ({ m, b }) => [mark([1, m + b], `f(1) = ${n(m + b)}`)] },
-    { test: (p, { m, b }) => b !== 0 && rms(p, xsOf(-4, 4, 33).map((x) => m * x - b)) < 1, hint: ({ b }) => [ring([0, b]), lbl([0.3, b], `f(0) = ${n(b)}`, 'hint')] },
+    { test: (p, { m, b }) => m !== 0 && rms(p, lineXs(m).map((x) => -m * x + b)) < 1, hint: ({ m, b }) => [mark([1, m + b], `f(1) = ${n(m + b)}`)] },
+    { test: (p, { m, b }) => b !== 0 && rms(p, lineXs(m).map((x) => m * x - b)) < 1, hint: ({ b }) => [ring([0, b]), lbl([0.3, b], `f(0) = ${n(b)}`, 'hint')] },
+    { test: (p, { m, b }) => m !== 0 && rms(p, lineXs(m).map(() => b)) < 0.6, hint: ({ m, b }) => [mark([2, 2 * m + b], `f(2) = ${n(2 * m + b)}`), note([2.2, -5.6], 'f changes with x')] },
+    { test: (p, { m }) => m === 0 && Math.max(...p) - Math.min(...p) > 1.5, hint: ({ b }) => [note([2.2, -5.6], `f is ${n(b)} everywhere`)] },
   ],
 });
 
@@ -617,15 +829,16 @@ const graphAbs = defineProbe<{ h: number; k: number; order: AbsKind[] }, number>
   id: 'algebra.graphs/pick-abs', concept: 'algebra.graphs', pattern: 'pick-picture', prompt: 'Which picture is the graph of f?', difficulty: 2,
   generate: (r) => { const h = r.sign() * r.int(1, 3); let k = 0; do k = r.int(-2, 2); while (k === 0); return { h, k, order: r.shuffle(['right', 'hflip', 'upside', 'vflip'] as AbsKind[]) }; },
   scene: ({ h, k }) => plot(AV, curve((x) => Math.abs(x), -4, 4, 'fixed', '|x|'),
-    { k: 'text', at: [0, 3.4], text: `f(x) = |x ${h > 0 ? '−' : '+'} ${Math.abs(h)}|${sgn(k)}` }),
+    { k: 'text', at: [-2.0, 3.5], text: `f(x) = |x ${h > 0 ? '−' : '+'} ${Math.abs(h)}|${sgn(k)}` }),
   widget: ({ h, k, order }) => ({ k: 'choice', options: order.map((kind) => scene2(AV, ...thumb(AV), clipCurve(absF(kind, h, k), -5, 5, -4, 4, 'given'))) }),
   truth: ({ order }) => order.indexOf('right'),
   reveal: ({ h, k }) => [curve(absF('right', h, k), -5, 5, 'truth'), truthPoint([h, k], `(${n(h)}, ${n(k)})`)],
+  // The graph is the points (x, f(x)): plot a few of them, starting where the inside of |…| is 0.
   hints: ({ h, k }) => [
-    [ring([0, 0])],
-    [nudge([0, -0.6], [h, -0.6], h > 0 ? 'shift right' : 'shift left')],
-    [nudge([h, 0], [h, k], k > 0 ? 'up' : 'down')],
-    [mark([h, k], 'new tip')],
+    [seg([h, -4], [h, 4], 'hint', true), note([h, -3.5], `x = ${n(h)}: |0|`)],
+    [mark([h, k], `f(${n(h)}) = ${n(k)}`), note([2.4, 3.5], '|0| is smallest')],
+    [mark([h - 1, k + 1]), mark([h + 1, k + 1], `f(${n(h + 1)}) = ${n(k + 1)}`)],
+    [...(k + 2 <= 3.8 ? [mark([h - 2, k + 2]), mark([h + 2, k + 2])] : []), nudge([0, 0], [h, k], 'tip moved')],
   ],
   misconceptions: [
     { test: (p, { order }) => order[p] === 'hflip', hint: ({ h }) => [note([0, 2.4], `zero at x = ${n(h)}`)] },
@@ -703,7 +916,7 @@ const linAt = defineProbe<{ m: number; b: number; x0: number }, V2>({
     }
   },
   scene: ({ m, b, x0 }) => plot(PV, seg([x0, -6.5], [x0, 6.5], 'fixed', true), lbl([x0 + 0.1, -6.1], `x = ${n(x0)}`, 'given'),
-    { k: 'text', at: [-3.4, 5.6], text: `y = ${lin(m, b)}` }),
+    { k: 'text', at: [x0 < 0 ? 3.4 : -3.4, 5.6], text: `y = ${lin(m, b)}` }),
   widget: ({ x0 }) => ({ k: 'point', start: [x0, 0], snap: 0.5 }),
   truth: ({ m, b, x0 }) => [x0, m * x0 + b],
   reveal: ({ m, b, x0 }) => [clipCurve((x) => m * x + b, -6.5, 6.5, -6.5, 6.5, 'truth'), truthPoint([x0, m * x0 + b], `(${n(x0)}, ${n(m * x0 + b)})`)],
@@ -714,8 +927,8 @@ const linAt = defineProbe<{ m: number; b: number; x0: number }, V2>({
     range(0, Math.abs(x0) - 1).flatMap((j) => { const s = Math.sign(x0), xa = s * j, xb = s * (j + 1); return [seg([xa, m * xa + b], [xb, m * xa + b], 'hint', true), seg([xb, m * xa + b], [xb, m * xb + b], 'hint', true)]; }),
   ],
   misconceptions: [
-    { test: (p, { m, b, x0 }) => p[0] === x0 && p[1] === b * x0 + m, hint: () => [note([-3.4, 4.6], 'b is the crossing')] },
-    { test: (p, { m, b, x0 }) => p[0] === x0 && p[1] === -m * x0 + b, hint: ({ m }) => [note([-3.4, 4.6], m > 0 ? 'm > 0: rises' : 'm < 0: falls')] },
+    { test: (p, { m, b, x0 }) => p[0] === x0 && p[1] === b * x0 + m, hint: ({ x0 }) => [note([x0 < 0 ? 3.4 : -3.4, 4.6], 'b is the crossing')] },
+    { test: (p, { m, b, x0 }) => p[0] === x0 && p[1] === -m * x0 + b, hint: ({ m, x0 }) => [note([x0 < 0 ? 3.4 : -3.4, 4.6], m > 0 ? 'm > 0: rises' : 'm < 0: falls')] },
   ],
 });
 
@@ -738,7 +951,7 @@ const linPick = defineProbe<{ m: number; b: number; order: LineKind[] }, number>
   reveal: ({ m, b }) => [clipCurve((x) => m * x + b, -4.5, 4.5, -4.5, 4.5, 'truth'), truthPoint([0, b])],
   hints: ({ m, b }) => [
     [ring([0, b]), lbl([0.3, b + 0.3], `crosses ${n(b)}`, 'hint')],
-    [nudge([0, b], [1, b + m], m > 0 ? 'rises' : 'falls')],
+    [nudge([0, b], [0.85, b + 0.85 * m], m > 0 ? 'rises' : 'falls')],
     [mark([1, b + m], `(1, ${n(b + m)})`)],
     [seg([0, b], [1, b + m], 'hint', false, 3)],
   ],
@@ -909,7 +1122,7 @@ const qfRoot = defineProbe<{ r1: number; r2: number }, number>({
     return [
       [mark([-b / 2, 0], `−b/2 = ${n(-b / 2)}`)],
       [nudge([-b / 2, -0.9], [-b / 2 + 2, -0.9], 'larger: right')],
-      [brk(-8, 8, r2 - 2, r2 + 2)],
+      [offBrk(-8, 8, r2, 3, Math.abs(r1) + Math.abs(r2))],
       [note([0, 1.0], `b² − 4c = ${D}`)],
     ];
   },
@@ -993,7 +1206,7 @@ const compMachines = defineProbe<{ ops: [Op, Op]; x: number }, number>({
       const mul: Op = { k: '×', v: r.pick([2, 3, -2]) }, add: Op = { k: r.pick(['+', '−'] as const), v: r.int(1, 5) };
       const ops: [Op, Op] = r() < 0.5 ? [mul, add] : [add, mul], x = r.int(-4, 4);
       const out = apply(ops[1], apply(ops[0], x)), swap = apply(ops[0], apply(ops[1], x));
-      if (x !== 0 && Math.abs(out) <= 14 && out !== swap && out !== x) return { ops, x };
+      if (x !== 0 && out !== 0 && Math.abs(out) <= 14 && out !== swap && out !== x) return { ops, x };
     }
   },
   scene: ({ ops, x }) => scene2([-15.5, -2.2, 15.5, 6.4], { k: 'numberline', from: -15, to: 15, step: 1, role: 'fixed' },
@@ -1004,19 +1217,39 @@ const compMachines = defineProbe<{ ops: [Op, Op]; x: number }, number>({
     { k: 'arrow', from: [7.1, 3.9], to: [11.4, 3.9], role: 'given' }, { k: 'text', at: [12.5, 3.9], text: '?' }),
   widget: () => ({ k: 'value', min: -15, max: 15, step: 1, start: 0, display: 'numberline' }),
   truth: ({ ops, x }) => apply(ops[1], apply(ops[0], x)),
-  reveal: ({ ops, x }) => { const m = apply(ops[0], x), o = apply(ops[1], m); return [{ k: 'point', at: [m, 0], role: 'truth', size: 5, label: n(m) }, truthPoint([o, 0], n(o)), truthText([12.5, 2.6], n(o))]; },
+  // Reveal the two hops: x → middle (first box), middle → out (second box).
+  reveal: ({ ops, x }) => {
+    const m = apply(ops[0], x), o = apply(ops[1], m);
+    return [{ k: 'point', at: [x, 0], role: 'truth', size: 5 }, ...hop(x, m, 'truth', opText(ops[0])), ...hop(m, o, 'truth', opText(ops[1])),
+      { k: 'point', at: [m, 0], role: 'truth', size: 5, ...(Math.abs(m - o) >= 2 ? { label: n(m) } : {}) }, truthPoint([o, 0], n(o)), truthText([12.5, 2.6], n(o))];
+  },
   hints: ({ ops, x }) => {
     const m = apply(ops[0], x), o = apply(ops[1], m);
     return [
       [ring([-4.5, 3.9], 1.6)],
       [note([-4.5, 5.8], 'this box first')],
-      [brk(-15, 15, o - 3, o + 3)],
+      [offBrk(-15, 15, o, 3, Math.abs(x) + Math.abs(o))],
       [mark([m, 0], `middle ${n(m)}`)],
     ];
   },
   misconceptions: [{ test: (p, { ops, x }) => p === apply(ops[0], apply(ops[1], x)), hint: () => [note([4.5, 5.8], 'left box first'), nudge([-1.9, 5.4], [1.9, 5.4])] }],
 });
 
+const CN_V: View = [-8, -4.2, 8, 3.4];
+const fnText = (name: 'f' | 'g', o: Op) => (o.k === '×' ? `${name}(x) = ${o.v}x` : `${name}(x) = x ${opText(o)}`);
+/** x → [g] → [f] → ?: the two machines of f(g(x)), the inner one first. */
+const pipeline = (f: Op, g: Op, x: number, mode: 'hint' | 'given'): El2[] => {
+  const ar = mode === 'hint' ? 'hint' : 'given', y = -2.4;
+  return [
+    { k: 'text', at: [-6.7, y], text: String(x), role: 'accent', size: 22 },
+    { k: 'arrow', from: [-6.1, y], to: [-4.6, y], role: ar },
+    box(-4.5, y - 0.7, -1.5, y + 0.7, 'accent', true), { k: 'text', at: [-3, y], text: fnText('g', g), role: 'accent', size: 16 },
+    { k: 'arrow', from: [-1.4, y], to: [1.4, y], role: ar },
+    box(1.5, y - 0.7, 4.5, y + 0.7, 'given', true), { k: 'text', at: [3, y], text: fnText('f', f), size: 16 },
+    { k: 'arrow', from: [4.6, y], to: [6.1, y], role: ar },
+    ...(mode === 'hint' ? [{ k: 'text', at: [6.7, y], text: '?', size: 22 } as El2, note([-3, y + 1.05], 'first', 15), note([3, y + 1.05], 'then', 15)] : []),
+  ];
+};
 const compNotation = defineProbe<{ f: Op; g: Op; x: number }, number>({
   id: 'algebra.composition/inside-first', concept: 'algebra.composition', pattern: 'set-value', prompt: 'What is f(g(x)) here?', difficulty: 2,
   generate: (r) => {
@@ -1027,21 +1260,22 @@ const compNotation = defineProbe<{ f: Op; g: Op; x: number }, number>({
       if (o !== w && o >= -8 && o <= 30) return { f, g, x };
     }
   },
-  scene: ({ f, g, x }) => {
-    const ft = f.k === '×' ? `f(x) = ${f.v}x` : `f(x) = x ${opText(f)}`, gt = g.k === '×' ? `g(x) = ${g.v}x` : `g(x) = x ${opText(g)}`;
-    return scene2([-6, -3, 6, 3], { k: 'text', at: [-3, 1.8], text: ft }, { k: 'text', at: [3, 1.8], text: gt, role: 'accent' },
-      { k: 'text', at: [0, -0.6], text: `f(g(${x}))` });
-  },
+  scene: ({ f, g, x }) => scene2(CN_V, { k: 'text', at: [-3.6, 2.6], text: fnText('f', f) }, { k: 'text', at: [3.6, 2.6], text: fnText('g', g), role: 'accent' },
+    { k: 'text', at: [0, 1.0], text: `f(g(${x}))`, size: 28 }),
   widget: () => ({ k: 'value', min: -10, max: 30, step: 1, display: 'slider', start: -10 }),
   truth: ({ f, g, x }) => apply(f, apply(g, x)),
-  reveal: ({ f, g, x }) => [truthText([0, -2.0], `g(${x}) = ${apply(g, x)}, f(${apply(g, x)}) = ${apply(f, apply(g, x))}`)],
-  hints: ({ g, x }) => [
-    [ring([0.35, -0.6], 0.9)],
-    [note([0, 0.5], 'inside first: g')],
-    [note([3, 0.7], `g(${x}) = ?`)],
-    [note([3.4, -1.5], `g(${x}) = ${apply(g, x)}`)],
+  // The notation as machines: the inner letter is the first box.
+  reveal: ({ f, g, x }) => {
+    const m = apply(g, x), o = apply(f, m);
+    return [...pipeline(f, g, x, 'given'), truthText([0, -1.45], `g(${x}) = ${m}`, 16), truthText([6.7, -2.4], n(o), 22), truthText([0, -0.2], `f(${m}) = ${o}`, 18)];
+  },
+  hints: ({ f, g, x }) => [
+    [box(-0.28, 0.62, 0.55, 1.38, 'hint')],
+    pipeline(f, g, x, 'hint'),
+    [note([0, -1.45], `${x} ${g.k} ${g.v} = ?`, 16)],
+    [note([0, -3.45], `g(${x}) = ${apply(g, x)}`, 16)],
   ],
-  misconceptions: [{ test: (p, { f, g, x }) => p === apply(g, apply(f, x)), hint: () => [note([-3.2, -1.5], 'g acts first')] }],
+  misconceptions: [{ test: (p, { f, g, x }) => p === apply(g, apply(f, x)), hint: () => [note([0, -0.2], 'g acts first')] }],
 });
 
 // ═════════════ algebra.inverse-functions ═════════════
@@ -1058,7 +1292,7 @@ const invInput = defineProbe<{ a: number; b: number; x: number }, number>({
   hints: ({ a, b, x }) => [
     [ring([7.8, 3.9], 0.9)],
     [nudge([6.6, 5.6], [-6.6, 5.6], 'run it backwards')],
-    [brk(-10, 10, x - 2, x + 2)],
+    [offBrk(-10, 10, x, 3, Math.abs(x) + Math.abs(a * x + b))],
     [note([0, 1.6], `${n(a)}x = ${n(a * x)}`)],
   ],
   misconceptions: [
@@ -1176,7 +1410,7 @@ const mapArrow = defineProbe<{ rule: number; dom: number[]; e: number }, number>
   hints: ({ rule, e }) => [
     [ring([e, 3.6])],
     [note([7, 3.6], `f(${n(e)}) = ?`)],
-    [brk(-4, 10, MAPRULES[rule]!.f(e) - 2, MAPRULES[rule]!.f(e) + 2)],
+    [offBrk(-4, 10, MAPRULES[rule]!.f(e), 3, Math.abs(e) + Math.abs(MAPRULES[rule]!.f(e)))],
     [note([7, 2.6], MAPRULES[rule]!.t.replace('f(x)', `f(${n(e)})`).replace(/x/g, `(${n(e)})`))],
   ],
   misconceptions: [{ test: (p, { e }) => p === e, hint: () => [note([7, 1.6], 'apply the rule')] }],
@@ -1221,22 +1455,27 @@ const mapWhich = defineProbe<{ tg: number[]; extra: number; order: MapKind[] }, 
 });
 
 // ═════════════ algebra.exponentials ═════════════
+const EB_SC = 8 / 100;
 const expBars = defineProbe<{ h0: number; a: number; nn: number }, number>({
   id: 'algebra.exponentials/bars', concept: 'algebra.exponentials', pattern: 'set-value', prompt: 'How tall is the last bar?', difficulty: 2,
   generate: (r) => { for (;;) { const a = r.pick([2, 3]), h0 = r.int(1, 3), nn = r.pick([4, 5]); if (h0 * a ** nn <= 100) return { h0, a, nn }; } },
+  // One fixed scale (the slider's 0…100), so the picture never encodes the answer; the last bar follows the slider.
   scene: ({ h0, a, nn }) => {
-    const sc = 8 / (h0 * a ** nn);
-    return scene2([-1, -1.4, nn + 1, 9.6], seg([-0.6, 0], [nn + 0.6, 0], 'fixed', false, 1.5),
+    const sc = EB_SC;
+    return scene2([-1.9, -1.4, nn + 1, 9.6], seg([-0.6, 0], [nn + 0.6, 0], 'fixed', false, 1.5),
+      seg([-0.6, 0], [-0.6, 100 * sc], 'fixed', false, 1.5),
+      ...range(1, 5).flatMap((j): El2[] => [seg([-0.7, 20 * j * sc], [-0.5, 20 * j * sc], 'fixed', false, 1.5), lbl([-1.75, 20 * j * sc - 0.15], String(20 * j), 'fixed')]),
       ...range(0, 2).map((k): El2 => ({ k: 'bar', x: k, h: Math.max(0.05, h0 * a ** k * sc), w: 0.6, role: 'given', label: String(h0 * a ** k) })),
-      ...range(3, nn).map((k): El2 => ({ k: 'bar', x: k, h: 0.06, w: 0.6, role: 'ghost', label: k === nn ? '?' : '' })),
+      ...range(3, nn - 1).map((k): El2 => ({ k: 'bar', x: k, h: 0.06, w: 0.6, role: 'ghost' })),
       ...range(0, nn).map((k): El2 => lbl([k - 0.25, -0.55], `t=${k}`, 'fixed')),
       { k: 'text', at: [nn / 2, 8.9], text: `× ${a} each step` });
   },
   widget: () => ({ k: 'value', min: 0, max: 100, step: 1, display: 'slider', start: 0 }),
+  live: ({ nn }, v) => [{ k: 'bar', x: nn, h: Math.max(0.06, v * EB_SC), w: 0.6, role: 'pred', label: v === 0 ? '?' : String(v) }],
   truth: ({ h0, a, nn }) => h0 * a ** nn,
-  reveal: ({ h0, a, nn }) => { const sc = 8 / (h0 * a ** nn); return range(3, nn).map((k): El2 => ({ k: 'bar', x: k, h: h0 * a ** k * sc, w: 0.6, role: 'truth', label: String(h0 * a ** k) })); },
+  reveal: ({ h0, a, nn }) => range(3, nn).map((k): El2 => ({ k: 'bar', x: k, h: h0 * a ** k * EB_SC, w: 0.6, role: 'truth', label: String(h0 * a ** k) })),
   hints: ({ h0, a, nn }) => {
-    const sc = 8 / (h0 * a ** nn);
+    const sc = EB_SC;
     return [
       [ring([1.5, h0 * a * sc], 0.9)],
       [note([nn / 2, 7.9], `${h0 * a} → ${h0 * a * a}: × ${a}`)],
@@ -1252,10 +1491,16 @@ const expBars = defineProbe<{ h0: number; a: number; nn: number }, number>({
 
 const expSketch = defineProbe<{ base: 2 | 0.5; k: number }, number[]>({
   id: 'algebra.exponentials/sketch', concept: 'algebra.exponentials', pattern: 'sketch-curve', prompt: 'Sketch the curve.', difficulty: 2,
-  generate: (r) => ({ base: r.pick([2, 0.5] as const), k: r.pick([0, 0, 1, -1]) }),
-  scene: ({ base, k }) => plot([-3.6, -1.8, 3.6, 10.4], { k: 'text', at: [base === 2 ? -1.8 : 1.8, 9.4], text: `y = ${base === 2 ? '2' : '(½)'}ˣ${k === 0 ? '' : sgn(k)}` }),
-  widget: () => ({ k: 'sketch', from: -3, to: 3, samples: 31, yMin: -1.5, yMax: 10 }),
+  generate: (r) => ({ base: r.pick([2, 0.5] as const), k: r.pick([0, 1, -1, 2]) }),
+  scene: ({ base, k }) => plot([-3.6, -1.8, 3.6, 11.4], { k: 'text', at: [base === 2 ? -1.8 : 1.8, 10.4], text: `y = ${base === 2 ? '2' : '(½)'}ˣ${k === 0 ? '' : sgn(k)}` }),
+  widget: () => ({ k: 'sketch', from: -3, to: 3, samples: 31, yMin: -1.5, yMax: 11 }),
   truth: ({ base, k }) => xsOf(-3, 3, 31).map((x) => base ** x + k),
+  // The shape matters: close overall, through (0, 1 + k), and hugging y = k on the flat side (a parabola or a shifted copy fails).
+  judge: (p, { base, k }) => {
+    const t = xsOf(-3, 3, 31).map((x) => base ** x + k), e = rms(p, t);
+    const flat = range(0, 30).filter((i) => (base === 2 ? i <= 10 : i >= 20)), flatErr = sum(flat.map((i) => Math.abs(p[i]! - t[i]!))) / flat.length;
+    return { ok: e <= 0.8 && Math.abs(p[15]! - (1 + k)) <= 0.4 && flatErr <= 0.35, err: e };
+  },
   reveal: ({ base, k }) => [curve((x) => base ** x + k, -3, 3, 'truth')],
   hints: ({ base, k }) => [
     [ring([0, 1 + k]), lbl([0.3, 1 + k], 'x = 0', 'hint')],
@@ -1265,46 +1510,61 @@ const expSketch = defineProbe<{ base: 2 | 0.5; k: number }, number[]>({
   ],
   misconceptions: [
     { test: (p, { base, k }) => rms(p, xsOf(-3, 3, 31).map((x) => (1 / base) ** x + k)) < 1.2, hint: ({ base }) => [note([0, 7], base === 2 ? '× 2: up to the right' : '× ½: down to the right')] },
+    { test: (p, { base, k }) => k !== 0 && rms(p, xsOf(-3, 3, 31).map((x) => base ** x)) < 0.8, hint: ({ k }) => [note([0, 7], k > 0 ? `+ ${k}: lift it up` : `− ${-k}: drop it down`)] },
+    { test: (p, { k }) => Math.abs(p[15]! - (1 + k)) > 0.4, hint: ({ k }) => [mark([0, 1 + k], `(0, ${n(1 + k)})`), note([0, 7], `x = 0 gives ${n(1 + k)}`)] },
+    { test: (p, { base, k }) => { const fl = range(0, 30).filter((i) => (base === 2 ? i <= 10 : i >= 20)); return sum(fl.map((i) => Math.abs(p[i]! - (base ** (-3 + i / 5) + k)))) / fl.length > 0.35; },
+      hint: ({ k }) => [seg([-3.6, k], [3.6, k], 'hint', true), note([0, 7], `flat side hugs y = ${n(k)}`)] },
   ],
 });
 
 // ═════════════ algebra.euler-e ═════════════
+/** Bar height for a value of (1 + 1/n)ⁿ: the axis starts at 1.8. */
+const eY = (v: number) => (v - 1.8) * 8;
 const eulerLimit = defineProbe<{ ns: number[] }, number>({
   id: 'algebra.euler-e/limit', concept: 'algebra.euler-e', pattern: 'set-value', prompt: 'Where do the bars settle?', difficulty: 2,
-  generate: (r) => ({ ns: [1, 2, ...r.shuffle([3, 4, 5, 6]).slice(0, 2).sort((a, b) => a - b), r.pick([10, 12, 20]), r.pick([50, 100])] }),
+  // The largest drawn n is at most 20 (2.65), so reading the last bar is not enough: the settling value is extrapolated.
+  generate: (r) => ({ ns: [1, 2, ...r.shuffle([3, 4, 5, 6]).slice(0, 2).sort((a, b) => a - b), r.pick([10, 12, 20])] }),
   scene: ({ ns }) => {
-    const Y = (v: number) => (v - 1.8) * 8, k = ns.length;
-    return scene2([-1.6, -1.4, k + 3.6, 9.2],
+    const Y = eY, k = ns.length;
+    return scene2([-1.9, -1.4, k + 3.2, 10.7],
       seg([-0.6, 0], [k + 0.6, 0], 'fixed', false, 1.5),
+      // the bars start at 1.8, not 0: an upright axis with a break mark says so
+      seg([-0.6, 0], [-0.6, 0.2], 'fixed', false, 1.5), { k: 'polyline', pts: [[-0.6, 0.2], [-0.75, 0.35], [-0.45, 0.55], [-0.75, 0.75], [-0.6, 0.9]], role: 'fixed', width: 1.5 },
+      seg([-0.6, 0.9], [-0.6, Y(3)], 'fixed', false, 1.5), lbl([-1.55, -0.1], '1.8', 'fixed'),
       ...[2, 2.2, 2.4, 2.6, 2.8, 3].map((v): El2 => seg([-0.6, Y(v)], [k + 0.6, Y(v)], 'fixed', true, 1)),
-      ...[2, 2.2, 2.4, 2.6, 2.8, 3].map((v): El2 => lbl([-1.55, Y(v)], v.toFixed(1), 'fixed')),
+      ...[2, 2.2, 2.4, 2.6, 2.8, 3].map((v): El2 => lbl([-1.55, Y(v) - 0.1], v.toFixed(1), 'fixed')),
       ...ns.map((N, j): El2 => ({ k: 'bar', x: j, h: Y((1 + 1 / N) ** N), w: 0.6, role: 'given' })),
       ...ns.map((N, j): El2 => lbl([j - 0.3, -0.6], `n=${N}`, 'fixed')),
       { k: 'bar', x: k, h: 0.08, w: 0.6, role: 'ghost', label: 'n → ∞' },
-      { k: 'text', at: [k / 2, 8.6], text: '(1 + 1/n)ⁿ' });
+      { k: 'text', at: [k / 2, 10.2], text: '(1 + 1/n)ⁿ' });
   },
   widget: () => ({ k: 'value', min: 2, max: 3, step: 0.01, display: 'slider', start: 2 }),
   tolerance: 0.04,
   truth: () => snapTo(Math.E, 0.01),
-  reveal: ({ ns }) => [{ k: 'bar', x: ns.length, h: (Math.E - 1.8) * 8, w: 0.6, role: 'truth', label: 'e ≈ 2.72' }],
+  reveal: ({ ns }) => {
+    const k = ns.length;
+    return [{ k: 'bar', x: k, h: eY(1.01 ** 100), w: 0.3, role: 'truth', label: 'n=100' }, { k: 'bar', x: k + 1, h: eY(1.001 ** 1000), w: 0.3, role: 'truth', label: 'n=1000' },
+      { k: 'segment', a: [-0.6, eY(Math.E)], b: [k + 1.5, eY(Math.E)], role: 'truth', width: 2, dash: true }, truthText([k + 2.45, eY(Math.E)], 'e ≈ 2.718', 16)];
+  },
   hints: ({ ns }) => {
-    const Y = (v: number) => (v - 1.8) * 8, k = ns.length;
+    const Y = eY, k = ns.length;
     return [
       [ring([k - 1, Y((1 + 1 / ns[k - 1]!) ** ns[k - 1]!) / 2], 0.9)],
       [note([k / 2, 7.4], 'gains shrink')],
-      [seg([-0.6, Y(2.6)], [k + 0.6, Y(2.6)], 'hint', false, 2), seg([-0.6, Y(2.8)], [k + 0.6, Y(2.8)], 'hint', false, 2)],
-      [{ k: 'bar', x: k, h: Y((1 + 1 / 1000) ** 1000), w: 0.3, role: 'hint', label: 'n=1000' }],
+      [seg([-0.6, Y(2.6)], [k + 0.6, Y(2.6)], 'hint', false, 2), seg([-0.6, Y(3)], [k + 0.6, Y(3)], 'hint', false, 2), note([k + 2.2, Y(2.8)], 'in here', 15)],
+      [{ k: 'bar', x: k, h: Y(1.01 ** 100), w: 0.3, role: 'hint', label: 'n=100' }],
     ];
   },
   misconceptions: [
     { test: (p) => p >= 2.9, hint: ({ ns }) => [note([ns.length + 2.3, 3.5], 'slows: never 3')] },
+    { test: (p, { ns }) => Math.abs(p - (1 + 1 / ns[ns.length - 1]!) ** ns[ns.length - 1]!) < 0.03, hint: ({ ns }) => [note([ns.length + 2.3, 3.5], 'n keeps growing')] },
     { test: (p) => p <= 2.6, hint: ({ ns }) => [note([ns.length + 2.3, 3.5], 'still climbing')] },
   ],
 });
 
 const eulerCompound = defineProbe<{ N: number }, number>({
   id: 'algebra.euler-e/compound', concept: 'algebra.euler-e', pattern: 'set-value', prompt: 'How tall after all the steps?', difficulty: 2,
-  generate: (r) => ({ N: r.int(2, 5) }),
+  generate: (r) => ({ N: r.int(2, 8) }),
   scene: ({ N }) => {
     const Y = (v: number) => v * 2.6, g = 1 + 1 / N;
     return scene2([-1.6, -1.2, N + 3.4, 9.4], seg([-0.6, 0], [N + 0.6, 0], 'fixed', false, 1.5),
@@ -1316,7 +1576,9 @@ const eulerCompound = defineProbe<{ N: number }, number>({
   widget: () => ({ k: 'value', min: 1, max: 3, step: 0.01, display: 'slider', start: 1 }),
   tolerance: 0.025,
   truth: ({ N }) => snapTo((1 + 1 / N) ** N, 0.01),
-  reveal: ({ N }) => range(2, N).map((k): El2 => ({ k: 'bar', x: k, h: (1 + 1 / N) ** k * 2.6, w: 0.6, role: 'truth', label: n((1 + 1 / N) ** k) })),
+  // The steps creep toward e: more, smaller steps land closer to 2.718 (the dashed line).
+  reveal: ({ N }) => [...range(2, N).map((k): El2 => ({ k: 'bar', x: k, h: (1 + 1 / N) ** k * 2.6, w: 0.6, role: 'truth', label: n((1 + 1 / N) ** k) })),
+    { k: 'segment', a: [-0.6, Math.E * 2.6], b: [N + 0.6, Math.E * 2.6], role: 'truth', width: 2, dash: true }, truthText([N + 1.9, Math.E * 2.6 + 0.5], 'n → ∞: e', 16)],
   hints: ({ N }) => [
     [ring([1, (1 + 1 / N) * 1.3], 0.8)],
     [note([N + 1.9, 5.6], `each × ${n(1 + 1 / N)}`)],
@@ -1370,7 +1632,7 @@ const seqNext = defineProbe<{ kind: SeqKind; a: number; d: number }, V2>({
     return [
       [ring([3, t(3)]), ring([4, t(4)])],
       [nudge([4, t(4)], [4.8, t(4) + Math.sign(t(4) - t(3)) * 1.5], t(4) > t(3) ? 'up' : 'down')],
-      [seg([5, t(5) - 2], [5, t(5) + 2], 'hint', false, 6)],
+      (() => { const [y0, y1] = offRange(-1, 17, t(5), 3, a + Math.abs(d) + t(5)); return [seg([5, y0], [5, y1], 'hint', false, 6)]; })(),
       [note([2.5, 15.5], kind === 'add' ? `${d > 0 ? '+' : '−'}${Math.abs(d)} each time` : kind === 'double' ? '× 2 each time' : '÷ 2 each time')],
     ];
   },
@@ -1442,14 +1704,20 @@ const seriesZigzag = defineProbe<{ a: number; q: number }, number>({
 
 // ═════════════ algebra.complex-numbers ═════════════
 const CV: View = [-5.5, -5.5, 5.5, 5.5];
+/** A centred label for the complex point p, pushed outward from 0 so neither its arrow nor the arrowhead covers it. */
+const cxLabel = (p: V2, text: string, role: El2['role'], size = 16): El2 => {
+  const r = Math.hypot(p[0], p[1]) || 1, u: V2 = [p[0] / r, p[1] / r], hw = text.length * 0.075, d = 0.3 + hw * Math.abs(u[0]) + 0.2 * Math.abs(u[1]);
+  return { k: 'text', at: [clamp(p[0] + u[0] * d, -5.45 + hw, 5.45 - hw), clamp(p[1] + u[1] * d, -5.25, 5.25)], text, role, size };
+};
+const cxAxes = (): El2[] => [lbl([4.9, 0.1], 'Re', 'fixed'), lbl([0.1, 5.0], 'Im', 'fixed')];
 const cxTimesI = defineProbe<{ a: number; b: number }, V2>({
   id: 'algebra.complex-numbers/times-i', concept: 'algebra.complex-numbers', pattern: 'place-point', prompt: 'Where does i · z land?', difficulty: 2,
   generate: (r) => { for (;;) { const a = r.int(-4, 4), b = r.int(-4, 4); if (a !== 0 && b !== 0 && a !== b && a !== -b) return { a, b }; } },
-  scene: ({ a, b }) => plot(CV, lbl([4.9, 0.1], 'Re', 'fixed'), lbl([0.1, 5.0], 'Im', 'fixed'),
-    { k: 'arrow', from: [0, 0], to: [a, b], role: 'accent', width: 2 }, { k: 'point', at: [a, b], role: 'accent', size: 7, label: `z = ${n(a)}${b < 0 ? ' − ' : ' + '}${Math.abs(b)}i` }),
+  scene: ({ a, b }) => plot(CV, ...cxAxes(),
+    { k: 'arrow', from: [0, 0], to: [a, b], role: 'accent', width: 2 }, { k: 'point', at: [a, b], role: 'accent', size: 7 }, cxLabel([a, b], `z = ${cx(a, b)}`, 'accent')),
   widget: () => ({ k: 'point', start: [0, 0], snap: 1 }),
   truth: ({ a, b }) => { const w = mulV(rot2(PI / 2), [a, b]); return [Math.round(w[0]!), Math.round(w[1]!)]; },
-  reveal: ({ a, b }) => [{ k: 'arc', c: [0, 0], r: Math.hypot(a, b), a0: Math.atan2(b, a), a1: Math.atan2(b, a) + PI / 2, role: 'truth' }, truthArrow([0, 0], [-b, a]), truthPoint([-b, a], `${n(-b)}${a < 0 ? ' − ' : ' + '}${Math.abs(a)}i`)],
+  reveal: ({ a, b }) => [{ k: 'arc', c: [0, 0], r: Math.hypot(a, b), a0: Math.atan2(b, a), a1: Math.atan2(b, a) + PI / 2, role: 'truth' }, truthArrow([0, 0], [-b, a]), truthPoint([-b, a]), cxLabel([-b, a], cx(-b, a), 'truth', 18)],
   hints: ({ a, b }) => {
     const t = Math.atan2(b, a), R = Math.hypot(a, b);
     return [
@@ -1482,6 +1750,94 @@ const cxPowers = defineProbe<{ k: number }, V2>({
     [note([1.7, -2.1], `i² = −1, i⁴ = 1`)],
   ],
   misconceptions: [{ test: (p, { k }) => p[0] === Math.round(Math.cos(((k - 1) * PI) / 2)) && p[1] === Math.round(Math.sin(((k - 1) * PI) / 2)), hint: () => [note([-1.7, -2.1], 'count turns ↺')] }],
+});
+
+// z · w by distributing: (a + bi)·w = a·w + bi·w, where bi·w is w turned a quarter (× i) and scaled by b.
+const CX_W: V2[] = [[1, 1], [2, 0], [-1, 0], [0, 2], [1, -1]];
+const cxMul = (z: V2, w: V2): V2 => [z[0] * w[0] - z[1] * w[1], z[0] * w[1] + z[1] * w[0]];
+const cxProduct = defineProbe<{ a: number; b: number; w: number }, V2>({
+  id: 'algebra.complex-numbers/product', concept: 'algebra.complex-numbers', pattern: 'place-point', prompt: 'Where does z · w land?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const a = r.pick([-2, -1, 1, 2]), b = r.pick([-2, -1, 1, 2]), w = r.int(0, CX_W.length - 1), [c, d] = CX_W[w]!, P = cxMul([a, b], [c, d]);
+      if (a * d - b * c !== 0 && Math.max(Math.abs(P[0]), Math.abs(P[1])) <= 5) return { a, b, w };
+    }
+  },
+  scene: ({ a, b, w }) => {
+    const [c, d] = CX_W[w]!;
+    return plot(CV, ...cxAxes(), { k: 'arrow', from: [0, 0], to: [a, b], role: 'accent', width: 2 }, { k: 'point', at: [a, b], role: 'accent', size: 7 }, cxLabel([a, b], `z = ${cx(a, b)}`, 'accent'),
+      { k: 'arrow', from: [0, 0], to: [c, d], role: 'given', width: 2 }, { k: 'point', at: [c, d], role: 'given', size: 6 }, cxLabel([c, d], `w = ${cx(c, d)}`, 'given'),
+      { k: 'text', at: [-3.6, 4.8], text: 'z · w = ?' });
+  },
+  widget: () => ({ k: 'point', start: [0, 0], snap: 1 }),
+  truth: ({ a, b, w }) => cxMul([a, b], CX_W[w]!),
+  reveal: ({ a, b, w }) => {
+    const W = CX_W[w]!, aw: V2 = [a * W[0], a * W[1]], P = cxMul([a, b], W), t0 = Math.atan2(b, a);
+    return [truthArrow([0, 0], aw), truthArrow(aw, P), truthPoint(P), cxLabel(P, `z·w = ${cx(P[0], P[1])}`, 'truth', 17),
+      { k: 'arc', c: [0, 0], r: 0.9, a0: t0, a1: t0 + Math.atan2(W[1], W[0]), role: 'truth', label: '+ angle of w' }];
+  },
+  hints: ({ a, b, w }) => {
+    const W = CX_W[w]!, biw: V2 = [-b * W[1], b * W[0]];
+    return [
+      [ring([a, b]), ring(W)],
+      [note([-3.6, 3.8], `${n(a)}·w ${b < 0 ? '−' : '+'} ${cx(0, Math.abs(b))}·w`)],
+      [mark([a * W[0], a * W[1]], `${n(a)}·w`)],
+      [nudge([0, 0], biw, `${cx(0, b)}·w`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { a, b, w }) => { const [c, d] = CX_W[w]!; return b * d !== 0 && p[0] === a * c + b * d && p[1] === a * d + b * c; }, hint: () => [note([3.4, -4.8], 'i · i = −1')] },
+    { test: (p, { a, b, w }) => { const [c, d] = CX_W[w]!; return p[0] === a + c && p[1] === b + d; }, hint: () => [note([3.4, -4.8], 'that is z + w')] },
+    { test: (p, { a, b, w }) => { const [c, d] = CX_W[w]!; return p[0] === a * c && p[1] === b * d; }, hint: () => [note([3.4, -4.8], 'multiply out: 4 parts')] },
+  ],
+});
+
+// The conjugate z̄ = a − bi: the mirror image of z in the Re axis.
+const cxConj = defineProbe<{ a: number; b: number }, V2>({
+  id: 'algebra.complex-numbers/conjugate', concept: 'algebra.complex-numbers', pattern: 'place-point', prompt: 'Where is the conjugate z̄?', difficulty: 1,
+  generate: (r) => ({ a: r.sign() * r.int(1, 4), b: r.sign() * r.int(1, 4) }),
+  // Texts sit on the side away from z (x opposite to a), so they never cover z, z̄ or their labels.
+  scene: ({ a, b }) => plot(CV, ...cxAxes(), { k: 'arrow', from: [0, 0], to: [a, b], role: 'accent', width: 2 }, { k: 'point', at: [a, b], role: 'accent', size: 7 },
+    cxLabel([a, b], `z = ${cx(a, b)}`, 'accent'), { k: 'text', at: [-Math.sign(a) * 3.4, Math.sign(b) * 4.6], text: 'z̄ = ?' }),
+  widget: () => ({ k: 'point', start: [0, 0], snap: 1 }),
+  truth: ({ a, b }) => [a, -b],
+  reveal: ({ a, b }) => [seg([a, b], [a, -b], 'truth', true, 2), truthArrow([0, 0], [a, -b]), truthPoint([a, -b]), cxLabel([a, -b], `z̄ = ${cx(a, -b)}`, 'truth', 17),
+    truthText([-Math.sign(a) * 3.4, -Math.sign(b) * 4.6], `z + z̄ = ${n(2 * a)}`, 16)],
+  hints: ({ a, b }) => [
+    [seg([-5.5, 0], [5.5, 0], 'hint', false, 3), note([-Math.sign(a) * 3.6, Math.sign(b) * 0.5], 'mirror line', 15)],
+    [seg([a, -5.5], [a, 5.5], 'hint', true)],
+    [mark([a, 0], `Re = ${n(a)}`)],
+    [nudge([a, 0], [a, -b * 0.6], b > 0 ? 'down' : 'up')],
+  ],
+  misconceptions: [
+    { test: (p, { a, b }) => p[0] === -a && p[1] === b, hint: ({ a, b }) => [note([-Math.sign(a) * 3.4, -Math.sign(b) * 4.6], 'mirror in Re, not Im')] },
+    { test: (p, { a, b }) => p[0] === -a && p[1] === -b, hint: ({ a, b }) => [note([-Math.sign(a) * 3.4, -Math.sign(b) * 4.6], 'only the i part flips')] },
+  ],
+});
+
+// z · z̄ = (a + bi)(a − bi) = a² + b²: always a real number (the squared length of z).
+const cxTimesConj = defineProbe<{ a: number; b: number }, number>({
+  id: 'algebra.complex-numbers/times-conjugate', concept: 'algebra.complex-numbers', pattern: 'set-value', prompt: 'What real number is z times z̄?', difficulty: 2,
+  generate: (r) => ({ a: r.sign() * r.int(1, 4), b: r.sign() * r.int(1, 4) }),
+  scene: ({ a, b }) => plot(CV, ...cxAxes(),
+    { k: 'arrow', from: [0, 0], to: [a, b], role: 'accent', width: 2 }, cxLabel([a, b], `z = ${cx(a, b)}`, 'accent'),
+    { k: 'arrow', from: [0, 0], to: [a, -b], role: 'given', width: 2 }, cxLabel([a, -b], `z̄ = ${cx(a, -b)}`, 'given'),
+    { k: 'text', at: [a > 0 ? -3.4 : 3.4, 4.8], text: 'z · z̄ = ?' }),
+  widget: () => ({ k: 'value', min: 0, max: 32, step: 1, display: 'slider', start: 0 }),
+  truth: ({ a, b }) => a * a + b * b,
+  reveal: ({ a, b }) => [seg([0, 0], [a, 0], 'truth', true, 2), seg([a, 0], [a, b], 'truth', true, 2),
+    truthText([a / 2, b > 0 ? -0.5 : 0.5], String(Math.abs(a)), 16), truthText([a + (a > 0 ? 0.45 : -0.45), b / 2], String(Math.abs(b)), 16),
+    truthText([a > 0 ? -3.4 : 3.4, 3.7], `${a * a} + ${b * b} = ${a * a + b * b}`, 18)],
+  hints: ({ a, b }) => [
+    [ring([a, b]), ring([a, -b])],
+    [note([a > 0 ? -3.4 : 3.4, 3.8], `(${cx(a, b)})(${cx(a, -b)})`, 16)],
+    [note([a > 0 ? -3.4 : 3.4, 2.9], 'middle terms cancel', 16)],
+    [note([a > 0 ? -3.4 : 3.4, 2.0], `−(${cx(0, b)})² = ${b * b}`, 16)],
+  ],
+  misconceptions: [
+    { test: (p, { a, b }) => p === Math.abs(a * a - b * b) && a * a !== b * b, hint: ({ a }) => [note([a > 0 ? -3.4 : 3.4, -4.8], 'i² = −1 flips it', 16)] },
+    { test: (p, { a, b }) => p === Math.abs(2 * a) || p === 2 * Math.abs(b), hint: ({ a }) => [note([a > 0 ? -3.4 : 3.4, -4.8], 'times, not plus', 16)] },
+  ],
 });
 
 // ═════════════ algebra.onto-one-to-one ═════════════
@@ -1675,26 +2031,35 @@ const parMatch = defineProbe<{ target: number; opts: number[]; answer: number },
 });
 
 // ═════════════ algebra.cartesian-product ═════════════
-const cpMissing = defineProbe<{ A: number[]; B: number[]; miss: [number, number] }, V2>({
-  id: 'algebra.cartesian-product/missing-pair', concept: 'algebra.cartesian-product', pattern: 'place-point', prompt: 'Place the pair that is missing.', difficulty: 1,
+// A few pairs of A × B are drawn at scattered places, plus one dot that is NOT a pair (one coordinate is outside
+// its set): finding it means checking "first from A, second from B" for each dot, not spotting a hole in a grid.
+const cpMissing = defineProbe<{ A: number[]; B: number[]; shown: V2[]; odd: V2 }, V2>({
+  id: 'algebra.cartesian-product/missing-pair', concept: 'algebra.cartesian-product', pattern: 'place-point', prompt: 'Drag onto the dot not in A × B.', difficulty: 1,
   generate: (r) => {
-    const A = distinct(r, 3, 1, 5).sort((a, b) => a - b), B = distinct(r, r.int(2, 3), 1, 4).sort((a, b) => a - b);
-    return { A, B, miss: [r.pick(A), r.pick(B)] };
+    for (;;) {
+      const A = distinct(r, 3, 1, 5).sort((a, b) => a - b), B = distinct(r, r.int(2, 3), 1, 4).sort((a, b) => a - b);
+      const all = A.flatMap((a) => B.map((b): V2 => [a, b])), shown = r.shuffle(all).slice(0, r.int(3, Math.min(5, all.length - 1)));
+      const notA = range(1, 5).filter((x) => !A.includes(x)), notB = range(1, 4).filter((y) => !B.includes(y));
+      const odd: V2 = notB.length > 0 && (r() < 0.5 || notA.length === 0) ? [r.pick(A), r.pick(notB)] : [r.pick(notA), r.pick(B)];
+      // the odd dot sits among the pairs (its column or row is used), never alone at the edge
+      if (shown.some((p) => p[0] === odd[0] || p[1] === odd[1])) return { A, B, shown, odd };
+    }
   },
-  scene: ({ A, B, miss }) => plot([-1.4, -1.4, 9.4, 5.4],
+  scene: ({ A, B, shown, odd }) => plot([-1.4, -1.4, 9.4, 5.4],
     ...A.map((a): El2 => ({ k: 'point', at: [a, 0], role: 'accent', size: 7 })), ...B.map((b): El2 => ({ k: 'point', at: [0, b], role: 'accent', size: 7 })),
-    { k: 'dots', pts: A.flatMap((a) => B.map((b): V2 => [a, b])).filter(([a, b]) => !(a === miss[0] && b === miss[1])), role: 'given', size: 6 },
+    { k: 'dots', pts: [...shown, odd].sort((p, q) => p[0] - q[0] || p[1] - q[1]), role: 'given', size: 7 },
     { k: 'text', at: [3.2, 4.9], text: `A = {${A.join(', ')}}` }, { k: 'text', at: [-0.6, 4.9], text: `B = {${B.join(', ')}}`, role: 'accent' }),
   widget: () => ({ k: 'point', start: [7.5, 0.6], snap: 1 }),
-  truth: ({ miss }) => [miss[0], miss[1]],
-  reveal: ({ miss }) => [truthPoint([miss[0], miss[1]], `(${miss[0]}, ${miss[1]})`)],
-  hints: ({ A, miss }) => [
-    A.map((a) => ring([a, 0], 0.3)),
-    [note([7.6, 3.6], 'each a, every b')],
-    [seg([miss[0], -1.4], [miss[0], 5.4], 'hint', true)],
-    [seg([-1.4, miss[1]], [6.4, miss[1]], 'hint', true)],
+  truth: ({ odd }) => odd,
+  reveal: ({ A, B, odd }) => [{ k: 'dots', pts: A.flatMap((a) => B.map((b): V2 => [a, b])), role: 'truth', size: 4 }, { k: 'circle', c: odd, r: 0.35, role: 'truth' },
+    truthText([7.4, 2.4], A.includes(odd[0]) ? `${odd[1]} ∉ B` : `${odd[0]} ∉ A`)],
+  hints: ({ A, B, odd }) => [
+    [...A.map((a) => ring([a, 0], 0.3)), ...B.map((b) => ring([0, b], 0.3))],
+    [note([7.4, 3.6], '(a, b): a ∈ A, b ∈ B')],
+    [...A.map((a) => seg([a, -1.4], [a, 5.4], 'hint', true, 1)), ...B.map((b) => seg([-1.4, b], [9.4, b], 'hint', true, 1))],
+    [A.includes(odd[0]) ? mark([0, odd[1]], `${odd[1]} ∉ B`) : mark([odd[0], 0], `${odd[0]} ∉ A`)],
   ],
-  misconceptions: [{ test: (p, { miss }) => miss[0] !== miss[1] && p[0] === miss[1] && p[1] === miss[0], hint: () => [note([7.6, 2.6], 'a goes across')] }],
+  misconceptions: [{ test: (p, { A, B }) => A.includes(p[0]) && B.includes(p[1]), hint: (_i, p) => [note([7.4, 1.4], p ? `(${p[0]}, ${p[1]}) is a pair` : 'that is a pair')] }],
 });
 
 type RectKind = 'right' | 'swap' | 'strip' | 'corners';
@@ -1784,7 +2149,7 @@ const psSub = defineProbe<{ x1: number; x2: number }, number>({
     return [
       [tbox([-5.5, -5.5, 5.5, 5.5], [3.4, 4.9], `y = ${lin(1, m)}`)],
       [clipCurve((x) => x + m, -5.5, 5.5, -5.5, 5.5, 'hint')],
-      [brk(-5, 5, x1 - 1, x1 + 1)],
+      [offBrk(-5, 5, x1, 2, x1 - x2)],
       [note([0, -4.9], `2x²${m === 0 ? '' : ` ${m > 0 ? '+' : '−'} ${Math.abs(2 * m)}x`} − ${Math.abs(m * m - R)} = 0`)],
     ];
   },
@@ -1849,11 +2214,14 @@ const hpPick = defineProbe<{ a: number; b: number; c: number; op: '>' | '<'; ord
     const [P, Q] = lineIn(a, b, c, [-4.5, -4.5, 4.5, 4.5]);
     const tp: V2 = ([[0, 0], [1, 0], [0, 1], [2, 2]] as V2[]).find((p) => a * p[0] + b * p[1] !== c)!;
     const v = a * tp[0] + b * tp[1], ok = op === '>' ? v > c : v < c;
+    // H4 arrow from the test point well into the true side (unit normal toward where it holds), label beyond its tip.
+    const nn = Math.hypot(a, b), s = op === '>' ? 1 : -1, u: V2 = [(s * a) / nn, (s * b) / nn], dist = Math.abs(v - c) / nn;
+    const go = ok ? 1.2 : dist + 1.2, T: V2 = [clamp(tp[0] + u[0] * go, -3.8, 3.8), clamp(tp[1] + u[1] * go, -3.8, 3.8)];
     return [
       [seg(P, Q, 'hint', true), lbl([Q[0] - 1.4, Q[1]], 'boundary', 'hint')],
       [mark(tp, `test (${tp[0]}, ${tp[1]})`)],
       [note([1.8, -3.9], `${n(v)} ${op} ${n(c)}? ${ok ? 'yes' : 'no'}`)],
-      [ring(tp, 0.5), note([tp[0], tp[1] - 0.8], ok ? 'shade this side' : 'other side')],
+      [ring(tp, 0.5), nudge(tp, T), note([clamp(T[0] + u[0] * 0.7, -3.3, 3.3), clamp(T[1] + u[1] * 0.7, -4.0, 4.0)], 'shade this side')],
     ];
   },
   misconceptions: [
@@ -1867,11 +2235,12 @@ interface Cons { a: number; b: number; c: number; t: string }
 const holds = (k: Cons, p: V2) => k.a * p[0] + k.b * p[1] >= k.c - 1e-9;
 function triangle(r: Rng): { cons: Cons[]; verts: V2[] } {
   const flip = r() < 0.5, L = r.int(3, 4);
+  // p, q ≠ 0: no boundary may lie on a plot axis, where it would read as part of the axis
   if (!flip) {
-    const p = r.int(-3, 0), q = r.int(-3, 0), s = p + q + L;
+    const p = r.int(-3, -1), q = r.int(-3, -1), s = p + q + L;
     return { cons: [{ a: 1, b: 0, c: p, t: `x ≥ ${n(p)}` }, { a: 0, b: 1, c: q, t: `y ≥ ${n(q)}` }, { a: -1, b: -1, c: -s, t: `x + y ≤ ${n(s)}` }], verts: [[p, q], [p + L, q], [p, q + L]] };
   }
-  const p = r.int(0, 3), q = r.int(0, 3), s = p + q - L;
+  const p = r.int(1, 3), q = r.int(1, 3), s = p + q - L;
   return { cons: [{ a: -1, b: 0, c: -p, t: `x ≤ ${n(p)}` }, { a: 0, b: -1, c: -q, t: `y ≤ ${n(q)}` }, { a: 1, b: 1, c: s, t: `x + y ≥ ${n(s)}` }], verts: [[p, q], [p - L, q], [p, q - L]] };
 }
 const centroid = (v: V2[]): V2 => [sum(v.map((p) => p[0])) / 3, sum(v.map((p) => p[1])) / 3];
@@ -1914,11 +2283,14 @@ const hpFlip = defineProbe<{ cons: Cons[]; verts: V2[]; j: number; order: number
   hints: ({ cons, verts, j }) => {
     const C = centroid(verts), k = cons[j]!, nn = Math.hypot(k.a, k.b), d = (k.a * C[0] + k.b * C[1] - k.c) / nn;
     const X: V2 = [C[0] - (k.a / nn) * d, C[1] - (k.b / nn) * d];
+    // H3 shades (unnamed) the side of the crossed line where its inequality fails; H4 names the line.
+    const [P, Q] = lineIn(k.a, k.b, k.c, HP5);
     return [
       [ring(C)],
       [ring(X, 0.4), note([0, 4.4], 'which line crossed?')],
-      [note([0, -4.4], k.a === 0 ? 'flat line: y = …' : k.b === 0 ? 'upright line: x = …' : 'slanted: x + y')],
-      [seg(...lineIn(k.a, k.b, k.c, HP5), 'hint', true)],
+      [{ k: 'polyline', pts: halfBox(-k.a, -k.b, -k.c, HP5), closed: true, fill: true, role: 'hint', opacity: 0.35 },
+        note([clamp(X[0] - (k.a / nn) * 2.3, -4.2, 4.2), clamp(X[1] - (k.b / nn) * 2.3, -4.5, 4.5)], 'fails here')],
+      [seg(P, Q, 'hint', true), lbl([(P[0] * 0.3 + Q[0] * 0.7), (P[1] * 0.3 + Q[1] * 0.7)], k.t, 'hint')],
     ];
   },
   misconceptions: [{ test: (p, { j, order }) => order[p] !== j, hint: () => [note([0, 3.7], 'one line crossed')] }],
@@ -1955,7 +2327,7 @@ const logProduct = defineProbe<{ a: number; b: number }, number>({
   hints: ({ a, b }) => [
     [mark([a, 0], `ln e${sup(a)} = ${a}`)],
     [note([3.5, 1.2], '× becomes +')],
-    [brk(-3, 10, a + b - 2, a + b + 2)],
+    [offBrk(-3, 10, a + b, 3, a * b)],
     hop(a, a + b, 'hint'),
   ],
   misconceptions: [
@@ -1985,11 +2357,11 @@ const logDomain = defineProbe<{ h: number; flip: boolean }, [number, number]>({
 
 void scramble;
 export const probes = [
-  varShift, varFollow, exprLine, exprSquare, distArea, distExpand, solveBalance, solveUndo, ineqPaint, ineqCount,
-  sumStack, sumPick, setsDrop, setsCount, coordPlace, coordRead, fnMachine, fnPlot, graphLine, graphAbs,
+  varShift, varFollow, exprLine, exprSquare, exprBrackets, distArea, distExpand, distSigned, solveBalance, solveUndo, ineqPaint, ineqCount,
+  sumStack, sumPick, setsDrop, setsCount, setsSubset, setsMeet, coordPlace, coordRead, fnMachine, fnPlot, fnOneOut, graphLine, graphAbs,
   slopeRise, slopeNext, linAt, linPick, sysCross, sysTowers, quadVertex, quadSketch, qfCount, qfRoot,
   polyPick, polyBends, compMachines, compNotation, invInput, invMirror, incPick, incBetween, mapArrow, mapWhich,
-  expBars, expSketch, eulerLimit, eulerCompound, seqLimit, seqNext, seriesStack, seriesZigzag, cxTimesI, cxPowers,
+  expBars, expSketch, eulerLimit, eulerCompound, seqLimit, seqNext, seriesStack, seriesZigzag, cxTimesI, cxPowers, cxProduct, cxConj, cxTimesConj,
   ontoPick, ontoSquare, ontoWrap, parPlace, parSketch, parMatch, cpMissing, cpRect, cpCount, psCross, psSub, psMax,
   hpPick, hpRegion, hpFlip, logSketch, logProduct, logDomain,
 ];

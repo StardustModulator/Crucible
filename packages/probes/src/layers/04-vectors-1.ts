@@ -64,6 +64,13 @@ const lattice = (u: V2, v: V2, k = 4, role: Role = 'hint'): El2[] => {
   return out;
 };
 const angOf = (v: readonly number[]) => Math.atan2(v[1]!, v[0]!);
+/** A spot 0.65 off the point m, square to d, on the side farther from `avoid` (another label's centre). */
+const awayFrom = (m: V2, d: readonly number[], avoid: V2): V2 => {
+  const nn = perp2(normalize(d)), p: V2 = [m[0] + 0.65 * nn[0], m[1] + 0.65 * nn[1]], q: V2 = [m[0] - 0.65 * nn[0], m[1] - 0.65 * nn[1]];
+  return dist(p, avoid) >= dist(q, avoid) ? p : q;
+};
+/** Unit normal of the edge a → a + b, pointing away from the origin (the outside of triangle 0, a, a + b). */
+const outN = (a: readonly number[], b: readonly number[]): V2 => { const nn = perp2(normalize(b)); return P2(scale(nn, dot(nn, a) < 0 ? -1 : 1)); };
 const deg = (r: number) => Math.round((r * 180) / PI);
 
 // Picture panels for pick-picture probes: the main stage shows all four as A–D, each choice card one.
@@ -81,6 +88,8 @@ const panelScene = (pics: Pic[], s = 0.95): Scene2 => scene2([-14.1, -4.3, 14.1,
     ...pic(PANEL_O[k]!, s),
   ]));
 const miniScene = (pic: Pic): Scene2 => scene2([-3.2, -3.2, 3.2, 3.2], ...pic([0, 0], 1));
+/** The dashed edge of a panel's window (±2.9): a region that reaches it goes on beyond it. */
+const windowEdge = (o: V2, s: number): El2 => ({ k: 'polyline', pts: rect(-2.9, -2.9, 2.9, 2.9).map((p) => T(o, s, p)), role: 'fixed', closed: true, width: 1, dash: true });
 /** Mini axes for a panel. */
 const miniAxes = (o: V2, s: number): El2[] => [seg(T(o, s, [-2.9, 0]), T(o, s, [2.9, 0]), 'fixed', false, 1), seg(T(o, s, [0, -2.9]), T(o, s, [0, 2.9]), 'fixed', false, 1)];
 
@@ -127,7 +136,10 @@ function twoArrows(r: Rng, m: number, minAng = 25): [V2, V2] {
 const inView = (p: readonly number[], v: View, pad = 0.4) => p[0]! >= v[0] + pad && p[0]! <= v[2] - pad && p[1]! >= v[1] + pad && p[1]! <= v[3] - pad;
 
 // ═════════════ vectors.arrows ═════════════
+// v sits in the left half and each card repeats it there, next to the candidate in the right half: the card is
+// the main grid at one scale, so lengths compare inside one picture (cards are drawn smaller than the stage).
 type SameI = { v: V2; tail: V2; cands: V2[]; tails: V2[]; answer: number; kinds: string[] };
+const SAME_V: View = [-6.2, -3.4, 6.2, 3.4];
 const arrowsSame = defineProbe<SameI, number>({
   id: 'vectors.arrows/same-arrow', concept: 'vectors.arrows', pattern: 'pick-picture', prompt: 'Which arrow is the same vector?', difficulty: 1,
   generate: (r) => {
@@ -136,26 +148,36 @@ const arrowsSame = defineProbe<SameI, number>({
     const all: V2[] = [[a, b], [-a, -b], [b, a], [a + Math.sign(a), b]], kinds = ['same', 'flip', 'swap', 'long'];
     const { options, answer } = shuffled(r, 0, [1, 2, 3]);
     const cands = options.map((k) => all[k]!);
-    const tails = cands.map((c): V2 => [-Math.round(c[0] / 2) + r.int(-1, 1), -Math.round(c[1] / 2) + r.int(-1, 1)]);
-    return { v: [a, b], tail: [-Math.round(a / 2) - 1, -Math.round(b / 2)], cands, tails, answer, kinds: options.map((k) => kinds[k]!) };
+    // candidates: tail and tip inside x ∈ [0, 5.5], y ∈ [−3, 3] (right half); v: x ∈ [−5, −2] (left half)
+    const tails = cands.map((c): V2 => {
+      const xs = [0, 1, 2, 3, 4, 5].filter((x) => Math.min(x, x + c[0]) >= 0 && Math.max(x, x + c[0]) <= 5.5);
+      const ys = [-3, -2, -1, 0, 1, 2, 3].filter((y) => Math.min(y, y + c[1]) >= -3 && Math.max(y, y + c[1]) <= 3 && Math.abs(y + c[1] / 2) <= 1);
+      return [r.pick(xs), r.pick(ys)];
+    });
+    const tail: V2 = [-3 - Math.round(a / 2), -Math.round(b / 2) + r.pick([-1, 0, 0, 1].filter((j) => Math.abs(j - Math.round(b / 2) + b) <= 3 && Math.abs(j - Math.round(b / 2)) <= 3))];
+    return { v: [a, b], tail, cands, tails, answer, kinds: options.map((k) => kinds[k]!) };
   },
-  scene: ({ v, tail }) => G([-5, -3.6, 5, 3.6], arr(tail, P2(add(tail, v)), 'given', 'v')),
-  widget: ({ cands, tails }) => ({ k: 'choice', options: cands.map((c, k) => G([-4, -3.2, 4, 3.2], arr(tails[k]!, P2(add(tails[k]!, c)), 'accent'))) }),
+  scene: ({ v, tail }) => G(SAME_V, arr(tail, P2(add(tail, v)), 'given', 'v')),
+  widget: ({ v, tail, cands, tails }) => ({ k: 'choice', options: cands.map((c, k) => G(SAME_V, arr(tail, P2(add(tail, v)), 'given', 'v', 2), arr(tails[k]!, P2(add(tails[k]!, c)), 'accent'))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ v, tail }) => [truthArrow(tail, P2(add(tail, v)), fmtV(v))],
+  // the right card's arrow (dashed, where the card drew it) slides tail to tail onto v without turning or stretching
+  reveal: ({ v, tail, tails, answer }) => {
+    const t = tails[answer]!;
+    return [{ k: 'arrow', from: t, to: P2(add(t, v)), role: 'truth', width: 2.5, dash: true }, arr(t, tail, 'truth', 'slide', 1.5), truthArrow(tail, P2(add(tail, v)), fmtV(v))];
+  },
   hints: ({ v, tail }) => {
     const tip = P2(add(tail, v)), mid: V2 = [tail[0] + v[0], tail[1]];
     return [
       [ring(tail), ring(tip)],
-      [ring(tail), note([0, 3.1], 'length + direction')],
+      [ring(tail), note([0, 3.0], 'length + direction')],
       [nudge(tail, mid, n(v[0]))],
       [nudge(mid, tip, n(v[1]))],
     ];
   },
   misconceptions: [
-    { test: (p, i) => i.kinds[p] === 'flip', hint: () => [note([0, -3.1], 'points backwards')] },
-    { test: (p, i) => i.kinds[p] === 'swap', hint: () => [note([0, -3.1], 'x and y swapped')] },
-    { test: (p, i) => i.kinds[p] === 'long', hint: ({ v, tail }) => [note([0, -3.1], 'count the steps'), nudge(tail, [tail[0] + v[0], tail[1]], n(v[0]))] },
+    { test: (p, i) => i.kinds[p] === 'flip', hint: () => [note([0, -3.0], 'points backwards')] },
+    { test: (p, i) => i.kinds[p] === 'swap', hint: () => [note([0, -3.0], 'x and y swapped')] },
+    { test: (p, i) => i.kinds[p] === 'long', hint: ({ v, tail }) => [note([0, -3.0], 'count the steps'), nudge(tail, [tail[0] + v[0], tail[1]], n(v[0]))] },
   ],
 });
 
@@ -170,9 +192,10 @@ const arrowsSlide = defineProbe<SlideI, V2>({
     }
   },
   scene: ({ v, P, Q }) => G(VIEW, arr(P, P2(add(P, v)), 'given', 'v'), dot2(Q, 'accent', 'Q', 7)),
-  widget: ({ Q }) => ({ k: 'point', start: Q, snap: 0.5 }),
+  widget: () => ({ k: 'point', start: [0, -4], snap: 0.5 }),
   truth: ({ v, Q }) => P2(add(Q, v)),
-  reveal: ({ v, Q }) => [truthArrow(Q, P2(add(Q, v)), 'v'), truthPoint(P2(add(Q, v)))],
+  // the slide P → Q moves tail and tip by the same step: a parallelogram
+  reveal: ({ v, P, Q }) => [seg(P, Q, 'truth', true, 1.5), seg(P2(add(P, v)), P2(add(Q, v)), 'truth', true, 1.5), truthArrow(Q, P2(add(Q, v)), 'v'), truthPoint(P2(add(Q, v)))],
   hints: ({ v, P, Q }) => [
     [ring(P), ring(P2(add(P, v)))],
     [ring(Q), note([Q[0], Q[1] - 0.7], 'copy the steps', 14)],
@@ -201,7 +224,12 @@ const addTipTail = defineProbe<AddI, V2>({
   scene: ({ a, b, S }) => G(VIEW, arr([0, 0], a, 'given', 'a'), arr(S, P2(add(S, b)), 'accent', 'b')),
   widget: () => ({ k: 'point', start: [0, 0], snap: 0.5 }),
   truth: ({ a, b }) => P2(add(a, b)),
-  reveal: ({ a, b }) => [truthArrow(a, P2(add(a, b)), 'b'), truthArrow([0, 0], P2(add(a, b)), 'a + b')],
+  // both arrows end at the same tip, so each is labelled at its middle, on the outside of the triangle 0, a, a + b
+  reveal: ({ a, b }) => {
+    const s = P2(add(a, b)), ns = perp2(normalize(s)), away = dot(ns, a) > 0 ? -1 : 1;
+    return [truthArrow(a, s), truthText(P2(add(add(a, scale(b, 0.5)), scale(outN(a, b), 0.45))), 'b', 16),
+      truthArrow([0, 0], s), truthText(P2(add(scale(s, 0.5), scale(ns, 0.55 * away))), 'a + b', 16)];
+  },
   hints: ({ a, b, S }) => [
     [ring(a)],
     [nudge(S, a, 'slide b here')],
@@ -231,7 +259,7 @@ const addParallelogram = defineProbe<{ a: V2; b: V2 }, V2>({
     [ring(a), ring(b)],
     [nudge(a, P2(add(a, scale(b, 0.45))), 'b from a')],
     [zone(P2(add(a, b)))],
-    [seg(a, P2(add(a, b)), 'hint', true), note(P2(add(a, scale(b, 0.5))), 'copy of b', 13)],
+    [seg(a, P2(add(a, b)), 'hint', true), note(awayFrom(P2(add(a, scale(b, 0.5))), b, P2(add(add(a, scale(b, 0.45)), [0.5, 0.2]))), 'copy of b', 13)],
   ],
   misconceptions: [
     { test: (p, { a, b }) => near(p, sub(a, b), 0.1) || near(p, sub(b, a), 0.1), hint: () => [note([0, 4], 'add, not subtract')] },
@@ -396,7 +424,7 @@ const unitPick = defineProbe<UPick, number>({
 // ═════════════ vectors.components ═════════════
 type CompI = { v: V2; Tl: V2; ax: 0 | 1 };
 const compStep = defineProbe<CompI, number>({
-  id: 'vectors.components/axis-step', concept: 'vectors.components', pattern: 'set-value', prompt: 'How many steps along that axis?', difficulty: 1,
+  id: 'vectors.components/axis-step', concept: 'vectors.components', pattern: 'set-value', prompt: 'Signed step along that axis?', difficulty: 1,
   generate: (r) => {
     for (;;) {
       const v: V2 = [r.sign() * r.int(1, 5), r.sign() * r.int(1, 4)], Tl: V2 = [r.int(-5, 5), r.int(-4, 4)];
@@ -407,9 +435,14 @@ const compStep = defineProbe<CompI, number>({
   scene: ({ v, Tl, ax }) => G(VIEW, arr(Tl, P2(add(Tl, v)), 'given', 'v'), txt([0, 4.0], `${ax ? 'y' : 'x'} step = ?`, 'accent', 20)),
   widget: () => ({ k: 'value', min: -6, max: 6, step: 1, start: 0, display: 'slider' }),
   truth: ({ v, ax }) => v[ax],
+  // the asked leg, then the other leg to the tip: v = x·x̂ + y·ŷ as a staircase
   reveal: ({ v, Tl, ax }) => {
     const e: V2 = ax ? [Tl[0], Tl[1] + v[1]] : [Tl[0] + v[0], Tl[1]];
-    return [arr(Tl, e, 'truth', n(v[ax]), 3)];
+    // each leg labelled at its middle, on the outside of the right triangle the two legs make with v
+    const m1 = P2(scale(add(Tl, e), 0.5)), o1: V2 = ax ? [-0.8 * Math.sign(v[0]), 0] : [0, -0.4 * Math.sign(v[1])];
+    const m2 = P2(scale(add(e, add(Tl, v)), 0.5)), o2: V2 = ax ? [0, 0.4 * Math.sign(v[1])] : [0.8 * Math.sign(v[0]), 0];
+    return [arr(Tl, e, 'truth', undefined, 3), truthText(P2(add(m1, o1)), `${ax ? 'y' : 'x'} = ${n(v[ax])}`, 16),
+      arr(e, P2(add(Tl, v)), 'truth', undefined, 1.6), truthText(P2(add(m2, o2)), `${ax ? 'x' : 'y'} = ${n(ax ? v[0] : v[1])}`, 13)];
   },
   hints: ({ v, Tl, ax }) => {
     const e: V2 = ax ? [Tl[0], Tl[1] + v[1]] : [Tl[0] + v[0], Tl[1]];
@@ -417,7 +450,7 @@ const compStep = defineProbe<CompI, number>({
     const lo = v[ax] - 1 - (Math.abs(v[ax]) % 2);
     return [
       [ring(Tl), ring(P2(add(Tl, v)))],
-      [nudge(Tl, P2(add(Tl, ax ? [0, d * 0.9] : [d * 0.9, 0])), word)],
+      [nudge(Tl, P2(add(Tl, ax ? [0, d * 0.5] : [d * 0.5, 0])), word)],
       [note([0, -4.0], `${n(lo)} to ${n(lo + 3)}`, 15)],
       [seg(Tl, e, 'hint', true, 2.5)],
     ];
@@ -490,7 +523,10 @@ const spaceAdd = defineProbe<{ a: V3; b: V3 }, V3>({
   widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.5 }),
   truth: ({ a, b }) => P3(add(a, b)),
   tolerance: 0.25,
-  reveal: ({ a, b }) => [ar3(a, P3(add(a, b)), 'truth', 'b'), ar3(O3, P3(add(a, b)), 'truth', 'a + b')],
+  reveal: ({ a, b }) => {
+    const out = sub(a, scale(normalize(b), dot(a, normalize(b)))), o = norm(out) > 1e-9 ? scale(normalize(out), 0.3) : [0, 0, 0.3];
+    return [ar3(a, P3(add(a, b)), 'truth'), { k: 'text3', at: P3(add(add(a, scale(b, 0.5)), o)), text: 'b', role: 'truth' }, ar3(O3, P3(add(a, b)), 'truth', 'a + b')];
+  },
   hints: ({ a, b }) => [
     [ring3(a, 0.3)],
     [nudge3(a, lerp3(a, add(a, b), 0.45), 'b from a')],
@@ -561,16 +597,22 @@ const probesA = [arrowsSame, arrowsSlide, addTipTail, addParallelogram, scaleFli
 
 // ═════════════ vectors.span ═════════════
 type SpanI = { u: V2; v: V2; par: boolean; kinds: string[]; answer: number };
+/** The wedge {a·u + b·v : a, b ≥ 0} (u, v less than half a turn apart) cut to the square [−R, R]²: unbounded
+ *  regions run to the panel's edge, only bounded shapes show an edge of their own. `flip` gives the opposite wedge. */
+const wedgeIn = (u: readonly number[], v: readonly number[], R: number, flip = 1): V2[] => {
+  const sg = (cross2(u, v) < 0 ? -1 : 1) * flip;
+  return clipHalf(clipHalf(rect(-R, -R, R, R), scale(perp2(P2(u)), sg), [0, 0]), scale(perp2(P2(v)), -sg), [0, 0]);
+};
 const regionPic = (kind: string, u: V2, v: V2): Pic => (o, s) => {
   const sc = 2.3 / Math.max(norm(u), norm(v)), uu = P2(scale(u, sc)), vv = P2(scale(v, sc)), ue = normalize(u);
   const R = 2.9, reg: El2[] = [];
   if (kind === 'plane') reg.push(poly(rect(-R, -R, R, R).map((p) => T(o, s, p)), 'accent', true, true, 1));
   if (kind === 'line') reg.push(seg(T(o, s, scale(ue, -R)), T(o, s, scale(ue, R)), 'accent', false, 7));
   if (kind === 'ray') reg.push(seg(T(o, s, [0, 0]), T(o, s, scale(ue, R)), 'accent', false, 7));
-  if (kind === 'wedge') reg.push(poly(sectorPts([0, 0], R, angOf(u), wrap(angOf(v) - angOf(u))).map((p) => T(o, s, p)), 'accent', true, true, 1));
+  if (kind === 'wedge') reg.push(poly(wedgeIn(u, v, R).map((p) => T(o, s, p)), 'accent', true, true, 1));
   if (kind === 'para') reg.push(poly([[0, 0], uu, P2(add(uu, vv)), vv].map((p) => T(o, s, p)), 'accent', true, true, 1));
   if (kind === 'two') reg.push(dot2(T(o, s, uu), 'accent', undefined, 8), dot2(T(o, s, vv), 'accent', undefined, 8));
-  return [...miniAxes(o, s), ...reg, arr(T(o, s, [0, 0]), T(o, s, uu), 'given', 'u', 2.5), arr(T(o, s, [0, 0]), T(o, s, vv), 'given', 'v', 2.5)];
+  return [...miniAxes(o, s), ...reg, windowEdge(o, s), arr(T(o, s, [0, 0]), T(o, s, uu), 'given', 'u', 2.5), arr(T(o, s, [0, 0]), T(o, s, vv), 'given', 'v', 2.5)];
 };
 const spanShape = defineProbe<SpanI, number>({
   id: 'vectors.span/what-shape', concept: 'vectors.span', pattern: 'pick-picture', prompt: 'What can mixes of u and v reach?', difficulty: 2,
@@ -735,15 +777,37 @@ const dirDiagram = (D: V2, L1: number, L2: number, th: number, l1: string, l2: s
 const degTicks = (k: number, each: number): [number, string][] => Array.from({ length: k + 1 }, (_, i): [number, string] => [i, i % 2 === 0 ? `${i * each}°` : '']);
 const valTicks = (ys: number, max: number, every: number): [number, string][] => Array.from({ length: 2 * max + 1 }, (_, i) => i - max).filter((v) => v !== 0).map((v): [number, string] => [v * ys, v % every === 0 ? n(v) : '']);
 
-const dotSketch = defineProbe<{ L1: number; L2: number }, number[]>({
+type DsI = { L1: number; L2: number };
+const DS_D: V2 = [-4.9, 0.2];
+const dsTruth = ({ L1, L2 }: DsI) => samplesOf(0, 8, 33, (x) => YS * L1 * L2 * Math.cos(x * 45 * DEG));
+/** RMS bound for the u·v sketch: a quarter of the peak (the default 12 % of the pad lets half or 1.5× the height through when ‖u‖‖v‖ is small). */
+const dsTol = ({ L1, L2 }: DsI) => Math.max(0.25, 0.25 * YS * L1 * L2);
+const dotSketch = defineProbe<DsI, number[]>({
   id: 'vectors.dot/sketch-turn', concept: 'vectors.dot', pattern: 'sketch-curve', prompt: 'Turn v once round. Sketch u·v.', difficulty: 3,
   generate: (r) => { const [L1, L2] = r.pick([[1.5, 2], [2, 2], [1.5, 3], [2, 3], [3, 2], [2, 1.5], [3, 1.5]] as const); return { L1, L2 }; },
-  scene: ({ L1, L2 }) => scene2([-6, -3.7, 8.8, 3.7],
-    ...dirDiagram([-4.9, 0.2], L1, L2, 55, `‖u‖ = ${n(L1)}`, `‖v‖ = ${n(L2)}`),
+  scene: ({ L1, L2 }) => scene2([-7, -3.7, 8.8, 3.7],
+    ...dirDiagram(DS_D, L1, L2, 55, `‖u‖ = ${n(L1)}`, `‖v‖ = ${n(L2)}`),
     ...plotAxes(0, 8, -3.2, 3.2, degTicks(8, 45), valTicks(YS, 6, 2)), txt([0.55, 3.45], 'u·v', 'given', 15), txt([8.45, 0.35], 'θ', 'given', 15)),
   widget: () => ({ k: 'sketch', from: 0, to: 8, samples: 33, yMin: -3, yMax: 3 }),
-  truth: ({ L1, L2 }) => samplesOf(0, 8, 33, (x) => YS * L1 * L2 * Math.cos(x * 45 * DEG)),
-  reveal: ({ L1, L2 }) => [{ k: 'curve', f: (x) => YS * L1 * L2 * Math.cos(x * 45 * DEG), from: 0, to: 8, role: 'truth', width: 3 }],
+  truth: dsTruth,
+  // shape by RMS, and the peak and trough must sit near ±‖u‖‖v‖ (the height is the point, not just the wave)
+  judge: (p, i) => {
+    const m = YS * i.L1 * i.L2, rms = rmsTo(p, dsTruth(i));
+    return { ok: rms <= dsTol(i) && Math.abs(Math.max(...p) - m) <= 0.3 * m && Math.abs(Math.min(...p) + m) <= 0.3 * m, err: rms };
+  },
+  // u·v = ‖u‖ × (v's shadow on u): the shadow of the drawn v (55°), of v at 90° (none) and at 180° (full, backwards),
+  // each matched to its point on the curve; at 0° v lies along u and the curve tops out at ‖u‖‖v‖
+  reveal: ({ L1, L2 }) => {
+    const m = YS * L1 * L2, l = 0.6 * L2, D = DS_D, c55 = Math.cos(55 * DEG), tip = P2(add(D, scale(dir(55), l)));
+    const sh = (s: number): El2 => seg([D[0], D[1] - 0.13], [D[0] + s, D[1] - 0.13], 'truth', false, 5);
+    return [
+      { k: 'curve', f: (x) => m * Math.cos(x * 45 * DEG), from: 0, to: 8, role: 'truth', width: 3 },
+      seg(tip, [tip[0], D[1]], 'truth', true, 1.5), sh(l * c55), truthText([D[0] + (l * c55) / 2, D[1] - 0.42], 'shadow', 12),
+      arr(D, [D[0], D[1] + l], 'truth', '90°', 2), dot2(D, 'truth', undefined, 5),
+      arr(D, [D[0] - l, D[1]], 'truth', '180°', 2), sh(-l),
+      truthPoint([0, m], `${n(L1)}·${n(L2)}`), truthPoint([55 / 45, m * c55], '55°'), truthPoint([2, 0], '0'), truthPoint([4, -m], `−${n(L1)}·${n(L2)}`),
+    ];
+  },
   hints: ({ L1, L2 }) => {
     const m = YS * L1 * L2;
     return [
@@ -753,7 +817,11 @@ const dotSketch = defineProbe<{ L1: number; L2: number }, number[]>({
       [mark([0, m]), mark([4, -m]), mark([8, m])],
     ];
   },
-  misconceptions: [{ test: (p, { L1, L2 }) => rmsTo(p, samplesOf(0, 8, 33, (x) => YS * L1 * L2 * Math.sin(x * 45 * DEG))) < 0.72, hint: () => [note([4, 3.3], 'at 0°, aligned: biggest', 14)] }],
+  misconceptions: [
+    { test: (p, i) => rmsTo(p, samplesOf(0, 8, 33, (x) => YS * i.L1 * i.L2 * Math.sin(x * 45 * DEG))) <= dsTol(i), hint: () => [note([4, 3.3], 'at 0°, aligned: biggest', 14)] },
+    { test: (p, i) => { const m = YS * i.L1 * i.L2; return rmsTo(p.map((y) => y / Math.max(1e-9, Math.max(...p.map(Math.abs)))), dsTruth(i).map((y) => y / m)) <= 0.25 && Math.abs(Math.max(...p.map(Math.abs)) - m) > 0.3 * m; },
+      hint: ({ L1, L2 }) => [note([4, 3.3], `peak ‖u‖‖v‖ = ${n(L1 * L2)}`, 14)] },
+  ],
 });
 
 const dotSum = defineProbe<{ u: V2; v: V2 }, number>({
@@ -786,6 +854,8 @@ const dotSum = defineProbe<{ u: V2; v: V2 }, number>({
 
 // ═════════════ vectors.angle-between ═════════════
 const ABV: View = [-7.2, -3.6, 6.4, 3.8];
+/** +1 when v is counter-clockwise from u, −1 when clockwise: the side a faithful copy of the wedge opens to. */
+const cwSign = (u: readonly number[], v: readonly number[]) => (cross2(u, v) < 0 ? -1 : 1);
 const angDial = defineProbe<{ u: V2; v: V2; D: V2 }, number>({
   id: 'vectors.angle-between/copy-angle', concept: 'vectors.angle-between', pattern: 'set-angle', prompt: 'Set the angle between u and v.', difficulty: 2,
   generate: (r) => {
@@ -796,19 +866,26 @@ const angDial = defineProbe<{ u: V2; v: V2; D: V2 }, number>({
   },
   scene: ({ u, v, D }) => scene2(ABV, gridEl, arr(D, P2(add(D, u)), 'given', `u ${fmtV(u)}`), arr(D, P2(add(D, v)), 'accent', `v ${fmtV(v)}`),
     seg([3.2, -1], [5.9, -1], 'given', false, 3), txt([5.7, -1.4], 'u', 'given', 15), dot2([3.2, -1], 'given'), txt([3.7, 3.2], 'copy θ here', 'given', 16)),
-  widget: () => ({ k: 'angle', center: [3.2, -1], start: 0, radius: 2.7 }),
-  truth: ({ u, v }) => angleBetween(u, v),
-  reveal: ({ u, v }) => [{ k: 'polyline', pts: sectorPts([3.2, -1], 1.2, 0, angleBetween(u, v)), closed: true, fill: true, role: 'truth' }, arr([3.2, -1], P2(add([3.2, -1], scale(dir(deg(angleBetween(u, v))), 2.7))), 'truth', `${deg(angleBetween(u, v))}°`, 3)],
+  widget: () => ({ k: 'angle', center: [3.2, -1], start: PI, radius: 2.7 }),
+  // the copy on the picture's side; either side is judged right, so near 30°/150° truth names the side whose
+  // 60° neighbour is not the mirror copy (a turn of 60° away from the answer must stay wrong)
+  truth: ({ u, v }) => { const t = angleBetween(u, v) * cwSign(u, v); return angleDiff(t + PI / 3, -t) <= 9 * DEG ? -t : t; },
+  // the angle between two arrows has no turning sense: a copy on either side of the reference line is right
+  judge: (p, { u, v }) => { const th = angleBetween(u, v), e = Math.min(angleDiff(p, th), angleDiff(p, -th)); return { ok: e <= 8 * DEG, err: e }; },
+  reveal: ({ u, v }) => {
+    const th = angleBetween(u, v) * cwSign(u, v);
+    return [{ k: 'polyline', pts: sectorPts([3.2, -1], 1.2, 0, th), closed: true, fill: true, role: 'truth' }, arr([3.2, -1], P2(add([3.2, -1], scale(dir(th / DEG), 2.7))), 'truth', `${deg(Math.abs(th))}°`, 3)];
+  },
   hints: ({ u, v, D }) => {
-    const th = angleBetween(u, v), d = dot(u, v);
+    const th = angleBetween(u, v) * cwSign(u, v), d = dot(u, v);
     return [
       [ring(D, 0.6)],
       [note([3.7, 2.5], d > 0 ? 'u·v > 0: acute' : d < 0 ? 'u·v < 0: obtuse' : 'u·v = 0: square', 15)],
-      [poly(sectorPts([3.2, -1], 2.2, th - 18 * DEG, 30 * DEG), 'hint', true)],
+      [poly(sectorPts([3.2, -1], 2.2, th - Math.sign(th) * 18 * DEG, Math.sign(th) * 30 * DEG), 'hint', true)],
       [note([3.7, 1.8], `cos θ ≈ ${n(d / (norm(u) * norm(v)), 2)}`, 15)],
     ];
   },
-  misconceptions: [{ test: (p, { u, v }) => angleDiff(p, PI - angleBetween(u, v)) < 8 * DEG && Math.abs(angleBetween(u, v) - PI / 2) > 12 * DEG, hint: () => [note([3.7, -3.1], 'acute or obtuse?', 15)] }],
+  misconceptions: [{ test: (p, { u, v }) => Math.min(angleDiff(p, PI - angleBetween(u, v)), angleDiff(p, angleBetween(u, v) - PI)) < 8 * DEG && Math.abs(angleBetween(u, v) - PI / 2) > 12 * DEG, hint: () => [note([3.7, -3.1], 'acute or obtuse?', 15)] }],
 });
 
 type CosI = { al: number; Lu: number; Lv: number; th: number };
@@ -819,10 +896,12 @@ const angFromCos = defineProbe<CosI, number>({
   scene: ({ al, Lu, Lv, th }) => scene2([-7, -3.6, 3.8, 3.6], gridEl, arr([0, 0], P2(scale(dir(al), Lu)), 'given', 'u', 3),
     { k: 'circle', c: [0, 0], r: Lv, role: 'fixed', dash: true },
     txt([-5.3, 2.8], `‖u‖ = ${n(Lu)}`, 'given', 18), txt([-5.3, 2.0], `‖v‖ = ${n(Lv)}`, 'given', 18), txt([-5.3, 1.2], `u·v = ${n(Lu * Lv * Math.cos(th * DEG), 2)}`, 'accent', 18)),
-  widget: ({ al, Lv }) => ({ k: 'angle', center: [0, 0], start: al * DEG, radius: Lv }),
+  // start 160° clockwise of u: off u (which it would hide) and ≥ 20° from every possible answer
+  widget: ({ al, Lv }) => ({ k: 'angle', center: [0, 0], start: (al - 160) * DEG, radius: Lv }),
   truth: ({ al, th }) => (al + th) * DEG,
   judge: (p, i) => { const e = cosOk(p, i); return { ok: e <= 8 * DEG, err: e }; },
-  reveal: ({ al, Lv, th }) => [truthArrow([0, 0], P2(scale(dir(al + th), Lv)), 'v'), ...(th < 180 ? [arr([0, 0], P2(scale(dir(al - th), Lv)), 'truth', 'or v', 2)] : []), truthText([-5.3, -1.6], `θ = ${th}°`, 18)],
+  reveal: ({ al, Lv, th }) => [poly(sectorPts([0, 0], 0.9, al * DEG, th * DEG), 'truth', true), truthArrow([0, 0], P2(scale(dir(al + th), Lv)), 'v'), ...(th < 180 ? [arr([0, 0], P2(scale(dir(al - th), Lv)), 'truth', 'or v', 2)] : []),
+    truthText([-5.3, -1.6], `θ = ${th}°`, 18), truthText([-5.3, -2.4], `cos θ = ${n(Math.cos(th * DEG), 2)}`, 16)],
   hints: ({ al, Lu, Lv, th }) => {
     const c = Math.cos(th * DEG);
     return [
@@ -953,6 +1032,17 @@ function crossPair(r: Rng): [V3, V3] {
   }
 }
 const CV = { distance: 9.5, target: [0, 0, 0.4] as V3 };
+const par3 = (x: number) => (x < 0 ? `(${n(x)})` : n(x));
+/** Why u × v is what it is: its parallelogram and area, square corners with u and v, and the curl u → v. */
+function crossWhy(u: V3, v: V3): El3[] {
+  const t = cross(u, v), et = normalize(t), c = curl3(u, v, 0.7), sq = (w: V3) => path3([P3(scale(normalize(w), 0.3)), P3(add(scale(normalize(w), 0.3), scale(et, 0.3))), P3(scale(et, 0.3))], 'truth');
+  return [path3(parallelogram3(O3, u, v), 'truth', true), { k: 'text3', at: P3(add(add(u, v), scale(normalize(add(u, v)), 0.5))), text: `area ${n(norm(t), 1)}`, role: 'truth' },
+    sq(u), sq(v), path3(c, 'truth'), ar3(c[11]!, c[14]!, 'truth', undefined, 2)];
+}
+/** H4 for u × v: each component's recipe with the numbers put in (not worked out), stacked in the empty upper left. */
+const crossRecipe = (u: V3, v: V3): El3[] => [
+  [`x: ${par3(u[1])}·${par3(v[2])} − ${par3(u[2])}·${par3(v[1])}`, 3.1], [`y: ${par3(u[2])}·${par3(v[0])} − ${par3(u[0])}·${par3(v[2])}`, 2.65], [`z: ${par3(u[0])}·${par3(v[1])} − ${par3(u[1])}·${par3(v[0])}`, 2.2],
+].map(([text, z]): El3 => ({ k: 'text3', at: [-2.5, -2, z as number], text: text as string, role: 'hint', size: 15 }));
 const crossTip = defineProbe<{ u: V3; v: V3 }, V3>({
   id: 'vectors.cross/place-tip', concept: 'vectors.cross', pattern: 'place-point', prompt: 'Place the tip of u × v.', difficulty: 3,
   generate: (r) => { const [u, v] = crossPair(r); return { u, v }; },
@@ -960,14 +1050,14 @@ const crossTip = defineProbe<{ u: V3; v: V3 }, V3>({
   widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.5 }),
   truth: ({ u, v }) => cross(u, v),
   tolerance: 0.25,
-  reveal: ({ u, v }) => [ar3(O3, cross(u, v), 'truth', `u × v ${fmtV(cross(u, v))}`)],
+  reveal: ({ u, v }) => [ar3(O3, cross(u, v), 'truth', `u × v ${fmtV(cross(u, v))}`), ...crossWhy(u, v)],
   hints: ({ u, v }) => {
     const t = cross(u, v);
     return [
       [{ k: 'plane3', point: O3, normal: t, size: 4, role: 'hint', opacity: 0.16 }],
       [{ k: 'axis3', point: O3, dir: t, length: 7, role: 'hint' }, note3(P3(scale(normalize(t), -1.5)), '⟂ to both')],
       [note3([0, 0, 3.3], `length = area ≈ ${n(norm(t), 1)}`)],
-      [note3([0, 0, 2.8], `x: ${n(u[1])}·${n(v[2])} − ${n(u[2])}·${n(v[1])} = ${n(t[0])}`)],
+      crossRecipe(u, v),
     ];
   },
   misconceptions: [{ test: (p, { u, v }) => near(p, scale(cross(u, v), -1), 0.25), hint: ({ u, v }) => [path3(curl3(u, v, 0.9)), note3([0, 0, 3.3], 'curl u → v')] }],
@@ -980,17 +1070,50 @@ const crossArea = defineProbe<{ u: V3; v: V3 }, number>({
   widget: () => ({ k: 'value', min: 0, max: 8, step: 0.1, start: 0, display: 'slider' }),
   truth: ({ u, v }) => snapTo(norm(cross(u, v)), 0.1),
   tolerance: 0.1,
-  reveal: ({ u, v }) => [ar3(O3, cross(u, v), 'truth', `‖u × v‖ ≈ ${n(norm(cross(u, v)), 1)}`)],
+  reveal: ({ u, v }) => [ar3(O3, cross(u, v), 'truth', `‖u × v‖ ≈ ${n(norm(cross(u, v)), 1)}`), ...crossWhy(u, v)],
   hints: ({ u, v }) => {
-    const A = norm(cross(u, v)), f = Math.floor(A), foot = P3(project(v, u)), c = P3(scale(add(u, v), 0.5));
+    // the words go on the empty side of the origin, opposite the parallelogram, so they never sit on u, v or their labels
+    const A = norm(cross(u, v)), f = Math.floor(A), foot = P3(project(v, u)), c = P3(scale(normalize(add(u, v)), -1.6));
     return [
       [path3(parallelogram3(O3, u, v), 'hint', true)],
       [note3([c[0], c[1], c[2] + 0.5], 'base × height')],
-      [note3([c[0], c[1], c[2] + 0.9], `${f} to ${f + 1}`)],
-      [seg3(v, foot, 'hint', true), note3(P3(scale(u, 0.5)), `base ${n(norm(u), 2)}`)],
+      [note3(c, `${f} to ${f + 1}`)],
+      // base along u, height from v's tip square down onto u's line: both measured, the product is left to do
+      [seg3(v, foot, 'hint', true), note3(P3(scale(u, 0.5)), `base ${n(norm(u), 2)}`), note3(lerp3(v, foot, 0.5), `height ${n(dist(v, foot), 2)}`)],
     ];
   },
-  misconceptions: [{ test: (p, { u, v }) => Math.abs(p - norm(u) * norm(v)) < 0.06 && Math.abs(norm(u) * norm(v) - norm(cross(u, v))) > 0.2, hint: ({ u, v }) => [note3(P3(scale(add(u, v), 0.5)), 'height, not side')] }],
+  misconceptions: [{ test: (p, { u, v }) => Math.abs(p - norm(u) * norm(v)) < 0.06 && Math.abs(norm(u) * norm(v) - norm(cross(u, v))) > 0.2, hint: ({ u, v }) => [note3(P3(add(scale(normalize(add(u, v)), -1.6), [0, 0, 1])), 'height, not side')] }],
+});
+
+// u and v flat on the floor: u × v points straight up or down, and its signed height is the
+// parallelogram's area with the curl's sign: u₁v₂ − u₂v₁, the one component a flat pair leaves
+const crossFlat = defineProbe<{ u: V3; v: V3 }, number>({
+  id: 'vectors.cross/flat-pair', concept: 'vectors.cross', pattern: 'set-value', prompt: 'Both lie flat. Signed height of u × v?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const u: V3 = [r.int(-2, 2), r.int(-2, 2), 0], v: V3 = [r.int(-2, 2), r.int(-2, 2), 0], z = u[0] * v[1] - u[1] * v[0];
+      if (norm(u) >= 1 && norm(v) >= 1 && z !== 0 && Math.abs(z) <= 4 && Math.abs(z) !== Math.abs(dot(u, v)) && angleBetween(u, v) > 0.4 && angleBetween(u, v) < PI - 0.4) return { u, v };
+    }
+  },
+  scene: ({ u, v }) => scene3([floor3(6), ...axes3(1.2), { k: 'path3', pts: parallelogram3(O3, u, v), role: 'fixed', closed: true }, ar3(O3, u, 'given', `u ${fmtV(u)}`), ar3(O3, v, 'accent', `v ${fmtV(v)}`)],
+    { distance: 9, target: [0, 0, 0.3], pitch: 0.85 }),
+  widget: () => ({ k: 'value', min: -6, max: 6, step: 1, start: 0, display: 'slider' }),
+  truth: ({ u, v }) => u[0] * v[1] - u[1] * v[0],
+  reveal: ({ u, v }) => { const z = u[0] * v[1] - u[1] * v[0]; return [ar3(O3, [0, 0, z], 'truth', `u × v = (0, 0, ${n(z)})`), ...crossWhy(u, v)]; },
+  hints: ({ u, v }) => {
+    const z = u[0] * v[1] - u[1] * v[0], c = curl3(u, v, 0.8), lo = Math.max(1, Math.abs(z) - 1 - (Math.abs(z) % 2));
+    return [
+      [path3(parallelogram3(O3, u, v), 'hint', true)],
+      [path3(c), nudge3(c[11]!, c[14]!), nudge3(O3, [0, 0, 0.9 * Math.sign(z)], z > 0 ? 'curl: up' : 'curl: down')],
+      [note3(P3(add(scale(add(u, v), 0.5), [0, 0, 0.4])), `area ${lo} to ${lo + 2}`)],
+      [{ k: 'text3', at: [-2.5, -2, 2.2], text: `${par3(u[0])}·${par3(v[1])} − ${par3(u[1])}·${par3(v[0])}`, role: 'hint', size: 15 }],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { u, v }) => p === -(u[0] * v[1] - u[1] * v[0]), hint: ({ u, v }) => [path3(curl3(u, v, 0.8)), note3([0, 0, 1.6], 'curl u → v')] },
+    { test: (p, { u, v }) => p === u[0] * v[1] + u[1] * v[0] && u[1] * v[0] !== 0, hint: () => [note3([0, 0, 1.6], 'minus, not plus')] },
+    { test: (p, { u, v }) => p === dot(u, v), hint: () => [note3([0, 0, 1.6], 'area, not dot')] },
+  ],
 });
 
 // ═════════════ vectors.right-hand ═════════════
@@ -1091,7 +1214,7 @@ const tripleBox = defineProbe<BoxI, number>({
   misconceptions: [{ test: (p, { u, v, w }) => p === -dot(u, cross(v, w)), hint: ({ w }) => [note3(P3(add(w, [0, 0, 0.35])), w[2] > 0 ? 'w above: +' : 'w below: −')] }],
 });
 
-const probesB = [spanShape, spanReach, indepPick, rankCount, dotSketch, dotSum, angDial, angFromCos, projShadow, projLen, orthTurn, orthFindY, crossTip, crossArea, rhSwap, rhFace, tripleSketch, tripleBox];
+const probesB = [spanShape, spanReach, indepPick, rankCount, dotSketch, dotSum, angDial, angFromCos, projShadow, projLen, orthTurn, orthFindY, crossFlat, crossTip, crossArea, rhSwap, rhFace, tripleSketch, tripleBox];
 
 // ═════════════ vectors.basis ═════════════
 type BasI = { b1: V2; b2: V2; p: number; q: number; k: 1 | 2 };
@@ -1102,6 +1225,8 @@ function skewBasis(r: Rng): [V2, V2] {
     if (Math.abs(a - 90) > 15 && norm(b1) <= 2.3 && norm(b2) <= 2.3) return [b1, b2];
   }
 }
+/** k·b written the usual way: b, −b, 2b. */
+const coefTxt = (k: number, b: string) => (k === 1 ? b : k === -1 ? `−${b}` : `${n(k)}${b}`);
 const basisPlace = defineProbe<BasI, V2>({
   id: 'vectors.basis/skewed-point', concept: 'vectors.basis', pattern: 'place-point', prompt: 'Place the point with these b-coordinates.', difficulty: 2,
   generate: (r) => {
@@ -1114,12 +1239,13 @@ const basisPlace = defineProbe<BasI, V2>({
   scene: ({ b1, b2, p, q }) => G(VIEW, arr([0, 0], b1, 'given', 'b₁'), arr([0, 0], b2, 'accent', 'b₂'), txt([-3.6, 3.9], `(${n(p)}, ${n(q)}) in b₁, b₂`, 'given', 20)),
   widget: () => ({ k: 'point', start: [0, 0], snap: 0.5 }),
   truth: ({ b1, b2, p, q }) => P2(add(scale(b1, p), scale(b2, q))),
-  reveal: ({ b1, b2, p, q }) => [arr([0, 0], P2(scale(b1, p)), 'truth', `${n(p)}b₁`, 2.5), arr(P2(scale(b1, p)), P2(add(scale(b1, p), scale(b2, q))), 'truth', `${n(q)}b₂`, 2.5), truthPoint(P2(add(scale(b1, p), scale(b2, q))))],
-  hints: ({ b1, b2, p }) => [
+  reveal: ({ b1, b2, p, q }) => [arr([0, 0], P2(scale(b1, p)), 'truth', coefTxt(p, 'b₁'), 2.5), arr(P2(scale(b1, p)), P2(add(scale(b1, p), scale(b2, q))), 'truth', coefTxt(q, 'b₂'), 2.5), truthPoint(P2(add(scale(b1, p), scale(b2, q))))],
+  hints: ({ b1, b2, p, q }) => [
     [ring(b1), ring(b2)],
     [nudge([0, 0], P2(scale(b1, Math.sign(p) * 0.7)), `${n(p)} of b₁`)],
     lattice(b1, b2, 5),
-    [arr([0, 0], P2(scale(b1, p)), 'hint', `${n(p)}b₁`, 2.5)],
+    // the second step: from the end of the b₁ step, half of the b₂ step (where it starts and which way it goes)
+    [dot2(P2(scale(b1, p)), 'hint', undefined, 5), arr(P2(scale(b1, p)), P2(add(scale(b1, p), scale(b2, 0.5 * q))), 'hint', `then ${coefTxt(q, 'b₂')}`, 2.5)],
   ],
   misconceptions: [
     { test: (x, { p, q }) => near(x, [p, q], 0.1), hint: () => [note([-3.6, -3.9], 'b-steps, not grid', 15)] },
@@ -1268,6 +1394,9 @@ const framesZ = defineProbe<FzI, V3>({
 const rot2v = (v: readonly number[], th: number): V2 => [Math.cos(th * DEG) * v[0]! - Math.sin(th * DEG) * v[1]!, Math.sin(th * DEG) * v[0]! + Math.cos(th * DEG) * v[1]!];
 const rnd2 = (v: readonly number[]): V2 => [Math.round(v[0]! * 1e9) / 1e9, Math.round(v[1]! * 1e9) / 1e9];
 type CfI = { o: V2; th: number; p: V2; k: 0 | 1 };
+/** x_B / y_B names just past the tips of a 2D frame's axes (the colours alone do not say which is which). */
+const axisNames = (o: V2, th: number, len: number, f: string): El2[] => [
+  txt(P2(add(o, rot2v([len + 0.4, 0], th))), `x_${f}`, 'x', 13), txt(P2(add(o, rot2v([0, len + 0.4], th))), `y_${f}`, 'y', 13)];
 const cfRead = defineProbe<CfI, number>({
   id: 'vectors.coords-in-frame/seen-from-b', concept: 'vectors.coords-in-frame', pattern: 'set-value', prompt: 'What is p’s coordinate in frame B?', difficulty: 3,
   generate: (r) => {
@@ -1279,6 +1408,7 @@ const cfRead = defineProbe<CfI, number>({
     }
   },
   scene: ({ o, th, p, k }) => G(VIEW, { k: 'frame', pose: { t: 0, x: 0, y: 0 }, role: 'fixed', label: 'A', len: 1.2 }, { k: 'frame', pose: { t: th * DEG, x: o[0], y: o[1] }, role: 'given', label: 'B', len: 1.6 },
+    ...axisNames([0, 0], 0, 1.2, 'A'), ...axisNames(o, th, 1.6, 'B'),
     dot2(p, 'accent', 'p', 7), txt([-3.8, 3.9], `p’s ${k ? 'y' : 'x'} in B = ?`, 'accent', 20)),
   widget: () => ({ k: 'value', min: -8, max: 8, step: 1, start: 0, display: 'slider' }),
   truth: ({ o, th, p, k }) => rnd2(rot2v(sub(p, o), -th))[k],
@@ -1770,6 +1900,13 @@ function genTri(r: Rng): CcI {
   }
 }
 const ccPoint = ({ A, B, C, w }: CcI): V2 => P2(add(add(scale(A, w[0]), scale(B, w[1])), scale(C, w[2])));
+/** The mix of A and B alone (weights w_A, w_B renormalised): the first of the two steps. */
+const abMix = ({ A, B, w }: CcI): V2 => P2(scale(add(scale(A, w[0]), scale(B, w[1])), 1 / (w[0] + w[1])));
+/** The line of points whose weight on corner k is l: parallel to the opposite side, l of the way to the corner. */
+const ccLevel = ({ A, B, C }: CcI, k: number, l: number, role: Role): El2 => {
+  const P = [A, B, C], V = P[k]!, X = P[(k + 1) % 3]!, Y = P[(k + 2) % 3]!;
+  return seg(P2(add(scale(X, 1 - l), scale(V, l))), P2(add(scale(Y, 1 - l), scale(V, l))), role, true, 1.5);
+};
 const triEls = ({ A, B, C }: CcI, labels: string[]): El2[] => [poly([A, B, C], 'fixed', true, true, 1.5), dot2(A, 'given', labels[0], 7), dot2(B, 'given', labels[1], 7), dot2(C, 'given', labels[2], 7)];
 const ccPlace = defineProbe<CcI, V2>({
   id: 'vectors.convex-combination/place-mix', concept: 'vectors.convex-combination', pattern: 'place-point', prompt: 'Place the weighted mix of A, B, C.', difficulty: 3,
@@ -1778,10 +1915,14 @@ const ccPlace = defineProbe<CcI, V2>({
   widget: () => ({ k: 'point', start: [0, -4] }),
   truth: ccPoint,
   tolerance: 0.25,
-  reveal: (i) => [truthPoint(ccPoint(i), 'mix')],
+  // two mixes: A with B first (M), then M with C, C taking its weight of the way
+  reveal: (i) => {
+    const M = abMix(i), P = ccPoint(i);
+    return [seg(i.A, i.B, 'truth', false, 2.5), dot2(M, 'truth', 'A–B mix', 6), seg(M, i.C, 'truth', true, 2), truthText(P2(add(scale(add(M, P), 0.5), scale(perp2(normalize(sub(i.C, M))), 0.6))), `${n(i.w[2])} of the way`, 13), truthPoint(P, 'mix')];
+  },
   hints: (i) => {
     const P = [i.A, i.B, i.C], k = i.w.indexOf(Math.max(...i.w)), g = P2(scale(add(add(i.A, i.B), i.C), 1 / 3));
-    const M = P2(scale(add(scale(i.A, i.w[0]), scale(i.B, i.w[1])), 1 / (i.w[0] + i.w[1])));
+    const M = abMix(i);
     return [
       [ring(P[k]!)],
       [nudge(g, P2(add(g, scale(sub(P[k]!, g), 0.45))), 'pulled here')],
@@ -1802,10 +1943,16 @@ const ccWeight = defineProbe<CcwI, number>({
   scene: (i) => G(VIEW, ...triEls(i, ['A', 'B', 'C']), { k: 'circle', c: [i.A, i.B, i.C][i.k]!, r: 0.4, role: 'accent' }, dot2(ccPoint(i), 'accent', 'P', 7)),
   widget: () => ({ k: 'value', min: 0, max: 1, step: 0.1, start: 0, display: 'slider' }),
   truth: (i) => i.w[i.k],
-  reveal: (i) => [truthText([0, 4.0], `${'ABC'[i.k]}: ${n(i.w[i.k])}`, 18)],
+  // P's level line: parallel to the side facing the ringed corner, counted in tenths from that side (0) to the corner (1)
+  reveal: (i) => {
+    const P = [i.A, i.B, i.C], V = P[i.k]!, X = P[(i.k + 1) % 3]!, w = i.w[i.k], g = P2(scale(add(add(i.A, i.B), i.C), 1 / 3));
+    const hit = P2(add(scale(X, 1 - w), scale(V, w))), out = P2(scale(normalize(sub(hit, g)), 0.5));
+    return [ccLevel(i, i.k, w, 'truth'), ...Array.from({ length: 9 }, (_, j) => dot2(P2(add(scale(X, 1 - (j + 1) / 10), scale(V, (j + 1) / 10))), 'truth', undefined, 3)),
+      truthText(P2(add(hit, out)), `${n(w * 10)} tenths`, 13), truthText([0, 4.0], `${'ABC'[i.k]}: ${n(w)}`, 18)];
+  },
   hints: (i) => {
-    const P = [i.A, i.B, i.C], V = P[i.k]!, X = P[(i.k + 1) % 3]!, Y = P[(i.k + 2) % 3]!, w = i.w[i.k];
-    const level = (l: number): El2 => seg(P2(add(scale(X, 1 - l), scale(V, l))), P2(add(scale(Y, 1 - l), scale(V, l))), 'hint', true, 1.5);
+    const P = [i.A, i.B, i.C], V = P[i.k]!, X = P[(i.k + 1) % 3]!, w = i.w[i.k];
+    const level = (l: number): El2 => ccLevel(i, i.k, l, 'hint');
     const lo = Math.max(0, Math.round((w - 0.2) * 10) / 10), hi = Math.min(1, Math.round((w + 0.1) * 10) / 10);
     return [
       [ring(V)],
@@ -1824,8 +1971,10 @@ const ccPath = defineProbe<CpI, number[]>({
   scene: ({ a, b }) => scene2([-6.2, -3.4, 7, 3.4],
     seg([-5.4, -3], [-5.4, 3], 'fixed', false, 1.2), seg([-4.6, a], [-2.2, b], 'fixed', true, 1.5), dot2([-4.6, a], 'given', 'A', 7), dot2([-2.2, b], 'given', 'B', 7),
     dot2([-4.6 + 0.3 * 2.4, a + 0.3 * (b - a)], 'accent', 'P', 6),
-    ...plotAxes(0, 6, -3, 3, [[0, '0'], [3, '0.5'], [6, '1']], [[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']]),
-    seg([-5.4, 0], [-1.2, 0], 'fixed', true, 1), txt([1.6, 3.2], 'height of P', 'given', 14), txt([6.5, -0.4], 'weight', 'given', 13)),
+    ...plotAxes(0, 6, -3, 3, [[0, '0 (A)'], [3, '0.5'], [6, '1 (B)']], [[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']]),
+    // P's own weight (0.3) marked on the weight axis, so the scene says which way the weight runs
+    seg([1.8, -0.2], [1.8, 0.2], 'accent', false, 2.5), txt([1.8, -0.38], 'P', 'accent', 13),
+    seg([-5.4, 0], [-1.2, 0], 'fixed', true, 1), txt([1.6, 3.2], 'height of P', 'given', 14), txt([4.6, -0.85], 'weight on B', 'given', 13)),
   widget: () => ({ k: 'sketch', from: 0, to: 6, samples: 25, yMin: -3, yMax: 3 }),
   truth: ({ a, b }) => samplesOf(0, 6, 25, (x) => a + (b - a) * (x / 6)),
   reveal: ({ a, b }) => [{ k: 'curve', f: (x) => a + (b - a) * (x / 6), from: 0, to: 6, role: 'truth', width: 3 }],
@@ -1899,11 +2048,23 @@ const hullBand = defineProbe<HbI, number>({
   ],
 });
 
+// corner-count: the hull size is drawn first (3 to 7, equally likely), then a pin count that makes it common
+// enough to sample (6 to 9 pins, 1 to 3 inside), so neither "5" nor "all of them" can be learnt by heart.
+const HCV: View = [-5.2, -4.1, 5.2, 4.1];
+const CORNER_K: Record<number, [number, number]> = { 3: [6, 6], 4: [6, 7], 5: [6, 8], 6: [7, 9], 7: [8, 9] };
+function genCornerPins(r: Rng): V2[] {
+  const h = r.int(3, 7), [k0, k1] = CORNER_K[h]!, k = r.int(k0, k1);
+  for (;;) {
+    const ps: V2[] = [];
+    while (ps.length < k) { const p: V2 = [r.int(-4, 4), r.int(-3, 3)]; if (!ps.some((q) => q[0] === p[0] && q[1] === p[1])) ps.push(p); }
+    if (hullOf(ps).length === h && noThree(ps)) return ps;
+  }
+}
 const hullCount = defineProbe<{ pins: V2[] }, number>({
   id: 'vectors.convex-hull/corner-count', concept: 'vectors.convex-hull', pattern: 'count', prompt: 'How many pins does the band touch?', difficulty: 1,
-  generate: (r) => ({ pins: genPins(r, 7) }),
-  scene: ({ pins }) => G(HV, { k: 'dots', pts: pins, role: 'given', size: 8 }),
-  widget: () => ({ k: 'count', max: 7, start: 0 }),
+  generate: (r) => ({ pins: genCornerPins(r) }),
+  scene: ({ pins }) => G(HCV, { k: 'dots', pts: pins, role: 'given', size: 8 }),
+  widget: () => ({ k: 'count', max: 9, start: 0 }),
   truth: ({ pins }) => hullOf(pins).length,
   reveal: ({ pins }) => [poly(hullOf(pins), 'truth', false, true, 3), ...hullOf(pins).map((p) => truthPoint(p))],
   hints: ({ pins }) => {
@@ -1911,14 +2072,21 @@ const hullCount = defineProbe<{ pins: V2[] }, number>({
     return [
       [ring(L), note([L[0], L[1] + 0.7], 'start here', 13)],
       [nudge(L, P2(add(L, scale(normalize(sub(lc[1]!, L)), 1))), 'wrap around')],
-      [note([0, 2.7], `${h.length - 1} to ${h.length + 1}`, 15)],
+      [note([0, 3.65], `${h.length - 1} to ${h.length + 1}`, 15)],
       [poly(lc, 'hint', false, false, 2.5)],
     ];
   },
-  misconceptions: [{ test: (p) => p === 7, hint: () => [note([0, -2.7], 'only outer pins', 15)] }],
+  misconceptions: [{ test: (p, { pins }) => p === pins.length, hint: () => [note([0, -3.65], 'only outer pins', 15)] }],
 });
 
 type HgI = { pins: V2[]; E: V2 };
+/** The region the band gains: E, then the old hull's corners it now hides, from a round to b (a, b: E's neighbours on the new hull). */
+function gainedPoly(pins: readonly V2[], E: V2): V2[] {
+  const h0 = hullOf(pins), h1 = hullOf([...pins, E]), j = h1.indexOf(E), a = h1[(j + h1.length - 1) % h1.length]!, b = h1[(j + 1) % h1.length]!;
+  const out: V2[] = [];
+  for (let i = h0.indexOf(a), g = 0; g <= h0.length; i = (i + 1) % h0.length, g++) { out.push(h0[i]!); if (h0[i] === b) break; }
+  return [...out, E];
+}
 const hullGain = defineProbe<HgI, number>({
   id: 'vectors.convex-hull/area-gained', concept: 'vectors.convex-hull', pattern: 'set-value', prompt: 'How much area does the band gain?', difficulty: 3,
   generate: (r) => {
@@ -1933,7 +2101,7 @@ const hullGain = defineProbe<HgI, number>({
   scene: ({ pins, E }) => G(VIEW, poly(hullOf(pins), 'fixed', true, true, 2), { k: 'dots', pts: pins, role: 'given', size: 7 }, dot2(E, 'accent', 'new pin', 8)),
   widget: () => ({ k: 'value', min: 0, max: 12, step: 0.5, start: 0, display: 'slider' }),
   truth: ({ pins, E }) => areaOf(hullOf([...pins, E])) - areaOf(hullOf(pins)),
-  reveal: ({ pins, E }) => [poly(hullOf([...pins, E]), 'truth', false, true, 3), truthText([0, 4.0], `gain ${n(areaOf(hullOf([...pins, E])) - areaOf(hullOf(pins)))}`, 18)],
+  reveal: ({ pins, E }) => [poly(gainedPoly(pins, E), 'truth', true, true, 1.5), poly(hullOf([...pins, E]), 'truth', false, true, 3), truthText([0, 4.0], `gain ${n(areaOf(hullOf([...pins, E])) - areaOf(hullOf(pins)))}`, 18)],
   hints: ({ pins, E }) => {
     const h1 = hullOf([...pins, E]), j = h1.indexOf(E), a = h1[(j + h1.length - 1) % h1.length]!, b = h1[(j + 1) % h1.length]!;
     const g = areaOf(h1) - areaOf(hullOf(pins)), lo = Math.max(0, Math.floor(g) - 1);
@@ -1951,7 +2119,7 @@ const hullGain = defineProbe<HgI, number>({
 const coneRegionPic = (kind: string, u: V2, v: V2): Pic => (o, s) => {
   if (kind !== 'double') return regionPic(kind, u, v)(o, s);
   const base = regionPic('wedge', u, v)(o, s);
-  return [...base.slice(0, 2), poly(sectorPts([0, 0], 2.9, angOf(u) + PI, wrap(angOf(v) - angOf(u))).map((p) => T(o, s, p)), 'accent', true, true, 1), ...base.slice(2)];
+  return [...base.slice(0, 2), poly(wedgeIn(u, v, 2.9, -1).map((p) => T(o, s, p)), 'accent', true, true, 1), ...base.slice(2)];
 };
 type ConeI = { u: V2; v: V2; kinds: string[]; answer: number };
 const coneWedge = defineProbe<ConeI, number>({
@@ -1967,7 +2135,7 @@ const coneWedge = defineProbe<ConeI, number>({
   scene: ({ u, v }) => G([-5, -3.6, 5, 3.6], arr([0, 0], u, 'given', 'u'), arr([0, 0], v, 'given', 'v'), txt([-3, 3.1], 'a, b ≥ 0', 'accent', 20)),
   widget: ({ u, v, kinds }) => ({ k: 'choice', options: kinds.map((k) => miniScene(coneRegionPic(k, u, v))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ u, v }) => [poly(sectorPts([0, 0], 6, angOf(u), wrap(angOf(v) - angOf(u))), 'truth', true, true, 1)],
+  reveal: ({ u, v }) => [poly(wedgeIn(u, v, 12), 'truth', true, true, 1)],
   hints: ({ u, v }) => {
     const pts: V2[] = [];
     for (const a of [0, 0.5, 1, 1.5, 2]) for (const b of [0, 0.5, 1, 1.5, 2]) { const p = P2(add(scale(u, a), scale(v, b))); if ((a || b) && inView(p, [-5, -3.6, 5, 3.6], 0.2)) pts.push(p); }
@@ -1986,9 +2154,9 @@ const coneWedge = defineProbe<ConeI, number>({
 
 type NcI = { kinds: string[]; dirs: number[]; answer: number };
 const setPic = (kind: string, d: number): Pic => (o, s) => {
-  const R = 2.9, base: El2[] = [...miniAxes(o, s), dot2(o, 'given', 'O', 5)];
+  const R = 2.9, base: El2[] = [...miniAxes(o, s), windowEdge(o, s), dot2(o, 'given', 'O', 5)];
   const F = (pts: V2[]) => poly(pts.map((p) => T(o, s, p)), 'accent', true, true, 1.5);
-  if (kind === 'wedge') return [...base, F(sectorPts([0, 0], R, (d - 30) * DEG, 60 * DEG))];
+  if (kind === 'wedge') return [...base, F(wedgeIn(dir(d - 30), dir(d + 30), R))];
   if (kind === 'ray') return [...base, seg(o, T(o, s, scale(dir(d), R)), 'accent', false, 5)];
   if (kind === 'half') return [...base, F(clipHalf(rect(-R, -R, R, R), dir(d), [0, 0]))];
   if (kind === 'disk') return [...base, { k: 'circle', c: T(o, s, scale(dir(d), 1.7)), r: 0.8 * s, role: 'accent', fill: true }];
@@ -2029,17 +2197,23 @@ const coneEls = (): El3[] => [
   ...[1, 2, 3].map((z) => path3(Array.from({ length: 41 }, (_, i) => rimPt(z, i * 9)), 'fixed', true)),
   ...Array.from({ length: 8 }, (_, i) => seg3(O3, rimPt(3, i * 45), 'fixed')),
 ];
+/** u and v on one ray of the cone: their sum stays on the cone's surface instead of going inside. */
+const sameRay = ({ u, v }: RcI) => norm(cross(u, v)) < 1e-9;
 const coneSum = defineProbe<RcI, V3>({
   id: 'vectors.cone/sum-in-cone', concept: 'vectors.cone', pattern: 'place-point', prompt: 'Place the tip of u + v.', difficulty: 2,
   generate: (r) => {
-    const p1 = r.int(0, 11) * 30, p2 = p1 + r.pick([60, 90, 120, 150]) * r.sign();
+    const p1 = r.int(0, 11) * 30;
+    if (r() < 0.2) { const [h1, h2] = r.pick([[1, 1.5], [1.5, 1], [0.5, 1.5], [1.5, 0.5]] as const); return { u: rimPt(h1, p1), v: rimPt(h2, p1) }; }
+    const p2 = p1 + r.pick([60, 90, 120, 150]) * r.sign();
     return { u: rimPt(r.pick([1, 1.5]), p1), v: rimPt(r.pick([1, 1.5]), p2) };
   },
-  scene: ({ u, v }) => scene3([floor3(7), ...coneEls(), ar3(O3, u, 'given', 'u'), ar3(O3, v, 'accent', 'v')], { distance: 10, target: [0, 0, 1.3], pitch: 0.4 }),
+  // camera turned from the u–v bisector so u, v and u + v fan out on screen (a fixed camera can stack them)
+  scene: ({ u, v }) => scene3([floor3(7), ...coneEls(), ar3(O3, u, 'given', 'u'), ar3(O3, v, 'accent', 'v')],
+    { distance: 10, target: [0, 0, 1.3], pitch: 0.4, yaw: angOf(add(normalize(P2(u)), normalize(P2(v)))) - PI / 2 - 0.5 }),
   widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.1 }),
   truth: ({ u, v }) => P3(add(u, v)),
   tolerance: 0.3,
-  reveal: ({ u, v }) => [ar3(u, P3(add(u, v)), 'truth', undefined, 2), ar3(O3, P3(add(u, v)), 'truth', 'inside the cone')],
+  reveal: (i) => [seg3(i.v, P3(add(i.u, i.v)), 'truth', true), ar3(i.u, P3(add(i.u, i.v)), 'truth', undefined, 2), ar3(O3, P3(add(i.u, i.v)), 'truth', sameRay(i) ? 'on the cone' : 'inside the cone')],
   hints: ({ u, v }) => [
     [ring3(u, 0.3)],
     [nudge3(u, lerp3(u, add(u, v), 0.45), 'then v')],
@@ -2491,7 +2665,7 @@ const c2Sketch = defineProbe<{ L1: number; L2: number; al: number }, number[]>({
     const m = YS * L1 * L2, z = (al % 180) / 45;
     return [
       [ring([-4.6, 0.2], 0.9)],
-      [mark([z, 0]), mark([z + 4, 0]), note([z + 0.2, 0.55], 'b ∥ a: 0', 13)],
+      [mark([z, 0]), mark([z + 4, 0]), note([z + 0.75, 0.55], 'b ∥ a: 0', 13)],
       [seg([0, m], [8, m], 'hint', true, 1.5), seg([0, -m], [8, -m], 'hint', true, 1.5), note([8.3, m], n(L1 * L2), 13)],
       [mark([((al + 90) % 360) / 45, m]), mark([((al + 270) % 360) / 45, -m])],
     ];
