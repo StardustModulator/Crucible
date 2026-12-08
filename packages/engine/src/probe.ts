@@ -28,8 +28,8 @@ export type Widget =
   | { k: 'value'; min: number; max: number; step: number; start?: number; display?: 'slider' | 'numberline' }
   | { k: 'angle'; center: V2; start?: number; radius?: number; snap?: number }
   | { k: 'count'; max: number; start?: number }
-  | { k: 'choice'; options: readonly Scene[] }
-  | { k: 'pick'; options: readonly Scene[] }           // pick every option that fits; truth = sorted indices
+  | { k: 'choice'; options: readonly Scene[]; tall?: boolean }     // tall: taller cards for tall pictures (arm poses, polygons with cones)
+  | { k: 'pick'; options: readonly Scene[]; tall?: boolean }           // pick every option that fits; truth = sorted indices
   | { k: 'order'; tiles: readonly string[] }            // each tile ≤ 3 words or symbols
   | { k: 'sketch'; from: number; to: number; samples: number; yMin: number; yMax: number }
   | { k: 'interval'; min: number; max: number; step: number }

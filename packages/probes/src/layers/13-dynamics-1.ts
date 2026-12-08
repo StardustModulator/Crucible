@@ -397,6 +397,7 @@ const wireForce = defineProbe<WireI, number>({
       arr([4.6, 3.9], [4.6, 2.9], 'fixed', 2, 'g'), txt([-4.3, 4.1], 'frictionless wire', 15, 'fixed'));
   },
   widget: (i) => ({ k: 'angle', center: wireP(i), start: PI / 2, radius: 1.7 }),
+  live: (i, p) => [seg(polar(wireP(i), 2.6, p + PI), polar(wireP(i), 2.6, p), 'pred', 1.5, { dash: true })],
   truth: wireN,
   judge: (p, i) => { const e = lineErr(p, wireN(i)); return { ok: e <= 8 * DEG, err: e }; },
   reveal: (i) => { const P = wireP(i), a = wireN(i); return [seg(polar(P, 1.8, a + PI), polar(P, 1.8, a), 'truth', 3), truthArrow(P, polar(P, 1.5, a), '∇g')]; },
@@ -609,6 +610,7 @@ const pushValue = defineProbe<PushI, number>({
   },
   widget: () => ({ k: 'value', min: -8, max: 8, step: 0.25, start: 0, display: 'slider' }),
   truth: pushTau,
+  live: (_i, p) => (Math.abs(p) < 0.1 ? [] : [...spin(PUSH_P, 1.3, -PI / 2 - Math.sign(p) * 0.2, -PI / 2 + Math.sign(p) * (0.2 + 0.28 * Math.abs(p)), 'pred', `Υ = ${n(p)}`, 3)]),
   reveal: (i) => {
     const B = pushBob(i), rodA = -PI / 2 + i.th * DEG, Fp = i.F * Math.sin(i.rel * DEG);
     return [arr(B, polar(B, 0.55 * Fp, rodA + PI / 2), 'truth', 3), truthText([2.8, -2.6], `Υ = ${n(i.l)}·${i.F}·sin ${i.rel}° = ${n(pushTau(i))}`, 17)];
@@ -656,6 +658,7 @@ const zeroForce = defineProbe<ZeroI, number>({
       txt([-3.4, 5.0], 'force at tip', 15, 'fixed'));
   },
   widget: (i) => ({ k: 'angle', center: zPts(i)[2]!, start: PI / 2, radius: 1.6 }),
+  live: (i, p) => [seg(polar(zPts(i)[2]!, 7, p + PI), polar(zPts(i)[2]!, 1.6, p), 'pred', 1.5, { dash: true })],
   truth: (i) => zDir(i),
   judge: (p, i) => { const e = lineErr(p, zDir(i)); return { ok: e <= 8 * DEG, err: e }; },
   reveal: (i) => { const p = zPts(i), a = zDir(i); return [seg(p[i.j - 1]!, polar(p[2]!, 1.6, a), 'truth', 2.5, { dash: true }), truthArrow(p[2]!, polar(p[2]!, 1.5, a), 'F')]; },
@@ -695,6 +698,7 @@ const lagValue = defineProbe<LagI, number>({
       txt([3.8, 3.4], `θ̇ = ${i.w} rad/s`, 16, 'accent'));
   },
   widget: () => ({ k: 'value', min: -30, max: 10, step: 0.5, start: 10, display: 'slider' }),
+  live: (_i, p) => [seg([4.2, -0.5], [5.4, -0.5], 'fixed', 1.5), rect(4.5, Math.min(-0.5, -0.5 + 0.1 * p), 5.1, Math.max(-0.5, -0.5 + 0.1 * p), 'pred', true, 2), txt([4.8, -0.5 + 0.1 * p + (p >= 0 ? 0.35 : -0.35)], `L = ${n(p)}`, 14, 'pred')],
   truth: (i) => lagT(i) - lagV(i),
   reveal: (i) => [truthText([0, -3.1], `L = ${n(lagT(i))} − ${n(lagV(i))} = ${n(lagT(i) - lagV(i))}`, 20)],
   hints: (i) => {
@@ -991,6 +995,12 @@ for (const l of [1, 1.25, 2.5]) for (const w of [2.5, 4, 5]) { const c = G / (l 
 interface ConeI { l: number; w: number }
 const coneTh = ({ l, w }: ConeI) => Math.acos(G / (l * w * w));
 const CONE_P: V2 = [0, 3.0];
+/** Rod and bob at the learner's dialled angle, with the circle the bob would sweep (seen edge-on). */
+const rodLive = (p: number): El2[] => {
+  const B = polar(CONE_P, 2.6, p), r = Math.abs(B[0] - CONE_P[0]);
+  return [seg(CONE_P, B, 'pred', 3), circ(B, 0.2, 'pred', { fill: true }), seg([CONE_P[0], B[1]], B, 'pred', 1.5, { dash: true }),
+    poly(xsOf(0, 2 * PI, 41).map((a): V2 => [CONE_P[0] + r * Math.cos(a), B[1] + 0.12 * r * Math.sin(a)]), 'pred', 1.2, { closed: true, dash: true })];
+};
 const coneJudge = (target: (i: ConeI) => number) => (p: number, i: ConeI) => { const e = Math.abs(angleDiff(p, -PI / 2) - target(i)); return { ok: e <= 7 * DEG, err: e }; };
 const coneAngle = defineProbe<ConeI, number>({
   id: 'dynamics.spherical-pendulum/cone-angle', concept: 'dynamics.spherical-pendulum', pattern: 'set-angle', prompt: 'Tilt the rod for steady circling.', difficulty: 3,
@@ -1000,6 +1010,7 @@ const coneAngle = defineProbe<ConeI, number>({
     arr([0.8 * Math.sin(2 * PI - 0.3), 2.15 - 0.22 * Math.cos(2 * PI - 0.3)], [0.8 * Math.sin(2 * PI - 0.2), 2.15 - 0.22 * Math.cos(2 * PI - 0.2)], 'accent', 2.5),
     txt([-2.4, 1.5], `φ̇ = ${i.w} rad/s`, 17, 'accent'), txt([-3.4, 3.4], `l = ${n(i.l)} m`, 16), txt([-3.4, 2.7], 'g = 10', 14, 'fixed'), txt([-3.4, -2.8], 'side view', 14, 'fixed')),
   widget: () => ({ k: 'angle', center: CONE_P, start: -PI / 2, radius: 2.6 }),
+  live: (_i, p) => rodLive(p),
   truth: (i) => -PI / 2 + coneTh(i),
   judge: coneJudge(coneTh),
   reveal: (i) => { const B = polar(CONE_P, 2.6, -PI / 2 + coneTh(i)); return [seg(CONE_P, B, 'truth', 3), circ(B, 0.2, 'truth', { fill: true }), truthText([B[0] + 1.3, B[1]], `θ = ${Math.round(coneTh(i) / DEG)}°`, 17)]; },
@@ -1028,6 +1039,7 @@ const turnAngle = defineProbe<TurnI, number>({
     rect(3.6, -2.6, 4.6, -2.6 + 5 * i.f, 'accent', true, 2), txt([2.7, -2.6 + 5 * i.f], `${FRAC_TXT[i.f]} m l²`, 15, 'accent'),
     txt([-3.4, -2.8], 'side view', 14, 'fixed')),
   widget: () => ({ k: 'angle', center: CONE_P, start: -PI / 2, radius: 2.6 }),
+  live: (_i, p) => rodLive(p),
   truth: (i) => -PI / 2 + turnTh(i),
   judge: (p, i) => { const e = Math.abs(angleDiff(p, -PI / 2) - turnTh(i)); return { ok: e <= 7 * DEG, err: e }; },
   reveal: (i) => { const B = polar(CONE_P, 2.6, -PI / 2 + turnTh(i)); return [seg(CONE_P, B, 'truth', 3), seg([0, B[1]], B, 'truth', 2, { dash: true }), truthText([B[0] - 1.2, B[1] - 0.5], `θ = ${Math.round(turnTh(i) / DEG)}°`, 17)]; },
@@ -1317,6 +1329,7 @@ const rollSpin = defineProbe<RollI, number>({
       txt([3.6, 2.7], ROLL_NAME[s], 17), txt([3.6, 2.0], ROLL_TXT[s], 18), txt([3.6, 1.3], 'rolls, no slip', 14, 'fixed'));
   },
   widget: () => ({ k: 'value', min: 0, max: 1, step: 0.01, start: 0, display: 'slider' }),
+  live: (_i, p) => [rect(-5.2, -2.25, -1.2, -1.95, 'fixed', false, 1.5), rect(-5.2, -2.25, -5.2 + 4 * p, -1.95, 'pred', true, 1.5), txt([-0.4, -2.1], 'spin', 13, 'pred')],
   truth: rollFrac,
   tolerance: 0.025,
   reveal: (i) => [rect(1.2, -1.0, 1.2 + 3, -0.6, 'truth', true, 1.5), rect(1.2 + 3, -1.0, 1.2 + 3 + 3 * ROLL_K[i.s], -0.6, 'truth', false, 2), truthText([3.2, -0.2], `spin = ${n(rollFrac(i))} of T`, 16)],
@@ -1349,6 +1362,7 @@ const barKE = defineProbe<BarKI, number[]>({
   },
   widget: () => ({ k: 'sketch', from: 0, to: 12, samples: 25, yMin: 0, yMax: 6.4 }),
   truth: bkTruth,
+  live: (_i, p) => [rect(-7.9, 0, -7.1, Math.max(0, last(p)), 'pred', true, 2), txt([-7.5, Math.max(0, last(p)) + 0.4], 'T(4)', 13, 'pred')],
   judge: sketchJudge(bkTruth, 0.45),
   reveal: (i) => [poly(bkTruth(i).map((y, k): V2 => [k / 2, y]), 'truth', 3.5), truthText([4, bkTruth(i)[12]! + 1.0], 'slide + spin', 15)],
   hints: (i) => [
@@ -2028,6 +2042,7 @@ const ksProbe = defineProbe<KsI, number>({
   },
   widget: () => ({ k: 'value', min: 0, max: 20, step: 0.5, start: 0, display: 'slider' }),
   truth: ksKE,
+  live: (_i, p) => [seg([5.0, -3.0], [6.0, -3.0], 'fixed', 1.5), rect(5.2, -3.0, 5.8, -3.0 + 0.2 * p, 'pred', true, 2), txt([5.5, -3.0 + 0.2 * p + 0.35], 'KE', 13, 'pred')],
   reveal: (i) => [truthText([2.6, -2.9], `½·${n(m11(i.m1, i.m2, i.q2))}·${i.w}² = ${n(ksKE(i))}`, 18)],
   hints: (i) => [
     [ring([-2.4, -1.4], 0.6)],

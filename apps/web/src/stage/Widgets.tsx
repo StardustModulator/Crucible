@@ -42,7 +42,7 @@ export function DomWidget({ widget, value, onChange, locked, truth }: Props) {
     }
     case 'choice': {
       const sel = value as number | null;
-      return <div className="w-choice" style={{ gridTemplateColumns: `repeat(${Math.min(4, widget.options.length)}, 1fr)` }}>
+      return <div className={`w-choice ${widget.tall ? 'tall' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.min(4, widget.options.length)}, 1fr)` }}>
         {widget.options.map((sc: Scene, k) => (
           <button key={k} disabled={locked}
             className={`w-card ${sel === k ? 'on' : ''} ${locked && truth === k ? 'truth' : ''}`}
@@ -56,7 +56,7 @@ export function DomWidget({ widget, value, onChange, locked, truth }: Props) {
     case 'pick': {
       const sel = new Set((value as number[] | null) ?? []), want = new Set((truth as number[] | undefined) ?? []);
       const toggle = (k: number) => { const s = new Set(sel); s.has(k) ? s.delete(k) : s.add(k); onChange([...s].sort((a, b) => a - b)); };
-      return <div className="w-choice" style={{ gridTemplateColumns: `repeat(${Math.min(4, widget.options.length)}, 1fr)` }}>
+      return <div className={`w-choice ${widget.tall ? 'tall' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.min(4, widget.options.length)}, 1fr)` }}>
         {widget.options.map((sc: Scene, k) => (
           <button key={k} disabled={locked} aria-pressed={sel.has(k)}
             className={`w-card ${sel.has(k) ? 'on' : ''} ${locked && want.has(k) ? 'truth' : ''}`}

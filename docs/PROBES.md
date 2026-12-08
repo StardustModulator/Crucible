@@ -74,7 +74,7 @@ shown first and is targeted at that exact mistake.
 | `point3` | a 3D point | drag arrows, snaps 0.05 |
 | `frame3` | a 3D pose | buttons turn ±15° about fixed x/y/z; arrows translate. **Truth rotations must be reachable**: products of fixed-axis turns that are multiples of 15° |
 | `count` | small integers (0–20) | ± stepper |
-| `choice` | pick one of 2–4 *pictures* | each option is a small scene; use when the answer is a shape/behaviour |
+| `choice` | pick one of 2–4 *pictures* | each option is a small scene; use when the answer is a shape/behaviour. `tall: true` gives taller cards for tall pictures (arm poses, polygons with cones) |
 | `pick` | pick **every** picture that fits (2–8 cards) | truth = sorted indices, at least one; judged exact |
 | `order` | order 3–5 steps or quantities | tiles ≤ 3 words/symbols; truth = tile indices in correct order |
 | `interval` | where something is true on a line | two handles |
