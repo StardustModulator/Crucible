@@ -628,8 +628,8 @@ type EtSys = 'brockett' | 'chain' | 'unicycle' | 'trig';
 const ET: Record<EtSys, { eq: string[]; nil: boolean; fact: string }> = {
   brockett: { eq: ['q̇_1 = u_1', 'q̇_2 = u_2', 'q̇_3 = q_{1}u_2 − q_{2}u_1'], nil: true, fact: '[g_1,[g_1,g_2]] = 0' },
   chain: { eq: ['q̇_1 = u_1', 'q̇_2 = u_2', 'q̇_3 = q_{2}u_1'], nil: true, fact: '[g_1,[g_1,g_2]] = 0' },
-  unicycle: { eq: ['ẋ = u_1 cos θ', 'ẏ = u_1 sin θ', 'θ̇ = u_2'], nil: false, fact: 'ad²_{g_2}g_1 = −g_1' },
-  trig: { eq: ['q̇_1 = u_1', 'q̇_2 = u_2', 'q̇_3 = u_2 sin q_1'], nil: false, fact: 'ad³_{g_1}g_2 ≠ 0' },
+  unicycle: { eq: ['ẋ = u_1 cos θ', 'ẏ = u_1 sin θ', 'θ̇ = u_2'], nil: false, fact: 'ad²_{g₂}g_1 = −g_1' },
+  trig: { eq: ['q̇_1 = u_1', 'q̇_2 = u_2', 'q̇_3 = u_2 sin q_1'], nil: false, fact: 'ad³_{g₁}g_2 ≠ 0' },
 };
 type EtK = 'exact' | 'halves' | 'flat' | 'grows';
 const ET_E: Record<EtK, (k: number) => number> = { exact: (k) => (k === 0 ? 1 : 0), halves: (k) => 0.5 ** k, flat: () => 0.85, grows: (k) => Math.min(1.5, 0.6 * 1.25 ** k) };
@@ -1770,7 +1770,7 @@ P.push(defineProbe<ScvI, V2>({
   generate: (r) => ({ K: r.sign() * r.pick([1, 2, 4]) }),
   scene: ({ K }) => scene2([-3.5, -3.5, 5.9, 3.5],
     { k: 'grid', step: 1, role: 'fixed', labels: 1 },
-    txt([3.6, 3.15], 'a', 16, 'fixed'), txt([0.3, 3.3], 'b', 16, 'fixed'),
+    txt([3.3, 0.3], 'a', 16, 'fixed'), txt([0.3, 3.3], 'b', 16, 'fixed'),
     txt([4.7, 2.2], 'u_1 = a sin 2πt', 14), txt([4.7, 1.5], 'u_2 = b cos 4πt', 14),
     txt([4.7, 0.4], '16π²·Δq_121 = −a²b', 14), txt([4.7, -0.6], `goal: −a²b = ${n(K)}`, 16, 'accent'), txt([4.7, -1.5], 'Δq_122 = 0 ✓', 14, 'fixed')),
   widget: () => ({ k: 'point', start: [0, 0], snap: 0.1 }),
@@ -1943,8 +1943,8 @@ P.push(defineProbe<{ a: number; b: number; kk: number; opts: string[]; ans: numb
     return { a, b, kk, opts: s.options, ans: s.answer };
   },
   scene: ({ a, b, kk }) => scene2([-4.5, -2.2, 4.5, 2.2],
-    txt([0, 1.6], 'ad_{g_1}g_2 = [g_1, g_2]', 17), txt([0, 0.8], 'adᵏ_{g_1}g_2 = [g_1, adᵏ⁻¹_{g_1}g_2]', 17),
-    txt([0, -0.8], `ad^${kk}_{g_${a}}g_${b} = ?`, 30, 'accent')),
+    txt([0, 1.6], 'ad_{g₁}g_2 = [g_1, g_2]', 17), txt([0, 0.8], 'adᵏ_{g₁}g_2 = [g_1, adᵏ⁻¹_{g₁}g_2]', 17),
+    txt([0, -0.8], `ad^${kk}_{g${'₀₁₂₃'[a]}}g_${b} = ?`, 30, 'accent')),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((s) => scene2([-2.6, -0.7, 2.6, 0.7], txt([0, 0], s, 19))) }),
   truth: ({ ans }) => ans,
   reveal: ({ a, b, kk }) => [truthText([0, -1.8], nest(a, b, kk), 20)],
@@ -1969,7 +1969,7 @@ const saStr = ({ p, c }: SaI) => `${n(c)}x${['', '', '²', '³'][p]}`.replace(/^
 P.push(defineProbe<SaI, number[]>({
   id: 'nonholonomic.iterated-bracket-ad/sketch-ad', concept: 'nonholonomic.iterated-bracket-ad', pattern: 'sketch-curve',
   prompt: 'Sketch the height of the iterated bracket.', difficulty: 3,
-  promptFor: ({ k }) => `Sketch the height of ad^${k}_{g_1}g_2.`,
+  promptFor: ({ k }) => `Sketch the height of ad^${k}_{g₁}g_2.`,
   generate: (r) => {
     const p = r.pick([1, 2, 3]), k = r.pick([1, 2]), s = r.sign();
     return { p, k, c: s * (p === 1 ? 1 : p === 2 ? 0.5 : 0.25) };
@@ -1978,7 +1978,7 @@ P.push(defineProbe<SaI, number[]>({
     ...axes(SAP, 'x', 'height', [-3, 3], [-2, -1, 1, 2]),
     seg([-4.4, 5.9], [4.4, 5.9], 'fixed', 1.2),
     ...rngList(-4, 4).map((k) => { const x = k / 2, h = saD(i, 0)(x) * 0.55; return Math.abs(h) > 0.04 ? arr(clP([SAP.X(x), 5.9]), clP([SAP.X(x), 5.9 + h]), 'accent', undefined, 2) : pt(clP([SAP.X(x), 5.9]), 'accent', 3); }),
-    txt([-3.2, 7.75], `g_2 = (0, ${saStr(i)})`, 15, 'accent'), txt([3.0, 7.75], 'g_1 = (1, 0)', 15), txt([3.0, 7.1], 'ad_{g_1}g_2 = [g_1, g_2]', 13, 'fixed')),
+    txt([-3.2, 7.75], `g_2 = (0, ${saStr(i)})`, 15, 'accent'), txt([3.0, 7.75], 'g_1 = (1, 0)', 15), txt([3.0, 7.1], 'ad_{g₁}g_2 = [g_1, g_2]', 13, 'fixed')),
   widget: () => skW(SAP),
   truth: (i) => skT(SAP, saD(i, i.k)),
   tolerance: 0.6,
@@ -1986,8 +1986,8 @@ P.push(defineProbe<SaI, number[]>({
   hints: (i) => [
     [box([3.0, 7.1], 3.6, 0.55)],
     [note([3.0, 4.6], 'g_1 = ∂_x: differentiate', 13)],
-    [note([-3.0, 4.6], `${i.k} times`, 14)],
-    [plotF(SAP, saD(i, 0), 'hint', 2, 40, { dash: true }), ...(i.k === 2 ? [plotF(SAP, saD(i, 1), 'hint', 2, 40, { dash: true })] : []), note([-3.0, 3.9], 'f, then down', 13)],
+    [note([-3.0, 4.6], i.k === 1 ? 'once' : 'twice', 14)],
+    [plotF(SAP, saD(i, 0), 'hint', 2, 40, { dash: true }), ...(i.k === 2 ? [plotF(SAP, saD(i, 1), 'hint', 2, 40, { dash: true })] : []), note([-3.0, 3.9], i.k === 1 ? 'dashed: f' : "dashed: f, f′", 13)],
   ],
   misconceptions: [
     { test: (p, i) => rms(p, skT(SAP, saD(i, 0))) < 0.6 && rms(skT(SAP, saD(i, 0)), skT(SAP, saD(i, i.k))) > 0.6, hint: () => [note([0, 3.3], 'bracket with g_1 differentiates', 14)] },
