@@ -1773,8 +1773,19 @@ const pickTilted = defineProbe<SpI, number>({
 interface SsI { q0: number }
 const SS_K = 4, SS_B = 0.5, SS_E = 0.25;
 const ssStates = ({ q0 }: SsI) => simStates(([q, v]) => [v!, -SS_K * q! - SS_B * v!], [q0, 0], EV_T, 600);
-const ssTruth = (i: SsI) => every(ssStates(i), 31).map((s) => skV(SS_K, SS_E)([s[0]!, s[1]!]));
-const ssEnergy = (i: SsI) => every(ssStates(i), 31).map((s) => skV(SS_K, 0)([s[0]!, s[1]!]));
+// Both curves depend only on q0, and the scene is drawn every frame: compute each once per q0.
+const ssCache = new Map<number, { truth: number[]; energy: number[] }>();
+const ssCurves = (i: SsI) => {
+  let c = ssCache.get(i.q0);
+  if (!c) {
+    const st = every(ssStates(i), 31);
+    c = { truth: st.map((s) => skV(SS_K, SS_E)([s[0]!, s[1]!])), energy: st.map((s) => skV(SS_K, 0)([s[0]!, s[1]!])) };
+    ssCache.set(i.q0, c);
+  }
+  return c;
+};
+const ssTruth = (i: SsI) => ssCurves(i).truth;
+const ssEnergy = (i: SsI) => ssCurves(i).energy;
 const sketchSkew = defineProbe<SsI, number[]>({
   id: 'stability.skewed-lyapunov/sketch-skew', concept: 'stability.skewed-lyapunov', pattern: 'sketch-curve', prompt: 'Sketch the skewed V(t) instead.', difficulty: 3,
   generate: (r) => ({ q0: r.pick([1.6, 1.8, 2]) }),
