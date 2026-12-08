@@ -677,9 +677,9 @@ const levCurves = (l: Lev): V2[][] => {
   switch (l) {
     case 'circles': return [0.5, 1, 1.5].map((r) => S((t) => mulP(u2(t), r), 0, 360, 28));
     case 'rays': return [0, 60, 120, 180, 240, 300].map((a) => [mulP(u2(a), 0.15), mulP(u2(a), 1.7)]);
-    case 'lines': return [-2, -1, 0, 1, 2].map((c): V2[] => [[-1.8, (c + 1.8) / 2], [1.8, (c - 1.8) / 2]]);
+    case 'lines': return [-2, -1, 0, 1, 2].map((c): V2[] => { const x0 = Math.max(-1.8, c - 3.2), x1 = Math.min(1.8, c + 3.2); return [[x0, (c - x0) / 2], [x1, (c - x1) / 2]]; });
     case 'hyper': return [0.4, 1.2, -0.4, -1.2].flatMap((c) => [S((x) => [x, c / x], Math.abs(c) / 1.7, 1.8), S((x) => [-x, -c / x], Math.abs(c) / 1.7, 1.8)]);
-    case 'parab': return [-1.4, -0.6, 0.2].map((c) => S((x) => [x, x * x + c], -1.7, 1.7, 20));
+    case 'parab': return [-1.4, -0.6, 0.2].map((c) => { const w = Math.min(1.7, Math.sqrt(1.6 - c)); return S((x) => [x, x * x + c], -w, w, 20); });
   }
 };
 const levCard = (l: Lev): Scene2 => card([-2, -1.8, 2, 1.8], poly(rectPts(-1.9, -1.7, 1.9, 1.7), 'fixed', false, 1, true), ...levCurves(l).map((ps) => poly(ps, 'given', false, 2.5)));
@@ -723,7 +723,7 @@ P.push(defineProbe<{ a: V2; k: number }, V2>({
       arr(Q, addP(Q, mulP(ah, 1.1)), 'fixed', 'a', 2.5), arr(Q, addP(Q, mulP(ah, 0.8 * s)), 'accent', 's·a', 3),
       txt([2.2, 2.55], `a = [${n(a[0])}, ${n(a[1])}]`, 'given', 18), txt([2.2, 1.9], SCALES[k]!.lbl, 'accent', 18), txt([2.2, -2.5], 'A = s(q)·a', 'given', 18));
   },
-  widget: ({ a }) => ({ k: 'point', start: clP(addP([-1, 0], mulP(unitP(a), 1.4))), snap: 0.1, through: [-1, 0] }),
+  widget: ({ a }) => ({ k: 'point', start: clP(addP([-1, 0], mulP(rotP(unitP(a), 45), 1.4))), snap: 0.1, through: [-1, 0] }),
   truth: ({ a }) => clP(addP([-1, 0], mulP(allowedDir(a), 1.4))),
   judge: (p, { a }) => aimJudge(aimErr([-1, 0], allowedDir(a), p)),
   reveal: ({ a }) => { const d = allowedDir(a); return [seg(addP([-1, 0], mulP(d, -2.2)), addP([-1, 0], mulP(d, 2.2)), 'truth', 3), truthText([2.2, -1.8], 'unchanged', 18)]; },
@@ -766,7 +766,7 @@ P.push(defineProbe<{ th0: number; sd: number; options: Side[]; answer: number },
   widget: ({ th0, sd, options }) => ({ k: 'choice', options: options.map((k) => {
     const mid = rotP([0.4, sd / 2], th0);
     return card([mid[0] - 2.1, mid[1] - 2.1, mid[0] + 2.1, mid[1] + 2.1], ...diskTop([0, 0], th0, 0.4, 'fixed', false), ...flag(rotP([0, sd], th0)),
-      ...(k === 'none' ? [txt(mid, 'can’t reach', 'accent', 22)] : sideEls(k, sd, th0)));
+      ...(k === 'none' ? [txt(th0 === 90 ? addP(mid, [0, 1.3]) : addP(mid, [1.0, 0]), 'can’t reach', 'accent', 20)] : sideEls(k, sd, th0)));
   }) }),
   truth: ({ answer }) => answer,
   reveal: ({ th0, sd, options, answer }) => sideEls(options[answer]!, sd, th0, 'truth'),
@@ -803,9 +803,9 @@ P.push(defineProbe<{ kinds: Sys[] }, number[]>({
 P.push(defineProbe<{ th: number }, number>({
   id: 'constraints.pfaffian-constraint-forces/skate-force', concept: 'constraints.pfaffian-constraint-forces', pattern: 'set-angle', prompt: 'Aim the ice’s force on the blade.', difficulty: 2,
   generate: (r) => ({ th: 15 * r.int(0, 23) }),
-  scene: ({ th }) => scene2([-4.2, -3, 4.2, 3], rect(-4.2, -3, 4.2, 3, 'fixed'), blade([0, 0], th, 2.4), arr(mulP(u2(th), 1.4), mulP(u2(th), 2.4), 'given', 'v'),
+  scene: ({ th }) => scene2([-4.2, -3, 4.2, 3], blade([0, 0], th, 2.4), arr(mulP(u2(th), 1.4), mulP(u2(th), 2.4), 'given', 'v'),
     txt([-2.0, 2.55], 'A = [sin θ, −cos θ, 0]', 'given', 17)),
-  widget: ({ th }) => ({ k: 'angle', center: [0, 0], start: cl(((th + 180) % 360) * D), radius: 1.7 }),
+  widget: ({ th }) => ({ k: 'angle', center: [0, 0], start: cl(((th + 45) % 360) * D), radius: 1.7 }),
   truth: ({ th }) => cl(((th + 90) % 360) * D),
   judge: (p, { th }) => { const e = lineAngErr(p, (th + 90) * D); return { ok: e <= 10 * D, err: e }; },
   reveal: ({ th }) => [truthArrow([0, 0], mulP(u2(th + 90), 1.6), 'Aᵀλ'), seg([0, 0], mulP(u2(th - 90), 1.6), 'truth', 2, true)],
@@ -1095,13 +1095,13 @@ P.push(defineProbe<{ a: V2; m: number; F: V2 }, number>({
       arr([0, 0], F, 'accent', 'F'),
       txt([-3.3, 3.15], `A = [${n(a[0])}, ${n(a[1])}]`, 'given', 18), txt([-3.3, 2.5], `M = ${m}·I`, 'given', 18),
       txt([3.2, 3.15], 'C = N = 0', 'given', 15), txt([3.2, 2.5], 'Ȧ q̇ = 0', 'given', 15),
-      txt([0, -3.15], 'λ = (AM⁻¹Aᵀ)⁻¹AM⁻¹F', 'given', 18));
+      txt([-3.0, -3.15], 'λ = (AM⁻¹Aᵀ)⁻¹AM⁻¹F', 'given', 17));
   },
   widget: () => ({ k: 'value', min: -6, max: 6, step: 0.5, start: -6, display: 'slider' }),
   truth: ({ a, F }) => cl(dotP(a, F) / dotP(a, a)),
   reveal: ({ a, F }) => { const lam = dotP(a, F) / dotP(a, a); return [truthArrow([0, 0], clP(mulP(a, lam)), 'Aᵀλ'), truthText([3.2, -2.4], `λ = ${n(cl(lam))}`, 20)]; },
   hints: ({ a, F }) => [
-    [box([0, -3.15], 5.4, 0.7)],
+    [box([-3.0, -3.15], 3.6, 0.7)],
     [note([-3.3, 1.8], 'the m cancels', 15)],
     [note([3.2, 1.8], `A F = ${n(dotP(a, F))}`, 16)],
     [note([3.2, 1.2], `A Aᵀ = ${n(dotP(a, a))}`, 16)],
@@ -1241,7 +1241,7 @@ const tensionAt = (x: number, th0: number) => 3 * Math.cos((x / 3) * th0 * D) - 
 P.push(defineProbe<{ th0: number }, number[]>({
   id: 'constraints.rod-tension/sketch-swing', concept: 'constraints.rod-tension', pattern: 'sketch-curve', prompt: 'Sketch rod tension across one swing.', difficulty: 3,
   generate: (r) => ({ th0: r.pick([60, 75, 90]) }),
-  scene: ({ th0 }) => scene2([-7, -0.9, 3.8, 4.4],
+  scene: ({ th0 }) => scene2([-8.2, -0.9, 4.2, 4.4],
     seg([-6.4, 3.8], [-4.8, 3.8], 'fixed', 4), { k: 'arc', c: [-5.6, 3.8], r: 2.2, a0: (-90 - th0) * D, a1: (-90 + th0) * D, role: 'fixed', dash: true },
     seg([-5.6, 3.8], addP([-5.6, 3.8], mulP(u2(-90 - th0), 2.2)), 'given', 2.5), circ(addP([-5.6, 3.8], mulP(u2(-90 - th0), 2.2)), 0.18, 'given', true),
     txt([-5.6, 0.9], `from rest at ${th0}°`, 'given', 14),
@@ -1944,7 +1944,7 @@ P.push(defineProbe<{ ks: number[] }, number[]>({
     return { ks: r.shuffle([...r.shuffle(okI).slice(0, a), ...r.shuffle(noI).slice(0, 4 - a)]) };
   },
   scene: () => scene2([-5, -2.2, 5, 2.2], txt([0, 0.6], '∂k₁/∂y = ∂k₂/∂x ?', 'given', 28), txt([0, -0.6], 'k = ∇h?', 'given', 18)),
-  widget: ({ ks }) => ({ k: 'pick', options: ks.map((i) => card([-2.1, -2.3, 2.1, 1.9], { k: 'field', f: KF[i]!.f, step: 0.8, region: [-1.7, -1.7, 1.7, 1.7], role: 'given' }, txt([0, -2.0], `k = ${KF[i]!.s}`, 'accent', 16))) }),
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map((i) => card([-2.1, -2.5, 2.1, 1.9], { k: 'field', f: KF[i]!.f, step: 0.8, region: [-1.7, -1.3, 1.7, 1.7], role: 'given' }, txt([0, -2.15], `k = ${KF[i]!.s}`, 'accent', 16))) }),
   truth: ({ ks }) => ks.map((k, i) => (KF[k]!.ok ? i : -1)).filter((i) => i >= 0),
   reveal: ({ ks }) => [truthText([0, -1.5], `${ks.filter((k) => KF[k]!.ok).length} gradients`, 20)],
   hints: () => [
