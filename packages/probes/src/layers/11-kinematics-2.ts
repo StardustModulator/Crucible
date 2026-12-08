@@ -721,12 +721,12 @@ P.push(defineProbe<CSol, number>({
   promptFor: ({ pose }) => (pose ? 'How many joint solutions reach this?' : 'How many θ₁θ₂θ₃ solutions reach W?'),
   generate: (r) => {
     const edge = r() < 0.4;
-    return { pose: r() < 0.5, edge, psi: r.pick([-25, -15, -5, 5, 15]) * DEG, d: edge ? CS.l1 + CS.l2 : r.pick([3.2, 3.6, 4.0]), phi: r.pick([-50, -30, 30, 50]) * DEG };
+    return { pose: r() < 0.5, edge, psi: r.pick([-15, -5, 5, 15]) * DEG, d: edge ? CS.l1 + CS.l2 : r.pick([3.2, 3.6, 4.0]), phi: r.pick([-50, -30, 30, 50]) * DEG };
   },
   scene: (c) => {
     const W = csW(c), E = csElbows(c)[0]!, T = ad(W, pol(0.9, c.psi + c.phi)), R = CS.l1 + CS.l2;
     const wristRole: R2 = c.pose ? 'given' : 'fixed';
-    return scene2([-4.6, -0.9, 10, 6.6],
+    return scene2([-4.6, -1.6, 10, 6.6],
       seg([0, -0.3], [0, 6.2], 'fixed', 1.5, true), txt([-0.9, 5.8], 'θ₁ axis', 14, 'fixed'),
       arcEl(CS.S, R, -55 * DEG, 52 * DEG, 'fixed'), txt(ad(CS.S, pol(R + 0.5, 50 * DEG)), 'reach limit', 14, 'fixed'),
       ...groundPivot([0, 0]), armEl([[0, 0], CS.S, E, W], 'given', 12),
@@ -757,6 +757,50 @@ P.push(defineProbe<CSol, number>({
     { test: (v, c) => c.edge && v === 2 * csTruth(c), hint: () => [note([8.0, 3.0], 'stretched: one elbow', 14)] },
     { test: (v, c) => !c.pose && v === 2 * csTruth(c), hint: () => [note([8.0, 3.0], 'wrist joints free', 14)] },
     { test: (v, c) => v * 2 === csTruth(c), hint: () => [note([8.0, 3.0], 'waist turns back too', 14)] },
+  ],
+}));
+
+// Where the wrist centre sits decides the count for a full pose: inside 8, on the reach limit 4, on the base axis ∞, outside 0.
+type Zone = 'in' | 'edge' | 'axis' | 'out';
+const ZN: Record<Zone, string> = { in: '8', edge: '4', axis: '∞', out: '0' };
+const ZR = CS.l1 + CS.l2;
+interface ZoneC { N: Zone; cards: { z: Zone; W: V2 }[] }
+const zoneW = (r: Rng, z: Zone): V2 => {
+  const side = r.sign(), a = r.pick([-40, -25, -10, 10, 25, 40]) * DEG;
+  if (z === 'axis') return [0, cl(r.sign() * r.pick([1.8, 2.6, 3.4]))];
+  const d = z === 'in' ? r.pick([2.2, 2.8, 3.4, 4.0]) : z === 'edge' ? ZR : r.pick([5.7, 6.3]);
+  return c2([side * d * Math.cos(a), d * Math.sin(a)]);
+};
+/** One elbow pose that reaches W, or the stretched arm aimed at W when W is too far. */
+const zoneArm = (W: V2): V2[] => { const d = len(W); if (d >= ZR - 1e-6) return [[0, 0], pol(CS.l1, ang(W)), pol(ZR, ang(W))]; return [[0, 0], elbowOf([0, 0], CS.l1, CS.l2, W, W[0] < 0 ? -1 : 1)!, W]; };
+const zoneBase = (): El2[] => [seg([0, -5.6], [0, 5.6], 'fixed', 1.5, true), circ([0, 0], ZR, 'fixed', true), dot([0, 0], 'given', 7)];
+P.push(defineProbe<ZoneC, number[]>({
+  id: 'kinematics.elbow-ik/zone-counts', concept: 'kinematics.elbow-ik', pattern: 'pick-picture', prompt: 'Pick wrist spots with this many solutions.', difficulty: 3,
+  promptFor: ({ N }) => `Full pose: pick wrist spots with ${ZN[N]} solutions.`,
+  generate: (r) => {
+    const N = r.pick<Zone>(['in', 'edge', 'axis', 'out']), k = r() < 0.5 ? 1 : 2;
+    const others = r.shuffle((['in', 'edge', 'axis', 'out'] as Zone[]).filter((z) => z !== N)).slice(0, 4 - k);
+    return { N, cards: r.shuffle([...Array.from({ length: k }, () => N), ...others]).map((z) => ({ z, W: zoneW(r, z) })) };
+  },
+  scene: ({ N }) => scene2([-6.2, -5.6, 11, 5.6], ...zoneBase(), txt([-1.1, 5.0], 'θ₁ axis', 14, 'fixed'), txt(pol(ZR + 0.7, 58 * DEG), 'reach limit', 14, 'fixed'), txt([0.6, -0.5], 'S', 16),
+    txt([8.2, 4.6], `${ZN[N]} solutions`, 22, 'accent'), txt([8.2, 3.8], 'target: full pose', 14, 'fixed')),
+  widget: ({ cards }) => ({ k: 'pick', options: cards.map(({ W }) => scene2([-8.1, -5.6, 8.1, 5.6], ...zoneBase(), armEl(zoneArm(W), 'given', 6), dot(W, 'accent', 10))) }),
+  truth: ({ N, cards }) => cards.map((c, i) => (c.z === N ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([8.2, 2.8], 'inside: 8', 17), truthText([8.2, 2.1], 'on limit: 4', 17), truthText([8.2, 1.4], 'on axis: ∞', 17), truthText([8.2, 0.7], 'outside: 0', 17)],
+  hints: () => {
+    const Wi: V2 = pol(3.3, -25 * DEG), We: V2 = pol(ZR, 30 * DEG), Wa: V2 = [0, 3.0];
+    return [
+      [ring([0, 4.6], 0.4), ring(pol(ZR, -50 * DEG), 0.4), note([8.2, 2.8], 'axis, reach limit', 15)],
+      [armEl([[0, 0], elbowOf([0, 0], CS.l1, CS.l2, Wi, 1)!, Wi], 'hint', 4, 0.8), armEl([[0, 0], elbowOf([0, 0], CS.l1, CS.l2, Wi, -1)!, Wi], 'hint', 4, 0.8), mark(Wi), note([8.2, 2.1], 'inside: 2 elbows', 15)],
+      [armEl([[0, 0], We], 'hint', 4, 0.8), mark(We), note([8.2, 1.4], 'limit: 1 elbow', 15), mark(Wa), ...turnArrow(Wa, 0.6, -PI * 0.9, PI * 0.6, 'hint'), note([8.2, 0.7], 'on axis: waist spins', 15)],
+      [note([8.2, 0.0], 'elbows × 2 × 2', 15), note([8.2, -0.7], 'outside: no reach', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { N, cards }) => N !== 'axis' && p.some((i) => cards[i]!.z === 'axis'), hint: () => [note([8.2, -1.6], 'on axis: waist spins', 14)] },
+    { test: (p, { N, cards }) => N === 'in' && p.some((i) => cards[i]!.z === 'edge'), hint: () => [note([8.2, -1.6], 'limit: elbows merge', 14)] },
+    { test: (p, { N, cards }) => N === 'edge' && p.some((i) => cards[i]!.z === 'in'), hint: () => [note([8.2, -1.6], 'inside: two elbows', 14)] },
+    { test: (p, { N, cards }) => N !== 'out' && p.some((i) => cards[i]!.z === 'out'), hint: () => [note([8.2, -1.6], 'arm falls short', 14)] },
   ],
 }));
 

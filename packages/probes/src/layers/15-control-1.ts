@@ -2043,7 +2043,7 @@ const wcScene = (i: WcI): El2[] => {
   if (i.w === 'x') {
     const wx = b[0] + i.c * WC_S;
     return [...wall([wx, b[1] + i.br * 0.35], [wx, b[1] + i.br * 3.2], [s, 0]), txt([wx, b[1] + i.br * 3.6], `wall x = ${n(i.c)}`, 'accent', 14),
-      txt([b[0] + 0.75, b[1] - i.br * 0.9], 'l₁ = l₂ = 1', 'given', 14)];
+      txt([b[0] + 0.75, b[1] - 0.9], 'l₁ = l₂ = 1', 'given', 14)];
   }
   const wy = b[1] + i.c * WC_S;
   return [...wall([b[0] - i.br * 0.35, wy], [b[0] - i.br * 2.6, wy], [0, s]), txt([b[0] - i.br * 2.2, wy - s * 0.45], `wall y = ${n(i.c)}`, 'accent', 14),
@@ -2064,9 +2064,9 @@ const wallCurve = defineProbe<WcI, number[]>({
   hints: (i) => {
     const p = wcP(i), tc = wcC(i), t1 = tc + 40, f = wcT2(i), b = wcBase(i);
     return [
-      [ring(p.P(tc, f(tc)), 0.4), note(wcM(i, -35, 140), 'each point = a pose', 14)],
+      [ring(p.P(tc, f(tc)), 0.4), note(wcM(i, -42, -30), 'each point = a pose', 14)],
       [wcArm(i, t1, 'hint', { opacity: 0.6 }), note(i.w === 'x' ? [b[0], b[1] - i.br * 1.6] : [b[0], b[1] - 0.7], 'raise θ₁ …', 14)],
-      [nudge(p.P(tc + 5, f(tc)), p.P(tc + 30, f(tc + 30)), 'θ₂ must drop')],
+      [nudge(p.P(tc + 5, f(tc)), p.P(tc + 30, f(tc + 30))), note(p.P(tc + 25, i.br > 0 ? 140 : -50), 'θ₂ must drop', 14)],
       [mark(p.P(t1, f(t1)), `θ₁ = ${t1}°`), mark(p.P(tc - 40, f(tc - 40)), `θ₁ = ${n(tc - 40)}°`)],
     ];
   },
@@ -2179,7 +2179,7 @@ push(pressDir, ntWhat);
 
 // ═════════════ control.constrained-dynamics ═════════════
 interface SmI { c: number; fx: number; fy: number }
-const SM_X0 = 0.3, SM_T = 2, SM_B: V2 = [13.2, -0.6], SM_S = 1.6;
+const SM_X0 = 0.3, SM_T = 2, SM_B: V2 = [13.2, -0.6], SM_S = 1.6, SM_K = 2;
 const slotQ = (x: number, c: number): [number, number] => { const r = Math.hypot(x, c), k = r > 1.97 ? 1.97 / r : 1, e = elbows(1, 1, [x * k, c * k])![0]!; x *= k; c *= k; const t1 = angOf(e); return [t1 * D, wrapD(angOf(subP([x, c], e)) - t1) * D]; };
 const mtil = (x: number, c: number) => { const h = 1e-4, a = slotQ(x + h, c), b = slotQ(x - h, c), d = [(a[0] - b[0]) / (2 * h), (a[1] - b[1]) / (2 * h)], M = M2(slotQ(x, c)); return d[0]! * (M[0]![0]! * d[0]! + M[0]![1]! * d[1]!) + d[1]! * (M[1]![0]! * d[0]! + M[1]![1]! * d[1]!); };
 const smS = memo(({ c, fx }: SmI) => sim((_t, [x, v]) => { const m = mtil(x!, c), mp = (mtil(x! + 1e-3, c) - mtil(x! - 1e-3, c)) / 2e-3; return [v!, (fx - 0.5 * mp * v! * v!) / m]; }, [SM_X0, 0], SM_T + 0.1, 200));
@@ -2194,19 +2194,19 @@ const slotMotion = defineProbe<SmI, number[]>({
     }
   },
   scene: (i) => {
-    const b = SM_B, s = SM_S, tip = smTip(i), F: V2 = [i.fx, i.fy * 0.6], ys = i.c * s;
+    const b = SM_B, s = SM_S, tip = smTip(i), F: V2 = [i.fx, i.fy], ys = i.c * s;
     return scene2([-1.7, -3.4, 17.6, 4.2], ...axesP(SM_P, 't', 's', [-1, -0.5, 0.5, 1], [0.5, 1, 1.5, 2]),
       pt(SM_P.P(0, 0), 'accent', 's(0) = 0', 7),
       seg(addP(b, [-1.6, ys]), addP(b, [3.2, ys]), 'fixed', 5), arr(addP(b, [1.9, ys + 0.4]), addP(b, [3.0, ys + 0.4]), 'fixed', '+s'),
       armE(fk([s, s], slotQ(SM_X0, i.c).map((q) => q / D), b).pts),
-      arr(tip, addP(tip, mulP(F, 1.8)), 'accent', 'F'), txt([14.4, 3.4], `F = (${n(i.fx)}, ${n(i.fy)})`, 'accent', 16),
+      arr(tip, addP(tip, mulP(F, SM_K)), 'accent', 'F'), txt([14.4, 3.4], `F = (${n(i.fx)}, ${n(i.fy)})`, 'accent', 16),
       txt([14.6, -1.9], `M̃ ≈ ${n(mtil(SM_X0, i.c))} here`, 'given', 15), txt([14.6, -2.6], 'from rest, slot', 'given', 14));
   },
   widget: () => skW(SM_P),
   truth: (i) => skT(SM_P, (t) => smS(i)(t)[0]! - SM_X0),
   reveal: (i) => {
-    const tip = smTip(i), up = addP(tip, [0, i.fy * 0.6 * 1.8]), mid = addP(tip, [0, i.fy * 0.6 * 0.9]);
-    return [...curveP(SM_P, (t) => smS(i)(t)[0]! - SM_X0, 0, SM_T, 'truth', 3), truthArrow(tip, addP(tip, [i.fx * 1.8, 0]), 'F_s'),
+    const tip = smTip(i), up = addP(tip, [0, i.fy * SM_K]), mid = addP(tip, [0, i.fy * SM_K * 0.5]);
+    return [...curveP(SM_P, (t) => smS(i)(t)[0]! - SM_X0, 0, SM_T, 'truth', 3), truthArrow(tip, addP(tip, [i.fx * SM_K, 0]), 'F_s'),
       ...(i.fy !== 0 ? [seg(tip, up, 'truth', 2, true), seg(addP(mid, [-0.2, -0.2]), addP(mid, [0.2, 0.2]), 'truth', 2.5), seg(addP(mid, [-0.2, 0.2]), addP(mid, [0.2, -0.2]), 'truth', 2.5),
         txt(addP(up, [-1.1, 0]), 'slot takes it', 'truth', 13)] : [])];
   },
@@ -2255,22 +2255,22 @@ const lostInfo = defineProbe<LiI, number>({
       ...([0, 1] as const).flatMap((j): El2[] => {
         const b = LI_B[j], tip = liTip(j), ys = LI_C * LI_S;
         return [seg(addP(b, [-0.8, ys - 0.12]), addP(b, [3.8, ys - 0.12]), 'fixed', 2), seg(addP(b, [-0.8, ys + 0.12]), addP(b, [3.8, ys + 0.12]), 'fixed', 2),
-          armE(fk([LI_S, LI_S], q, b).pts), arr(tip, addP(tip, [i.fs[j] * 6, 0]), 'accent', `F_s = ${n(i.fs[j])}`),
+          armE(fk([LI_S, LI_S], q, b).pts), arr(tip, addP(tip, [i.fs[j] * 6, 0]), 'accent'), txt(addP(tip, [i.fs[j] * 6 + 0.9, 0.45]), `F_s = ${n(i.fs[j])}`, 'accent', 14),
           arr(tip, addP(tip, [0, 0.2 + 0.2 * i.lam[j]]), 'given', `λ = ${i.lam[j]}`), txt(addP(b, [1.2, -0.6]), j === 0 ? 'left arm' : 'right arm', 'given', 15)];
       }));
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map((k) => liCard(k)) }),
   truth: ({ answer }) => answer,
-  reveal: (i) => [truthText([0, -2.5], liKind(i) === 0 ? 'same F_s: same s(t)' : 'bigger F_s: faster', 17)],
+  reveal: (i) => [truthText([-1.5, -2.6], liKind(i) === 0 ? 'same F_s: same s(t)' : 'bigger F_s: faster', 17)],
   hints: (i) => [
     [ring(liTip(0), 0.4), ring(liTip(1), 0.4)],
     [note([0, 1.9], 'λ: into the wall', 14)],
     [box([0, 3.3], 6.4, 0.65), note([0, 1.3], 'no λ in it', 14)],
-    [note([0, -1.6], i.fs[0] === i.fs[1] ? `both F_s = ${n(i.fs[0])}` : 'compare F_s only', 14)],
+    [note([-1.5, -1.5], i.fs[0] === i.fs[1] ? `both F_s = ${n(i.fs[0])}` : 'compare F_s only', 14)],
   ],
   misconceptions: [
-    { test: (p, i) => { const k = i.order[p]!; return k !== 0 && k !== liKind(i) && i.lam[k - 1]! > i.lam[2 - k]!; }, hint: () => [note([0, -2.0], 'λ never moves it')] },
-    { test: (p, i) => i.order[p] === 0 && liKind(i) !== 0, hint: () => [note([0, -2.0], 'the F_s differ here')] },
+    { test: (p, i) => { const k = i.order[p]!; return k !== 0 && k !== liKind(i) && i.lam[k - 1]! > i.lam[2 - k]!; }, hint: () => [note([-1.5, -2.05], 'λ never moves it')] },
+    { test: (p, i) => i.order[p] === 0 && liKind(i) !== 0, hint: () => [note([-1.5, -2.05], 'the F_s differ here')] },
   ],
 });
 /** Effective slot mass M̃ = JᵀMJ from the displayed M and J = ∂θ/∂s (a 2 × 1 column). */

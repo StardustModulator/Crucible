@@ -406,11 +406,16 @@ const pvSame = defineProbe<PvSameI, V2>({
   reveal: ({ p, q, r }) => [truthArrow(r, add2(r, sub2(q, p))), truthPoint(add2(r, sub2(q, p)), 's')],
   hints: ({ p, q, r }) => {
     const v = sub2(q, p);
+    // the two legs of p → q (a leg of length 0 is left out, so no arrow is ever drawn with no length)
+    const legs: El2[] = [
+      ...(v[0] !== 0 ? [arr(p, [q[0], p[1]], 'hint', `${v[0] > 0 ? '+' : '−'}${Math.abs(v[0])} across`, 2)] : []),
+      ...(v[1] !== 0 ? [arr([q[0], p[1]], q, 'hint', `${v[1] > 0 ? '+' : '−'}${Math.abs(v[1])} up`, 2)] : []),
+    ];
     return [
       [ring(p, 0.4), ring(r, 0.4)],
-      [arr(p, [q[0], p[1]], 'hint', `${v[0] >= 0 ? '+' : '−'}${Math.abs(v[0])} across`, 2), arr([q[0], p[1]], q, 'hint', `${v[1] >= 0 ? '+' : '−'}${Math.abs(v[1])} up`, 2)],
+      legs,
       [zone(add2(r, v))],
-      [arr(r, [r[0] + v[0], r[1]], 'hint', undefined, 2.5)],
+      [v[0] !== 0 ? arr(r, [r[0] + v[0], r[1]], 'hint', undefined, 2.5) : arr(r, [r[0], r[1] + v[1]], 'hint', undefined, 2.5)],
     ];
   },
   misconceptions: [
@@ -431,7 +436,13 @@ const pvPick = defineProbe<PvPickI, number[]>({
     const v = r.pick<V2>([[2, 1], [1, 2], [-2, 1], [2, -1], [1, -2], [-1, 2]]);
     const good = r.pick([1, 2, 2, 3]);
     const kinds = r.shuffle<PvKind>([...(['same', 'same2', 'same3'] as PvKind[]).slice(0, good), ...r.shuffle<PvKind>(['reverse', 'turned', 'double', 'longer']).slice(0, 4 - good)]);
-    const tails = kinds.map((k): V2 => add2(pvTail(pvVec(k, v)), [r.int(-1, 1) * 0.0, r.pick([-1, 0, 1])]));
+    // tails anywhere on the panel grid (both dots inside ±2.6); at least one matching pair sits ≥ 2 away
+    // from where v is drawn, so "the same vector can start anywhere" is plain to see
+    const fits = (t: V2, w: V2) => [t, add2(t, w)].every((p) => Math.abs(p[0]) <= 2.6 && Math.abs(p[1]) <= 2.6);
+    const spots = (w: V2) => [-2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].map((y): V2 => [x, y])).filter((t) => fits(t, w) && fits(t, v)); // v fits too: hint 4 draws v from each tail
+    const tails = kinds.map((k): V2 => { const s = spots(pvVec(k, v)); return s.length ? r.pick(s) : pvTail(pvVec(k, v)); });
+    const j0 = kinds.findIndex((k) => k.startsWith('same'));
+    if (!kinds.some((k, j) => k.startsWith('same') && dist(tails[j]!, pvTail(v)) >= 2)) tails[j0] = r.pick(spots(v).filter((t) => dist(t, pvTail(v)) >= 2));
     return { v, kinds, tails };
   },
   scene: ({ v, kinds, tails }) => panelScene([pvPairPic(pvTail(v), v, 'given'), ...kinds.map((k, j) => pvPairPic(tails[j]!, pvVec(k, v), 'accent'))], ['v', ...ABCD], 0.95),
@@ -521,7 +532,8 @@ const ivMove = defineProbe<IvMoveI, V2>({
 // P2: two equal arrows on a body; after a turn, do their images still agree?
 type IvKind = 'both' | 'one' | 'none' | 'opposite';
 type IvTwoI = { v: V2; rot: number; kinds: IvKind[] };
-const IV_P1: V2 = [-1.2, -0.7], IV_P2: V2 = [-0.1, 0.1];
+// tails far enough apart that no pair of drawn arrows meets, for every v, turn and card (checked over all cases)
+const IV_P1: V2 = [-1.0, -0.5], IV_P2: V2 = [0.8, 0.6];
 const ivImg = (k: IvKind, rot: number, v: V2, which: 1 | 2): V2 => k === 'both' ? rot2v(rot, v) : k === 'none' ? v : k === 'one' ? (which === 1 ? rot2v(rot, v) : v) : rot2v(which === 1 ? rot : -rot, v);
 const ivTwoPic = (k: IvKind, rot: number, v: V2): Pic => (o, s) => {
   const g: Pose2 = { t: rot * DEG, x: 0, y: 0 };
@@ -537,7 +549,10 @@ const ivTwo = defineProbe<IvTwoI, number>({
   scene: ({ v, rot }) => scene2([-7, -3.6, 7, 3.6],
     txt([-3.6, 3.1], 'before', 'given', 16), txt([3.6, 3.1], 'after', 'given', 16),
     bodyEl({ t: 0, x: -3.6, y: 0 }, PLATE, 'fixed'),
-    arr(add2([-3.6, 0], IV_P1), add2(add2([-3.6, 0], IV_P1), v), 'given', 'v', 2.5), arr(add2([-3.6, 0], IV_P2), add2(add2([-3.6, 0], IV_P2), v), 'given', 'v', 2.5),
+    arr(add2([-3.6, 0], IV_P1), add2(add2([-3.6, 0], IV_P1), v), 'given', undefined, 2.5), arr(add2([-3.6, 0], IV_P2), add2(add2([-3.6, 0], IV_P2), v), 'given', undefined, 2.5),
+    // the letters sit beside the shafts (below the lower arrow, above the upper one), never on them
+    txt(add2(add2([-3.6, 0], add2(IV_P1, sc2(v, 0.5))), sc2(normalize([-v[1], v[0]]), -0.45)), 'v', 'given', 16),
+    txt(add2(add2([-3.6, 0], add2(IV_P2, sc2(v, 0.5))), sc2(normalize([-v[1], v[0]]), 0.45)), 'v', 'given', 16),
     bodyEl({ t: rot * DEG, x: 3.6, y: 0 }, PLATE, 'fixed'),
     dot2(at2({ t: rot * DEG, x: 3.6, y: 0 }, IV_P1), 'given', undefined, 5), dot2(at2({ t: rot * DEG, x: 3.6, y: 0 }, IV_P2), 'given', undefined, 5),
     ...turnArrow([3.6, 0], 2.4, 100, rot * 0.5, 'fixed', sgnDeg(rot))),
@@ -568,9 +583,10 @@ const ivShift = defineProbe<IvShiftI, V2>({
   id: 'rigid.induced-vector-map/shift-only', concept: 'rigid.induced-vector-map', pattern: 'place-vector', prompt: 'Shifted body: draw the moved v at O.', difficulty: 1,
   generate: (r) => {
     for (;;) {
-      const v: V2 = [r.int(-2, 2), r.int(-2, 2)], t: V2 = [r.int(2, 4), r.int(-2, 2) || 1];
-      if (Math.abs(v[0]) + Math.abs(v[1]) < 2 || norm(add2(v, t)) > 4.2) continue;
-      return { v, t, p: [-4.5, r.int(1, 2)] };
+      const v: V2 = [r.int(-2, 2), r.int(-2, 2)], t: V2 = [r.int(2, 4), r.int(-2, 2) || 1], p: V2 = [-4.5, r.int(1, 2)];
+      // p_y + t_y ≤ 3 keeps the shifted plate inside the top of the view
+      if (Math.abs(v[0]) + Math.abs(v[1]) < 2 || norm(add2(v, t)) > 4.2 || p[1] + t[1] > 3) continue;
+      return { v, t, p };
     }
   },
   scene: ({ v, t, p }) => G(IV_VIEW,
@@ -827,36 +843,60 @@ const rtNot = defineProbe<RtNI, number[]>({
 });
 
 // ═════════════ rigid.preserves-dot ═════════════
-type PdLenI = { a: number; b: number; th: number; phi: number };
+// P1: a parallelogram with its two diagonal lengths; g turns and shifts it. Set the dot product of the images.
+// The lengths of v₁ + v₂ and v₁ − v₂ fix v₁ · v₂; g keeps both lengths, so it keeps the dot product too.
+type PdLenI = { a: number; b: number; th: number; phi: number; rot: number };
 const PD_PAIRS: [number, number][] = [[5, 3], [4, 2], [6, 4], [5, 1], [3, 5], [2, 4], [6, 2], [3, 1], [4, 6], [1, 3], [2, 6]];
 const pdVecs = ({ a, b, th, phi }: PdLenI) => { const s = sc2(dir2(th), a), d = sc2(dir2(th + phi), b); return { v1: sc2(add2(s, d), 0.5), v2: sc2(sub2(s, d), 0.5), s }; };
+/** The "before" parallelogram on the left, its image under g on the right, both drawn at a scale that fits the longer diagonal. */
+const PD_CB: V2 = [-4.4, -0.3], PD_CA: V2 = [4.0, -0.3];
+const pdGeo = (i: PdLenI) => {
+  const { v1, v2, s } = pdVecs(i), K = Math.min(1.2, 4.4 / Math.max(i.a, i.b)), k = (u: V2) => sc2(u, K), g = (u: V2) => rot2v(i.rot, u);
+  return { O1: sub2(PD_CB, k(sc2(s, 0.5))), b1: k(v1), b2: k(v2), bs: k(s), O2: sub2(PD_CA, k(sc2(g(s), 0.5))), a1: k(g(v1)), a2: k(g(v2)), as: k(g(s)) };
+};
 const pdLen = defineProbe<PdLenI, number>({
-  id: 'rigid.preserves-dot/from-lengths', concept: 'rigid.preserves-dot', pattern: 'set-value', prompt: 'Set v₁ · v₂ from the two diagonals.', difficulty: 3,
-  generate: (r) => { const [a, b] = r.pick(PD_PAIRS); return { a, b, th: r.int(10, 30), phi: r.pick([70, 80, 100, 110]) }; },
+  id: 'rigid.preserves-dot/from-lengths', concept: 'rigid.preserves-dot', pattern: 'set-value', prompt: 'Set the dot product g∗v₁ · g∗v₂.', difficulty: 3,
+  generate: (r) => { const [a, b] = r.pick(PD_PAIRS); return { a, b, th: r.int(10, 30), phi: r.pick([70, 80, 100, 110]), rot: r.pick([35, -35, 50, -50, 140]) }; },
   scene: (i) => {
-    const { v1, v2, s } = pdVecs(i), O: V2 = sc2(s, -0.5);
-    return scene2([-5.2, -3.6, 5.2, 3.6],
-      poly([O, add2(O, v1), add2(O, s), add2(O, v2)], 'fixed', true, true, 1),
-      arr(O, add2(O, v1), 'given', 'v₁'), arr(O, add2(O, v2), 'given', 'v₂'),
-      seg(O, add2(O, s), 'accent', true, 2.5), seg(add2(O, v2), add2(O, v1), 'accent', true, 2.5),
-      txt(add2(O, add2(s, sc2(dir2(i.th), 1.5))), `|v₁ + v₂| = ${i.a}`, 'accent', 16),
-      txt(add2(O, add2(v1, sc2(normalize(sub2(v1, v2)), 0.7))), `|v₁ − v₂| = ${i.b}`, 'accent', 16));
+    const { O1, b1, b2, bs, O2, a1, a2, as } = pdGeo(i), d = sub2(b1, b2);
+    return scene2([-8, -4.5, 8, 4.5],
+      txt([PD_CB[0], 4.0], 'before', 'given', 16), txt([PD_CA[0], 4.0], 'after', 'given', 16),
+      arr([-1.2, 3.4], [1.2, 3.4], 'fixed', 'rigid g', 2),
+      poly([O1, add2(O1, b1), add2(O1, bs), add2(O1, b2)], 'fixed', true, true, 1),
+      arr(O1, add2(O1, b1), 'given', 'v₁'), arr(O1, add2(O1, b2), 'given', 'v₂'),
+      seg(O1, add2(O1, bs), 'accent', true, 2.5), seg(add2(O1, b2), add2(O1, b1), 'accent', true, 2.5),
+      txt(add2(O1, add2(bs, sc2(dir2(i.th), 1.35))), `|v₁ + v₂| = ${i.a}`, 'accent', 16),
+      txt(add2(O1, add2(b1, sc2(normalize(d), 0.6))), `|v₁ − v₂| = ${i.b}`, 'accent', 16),
+      poly([O2, add2(O2, a1), add2(O2, as), add2(O2, a2)], 'fixed', true, true, 1),
+      arr(O2, add2(O2, a1), 'given', 'g∗v₁'), arr(O2, add2(O2, a2), 'given', 'g∗v₂'));
   },
   widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: 0, display: 'slider' }),
   truth: ({ a, b }) => (a * a - b * b) / 4,
-  reveal: ({ a, b }) => [truthText([0, -3.1], `(${a}² − ${b}²) ÷ 4 = ${n((a * a - b * b) / 4)}`, 20)],
-  hints: (i) => {
-    const { s } = pdVecs(i), O: V2 = sc2(s, -0.5);
+  reveal: (i) => {
+    const { O2, a1, a2, as } = pdGeo(i), dd = sub2(a1, a2);
+    const nrm = (u: V2): V2 => sc2(normalize([-u[1], u[0]]), 0.4);
     return [
-      [ring(add2(O, sc2(s, 0.5)), 0.5)],
-      [note([0, 3.2], i.a > i.b ? 'long sum: positive' : i.a < i.b ? 'long difference: negative' : 'equal: zero', 15)],
-      [note([0, -3.1], '(sum² − diff²) ÷ 4', 16)],
-      [note([0, -2.4], `${i.a}² = ${i.a * i.a}, ${i.b}² = ${i.b * i.b}`, 16)],
+      seg(O2, add2(O2, as), 'truth', true, 2.5), seg(add2(O2, a2), add2(O2, a1), 'truth', true, 2.5),
+      txt(add2(add2(O2, sc2(as, 0.78)), nrm(as)), `${i.a}`, 'truth', 17),
+      txt(add2(add2(O2, add2(a2, sc2(dd, 0.36))), nrm(dd)), `${i.b}`, 'truth', 17),
+      truthText([0, -3.4], `(${i.a}² − ${i.b}²) ÷ 4 = ${n((i.a * i.a - i.b * i.b) / 4)}`, 20),
+    ];
+  },
+  hints: (i) => {
+    const { O1, bs, O2, a1, a2, as } = pdGeo(i);
+    return [
+      [ring(add2(O1, sc2(bs, 0.5)), 0.5), ring(add2(O2, sc2(as, 0.5)), 0.5)],
+      [seg(O2, add2(O2, as), 'hint', true, 2), seg(add2(O2, a2), add2(O2, a1), 'hint', true, 2), note([PD_CA[0], -2.9], 'same diagonals', 14),
+        note([0, 2.6], i.a > i.b ? 'long sum: positive' : 'long difference: negative', 15)],
+      [note([0, -3.4], '(sum² − diff²) ÷ 4', 16)],
+      [note([0, -3.95], `${i.a}² = ${i.a * i.a}, ${i.b}² = ${i.b * i.b}`, 16)],
     ];
   },
   misconceptions: [
-    { test: (p, { a, b }) => (p === a * b || p === a - b) && p !== (a * a - b * b) / 4, hint: () => [note([0, 2.5], 'use squares', 15)] },
-    { test: (p, { a, b }) => Math.abs(p - (a * a - b * b) / 2) < 0.5 && a !== b, hint: () => [note([0, 2.5], 'divide by 4', 15)] },
+    { test: (p) => p === 0, hint: () => [note([0, -2.8], 'lengths kept, so dot kept', 15)] },
+    { test: (p, { a, b }) => p === -(a * a - b * b) / 4, hint: () => [note([0, -2.8], 'sum² minus diff²', 15)] },
+    { test: (p, { a, b }) => (p === a * b || p === a - b) && p !== (a * a - b * b) / 4, hint: () => [note([0, -2.8], 'use squares', 15)] },
+    { test: (p, { a, b }) => Math.abs(p - (a * a - b * b) / 2) < 0.5 && a !== b, hint: () => [note([0, -2.8], 'divide by 4', 15)] },
   ],
 });
 
@@ -924,10 +964,16 @@ const pdAng = defineProbe<PdAngI, number>({
 
 // ═════════════ rigid.frames-to-frames ═════════════
 type FfZI = { o: V3; a: number; b: number; ax2: Ax };
-const ffR = (i: FfZI) => turns([['z', i.a], [i.ax2, i.b]]);
+// tilt about x or y first, then turn about z: so z′ depends on both turns (32 directions, not 8)
+const ffR = (i: FfZI) => turns([[i.ax2, i.b], ['z', i.a]]);
 const ffZ = defineProbe<FfZI, V3>({
   id: 'rigid.frames-to-frames/z-image', concept: 'rigid.frames-to-frames', pattern: 'place-point', prompt: 'Place the tip of the image z′.', difficulty: 2,
-  generate: (r) => ({ o: [r.pick([1, 1.5]), r.pick([0.5, 1, 1.5]), r.pick([0.5, 1])], a: r.pick([30, 90, 135, -60]), b: r.pick([45, 90, -45, -90]), ax2: r.pick<Ax>(['x', 'y']) }),
+  generate: (r) => {
+    for (;;) { // every axis of the image frame (z′ above all) stays well off the line of sight
+      const i: FfZI = { o: [r.pick([1, 1.5]), r.pick([0.5, 1, 1.5]), r.pick([0.5, 1])], a: r.pick([30, 90, 135, -60]), b: r.pick([45, 90, -45, -90]), ax2: r.pick<Ax>(['x', 'y']) };
+      if (readable(ffR(i), -0.9, 0.45, 0.8)) return i;
+    }
+  },
   scene: (i) => {
     const [x, y] = colsOf(ffR(i)) as [V3, V3, V3];
     return scene3([
@@ -1007,7 +1053,7 @@ const ffCarry = defineProbe<FfCI, Mat>({
   },
   widget: (i) => ({ k: 'frame3', start: pose3(ffG0(i), add3(i.p0, [0, 0, 1.4])) }),
   truth: (i) => { const Rz = axisRot('z', i.deg); return pose3(mul(Rz, ffG0(i)), P3(mulV(Rz, i.p0))); },
-  reveal: (i) => { const Rz = axisRot('z', i.deg), R = mul(Rz, ffG0(i)), p = P3(mulV(Rz, i.p0)); return [{ k: 'frame3', g: pose3(R, p), len: 0.8, role: 'truth', label: 'B′' }, { k: 'box3', g: pose3(R, p), half: [0.45, 0.3, 0.2], role: 'truth', opacity: 0.2 }]; },
+  reveal: (i) => { const Rz = axisRot('z', i.deg), R = mul(Rz, ffG0(i)), p = P3(mulV(Rz, i.p0)); return [...frame3(R, p, 'truth', 'B′', 0.8), { k: 'box3', g: pose3(R, p), half: [0.45, 0.3, 0.2], role: 'truth', opacity: 0.2 }]; }, // axis letters, so the learner can match each axis
   hints: (i) => {
     const Rz = axisRot('z', i.deg), p = P3(mulV(Rz, i.p0));
     return [

@@ -2217,6 +2217,23 @@ const psMax = defineProbe<{ k: number }, number>({
 // ═════════════ algebra.half-plane ═════════════
 type HPKind = 'right' | 'wrongSide' | 'flipA' | 'flipB';
 const HV: View = [-4, -4, 4, 4];
+/** Rough world box of a centred note in the 9 × 9 half-plane view: [x0, y0, x1, y1]. */
+type Bx = [number, number, number, number];
+const noteBox = (at: V2, text: string, size = 16): Bx => { const w = [...text].length * 0.08 * (size / 16), h = 0.17 * (size / 16); return [at[0] - w, at[1] - h, at[0] + w, at[1] + h]; };
+const boxesMeet = (p: Bx, q: Bx) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+const lineMisses = (a: number, b: number, c: number, q: Bx) => { const s = ([[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]] as V2[]).map((p) => a * p[0] + b * p[1] - c); return s.every((v) => v > 0.12) || s.every((v) => v < -0.12); };
+const tickLabelHit = (q: Bx) => [-4, -3, -2, -1, 1, 2, 3, 4].some((k) => boxesMeet(q, [k - 0.2, -0.55, k + 0.2, -0.15]) || boxesMeet(q, [0.05, k + 0.05, 0.55, k + 0.45]));
+const segHitsBox = (A: V2, B: V2, q: Bx) => Array.from({ length: 21 }, (_, t) => t / 20).some((t) => { const x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; return x > q[0] && x < q[2] && y > q[1] && y < q[3]; });
+/** The first spot whose note clears the line a·x + b·y = c, the tick labels, the view edge, the boxes in use and the segment `avoid`. */
+function clearSpot(cands: V2[], text: string, a: number, b: number, c: number, used: Bx[], avoid?: [V2, V2], size = 16): V2 {
+  const ok = (p: V2) => { const q = noteBox(p, text, size); return q[0] > -4.4 && q[2] < 4.4 && q[1] > -4.4 && q[3] < 4.4 && lineMisses(a, b, c, q) && !tickLabelHit(q) && !used.some((u) => boxesMeet(u, q)) && !(avoid && segHitsBox(avoid[0], avoid[1], q)); };
+  return cands.find(ok) ?? cands[0]!;
+}
+/** Where pick-side talks: [misconception note, H3 check], in the first bottom corner the boundary leaves clear. */
+const hpTalk = (a: number, b: number, c: number): [V2, V2] => {
+  const side = ([2.4, -2.4, 0] as number[]).find((x) => lineMisses(a, b, c, noteBox([x, -3.2], 'check the line’s tilt')) && lineMisses(a, b, c, noteBox([x, -3.9], '−10 > −10? yes'))) ?? 2.4;
+  return [[side, -3.2], [side, -3.9]];
+};
 const hpPick = defineProbe<{ a: number; b: number; c: number; op: '>' | '<'; order: HPKind[] }, number>({
   id: 'algebra.half-plane/pick-side', concept: 'algebra.half-plane', pattern: 'pick-picture', prompt: 'Which picture shades where it holds?', difficulty: 2,
   generate: (r) => ({ a: r.pick([1, 2, -1, -2]), b: r.pick([1, -1]), c: r.int(-2, 2), op: r.pick(['>', '<'] as const), order: r.shuffle(['right', 'wrongSide', 'flipA', 'flipB'] as HPKind[]) }),
@@ -2239,17 +2256,26 @@ const hpPick = defineProbe<{ a: number; b: number; c: number; op: '>' | '<'; ord
     // H4 arrow from the test point well into the true side (unit normal toward where it holds), label beyond its tip.
     const nn = Math.hypot(a, b), s = op === '>' ? 1 : -1, u: V2 = [(s * a) / nn, (s * b) / nn], dist = Math.abs(v - c) / nn;
     const go = ok ? 1.2 : dist + 1.2, T: V2 = [clamp(tp[0] + u[0] * go, -3.8, 3.8), clamp(tp[1] + u[1] * go, -3.8, 3.8)];
+    // Every note picks the first spot that keeps clear of the boundary, the tick labels and the notes before it.
+    const scene: Bx = noteBox([-1.8, 3.9], 'x x x x x x x', 18), talk = hpTalk(a, b, c);
+    const used: Bx[] = [scene, noteBox(talk[0], 'check the line’s tilt'), noteBox(talk[1], '−10 > −10? yes')];
     const Lx = (c + 2.2 * b) / a; // where the boundary crosses y = −2.2: its label sits beside it there
+    const bAt = clearSpot([[Lx + (Lx > 2 ? -1.05 : 1.05), -2.2], [Lx + (Lx > 2 ? 1.05 : -1.05), -2.2], [(c - 1.6 * b) / a + 1.05, 1.6], [(c - 1.6 * b) / a - 1.05, 1.6]], 'boundary', a, b, c, used);
+    used.push(noteBox(bAt, 'boundary'));
+    const tText = `test (${tp[0]}, ${tp[1]})`;
+    const tAt = clearSpot([[tp[0] + 0.85, tp[1] + 0.32], [tp[0] - 0.85, tp[1] + 0.32], [tp[0] - 0.85, tp[1] - 0.75], [tp[0] + 0.85, tp[1] - 0.75], [tp[0] + 1.45, tp[1] - 0.75], [tp[0] + 1.45, tp[1] + 0.32], [tp[0] - 1.45, tp[1] + 0.32]], tText, a, b, c, used, [tp, T], 14);
+    used.push(noteBox(tAt, tText, 14));
+    const sAt = clearSpot([0, 0.45, -0.45, 0.9, -0.9].flatMap((dy) => [0.75, 1.3].map((g): V2 => [clamp(T[0] + u[0] * g, -3.2, 3.2), clamp(T[1] + u[1] * g + dy, -4.0, 4.0)])), 'shade this side', a, b, c, used, [tp, T]);
     return [
-      [seg(P, Q, 'hint', true), note([Lx + (Lx > 2 ? -1.05 : 1.05), -2.2], 'boundary')],
-      [mark(tp, `test (${tp[0]}, ${tp[1]})`)],
-      [note([1.8, -3.9], `${n(v)} ${op} ${n(c)}? ${ok ? 'yes' : 'no'}`)],
-      [nudge(tp, T), note([clamp(T[0] + u[0] * 0.7, -3.3, 3.3), clamp(T[1] + u[1] * 0.7, -4.0, 4.0)], 'shade this side')],
+      [seg(P, Q, 'hint', true), note(bAt, 'boundary')],
+      [mark(tp), note(tAt, tText, 14)],
+      [note(talk[1], `${n(v)} ${op} ${n(c)}? ${ok ? 'yes' : 'no'}`)],
+      [nudge(tp, T), note(sAt, 'shade this side')],
     ];
   },
   misconceptions: [
-    { test: (p, { order }) => order[p] === 'wrongSide', hint: () => [note([1.8, -3.0], 'test a point')] },
-    { test: (p, { order }) => order[p] === 'flipA' || order[p] === 'flipB', hint: () => [note([1.8, -3.0], 'check the line’s tilt')] },
+    { test: (p, { order }) => order[p] === 'wrongSide', hint: ({ a, b, c }) => [note(hpTalk(a, b, c)[0], 'test a point')] },
+    { test: (p, { order }) => order[p] === 'flipA' || order[p] === 'flipB', hint: ({ a, b, c }) => [note(hpTalk(a, b, c)[0], 'check the line’s tilt')] },
   ],
 });
 
