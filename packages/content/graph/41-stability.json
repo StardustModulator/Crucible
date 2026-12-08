@@ -361,7 +361,7 @@
      ]
     }
    ],
-   "gist": "If V is locally positive definite and decrescent and −V̇ is locally positive definite, the origin is uniformly locally asymptotically stable: the energy drains until the state reaches 0.",
+   "gist": "An energy-like V that is positive near 0, bounded above by a fixed function of |x|, and strictly falling (−V̇ > 0) near 0 forces nearby states to drain to the origin, at a rate that does not depend on the start time.",
    "probes": [
     "Sketch V(x(t)) when −V̇ is positive definite.",
     "Pick which V̇ maps (strictly negative off 0, or zero on a line) prove convergence."
@@ -385,7 +385,7 @@
      ]
     }
    ],
-   "gist": "With V decrescent and both V and −V̇ positive definite on all of the space, the origin is globally uniformly asymptotically stable.",
+   "gist": "When those same three conditions on V hold everywhere, not just near 0, every starting state drains to the origin.",
    "probes": [
     "Match each row of conditions to its conclusion (stable, uniform, asymptotic, global).",
     "Pick the V whose bounded level sets make the result global."

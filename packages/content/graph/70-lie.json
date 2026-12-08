@@ -2318,7 +2318,7 @@
      ]
     }
    ],
-   "gist": "Left- (or right-) invariant metrics on SE(3) are fixed by two choices: a reference origin and a length scale that weighs slides against turns (Prop A.6).",
+   "gist": "A metric on SE(3) that ignores where you start (left- or right-invariant) comes down to two choices: a reference origin and a length scale that weighs slides against turns (Prop A.6).",
    "probes": [
     "Move the reference origin; pick which twists change length.",
     "Set the length scale at which a 1 m slide and a 1 rad turn count equally."

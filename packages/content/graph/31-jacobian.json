@@ -898,7 +898,7 @@
      ]
     }
    ],
-   "gist": "µ3 = det J is the product of the singular values, the volume of the velocity ellipsoid; it vanishes only at singularities but can be large even when one axis is tiny.",
+   "gist": "µ3 = det J multiplies the singular values together — the volume of the velocity ellipsoid; it vanishes only at singularities but can be large even when one axis is tiny.",
    "probes": [
     "Set det J for semi-axes 4 and 0.5.",
     "Pick the ellipse with the larger µ3 but the worse roundness.",
