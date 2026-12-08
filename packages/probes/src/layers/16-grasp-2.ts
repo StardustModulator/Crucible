@@ -5,7 +5,7 @@
 // τ = p × f = p_x f_y − p_y f_x. Forces / given rates violet (accent), cones silver.
 import {
   defineProbe, scene2, scene3, ring, nudge, note, box, mark, bracket, ring3, nudge3, note3,
-  truthPoint, truthArrow, truthText, shuffled, scramble, n, DEG, PI,
+  truthPoint, truthArrow, truthText, truthFrame, shuffled, scramble, n, DEG, PI,
   type El2, type El3, type V2, type V3, type Scene2, type Role, type ProbeDef, type Rng,
 } from '../kit.ts';
 import { homog, rotZ, rotX, rotY, planarFK, planarJacobian, twoLinkIK, type Mat } from '@crucible/math';
@@ -1764,7 +1764,7 @@ const rangeMeet = defineProbe<{ k: RangeK; nj: number; t: number; order: number[
     return scene3([
       { k: 'plane3', point: O, normal: nn, size: 3, role: 'fixed', opacity: 0.45 },
       ...(k === 'planes' ? [{ k: 'plane3', point: O, normal: n2, size: 2.6, role: 'accent', opacity: 0.35 } as El3]
-        : [{ k: 'axis3', point: O, dir: k === 'lineIn' ? inPlane : pierce, length: 3.2, role: 'accent' } as El3]),
+        : [{ k: 'axis3', point: O, dir: k === 'lineIn' ? inPlane : pierce, length: 3.2, role: 'accent', solid: true, width: 3 } as El3]),
       { k: 'point3', at: O, role: 'given', size: 0.05 },
       { k: 'text3', at: [1.6, -1.2, 1], text: 'R(J_h): fingers', size: 15, role: 'fixed' },
       { k: 'text3', at: [-1.4, 1.2, 2.4], text: 'R(G^T): needed', size: 15, role: 'accent' },
@@ -1837,6 +1837,7 @@ const spinLast = defineProbe<SL, { t: number; x: number; y: number }>({
   },
   widget: (i) => ({ k: 'frame', start: { t: (i.psi + i.delta) * D, x: i.b[0] + 1.0, y: i.b[1] + 0.8 }, snap: { pos: 0.05, ang: 5 * D } }),
   truth: (i) => ({ t: i.psi * D, x: i.b[0], y: i.b[1] }),
+  live: (_i, p) => [poly(rectPts(2.4, 1.6, [p.x, p.y], p.t / D), 'accent', false, 2)],
   reveal: (i) => [{ k: 'frame', pose: { t: i.psi * D, x: i.b[0], y: i.b[1] }, role: 'truth', label: 'no move' }, poly(slBox(i), 'truth', false, 3)],
   hints: (i) => [
     [ring(slC(i), 0.45)],
@@ -1868,7 +1869,7 @@ const nullLine = defineProbe<{ ab: [number, number] }, V2>({
   id: 'grasp.hand-internal-motion/null-line', concept: 'grasp.hand-internal-motion', pattern: 'place-point', prompt: 'Aim the line of rates that move nothing.', difficulty: 3,
   generate: (r) => ({ ab: r.pick(NULL_AB) }),
   scene: ({ ab }) => scene2([-4.5, -3, 4.5, 3], grid(1, 1), txt([4.1, -0.35], 'θ̇_1', 'fixed', 15), txt([0.4, 2.7], 'θ̇_2', 'fixed', 15),
-    txt([-3.3, 2.55], 'J_h =', 'given', 18), mat([-2.6, 2.85], [[ab[0], ab[1]]], 'accent', 26), txt([-3.2, 1.9], 'contact speed', 'fixed', 13)),
+    txt([-2.4, 2.55], `J_h = [${ab[0]}, ${ab[1]}]`, 'accent', 20), txt([-3.2, 1.9], 'contact speed', 'fixed', 13)),
   widget: ({ ab }) => ({ k: 'point', start: clP(mulP(unitP(rotP(nullDir(ab), 60)), 2)), snap: 0.1, through: [0, 0] }),
   truth: ({ ab }) => clP(mulP(nullDir(ab), 2.5)),
   judge: (p, { ab }) => { const L = lenP(p), d = Math.abs(wrapD(2 * (angOf(p) - angOf(nullDir(ab))))) / 2; return { ok: L >= 0.4 && d < 6, err: d / 6 + Math.max(0, 0.4 - L) }; },
@@ -1958,14 +1959,14 @@ const doubleForce = defineProbe<{ k: number; j: number }, number[]>({
     ...[1, 2, 3, 4].map((x) => txt([x, -0.25], String(x), 'fixed', 12)), ...[-2, -1, 1, 2].map((y) => txt([-0.3, y], String(y * 2), 'fixed', 12)),
     ...[1, 2, 3, 4].map((x) => seg([x, -2.2], [x, 2.2], 'fixed', 0.5)),
     pt([1, 0.5 * k], 'accent', `at 1 N: ${n(k)}`, 7),
-    armEl([[-2.6, -1.4], [-1.9, -0.2], [-1.0, -0.5]], 'fixed', 7), arr([-1.6, -0.9], [-1.05, -0.55], 'accent', undefined, 2.5), txt([-1.8, -1.9], `joint ${j}`, 'fixed', 13)),
+    armEl([[-2.6, -1.4], [-1.9, -0.2], [-1.0, -0.5]], 'fixed', 7), arr([-1.6, -0.9], [-1.05, -0.55], 'accent', undefined, 2.5), circ(j === 1 ? [-2.6, -1.4] : [-1.9, -0.2], 0.16, 'accent'), txt(j === 1 ? [-2.6, -1.85] : [-1.9, 0.25], `joint ${j}`, 'accent', 13)),
   widget: () => ({ k: 'sketch', from: 0, to: 4, samples: 21, yMin: -2.2, yMax: 2.2 }),
   truth: ({ k }) => samples((x) => 0.5 * k * x, 0, 4, 21),
   tolerance: 0.2,
   reveal: ({ k }) => [{ k: 'curve', f: (x: number) => 0.5 * k * x, from: 0, to: 4, role: 'truth', width: 3 }, truthText([2.5, k > 0 ? -1.4 : 1.4], 'τ = J^T f: linear', 15)],
   hints: ({ k }) => [
     [ring([1, 0.5 * k], 0.3)],
-    [mark([0, 0], '0 N: 0'), note([2.5, k > 0 ? -1.4 : 1.4], 'no push, no torque', 14)],
+    [mark([0, 0], '0 N: 0'), note([2.5, k > 0 ? -1.4 : 1.4], 'zero push: zero', 14)],
     [ring([2, k], 0.35), note([2, k + (k > 0 ? 0.5 : -0.5)], 'double?', 14)],
     [seg([0, 0], [1.5, 0.75 * k], 'hint', 2, true)],
   ],
@@ -1989,7 +1990,7 @@ const noTorqueJoint = defineProbe<NT, number>({
   scene: (i) => {
     const g = ntGeo(i);
     return scene2([-5, -3, 5, 3], armEl(g.pts, 'given', 11), arr(subP(g.tip, mulP(g.f, 1.3)), g.tip, 'accent', 'push', 3),
-      ...g.pts.slice(0, 3).map((p, j) => txt(addP(p, [0.45, -0.3]), `${j + 1}`, 'fixed', 14)));
+      ...g.pts.slice(0, 3).map((p, j) => txt(addP(p, j === 0 ? [0.45, -0.3] : [-0.45, 0.35]), `${j + 1}`, 'fixed', 14)));
   },
   widget: () => ({ k: 'choice', options: [0, 1, 2].map((j) => textCard(`joint ${j + 1}`, 24)) }),
   truth: (i) => i.k,
@@ -2000,11 +2001,11 @@ const noTorqueJoint = defineProbe<NT, number>({
       [ring(subP(g.tip, mulP(g.f, 0.6)), 0.7)],
       [note([3.2, 2.6], 'τ = arm × push', 15)],
       [seg(subP(g.tip, mulP(g.f, 3)), addP(g.tip, mulP(g.f, 3)), 'hint', 2, true)],
-      [note([3.2, 2.0], 'arm = gap to line', 15)],
+      [note([3.2, 2.0], 'arm ⟂ push line', 15)],
     ];
   },
   misconceptions: [
-    { test: (p, i) => p !== i.k, hint: () => [note([0, -2.6], 'its push line misses that joint', 15)] },
+    { test: (p, i) => p !== i.k, hint: () => [note([0, -2.6], 'push line misses that joint', 15)] },
   ],
 });
 P.push(twoTorques, doubleForce, noTorqueJoint);
@@ -2034,7 +2035,7 @@ const matchPartner = defineProbe<{ q: number; order: number[] }, number>({
   reveal: ({ q }) => [truthText([0, -2.6], `${MAPS[q]} ↔ ${MAPS[PARTNER[q]!]}`, 22)],
   hints: ({ q }) => [
     [box(q === 0 || q === 1 ? [-1.5, q === 0 ? 1.7 : -1.7] : [1.5, q === 3 ? 1.7 : -1.7], 1.4, 0.6)],
-    [note([0, -2.6], 'same pair of spaces', 15)],
+    [note([0, -2.6], 'same two spaces', 15)],
     [note([0, 2.1], 'force map = transpose', 15)],
     [box(q === 0 || q === 1 ? [-1.5, q === 0 ? -1.7 : 1.7] : [1.5, q === 3 ? -1.7 : 1.7], 1.4, 0.6)],
   ],
@@ -2083,7 +2084,7 @@ const arrowCard = (k: ArrK): Scene2 => {
   return card([-2.3, -1.1, 2.3, 1.1], ...[['θ̇', 'v_c', 'V_o'], ['τ', 'f_c', 'F_o']].flatMap((row, r) => row.map((t, c) => txt([X[c]!, Y[r]!], t, 'given', 17))), ...top, ...bot);
 };
 const arrowDirs = defineProbe<{ ks: ArrK[] }, number>({
-  id: 'grasp.grasp-duality/arrow-directions', concept: 'grasp.grasp-duality', pattern: 'pick-picture', prompt: 'Which diagram has every map pointing right?', difficulty: 3,
+  id: 'grasp.grasp-duality/arrow-directions', concept: 'grasp.grasp-duality', pattern: 'pick-picture', prompt: 'Which diagram draws every map the correct way?', difficulty: 3,
   generate: (r) => ({ ks: r.shuffle(['right', 'all-right', 'all-left', 'bottom-flip'] as ArrK[]) }),
   scene: () => scene2([-5, -3, 5, 3], ...dualDiagram([0, 1, 2, 3], -1).filter((e) => e.k === 'text'),
     txt([0, 2.5], 'J_h θ̇ = G^T V_o', 'given', 20), txt([0, -2.5], 'τ = J_h^T f_c,  F_o = G f_c', 'given', 20)),
@@ -2092,7 +2093,7 @@ const arrowDirs = defineProbe<{ ks: ArrK[] }, number>({
   reveal: () => dualDiagram([], -1).map((e) => (e.k === 'arrow' ? { ...e, role: 'truth' as Role } : e)),
   hints: () => [
     [box([0, 2.5], 4.6, 0.7), box([0, -2.5], 6.6, 0.7)],
-    [note([-3.6, 2.0], 'input on the right', 14)],
+    [note([-3.6, 2.0], 'map: input → output', 14)],
     [arr([-2.45, 1.2], [-0.55, 1.2], 'hint', 'J_h', 2)],
     [arr([-0.55, -1.2], [-2.45, -1.2], 'hint', 'J_h^T', 2)],
   ],
@@ -2125,12 +2126,12 @@ const straightTorque = defineProbe<ST, number>({
     return [
       [ring(J, 0.5)],
       [seg(subP(g.tip, mulP(fu, 6)), addP(g.tip, mulP(fu, 3)), 'hint', 2, true)],
-      [note([-3.2, 2.6], 'arm = gap to line', 15)],
-      [seg(J, foot, 'hint', 3), note([-3.2, 2.0], `arm ${n(Math.abs(cr2(subP(g.tip, J), fu)), 2)} m`, 15)],
+      [note([-3.2, 2.6], 'arm ⟂ push line', 15)],
+      [seg(J, foot, 'hint', 3), note([-3.2, 2.0], `τ = ± arm × ${n(i.F)}`, 15)],
     ];
   },
   misconceptions: [
-    { test: (v, i) => (i.psi === 0 || i.psi === 180) && Math.abs(v) > 0.05, hint: () => [note([0, -2.2], 'the push line hits the joint', 15)] },
+    { test: (v, i) => (i.psi === 0 || i.psi === 180) && Math.abs(v) > 0.05, hint: () => [note([0, -2.2], 'push line hits the joint', 15)] },
     { test: (v, i) => i.psi !== 0 && i.psi !== 180 && Math.abs(v + straightTorqueT(i)) < 0.06, hint: () => [note([0, -2.2], 'ccw torque is positive', 15)] },
   ],
 });
@@ -2144,7 +2145,7 @@ const pushesPick = defineProbe<{ phi: number; psis: number[] }, number[]>({
   },
   scene: ({ phi }) => {
     const g = stGeo({ phi, psi: 0, F: 1, j: 1 });
-    return scene2([-5, -3, 5, 3], armEl([ST_B, g.j2, g.tip], 'given', 12), txt([2.6, 2.4], 'straight finger', 'given', 16), txt([2.6, 1.8], 'push at the tip', 'fixed', 14));
+    return scene2([-5, -3, 5, 3], armEl([ST_B, g.j2, g.tip], 'given', 12), txt([2.6, 2.4], 'straight finger', 'given', 16), txt([2.6, 1.8], 'push at tip', 'fixed', 14));
   },
   widget: ({ phi, psis }) => ({ k: 'pick', options: psis.map((psi) => {
     const g = stGeo({ phi, psi, F: 1, j: 1 }), S = (p: V2) => mulP(addP(p, [0.2, 0.6]), 0.62);
@@ -2158,7 +2159,7 @@ const pushesPick = defineProbe<{ phi: number; psis: number[] }, number[]>({
       [ring(ST_B, 0.45), ring(g.j2, 0.45)],
       [note([2.6, 1.0], 'τ = arm × push', 15)],
       [seg(subP(ST_B, mulP(g.d, 1.5)), addP(g.tip, mulP(g.d, 1.5)), 'hint', 2, true)],
-      [note([2.6, 0.4], 'zero arm for both', 15)],
+      [note([2.6, 0.4], 'both: zero arm', 15)],
     ];
   },
   misconceptions: [
@@ -2170,11 +2171,11 @@ const pushesPick = defineProbe<{ phi: number; psis: number[] }, number[]>({
 const bendSketch = defineProbe<{ F: number; L2: number }, number[]>({
   id: 'grasp.structural-forces/bend-sketch', concept: 'grasp.structural-forces', pattern: 'sketch-curve', prompt: 'Sketch the elbow torque as it bends.', difficulty: 3,
   generate: (r) => ({ F: r.pick([1, 1.5]), L2: r.pick([1, 1.5]) }),
-  scene: ({ F, L2 }) => scene2([-2.1, -0.55, 1.9, 2.75],
-    ...axes2(0, 1.75, -0.1, 2.55, 'bend β', 'τ'), ...([[PI / 4, '45°'], [PI / 2, '90°']] as [number, string][]).map(([x, s]) => txt([x, -0.22], s, 'fixed', 12)),
+  scene: ({ F, L2 }) => scene2([-2.1, -0.55, 2.15, 2.75],
+    ...axes2(0, 2.05, -0.1, 2.55, 'β', 'τ'), ...([[PI / 4, '45°'], [PI / 2, '90°']] as [number, string][]).map(([x, s]) => txt([x, -0.22], s, 'fixed', 12)),
     ...[1, 2].map((y) => txt([-0.13, y], String(y), 'fixed', 12)), ...[1, 2].map((y) => seg([0, y], [PI / 2, y], 'fixed', 0.5)),
     seg([-1.95, 0.4], [-0.5, 0.4], 'fixed', 2, true), armEl([[-1.95, 0.4], [-1.25, 0.4], [-0.8, 0.85]], 'given', 6), arr([-0.35, 0.85], [-0.75, 0.85], 'accent', undefined, 2.5),
-    txt([-1.2, 1.35], `${n(F)} N push`, 'accent', 13), txt([-1.2, 1.7], `forearm ${n(L2)} m`, 'fixed', 13), txt([-1.2, 2.05], 'push keeps old line', 'fixed', 12)),
+    txt([-1.2, 1.35], `${n(F)} N push`, 'accent', 13), txt([-1.2, 1.7], `forearm ${n(L2)} m`, 'fixed', 13), txt([-1.2, 2.05], 'push direction fixed', 'fixed', 12)),
   widget: () => ({ k: 'sketch', from: 0, to: PI / 2, samples: 19, yMin: 0, yMax: 2.5 }),
   truth: ({ F, L2 }) => samples((b) => F * L2 * Math.sin(b), 0, PI / 2, 19),
   reveal: ({ F, L2 }) => [{ k: 'curve', f: (b: number) => F * L2 * Math.sin(b), from: 0, to: PI / 2, role: 'truth', width: 3 }, truthText([0.9, 2.45], `${n(F * L2)} sin β`, 15)],
@@ -2189,3 +2190,424 @@ const bendSketch = defineProbe<{ F: number; L2: number }, number[]>({
   ],
 });
 P.push(straightTorque, pushesPick, bendSketch);
+
+// ═════════════ 21. closure and manipulability differ ═════════════
+interface CM { d: number; half: number; j: [number, number]; y0: number }
+const CM_W = 1.6, CM_H = 1.3;
+const CM_GEO: [number, number][] = [[15, 0], [25, 0], [25, 1], [15, 1.6], [15, -1.6], [15, 2.2], [25, 2.2], [25, -1], [25, -2.2]];
+const cmAlpha = (i: CM) => Math.abs(Math.atan(i.d / (2 * CM_W)) / D);
+const cmClosed = (i: CM) => cmAlpha(i) < i.half;
+const cmManip = (i: CM) => i.j[0] >= 2 && i.j[1] >= 2;
+const cmCat = (i: CM) => (cmClosed(i) ? (cmManip(i) ? 0 : 1) : cmManip(i) ? 2 : 3);
+const CM_OPTS = ['both', 'closure only', 'manipulable only', 'neither'];
+const genCM = (r: Rng, cat: number): CM => {
+  const closed = cat <= 1, manip = cat % 2 === 0;
+  return until(r, (rr) => { const [half, d] = rr.pick(CM_GEO); return { d, half, y0: rr.pick([-0.2, 0, 0.2]), j: manip ? [2, 2] : rr.pick([[1, 1], [1, 2], [2, 1]] as [number, number][]) }; },
+    (i) => cmClosed(i) === closed && cmManip(i) === manip && Math.abs(i.y0) + Math.abs(i.d) / 2 <= CM_H - 0.15);
+};
+const cmContacts = (i: CM): [V2, V2] => [[-CM_W, i.y0 - i.d / 2], [CM_W, i.y0 + i.d / 2]];
+const chainTo = (p: V2, o: V2, j: number, s = 1): V2[] =>
+  j >= 2 ? [addP(p, addP(mulP(o, 2.0 * s), [0, -1.1 * s])), addP(p, addP(mulP(o, 1.1 * s), [0, 0.45 * s])), p] : [addP(p, addP(mulP(o, 2.0 * s), [0, -0.5 * s])), p];
+const cmEls = (i: CM, s = 1, labels = true): El2[] => {
+  const [p1, p2] = cmContacts(i).map((p) => mulP(p, s)) as [V2, V2];
+  return [
+    poly(rectPts(2 * CM_W * s, 2 * CM_H * s), 'given'),
+    coneA(p1, [1, 0], i.half, 1.2 * s), coneA(p2, [-1, 0], i.half, 1.2 * s),
+    armEl(chainTo(p1, [-1, 0], i.j[0], s), 'fixed', 10 * s), armEl(chainTo(p2, [1, 0], i.j[1], s), 'fixed', 10 * s),
+    ...(labels ? [txt(addP(p1, [-1.9 * s, -1.6 * s]), i.j[0] > 1 ? '2 joints' : '1 joint', 'fixed', 14), txt(addP(p2, [1.9 * s, -1.6 * s]), i.j[1] > 1 ? '2 joints' : '1 joint', 'fixed', 14)] : []),
+  ];
+};
+const cmHints = (i: CM): [El2[], El2[], El2[], El2[]] => {
+  const [p1, p2] = cmContacts(i);
+  return [
+    [ring(p1, 0.4), ring(p2, 0.4)],
+    [note([0, 2.6], 'closure? manipulable?', 15)],
+    [seg(p1, p2, 'hint', 2.5, true), note([0, -2.0], 'chord in cones?', 15)],
+    [note([0, -2.5], `chord tilt ${Math.round(cmAlpha(i))}°`, 15), note([3.6, 2.6], 'joints per tip?', 14)],
+  ];
+};
+const cmScene = (i: CM) => scene2([-5, -3, 5, 3], ...cmEls(i), txt([-3.8, 2.6], `cone ${i.half}°`, 'accent', 16), txt([0, 1.75], 'planar, hard tips', 'fixed', 13));
+const bothOrNot = defineProbe<CM, number>({
+  id: 'grasp.closure-vs-manipulable/which-properties', concept: 'grasp.closure-vs-manipulable', pattern: 'pick-picture', prompt: 'Which properties does this grasp have?', difficulty: 2,
+  generate: (r) => genCM(r, r.int(0, 3)),
+  scene: cmScene,
+  widget: () => ({ k: 'choice', options: CM_OPTS.map((s) => textCard(s, 22)) }),
+  truth: cmCat,
+  reveal: (i) => { const [p1, p2] = cmContacts(i); return [seg(p1, p2, 'truth', 3, true), truthText([0, -2.4], CM_OPTS[cmCat(i)]!, 22)]; },
+  hints: cmHints,
+  misconceptions: [
+    { test: (p, i) => (p <= 1) !== cmClosed(i), hint: (i) => [note([0, -2.9], cmClosed(i) ? 'chord stays inside both' : 'the chord leaves the cones', 15)] },
+    { test: (p, i) => (p % 2 === 0) !== cmManip(i), hint: (i) => [note([0, -2.9], cmManip(i) ? '2 joints: tip goes anywhere' : '1-joint tip: one direction', 15)] },
+  ],
+});
+
+const FIXES = ['add a joint', 'raise μ', 'squeeze harder', 'longer links'];
+const fixGrasp = defineProbe<{ g: CM; order: number[] }, number>({
+  id: 'grasp.closure-vs-manipulable/fix-it', concept: 'grasp.closure-vs-manipulable', pattern: 'pick-picture', prompt: 'Which change gives this grasp both properties?', difficulty: 2,
+  generate: (r) => ({ g: genCM(r, r.pick([1, 2])), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ g }) => cmScene(g),
+  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(FIXES[k]!, 22)) }),
+  truth: ({ g, order }) => order.indexOf(cmClosed(g) ? 0 : 1),
+  reveal: ({ g }) => [truthText([0, -2.4], cmClosed(g) ? 'stuck: add a joint' : 'slips: raise μ', 20)],
+  hints: ({ g }) => cmHints(g),
+  misconceptions: [
+    { test: (p, { order }) => order[p] === 2, hint: () => [note([0, -2.9], 'squeezing leaves cones unchanged', 15)] },
+    { test: (p, { order }) => order[p] === 3, hint: () => [note([0, -2.9], 'same joints, same directions', 15)] },
+    { test: (p, { g, order }) => order[p] === (cmClosed(g) ? 1 : 0), hint: ({ g }) => [note([0, -2.9], cmClosed(g) ? 'it already resists everything' : 'it already follows motions', 15)] },
+  ],
+});
+
+interface TG { g: Grip; j: [number, number] }
+const tgOK = (t: TG, half: number) => gripMargin(t.g, half) > 0 && t.j[0] > 1 && t.j[1] > 1;
+const tgCard = (t: TG, half: number): Scene2 => {
+  const s = 0.9, [p1, n1] = triEdge(t.g[0], t.g[1]), [p2, n2] = triEdge(t.g[2], t.g[3]);
+  const ch = (p: V2, nIn: V2, j: number): V2[] => { const o = mulP(nIn, -1), tt = perpP(nIn), P2 = mulP(p, s);
+    return j > 1 ? [addP(P2, addP(mulP(o, 1.1), mulP(tt, 0.5))), addP(P2, addP(mulP(o, 0.6), mulP(tt, -0.28))), P2] : [addP(P2, addP(mulP(o, 1.1), mulP(tt, 0.28))), P2]; };
+  return card([-3.7, -2.25, 3.7, 2.35], poly(TRI.map((p) => mulP(p, s)), 'given'), coneA(mulP(p1, s), n1, half, 0.8), coneA(mulP(p2, s), n2, half, 0.8),
+    seg(mulP(p1, s), mulP(p2, s), 'accent', 2, true), armEl(ch(p1, n1, t.j[0]), 'fixed', 7), armEl(ch(p2, n2, t.j[1]), 'fixed', 7));
+};
+const triPick = defineProbe<{ half: number; ts: TG[] }, number[]>({
+  id: 'grasp.closure-vs-manipulable/triangle-hands', concept: 'grasp.closure-vs-manipulable', pattern: 'pick-picture', prompt: 'Pick every grasp that is closed and manipulable.', difficulty: 3,
+  generate: (r) => {
+    const half = r.pick([35, 40]), good = r.shuffle(GRIP_POOL.filter((g) => gripMargin(g, half) > 3)), bad = r.shuffle(GRIP_POOL.filter((g) => gripMargin(g, half) < -6));
+    const one = (): [number, number] => r.pick([[1, 1], [1, 2], [2, 1]] as [number, number][]);
+    const cats = r.shuffle(['both', 'cl', 'ma', 'no']); if (r() < 0.4) cats[cats.indexOf('no')] = 'both';
+    const ts = cats.map((c, k): TG => ({ g: c === 'both' || c === 'cl' ? good[k]! : bad[k]!, j: c === 'both' || c === 'ma' ? [2, 2] : one() }));
+    return { half, ts: r.shuffle(ts) };
+  },
+  scene: ({ half }) => {
+    const [p, nn] = triEdge(0, 0.5);
+    return scene2([-5, -3, 5, 3], poly(TRI, 'given'), coneA(p, nn, half, 1.4), ...finger(p, nn, 'fixed'), arcE(p, 1.0, 90, 90 + half, 'accent', `${half}°`),
+      txt([-3.5, 2.5], `μ = ${n(Math.tan(half * D), 2)}`, 'accent', 22), txt([3.5, 2.5], 'planar hands', 'given', 16), txt([3.5, 2.0], 'hard tips', 'given', 15));
+  },
+  widget: ({ half, ts }) => ({ k: 'pick', options: ts.map((t) => tgCard(t, half)) }),
+  truth: ({ half, ts }) => ts.map((t, k) => (tgOK(t, half) ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [truthText([0, -2.5], 'chord inside, 2 joints', 18)],
+  hints: ({ half }) => [
+    [ring(addP(triEdge(0, 0.5)[0], [0, 0.7]), 0.6)],
+    [note([3.5, 1.2], 'two tests each', 15)],
+    [note([3.5, 0.6], 'chord in cones?', 15), note([3.5, 0.1], `cone ${half}°`, 14)],
+    [note([3.5, -0.5], 'joints per tip?', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { half, ts }) => p.some((k) => gripMargin(ts[k]!.g, half) <= 0), hint: () => [note([0, -2.8], 'a chord leaves a cone', 15)] },
+    { test: (p, { ts }) => p.some((k) => ts[k]!.j[0] < 2 || ts[k]!.j[1] < 2), hint: () => [note([0, -2.8], 'count each finger’s joints', 15)] },
+    { test: (p, { half, ts }) => ts.some((t, k) => tgOK(t, half) && !p.includes(k)), hint: () => [note([0, -2.8], 'a good grasp missed', 15)] },
+  ],
+});
+P.push(bothOrNot, fixGrasp, triPick);
+
+// ═════════════ 22. two SCARA fingers on a box ═════════════
+const SC_C: V3 = [0, 0, 0.6], SC_X = 0.78;
+const scFinger = (s: 1 | -1): V3[] => [[-2.4 * s, -1.2 * s, 0], [-2.4 * s, -1.2 * s, 1.6], [-1.5 * s, -0.95 * s, 1.6], [-SC_X * s, 0, 1.6], [-SC_X * s, 0, 0.6]];
+const scaraScene = (extra: El3[] = [], boxG: Mat = homog(rotZ(0), SC_C), view?: Parameters<typeof scene3>[1]) => scene3([
+  { k: 'floor', size: 5, step: 0.5 },
+  { k: 'box3', g: boxG, half: [0.7, 0.55, 0.45], role: 'given', opacity: 0.55 },
+  ...([1, -1] as const).flatMap((s): El3[] => {
+    const f = scFinger(s);
+    return [{ k: 'arm3', joints: f, role: 'fixed', width: 0.06 }, { k: 'sphere3', c: [-0.74 * s, 0, 0.6], r: 0.08, role: 'fixed' },
+      ...[0, 2, 3].map((j): El3 => ({ k: 'axis3', point: j === 0 ? [f[0]![0], f[0]![1], 0.8] : f[j]!, dir: [0, 0, 1], length: 1.1, role: 'fixed' }))];
+  }),
+  { k: 'text3', at: [-2.4, -1.2, 2.0], text: 'finger 1', size: 14 }, { k: 'text3', at: [2.4, 1.2, 2.0], text: 'finger 2', size: 14 },
+  ...extra,
+], view ?? { distance: 7.8, target: [0, 0, 0.7], yaw: 0.75, pitch: 0.45 });
+type ScM = 'rise' | 'shift' | 'spin' | 'tilt';
+const SC_NAME: Record<ScM, string> = { rise: 'rise', shift: 'shift along', spin: 'spin flat', tilt: 'tilt about pinch' };
+const scCard = (m: ScM): Scene2 => {
+  const P3 = (x: number, y: number, z: number) => ob(x, y, z);
+  const loop = (f: (t: number) => V2): El2[] => [{ k: 'param', f, from: 0.5, to: 5.6, role: 'accent', width: 2.5 } as El2, arr(f(5.35), f(5.65), 'accent', undefined, 2.5)];
+  return card([-2.3, -1.6, 2.5, 1.9], ...boxOb(1.6, 1.1, 1.0, [0, 0], 'given'), seg(P3(-1.7, 0, 0), P3(-0.8, 0, 0), 'fixed', 5), seg(P3(1.7, 0, 0), P3(0.8, 0, 0), 'fixed', 5),
+    ...(m === 'rise' ? [arr(P3(0, 0, 0.6), P3(0, 0, 1.45), 'accent', undefined, 3)] : []),
+    ...(m === 'shift' ? [arr(P3(-0.6, 0, 0.8), P3(0.8, 0, 0.8), 'accent', undefined, 3)] : []),
+    ...(m === 'spin' ? loop((t) => P3(0.6 * Math.cos(t), 0.6 * Math.sin(t), 0.85)) : []),
+    ...(m === 'tilt' ? [seg(P3(-2.1, 0, 0), P3(2.1, 0, 0), 'accent', 1.5, true), ...loop((t) => P3(1.25, 0.6 * Math.cos(t), 0.6 * Math.sin(t)))] : []),
+    txt([0, -1.35], SC_NAME[m], 'given', 14));
+};
+const scaraCannot = defineProbe<{ ms: ScM[] }, number>({
+  id: 'grasp.scara-fingers-box/cannot-produce', concept: 'grasp.scara-fingers-box', pattern: 'pick-picture', prompt: 'Which box motion can these fingers never make?', difficulty: 3,
+  generate: (r) => ({ ms: r.shuffle(['rise', 'shift', 'spin', 'tilt'] as ScM[]) }),
+  scene: () => scaraScene([{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.2, role: 'accent' }, { k: 'text3', at: [0, 0, 1.45], text: 'pinch line', size: 14, role: 'accent' }, { k: 'text3', at: [0, -1.4, 0.05], text: 'soft tips', size: 14 }]),
+  widget: ({ ms }) => ({ k: 'choice', options: ms.map(scCard) }),
+  truth: ({ ms }) => ms.indexOf('tilt'),
+  reveal: () => [{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.4, role: 'truth', solid: true }, { k: 'text3', at: [0, 0, 1.75], text: 'no tilt here', size: 17, role: 'truth' }],
+  hints: () => [
+    [ring3([-0.74, 0, 0.6], 0.2), ring3([0.74, 0, 0.6], 0.2)],
+    [note3([0, 0, 2.3], 'all hinges vertical')],
+    [{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.6, role: 'hint', solid: true }, note3([1.9, 0, 0.9], 'turn about this?')],
+    [note3([0, 0, 2.0], 'needs tip twist')],
+  ],
+  misconceptions: [
+    { test: (p, { ms }) => ms[p] === 'rise', hint: () => [note3([0, 0, 2.6], 'rods slide vertically')] },
+    { test: (p, { ms }) => ms[p] === 'spin', hint: () => [note3([0, 0, 2.6], 'hinges swing tips around')] },
+    { test: (p, { ms }) => ms[p] === 'shift', hint: () => [note3([0, 0, 2.6], 'one pushes, one follows')] },
+  ],
+});
+
+const spinRod = defineProbe<{ delta: number }, V3>({
+  id: 'grasp.scara-fingers-box/spin-last', concept: 'grasp.scara-fingers-box', pattern: 'place-point', prompt: 'Last joint spins. Place the box centre.', difficulty: 2,
+  generate: (r) => ({ delta: r.pick([-60, -45, -30, 30, 45, 60]) }),
+  scene: ({ delta }) => scaraScene([
+    ...twist3([-SC_X, 0, 1.25], 'z', 0.3, 'accent'), { k: 'text3', at: [-SC_X, -0.6, 1.4], text: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}°`, size: 16, role: 'accent' },
+    { k: 'point3', at: SC_C, role: 'fixed', size: 0.05, label: 'centre now' },
+  ]),
+  widget: () => ({ k: 'point3', start: [1.2, -1.4, 1.6] }),
+  truth: () => SC_C,
+  reveal: () => [{ k: 'point3', at: SC_C, role: 'truth', size: 0.09, label: 'unchanged' }],
+  hints: () => [
+    [ring3([-0.74, 0, 0.6], 0.2)],
+    [note3([-SC_X, 0, 2.2], 'axis through contact')],
+    [note3([0, 0, -0.2], 'contact point fixed')],
+    [note3([0, 0, 2.6], 'normal is horizontal')],
+  ],
+  misconceptions: [
+    { test: (p, { delta }) => { const q: V3 = [-SC_X + SC_X * Math.cos(delta * D), SC_X * Math.sin(delta * D), SC_C[2]]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.3; }, hint: () => [note3([0, 0, 2.9], 'the tip turns in place')] },
+    { test: (p) => Math.hypot(p[0] - SC_C[0], p[1] - SC_C[1], p[2] - SC_C[2]) > 0.3, hint: () => [note3([0, 0, 2.9], 'nothing pushes the box')] },
+  ],
+});
+
+const scSlide = defineProbe<{ vz: number; vy: number }, number>({
+  id: 'grasp.scara-fingers-box/slide-rate', concept: 'grasp.scara-fingers-box', pattern: 'set-value', prompt: 'Set each finger’s slide rate (up +).', difficulty: 2,
+  generate: (r) => ({ vz: r.pick([-0.5, -0.4, -0.3, 0.3, 0.4, 0.5]), vy: r.pick([-0.4, -0.3, 0.3, 0.4]) }),
+  scene: ({ vz, vy }) => {
+    const top: V3 = [0, 0, 1.05];
+    return scaraScene([
+      { k: 'arrow3', from: top, to: [0, 0, 1.05 + vz * 2.4], role: 'accent', width: 3 }, { k: 'text3', at: [0.25, 0, 1.15 + vz * 2.4], text: `${n(Math.abs(vz))} m/s ${vz > 0 ? 'up' : 'down'}`, size: 15, role: 'accent' },
+      { k: 'arrow3', from: top, to: [0, vy * 3, 1.05], role: 'accent', width: 3 }, { k: 'text3', at: [0, vy * 3.6, 0.85], text: `${n(Math.abs(vy))} sideways`, size: 15, role: 'accent' },
+    ]);
+  },
+  widget: () => ({ k: 'value', min: -1, max: 1, step: 0.05, start: 0, display: 'slider' }),
+  truth: ({ vz }) => vz,
+  tolerance: 0.03,
+  reveal: ({ vz }) => [{ k: 'text3', at: [0, 0, 2.5], text: `slide ${n(vz)} m/s`, size: 18, role: 'truth' }, ...([1, -1] as const).map((s): El3 => ({ k: 'arrow3', from: [-SC_X * s, 0, 1.6], to: [-SC_X * s, 0, 1.6 + vz * 2], role: 'truth', width: 3 }))],
+  hints: () => [
+    [ring3([-SC_X, 0, 1.1], 0.25), ring3([SC_X, 0, 1.1], 0.25)],
+    [note3([0, 0, 2.4], 'slide is vertical')],
+    [note3([0, 0, 2.1], 'tips ride box')],
+    [note3([0, 0, -0.25], 'hinges: sideways part')],
+  ],
+  misconceptions: [
+    { test: (v, { vz, vy }) => Math.abs(v - Math.sign(vz) * Math.hypot(vz, vy)) < 0.03, hint: () => [note3([0, 0, 2.8], 'only the vertical part')] },
+    { test: (v, { vz }) => Math.abs(v + vz) < 0.03, hint: () => [note3([0, 0, 2.8], 'up counts as positive')] },
+    { test: (v, { vz }) => Math.abs(v - vz / 2) < 0.03, hint: () => [note3([0, 0, 2.8], 'each rod: full rate')] },
+  ],
+});
+P.push(scaraCannot, spinRod, scSlide);
+
+// ═════════════ 23. constraint by differentiating positions ═════════════
+interface HT { mode: 'rise' | 'turn'; y0: number; v: number; r: number }
+const htY = (i: HT, t: number) => (i.mode === 'rise' ? i.y0 + i.v * t : i.r * Math.sin((PI / 4) * t));
+const HT_O: V2 = [-3.2, 0];
+const heightSketch = defineProbe<HT, number[]>({
+  id: 'grasp.constraint-by-differentiation/tip-height', concept: 'grasp.constraint-by-differentiation', pattern: 'sketch-curve', prompt: 'Sketch the fingertip height against time.', difficulty: 2,
+  generate: (r) => ({ mode: r() < 0.55 ? 'rise' : 'turn', y0: r.pick([-1.5, -1, -0.5]), v: r.pick([0.25, 0.5]), r: r.pick([1, 1.5, 2]) }),
+  scene: (i) => {
+    const c0: V2 = i.mode === 'rise' ? [-2.6, i.y0] : addP(HT_O, [i.r, 0]);
+    const pic: El2[] = i.mode === 'rise'
+      ? [poly(rectPts(2.2, 1.2, [-3.7, i.y0]), 'given'), arr([-3.7, i.y0 + 0.7], [-3.7, i.y0 + 0.7 + 4 * i.v * 0.5], 'accent', undefined, 3), txt([-4.5, i.y0 + 1.0], `${n(i.v)} m/s`, 'accent', 14)]
+      : [circ(HT_O, i.r, 'given', true), seg(HT_O, c0, 'fixed', 1.5, true), pt(HT_O, 'given', 'O', 5), ...spin(HT_O, 1, 'accent', 'π/4 rad/s', 0.35, [0.1, 0.65])];
+    return scene2([-5.2, -2.6, 4.6, 2.6], ...pic,
+      ...axes2(0, 4.4, -2.4, 2.5, 't (s)', 'height'),
+      ...[1, 2, 3, 4].flatMap((x) => [seg([x, -2.3], [x, 2.3], 'fixed', 0.5), txt([x, -0.25], String(x), 'fixed', 12)]),
+      ...[-2, -1, 1, 2].map((y) => txt([-0.25, y], String(y), 'fixed', 12)),
+      seg(c0, [0, c0[1]], 'fixed', 1, true), ...finger(c0, [-1, 0], 'fixed', 0.12, 0.7));
+  },
+  widget: () => ({ k: 'sketch', from: 0, to: 4, samples: 17, yMin: -2.3, yMax: 2.3 }),
+  truth: (i) => samples((t) => htY(i, t), 0, 4, 17),
+  tolerance: 0.25,
+  reveal: (i) => [{ k: 'curve', f: (t: number) => htY(i, t), from: 0, to: 4, role: 'truth', width: 3 }, truthText([2, 2.4], i.mode === 'rise' ? 'straight line' : 'sine arc', 15)],
+  hints: (i) => {
+    const c0: V2 = i.mode === 'rise' ? [-2.6, i.y0] : addP(HT_O, [i.r, 0]);
+    return [
+      [ring(c0, 0.35)],
+      [note([2, 2.4], 'tip = contact', 15)],
+      [mark([0, htY(i, 0)], 't = 0')],
+      [mark([2, htY(i, 2)], 't = 2')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => p.every((y) => Math.abs(y - htY(i, 0)) < 0.3), hint: () => [note([2, -2.3], 'tip moves with object', 15)] },
+    { test: (p, i) => i.mode === 'turn' && p.every((y, k) => Math.abs(y - (i.r * k) / 16) < 0.35), hint: () => [note([2, -2.3], 'it moves on a circle', 15)] },
+  ],
+});
+
+interface TS { w: number; r: number }
+const TS_O: V2 = [-1.6, -0.6];
+const turnSpeed = defineProbe<TS, number>({
+  id: 'grasp.constraint-by-differentiation/tip-speed', concept: 'grasp.constraint-by-differentiation', pattern: 'set-value', prompt: 'Set the fingertip speed (m/s).', difficulty: 1,
+  generate: (r) => ({ w: r.pick([0.1, 0.2, 0.3, 0.4]), r: r.pick([1.5, 2, 2.5]) }),
+  scene: ({ w, r }) => {
+    const c: V2 = addP(TS_O, [r, 0]);
+    return scene2([-5, -3, 5, 3], poly(rectPts(2 * r, 2, TS_O), 'given'), pt(TS_O, 'given', 'O', 5), ...spin(TS_O, 1, 'accent', `${n(w)} rad/s`, 0.4, [0.3, 0.75]),
+      seg(TS_O, c, 'fixed', 1.5, true), txt(addP(TS_O, [r / 2, -0.3]), `${n(r)} m`, 'fixed', 14), ...finger(c, [-1, 0], 'fixed', 0.14, 0.9), txt(addP(c, [0.8, 0.5]), 'glued tip', 'fixed', 13));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 1.2, step: 0.01, start: 0, display: 'slider' }),
+  truth: ({ w, r }) => cl(Math.round(w * r * 100) / 100),
+  tolerance: 0.015,
+  reveal: ({ w, r }) => { const c = addP(TS_O, [r, 0]); return [truthArrow(c, addP(c, [0, w * r * 2.5]), `${n(w * r, 2)} m/s`)]; },
+  hints: ({ w, r }) => {
+    const c = addP(TS_O, [r, 0]);
+    return [
+      [ring(c, 0.4)],
+      [nudge(c, addP(c, [0, 1.1]), 'tip moves')],
+      [seg(TS_O, c, 'hint', 3), note(addP(TS_O, [r / 2, 0.35]), `r = ${n(r)}`, 15)],
+      [note([3.2, 2.5], 'v = ω × r', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, { w }) => Math.abs(v - w) < 0.015, hint: () => [note([0, -2.6], 'multiply by the distance', 15)] },
+    { test: (v, { r }) => Math.abs(v - r) < 0.015, hint: () => [note([0, -2.6], 'scale by the turn rate', 15)] },
+    { test: (v, { w, r }) => Math.abs(v - w / r) < 0.015, hint: () => [note([0, -2.6], 'multiply, do not divide', 15)] },
+  ],
+});
+
+const LOOP_EQ = ['p_f(θ) = g_po p_c', 'p_f(θ) = p_c', 'J_h θ̇ = 0', 'τ = J_h^T f_c'];
+const VEL_EQ = ['J_h θ̇ = G^T V_o', 'J_h θ̇ = 0', 'θ̇ = J_h V_o', 'F_o = G f_c'];
+const loopPic = (): El2[] => {
+  const P0: V2 = [-3.6, -2.2], O: V2 = [1.6, 0.2], c: V2 = [0.3, 0.7];
+  return [
+    poly(rectPts(2.8, 2, O, 15), 'given'), oFrame(P0, 'P', 0.6), oFrame(O, 'O', 0.6, 15 * D),
+    armEl([[-2.6, -2.2], [-1.6, 0.4], c], 'fixed', 10),
+    arr(P0, c, 'accent', 'p_f', 2), arr(O, c, 'fixed', 'p_c', 2),
+  ];
+};
+const whichLoop = defineProbe<{ m: 0 | 1; order: number[] }, number>({
+  id: 'grasp.constraint-by-differentiation/loop-equation', concept: 'grasp.constraint-by-differentiation', pattern: 'pick-picture', prompt: 'Which equation matches the velocity constraint?', difficulty: 2,
+  generate: (r) => ({ m: r.int(0, 1) as 0 | 1, order: r.shuffle([0, 1, 2, 3]) }),
+  promptFor: ({ m }) => (m === 0 ? 'Which equation differentiates into the constraint?' : 'Differentiate this loop equation in time.'),
+  scene: ({ m }) => scene2([-5, -3, 5, 3], ...loopPic(), txt([2.2, 2.5], m === 0 ? VEL_EQ[0]! : LOOP_EQ[0]!, 'given', 22), txt([2.2, -2.3], 'contact stays put', 'fixed', 13)),
+  widget: ({ m, order }) => ({ k: 'choice', options: order.map((k) => textCard(m === 0 ? LOOP_EQ[k]! : VEL_EQ[k]!, 22)) }),
+  truth: ({ order }) => order.indexOf(0),
+  reveal: ({ m }) => [truthText([2.2, 1.8], m === 0 ? LOOP_EQ[0]! : VEL_EQ[0]!, 22)],
+  hints: ({ m }) => [
+    [box([2.2, 2.5], 4.4, 0.75)],
+    [note([-3, 2.5], 'tip = contact point', 15)],
+    [note([-3, 1.9], 'd/dt both sides', 15)],
+    [note([-3, 1.3], m === 0 ? 'J_h θ̇ is d/dt p_f' : 'd/dt p_f = J_h θ̇', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { order }) => order[p] === 1, hint: ({ m }) => [note([0, -2.8], m === 0 ? 'object frame moves too' : 'the object moves too', 15)] },
+    { test: (p, { order }) => order[p] === 3, hint: () => [note([0, -2.8], 'that is a force law', 15)] },
+    { test: (p, { m, order }) => order[p] === 2, hint: ({ m }) => [note([0, -2.8], m === 0 ? 'positions first, then rates' : 'J_h acts on θ̇', 15)] },
+  ],
+});
+P.push(heightSketch, turnSpeed, whichLoop);
+
+// ═════════════ 24. two arms lifting one beam ═════════════
+const CL_B1: V2 = [-3.8, -2.6], CL_B2: V2 = [3.8, -2.6], CL_L = 2.5, CL_G = 1.8;
+const clArm = (b: V2, tip: V2, up: boolean): V2[] => {
+  const q = twoLinkIK(CL_L, CL_L, tip[0] - b[0], tip[1] - b[1], up);
+  return q ? (planarFK([CL_L, CL_L], q, b).points as V2[]) : [b, tip];
+};
+const beamEl = (c: V2, deg: number, role: Role = 'given', fill = true, s = 1): El2 => poly(rectPts(4.4 * s, 0.36 * s, mulP(c, s), deg), role, fill, 2);
+const grips = (c: V2, deg: number): [V2, V2] => [addP(c, mulP(u(deg), -CL_G)), addP(c, mulP(u(deg), CL_G))];
+const CL_C0: V2 = [0, 0.2];
+const liftGeo = (h: number) => {
+  const th = Math.asin(h / (2 * CL_G)) / D, [, gr] = grips(CL_C0, 0);
+  return { th, c: addP(gr, mulP(u(180 - th), CL_G)), gl: addP(gr, mulP(u(180 - th), 2 * CL_G)), gr };
+};
+const beamPose = defineProbe<{ h: number }, { t: number; x: number; y: number }>({
+  id: 'grasp.coordinated-lifting/beam-pose', concept: 'grasp.coordinated-lifting', pattern: 'place-frame', prompt: 'Place the beam after the left grip rises.', difficulty: 3,
+  generate: (r) => ({ h: r.pick([1, 1.4, 1.8]) }),
+  scene: ({ h }) => {
+    const [gl, gr] = grips(CL_C0, 0);
+    return scene2([-5, -3, 5, 3], grid(1), beamEl(CL_C0, 0, 'fixed', true), oFrame(CL_C0, 'B', 0.6),
+      armEl(clArm(CL_B1, gl, true), 'fixed', 10), armEl(clArm(CL_B2, gr, false), 'fixed', 10),
+      arr(addP(gl, [-0.5, 0]), addP(gl, [-0.5, h]), 'accent', `rises ${n(h)}`, 3), pt(gr, 'accent', 'stays', 7),
+      txt([0, 2.7], 'grips 3.6 apart', 'fixed', 13));
+  },
+  widget: () => ({ k: 'frame', start: { t: 0, x: CL_C0[0], y: CL_C0[1] }, snap: { pos: 0.05, ang: 2 * D } }),
+  truth: ({ h }) => { const g = liftGeo(h); return { t: cl(-g.th * D), x: cl(g.c[0]), y: cl(g.c[1]) }; },
+  live: (_i, p) => [beamEl([p.x, p.y], p.t / D, 'accent', false)],
+  reveal: ({ h }) => { const g = liftGeo(h); return [truthFrame({ t: -g.th * D, x: g.c[0], y: g.c[1] }, `${n(-g.th, 0)}°`), beamEl(g.c, -g.th, 'truth', false)]; },
+  hints: ({ h }) => {
+    const g = liftGeo(h);
+    return [
+      [ring(g.gr, 0.4)],
+      [note([2.6, 1.4], 'pivot: right grip', 15)],
+      [circ(g.gr, 2 * CL_G, 'hint', false, true)],
+      [mark(g.gl, 'left grip'), seg(g.gl, g.gr, 'hint', 2, true)],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => Math.abs(p.t) < 5 * D, hint: () => [note([0, -2.6], 'a rigid beam must tilt', 15)] },
+    { test: (p) => p.t > 5 * D, hint: () => [note([0, -2.6], 'the left end went up', 15)] },
+    { test: (p, { h }) => { const g = liftGeo(h); return Math.hypot(p.x + CL_G * Math.cos(p.t) - g.gr[0], p.y + CL_G * Math.sin(p.t) - g.gr[1]) > 0.3; }, hint: () => [note([0, -2.6], 'right grip must stay put', 15)] },
+  ],
+});
+
+interface GV { a: number; v: V2; w: number }
+const GV_C: V2 = [-1, -0.4];
+const gvGeo = (i: GV) => { const [gl, gr] = grips(GV_C, i.a), r = subP(gr, GV_C), wr = wx(i.w, r); return { gl, gr, r, wr, tip: addP(gr, addP(i.v, wr)) }; };
+const gripVel = defineProbe<GV, V2>({
+  id: 'grasp.coordinated-lifting/grip-velocity', concept: 'grasp.coordinated-lifting', pattern: 'place-vector', prompt: 'Draw the right grip’s velocity.', difficulty: 3,
+  generate: (r) => until(r, (rr) => ({ a: rr.pick([-10, 0, 10]), v: [rr.pick([-1, -0.5, 0, 0.5, 1]), rr.pick([0, 0.5, 1])] as V2, w: rr.pick([-0.5, -0.25, 0.25, 0.5]) }),
+    (i) => { const g = gvGeo(i); return lenP(subP(g.tip, g.gr)) > 0.5 && dst(g.tip, addP(g.gr, [0, -1])) > 0.6 && g.tip[0] < 4.7 && g.tip[1] < 2.8 && g.tip[1] > -2.8 && lenP(i.v) > 0.4; }),
+  scene: (i) => {
+    const g = gvGeo(i);
+    return scene2([-5, -3, 5, 3], grid(1), beamEl(GV_C, i.a), pt(GV_C, 'given', 'C', 5), pt(g.gr, 'given', undefined, 6),
+      armEl(clArm(CL_B1, g.gl, true), 'fixed', 9), armEl(clArm(CL_B2, g.gr, false), 'fixed', 9),
+      arr(GV_C, addP(GV_C, i.v), 'accent', 'v_C', 3), ...spin(GV_C, i.w, 'accent', `ω = ${n(i.w)}`, 0.5, [0, -0.95]),
+      txt([-3.6, 2.7], 'cm/s; grid 1 cm', 'fixed', 13));
+  },
+  widget: (i) => { const g = gvGeo(i); return { k: 'vector', from: g.gr, start: addP(g.gr, [0, -1]), snap: 0.05 }; },
+  truth: (i) => clP(gvGeo(i).tip),
+  tolerance: 0.25,
+  reveal: (i) => { const g = gvGeo(i); return [truthArrow(g.gr, g.tip, 'v + ω×r')]; },
+  hints: (i) => {
+    const g = gvGeo(i);
+    return [
+      [ring(g.gr, 0.4)],
+      [arr(g.gr, addP(g.gr, i.v), 'hint', 'carry v', 2.5)],
+      [seg(GV_C, g.gr, 'hint', 3), note(addP(GV_C, mulP(g.r, 0.5)), 'r', 16)],
+      [arr(g.gr, addP(g.gr, g.wr), 'hint', 'ω × r', 2.5)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => { const g = gvGeo(i); return dst(p, addP(g.gr, i.v)) < 0.25; }, hint: () => [note([0, 2.7], 'add the spin part', 15)] },
+    { test: (p, i) => { const g = gvGeo(i); return dst(p, addP(g.gr, g.wr)) < 0.25; }, hint: () => [note([0, 2.7], 'add the beam’s v', 15)] },
+    { test: (p, i) => { const g = gvGeo(i); return dst(p, addP(g.gr, subP(i.v, g.wr))) < 0.25; }, hint: () => [note([0, 2.7], 'check the spin direction', 15)] },
+  ],
+});
+
+type CLK = 'ok' | 'flat' | 'flip' | 'one';
+const clTips = (k: CLK, h: number, phi: number): [V2, V2] => {
+  const c: V2 = [0, h], [okL, okR] = grips(c, phi);
+  if (k === 'ok') return [okL, okR];
+  if (k === 'flat') return grips(c, 0);
+  if (k === 'flip') return grips(c, -phi);
+  return phi < 0 ? [[-CL_G, 0], okR] : [okL, [CL_G, 0]];
+};
+const clCard = (k: CLK, h: number, phi: number): Scene2 => {
+  const s = 0.5, [tl, tr] = clTips(k, h, phi), S = (p: V2) => mulP(p, s);
+  return card([-2.4, -1.5, 2.4, 1.35], beamEl([0, h], phi, 'given', true, s),
+    armEl(clArm(CL_B1, tl, true).map(S), 'fixed', 6), armEl(clArm(CL_B2, tr, false).map(S), 'fixed', 6), pt(S(tl), 'accent', undefined, 4), pt(S(tr), 'accent', undefined, 4));
+};
+const keepGrips = defineProbe<{ h: number; phi: number; ks: CLK[] }, number>({
+  id: 'grasp.coordinated-lifting/keep-grips', concept: 'grasp.coordinated-lifting', pattern: 'pick-picture', prompt: 'Which arm poses keep both grips on?', difficulty: 2,
+  generate: (r) => ({ h: r.pick([0.6, 0.9]), phi: r.pick([-24, -18, 18, 24]), ks: r.shuffle(['ok', 'flat', 'flip', 'one'] as CLK[]) }),
+  scene: ({ h, phi }) => {
+    const [gl, gr] = grips([0, 0], 0);
+    return scene2([-5, -3, 5, 3], beamEl([0, 0], 0, 'fixed', false), beamEl([0, h], phi, 'given'),
+      armEl(clArm(CL_B1, gl, true), 'fixed', 10), armEl(clArm(CL_B2, gr, false), 'fixed', 10),
+      arr([0, 0], [0, h], 'accent', undefined, 2.5), ...curl([0, h], 0.7, phi > 0 ? -20 : 200, phi > 0 ? 20 + phi : 160 + phi, 'accent'),
+      txt([-3.6, 2.7], 'outline: before', 'fixed', 13), txt([3.6, 2.7], `up ${n(h)}, turn ${Math.abs(phi)}°`, 'accent', 14));
+  },
+  widget: ({ h, phi, ks }) => ({ k: 'choice', options: ks.map((k) => clCard(k, h, phi)) }),
+  truth: ({ ks }) => ks.indexOf('ok'),
+  reveal: ({ h, phi }) => { const [tl, tr] = clTips('ok', h, phi); return [armEl(clArm(CL_B1, tl, true), 'truth', 7), armEl(clArm(CL_B2, tr, false), 'truth', 7)]; },
+  hints: ({ h, phi }) => {
+    const [tl, tr] = clTips('ok', h, phi);
+    return [
+      [ring(tl, 0.4), ring(tr, 0.4)],
+      [note([0, -2.3], 'grips ride beam', 15)],
+      [seg(mulP(subP(tl, [0, h]), 1.3), mulP(subP(tr, [0, h]), 1.3), 'hint', 2, true), note([0, -2.8], 'beam tilts too', 15)],
+      [mark(tl), mark(tr)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { ks }) => ks[p] === 'flat', hint: () => [note([0, 2.2], 'the beam also tilts', 15)] },
+    { test: (p, { ks }) => ks[p] === 'flip', hint: () => [note([0, 2.2], 'tilt the other way', 15)] },
+    { test: (p, { ks }) => ks[p] === 'one', hint: () => [note([0, 2.2], 'both grips must move', 15)] },
+  ],
+});
+P.push(beamPose, gripVel, keepGrips);
