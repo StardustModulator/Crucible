@@ -94,7 +94,7 @@
      ]
     }
    ],
-   "gist": "Column i of J^s depends only on θ1 … θ(i−1): it is joint i's twist in the current pose, so the Jacobian can be written down by looking at where the axes are.",
+   "gist": "Column i of J^s depends only on θ_1, …, θ_(i−1), never on θ_i or any later joint: it is joint i's twist carried to where its axis sits now, so J^s can be written down just by looking at the current axes.",
    "probes": [
     "Joint 4 turns; paint the Jacobian columns that change.",
     "Joint 1 turns by 90°; drag column 3's axis arrow.",
@@ -126,7 +126,7 @@
      ]
     }
    ],
-   "gist": "The body Jacobian gives the tool's body velocity, V^b = J^b θ̇; its columns are the joint twists seen from the current tool frame, and g_st(0) enters them explicitly.",
+   "gist": "The body Jacobian gives the tool's body velocity, V^b = J^b θ̇; column i is joint i's twist written in the current tool frame, Ad⁻¹ of e^(ξ̂ᵢθᵢ)···e^(ξ̂ₙθₙ) g_st(0) applied to ξᵢ, so it never depends on the joints before i.",
    "probes": [
     "In the tool frame, drag column 1's axis to where joint 1 appears.",
     "The base frame is moved; pick whether J^b changes.",
@@ -150,7 +150,7 @@
      ]
     }
    ],
-   "gist": "Both Jacobians describe the same joint motions in different frames, so J^s equals Ad of the current tool pose times J^b, column by column.",
+   "gist": "Both Jacobians describe the same joint motions in different frames: J^s = Ad_g J^b with g = g_st(θ) the current tool pose, so each spatial column is the matching body column carried into the base frame.",
    "probes": [
     "A J^b column is drawn as a screw in the tool frame; drag it to the base frame.",
     "Order the tiles J^b, Ad_g, J^s into a correct equation.",
@@ -175,7 +175,7 @@
      ]
     }
    ],
-   "gist": "A point carried by the tool moves with velocity (J θ̇)^ times its coordinates, with Jacobian and point in the same frame; for the tool origin this gives ṗ.",
+   "gist": "A tool point with homogeneous coordinates q moves at V̂q, V̂ being the 4×4 form of Jθ̇: J^s with base coordinates or J^b with tool coordinates, the answer in that same frame. For the tool origin, q = (p, 1) in base coordinates, so the spatial form gives ṗ.",
    "probes": [
     "θ̇ is given; draw the velocity of the marked tool tip.",
     "Two points on the gripper are marked; draw both velocity arrows.",
@@ -201,7 +201,7 @@
      ]
     }
    ],
-   "gist": "When J is invertible, θ̇ = J⁻¹V turns a desired tool path into a joint-rate ODE; integrating it moves the tool along the path without solving the inverse kinematics.",
+   "gist": "When J is invertible, θ̇ = J⁻¹V^s turns a chosen tool path, with spatial velocity V^s at each instant, into joint rates; stepping these forward in time carries the tool along the path without solving inverse kinematics.",
    "probes": [
     "A straight tool path is drawn; sketch θ1(t) and θ2(t) that produce it.",
     "Take one Euler step: place the arm after Δt using θ̇ = J⁻¹V.",
@@ -225,7 +225,7 @@
      ]
     }
    ],
-   "gist": "For the SCARA the hinge axes stay vertical and only their axis points move, while the slide column is a pure upward translation.",
+   "gist": "Every SCARA hinge axis stays vertical, so a hinge whose axis now passes through (x, y, 0) has column (y, −x, 0, 0, 0, 1), only that point moving with earlier joints; the slide's column is a pure upward translation (0, 0, 1, 0, 0, 0).",
    "probes": [
     "The arm is bent; drag the three vertical axis markers to their current spots.",
     "θ1 = 90° and l1 = 1: set column 2's linear part.",
@@ -250,7 +250,7 @@
      ]
     }
    ],
-   "gist": "For an arm with two shoulder hinges, a radial slide and a spherical wrist, the slide column is a pure translation along the current arm direction and the wrist columns pass through the moved wrist center.",
+   "gist": "For an arm with two shoulder hinges, a radial slide and a spherical wrist, the slide's column is (v, 0), v the arm's current direction, and each wrist column is (−ω′ × q_w, ω′), ω′ that axis's turned direction and q_w the moved wrist center.",
    "probes": [
     "The shoulder joints have turned; drag the slide-direction arrow.",
     "The slide extends by 0.5; place the wrist center.",
@@ -380,7 +380,7 @@
      ]
     }
    ],
-   "gist": "τ = Jᵀ F always says which torques resist a wrench, but producing any wanted wrench needs Jᵀ to reach it; with fewer joints than task freedoms some wrenches can be resisted but never applied.",
+   "gist": "τ = Jᵀ F always gives the torques that resist a tool wrench F, but the motors control only the part of a wrench that does work on motions the joints allow; with fewer joints than task freedoms, some wrenches can be resisted yet never applied.",
    "probes": [
     "A two-joint planar arm: paint the tip wrenches it can apply.",
     "Pick the wrench the arm can only resist.",
@@ -705,7 +705,7 @@
      ]
     }
    ],
-   "gist": "If every joint axis crosses one common line, a pure force along that line does no work on any joint, so the six twists are dependent.",
+   "gist": "If all six hinge axes meet one common line, a pure force along that line does no work on any hinge, so the six twists are dependent and the arm is singular.",
    "probes": [
     "Draw the line that all six axes cross.",
     "Pick the wrench that needs no joint torque.",
@@ -728,7 +728,7 @@
      ]
     }
    ],
-   "gist": "A slide perpendicular to the plane of two parallel hinges repeats a direction the hinges already give, so the three twists are dependent.",
+   "gist": "Turning equally and oppositely about two parallel hinges in one plane gives a pure translation perpendicular to that plane, so a slide in that direction adds nothing new: the three twists are dependent.",
    "probes": [
     "Drag the slide axis until it is normal to the hinges' plane.",
     "Set the rank of the three twists.",
@@ -753,7 +753,7 @@
      ]
     }
    ],
-   "gist": "Treating three Euler angles as the joints of a wrist, the rotation Jacobian drops rank exactly when the first and third axes align: ZYZ at zero middle angle, ZYX (and likewise XYZ) at a ±90° middle angle.",
+   "gist": "Treating three Euler angles as the joints of a wrist, the rotation Jacobian drops rank exactly when the first and third axes line up: ZYZ when the middle angle is 0° or 180°, ZYX and XYZ when it is ±90°.",
    "probes": [
     "Set the middle ZYZ angle at which the chart is singular.",
     "Pick the ZYX pitch values that are singular.",
@@ -787,7 +787,7 @@
      ]
     }
    ],
-   "gist": "Manipulability rates how freely the tool can move: globally by which poses are reachable, locally by how evenly the body Jacobian maps joint rates to tool velocities.",
+   "gist": "Manipulability rates how freely the tool can move: globally by which poses it can reach (its workspace), locally by numbers built from the Jacobian's singular values at the current pose, preferably the body Jacobian, since body velocity ignores where the base frame sits.",
    "probes": [
     "Pick the arm pose that moves most easily in every direction.",
     "Sketch a manipulability score as the elbow angle sweeps from 0° to 180°.",
@@ -946,7 +946,7 @@
      ]
     }
    ],
-   "gist": "Comparing the velocity ellipsoid with a task ellipsoid of desired speeds per direction gives a task-weighted measure, set by the ratios of singular values to task axis lengths.",
+   "gist": "Give the task an ellipsoid with semi-axis α_i in each direction (the speed it needs there); the measure is the largest scale of it that fits inside the velocity ellipsoid, which is the smallest ratio σ_i/α_i when their axes line up.",
    "probes": [
     "The task needs fast x and slow y; pick the arm pose whose ellipse fits it best.",
     "Scale the task ellipse until it just touches the velocity ellipse; set the scale.",
@@ -1127,7 +1127,7 @@
      ]
     }
    ],
-   "gist": "Differentiating the loop equation gives one Jacobian per chain, all producing the same tool twist (V = J1θ̇1 = J2θ̇2), so joint rates cannot be chosen freely; the stacked form resembles a grasp.",
+   "gist": "Differentiating the loop equation gives one Jacobian per chain, and every chain must produce the same tool twist, V = J_1θ̇_1 = J_2θ̇_2 (θ̇_1, θ̇_2 the chains' joint rates), so a closed chain's joint rates cannot all be chosen freely.",
    "probes": [
     "Chain 1's rates are set; drag chain 2's rates until the platform twists match.",
     "Pick which joint-rate sets are consistent.",
@@ -1184,7 +1184,7 @@
      ]
     }
    ],
-   "gist": "Tool velocities a closed chain allows are those every chain can make, the intersection of the chains' Jacobian ranges; the mechanism is kinematically singular where that dimension drops.",
+   "gist": "A tool velocity is admissible when every chain can produce it, so the admissible velocities are the intersection of the column spaces of the chains' Jacobians; the mechanism is kinematically singular where that space's dimension drops.",
    "probes": [
     "Each chain's possible tip velocities are drawn as planes; draw their common line.",
     "Set the dimension of the admissible set.",
@@ -1208,7 +1208,7 @@
      ]
     }
    ],
-   "gist": "Moving the driven joint's column to one side shows that the passive joint rates are fixed by the driven rate whenever the passive columns are independent.",
+   "gist": "Equating the two chains' tool twists and sorting terms gives ξ_a θ̇ = P α̇, with ξ_a the driven joint's twist and θ̇ its rate. P's columns are the passive joints' twists, negated for those on the driven joint's own chain, and α̇ holds their rates, so when P's columns are independent θ̇ fixes α̇.",
    "probes": [
     "The input rate is 1; set the coupler and output rates.",
     "Pick which joint to drive to avoid a singularity at this pose.",
@@ -1388,7 +1388,7 @@
      ]
     }
    ],
-   "gist": "Driving a slider–crank from the slider locks it when crank and rod line up; driving from the crank gives different singular poses that exist only for some link lengths.",
+   "gist": "Driven from the slider, a slider–crank is singular when crank and rod fall in one line; driven from the crank, it is singular instead when the rod stands square to the slide's track, which only some link lengths allow.",
    "probes": [
     "The slider drives: drag the crank to the dead point.",
     "The crank drives: pick the poses where the slider cannot be moved.",
@@ -1421,7 +1421,7 @@
      ]
     }
    ],
-   "gist": "For a planar arm, joint i alone moves the tip at its rate times the joint-to-tip arrow turned by 90°, so that arrow is column i of ∂p/∂θ; for two links det = l1 l2 sin θ2, zero exactly when the arm is straight or folded back.",
+   "gist": "For a planar arm, joint i turning at unit rate gives the tip a velocity equal to the joint-to-tip arrow turned 90° counterclockwise, and that turned arrow is column i of ∂p/∂θ. For two links det = l_1 l_2 sin θ_2, zero exactly when the arm is straight or folded back.",
    "probes": [
     "Only joint 2 turns, at unit rate; draw the tip velocity arrow.",
     "Sketch det J against the elbow angle θ2 for links of length 2 and 1.",
@@ -1454,7 +1454,7 @@
      ]
     }
    ],
-   "gist": "A motorized sliding leg with free pivots at both ends can only push or pull along its own line, a pure force with no moment about that line; the wrenches a leg-driven platform can make are mixes of these line forces, and special leg layouts make them span fewer than all directions.",
+   "gist": "A motorized sliding leg with free pivots at both ends can only push or pull along the line joining its pivots; the platform's possible wrenches are mixes of these pure line forces, and special leg layouts leave some wrench directions out.",
    "probes": [
     "A leg with free pivots at both ends acts on the platform; draw the only force it can apply.",
     "Pick which wrench one leg can produce: a force along it, a force across it, or a pure torque.",
@@ -1480,7 +1480,7 @@
      ]
     }
    ],
-   "gist": "When no closed form is handy, guess the joint angles, linearize the forward map with the Jacobian, step toward the target, and repeat until the tool lands.",
+   "gist": "With no closed-form answer, start from a guess θ and repeat: linearize the tool coordinates x(θ) with their Jacobian J, step by Δθ = J⁻¹(x_goal − x(θ)), and stop when the tool lands; from a poor guess a step can even move away.",
    "probes": [
     "The tool misses the target; drag the joints by one Jacobian step and predict whether the gap shrinks.",
     "Sketch the gap-versus-iteration curve for repeated Jacobian steps from a good and from a poor starting guess.",

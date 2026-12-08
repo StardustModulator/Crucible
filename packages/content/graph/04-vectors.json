@@ -9,7 +9,7 @@
     "geometry.distance"
    ],
    "book": [],
-   "gist": "An arrow with length and direction, free to slide.",
+   "gist": "A vector is a length plus a direction, drawn as an arrow. Moving the arrow somewhere else without turning or stretching it gives the same vector, so only the step from its tail to its tip matters.",
    "probes": [
     "An arrow is moved; predict which of four arrows is the same vector."
    ]
@@ -23,7 +23,7 @@
     "arith.add"
    ],
    "book": [],
-   "gist": "Tip-to-tail: walk one arrow then the other.",
+   "gist": "To form u + v, start v at the tip of u; the arrow from u's tail to v's tip is u + v. The order doesn't matter: v + u is the same arrow.",
    "probes": [
     "Given a and b, place the tip of a + b."
    ]
@@ -37,7 +37,7 @@
     "arith.signed-multiply"
    ],
    "book": [],
-   "gist": "Multiplying stretches, shrinks or flips an arrow.",
+   "gist": "Multiplying v by a number c gives c·v: its length is multiplied by |c|, and its direction reverses when c is negative (c = 0 gives the zero vector).",
    "probes": [
     "Scale v by −1.5; place the new tip."
    ]
@@ -51,7 +51,7 @@
     "geometry.distance"
    ],
    "book": [],
-   "gist": "‖v‖ from the components by Pythagoras.",
+   "gist": "The length ‖v‖ of v = (x, y) is √(x² + y²), by Pythagoras on its sideways and upward steps; for v = (x, y, z) it is √(x² + y² + z²).",
    "probes": [
     "Predict the length of (3, 4) with a slider."
    ]
@@ -65,7 +65,7 @@
     "vectors.scale"
    ],
    "book": [],
-   "gist": "An arrow of length 1 that only carries direction.",
+   "gist": "A unit vector has length 1, so it records only a direction. Dividing any nonzero v by its length gives v/‖v‖, the unit vector pointing the same way.",
    "probes": [
     "Shrink v to length 1; place its tip."
    ]
@@ -79,7 +79,7 @@
     "vectors.scale"
    ],
    "book": [],
-   "gist": "v = x·x̂ + y·ŷ: steps along the axes.",
+   "gist": "Any vector in the plane is x steps along the x-axis plus y steps along the y-axis: v = x·x̂ + y·ŷ, with x̂, ŷ the length-1 axis arrows. We write v = (x, y), and add or scale vectors number by number.",
    "probes": [
     "Given v, set the x and y step sliders that rebuild it."
    ]
@@ -93,7 +93,7 @@
     "geometry.space"
    ],
    "book": [],
-   "gist": "Arrows in space with three components.",
+   "gist": "A vector in space has three components, v = (x, y, z): steps along the x-, y- and z-axes. Adding and scaling still work one component at a time.",
    "probes": [
     "Place the tip of (2, −1, 1) in the 3D view."
    ]
@@ -107,7 +107,7 @@
     "vectors.scale"
    ],
    "book": [],
-   "gist": "a·u + b·v: mixing arrows with weights.",
+   "gist": "A linear combination of u and v is a·u + b·v for any numbers a and b (the weights): scale each arrow, then add them tip to tail. The same works with any number of vectors.",
    "probes": [
     "Given u, v and weights, place the tip of a·u + b·v."
    ]
@@ -120,7 +120,7 @@
     "vectors.linear-combination"
    ],
    "book": [],
-   "gist": "Everything reachable by mixing a set of arrows.",
+   "gist": "The span of some vectors is the set of all their linear combinations. One nonzero arrow spans a line through the origin; two arrows not on one line span a whole plane.",
    "probes": [
     "Two arrows in 3D; paint the region they can reach."
    ]
@@ -133,7 +133,7 @@
     "vectors.span"
    ],
    "book": [],
-   "gist": "No arrow in the set is a mix of the others.",
+   "gist": "Vectors are independent when none of them is a linear combination of the others, so each one adds a new direction to the span. Equivalently, a·u + b·v + … = 0 only when every weight is 0.",
    "probes": [
     "Which of these sets lose a direction? Pick the picture."
    ]
@@ -147,7 +147,7 @@
     "algebra.sum-notation"
    ],
    "book": [],
-   "gist": "u·v = Σ uᵢvᵢ = ‖u‖‖v‖cos θ.",
+   "gist": "Multiply matching components and add: u·v = Σ uᵢvᵢ, a single number. It also equals ‖u‖‖v‖cos θ, with θ the angle between the arrows: positive when θ is under 90°, 0 at exactly 90°, negative when θ is over 90°.",
    "probes": [
     "Turn v around u; sketch how u·v changes with the angle."
    ]
@@ -161,7 +161,7 @@
     "trig.inverse-trig"
    ],
    "book": [],
-   "gist": "cos θ = u·v / (‖u‖‖v‖).",
+   "gist": "The angle θ between nonzero u and v obeys cos θ = u·v / (‖u‖‖v‖), so θ = arccos(u·v / (‖u‖‖v‖)), always between 0° and 180°.",
    "probes": [
     "Given two arrows, set the angle wedge between them."
    ]
@@ -175,7 +175,7 @@
     "vectors.unit"
    ],
    "book": [],
-   "gist": "The shadow of one vector on another direction.",
+   "gist": "Projecting v onto u gives v's shadow on u's line. With û = u/‖u‖ the unit vector along u, the shadow is (v·û)·û, and v·û is its signed length.",
    "probes": [
     "A light shines perpendicular to u; place v's shadow on u."
    ]
@@ -204,7 +204,7 @@
     "geometry.area"
    ],
    "book": [],
-   "gist": "u × v is perpendicular to both, with length = parallelogram area.",
+   "gist": "u × v is perpendicular to both u and v, and its length ‖u‖‖v‖ sin θ (θ the angle between them) is the area of their parallelogram. In components, u × v = (u₂v₃ − u₃v₂, u₃v₁ − u₁v₃, u₁v₂ − u₂v₁).",
    "probes": [
     "Given u and v, place the tip of u × v in 3D."
    ]
@@ -231,7 +231,7 @@
     "geometry.volume"
    ],
    "book": [],
-   "gist": "u · (v × w) is the signed volume of the box they span.",
+   "gist": "u · (v × w) is the volume of the slanted box with edges u, v, w, with a sign: positive when u points to the same side of the v, w plane as v × w, negative when it points to the other side. It is 0 exactly when u, v, w lie in one plane.",
    "probes": [
     "Tilt w toward the u-v plane; predict when the volume hits 0."
    ]
@@ -245,7 +245,7 @@
     "vectors.components"
    ],
    "book": [],
-   "gist": "A set of independent arrows that reaches everything; coordinates relative to it.",
+   "gist": "A basis b₁, b₂ (, b₃) is a set of independent vectors whose span is the whole plane (or space). Every vector is then exactly one combination c₁b₁ + c₂b₂ (+ c₃b₃), and the weights c₁, c₂ (, c₃) are its coordinates in that basis.",
    "probes": [
     "Given a skewed basis, place the point with coordinates (2, 1)."
    ]
@@ -260,7 +260,7 @@
     "vectors.unit"
    ],
    "book": [],
-   "gist": "Basis arrows of length 1 at right angles: coordinates are dot products.",
+   "gist": "An orthonormal basis has length-1 vectors at right angles to each other: bᵢ·bⱼ is 1 when i = j and 0 otherwise. Then each coordinate of v is a dot product, cᵢ = v·bᵢ, the signed length of v's shadow along bᵢ.",
    "probes": [
     "Given a tilted orthonormal basis, predict a point's coordinates as shadows."
    ]
@@ -275,7 +275,7 @@
     "vectors.space"
    ],
    "book": [],
-   "gist": "An origin plus three right-handed unit axes: a viewpoint.",
+   "gist": "A coordinate frame is an origin point plus three unit axes x, y, z at right angles, arranged right-handed (x × y = z). Positions are measured from its origin along its axes.",
    "probes": [
     "Predict which of four frames is right-handed."
    ]
@@ -289,7 +289,7 @@
     "vectors.projection"
    ],
    "book": [],
-   "gist": "The same point has different coordinates seen from different frames.",
+   "gist": "To find point p's coordinates in frame B, take the arrow p − o from B's origin o and dot it with B's unit axes x_B, y_B, z_B (all written in one shared frame): ((p − o)·x_B, (p − o)·y_B, (p − o)·z_B). Different frames give the same point different coordinates.",
    "probes": [
     "A point and two frames; predict its coordinates as seen from the second frame."
    ]
@@ -303,7 +303,7 @@
     "vectors.projection"
    ],
    "book": [],
-   "gist": "The shortest gap from a point to a line in space.",
+   "gist": "For a line through point q with unit direction w, the point of the line closest to p is q + ((p − q)·w)·w, where the gap meets the line at a right angle. The distance is ‖(p − q) × w‖.",
    "probes": [
     "A line and a point in 3D; place the closest point on the line."
    ]

@@ -10,7 +10,7 @@
     "algebra.sets"
    ],
    "book": [],
-   "gist": "A set of moves you can combine and undo, with a do-nothing move.",
+   "gist": "A group is a set G of moves where doing any two in a row gives a move in G (grouping doesn't matter: (ab)c = a(bc)), there is a do-nothing move e, and each move g has an undo g⁻¹ with g g⁻¹ = g⁻¹ g = e.",
    "probes": [
     "Rotations of a square: predict the result of combining two moves."
    ]
@@ -25,7 +25,7 @@
     "linalg.inverse"
    ],
    "book": [],
-   "gist": "Groups whose moves are matrices under multiplication.",
+   "gist": "A set of invertible square matrices that is a group under matrix multiplication: the product of any two is in the set, the identity I is in it, and so is A⁻¹ for every A in it, e.g. all rotation matrices.",
    "probes": [
     "Which of these sets of matrices is closed under multiplication? Pick."
    ]
@@ -39,7 +39,7 @@
     "linalg.non-commuting"
    ],
    "book": [],
-   "gist": "Some groups let you swap order; most motion groups do not.",
+   "gist": "Two elements commute when a b = b a, so order doesn't matter; a group where every pair commutes is commutative. Turns about one center commute, but most motion groups (3-D rotations, turns mixed with shifts) do not.",
    "probes": [
     "Two moves applied in both orders; predict whether the results match."
    ]
@@ -53,7 +53,7 @@
     "algebra.maps"
    ],
    "book": [],
-   "gist": "A group moving the points of a space.",
+   "gist": "A group G acts on a set X when each g moves each point p to a point g·p, with e leaving every point put and (g h)·p = g·(h·p): do h first, then g. The orbit of p is every point it can be moved to.",
    "probes": [
     "A move acts on a point; place the image, then the image of a second move."
    ]
@@ -66,7 +66,7 @@
     "groups.group"
    ],
    "book": [],
-   "gist": "A smaller group living inside a bigger one.",
+   "gist": "A subset H of a group G that is a group by itself with the same combining rule: it contains e, and combining or undoing elements of H never leads outside H, like the 4 turns among the 8 symmetries of a square.",
    "probes": [
     "Pick which subset of moves forms a group on its own."
    ]

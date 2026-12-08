@@ -10,7 +10,7 @@
     "geometry.volume"
    ],
    "book": [],
-   "gist": "Adding up a quantity over every tiny cell of a plate or solid, one coordinate at a time, gives an area or volume integral such as a total mass.",
+   "gist": "To total something spread over a plate or solid at f units per unit area or volume, add f × (tiny area or volume) over all cells: ∬ f dx dy or ∭ f dx dy dz, done as ordinary integrals nested one coordinate at a time.",
    "probes": [
     "A square plate is shaded darker toward the right (density grows with x); set its total mass on a slider.",
     "A box is sliced into thin slabs; sketch the running total of mass as the cutting plane sweeps from one end to the other.",
@@ -27,7 +27,7 @@
     "arith.divide"
    ],
    "book": [],
-   "gist": "Density is mass per unit volume; a uniform solid weighs density times volume, and a non-uniform one is heavier where it is denser.",
+   "gist": "Density ρ is mass per unit volume: a uniform solid has mass m = ρ × (its volume), and a non-uniform one packs more mass into the regions where ρ is larger.",
    "probes": [
     "Two blocks of equal size, one twice as dense; set the mass of the second on a dial.",
     "A rod is shaded by density; place the point where half of its mass lies on each side."
@@ -43,7 +43,7 @@
     "physics.moment-of-inertia"
    ],
    "book": [],
-   "gist": "Angular momentum is the turning counterpart of momentum, inertia times spin; a torque changes it at a rate equal to the torque, and without torque it stays fixed.",
+   "gist": "Angular momentum is the turning counterpart of momentum: about a fixed axis it is L = Iω, moment of inertia times spin rate. Torque sets its rate of change, dL/dt = τ, so with no torque it stays fixed.",
    "probes": [
     "A wheel gets a constant torque for 2 s; sketch its angular momentum over time.",
     "A spinning skater pulls her arms in (no torque); set her new spin rate.",
@@ -59,7 +59,7 @@
     "calculus.gradient"
    ],
    "book": [],
-   "gist": "A conservative force points downhill on the potential-energy landscape: it equals minus the gradient of V, strongest where the landscape is steepest.",
+   "gist": "A conservative force points downhill on the potential-energy landscape V: F = −∇V (minus the gradient of V), so it is strongest where V is steepest.",
    "probes": [
     "A contour map of V with a marked point; draw the force arrow there.",
     "V(x) is plotted; sketch the force F(x) = −V′(x) on the same axis."
@@ -89,7 +89,7 @@
     "linalg.positive-definite"
    ],
    "book": [],
-   "gist": "A quadratic form that is never negative but can be zero along some nonzero directions, shaped like a trough instead of a bowl.",
+   "gist": "A matrix A is positive semi-definite when xᵀAx ≥ 0 for every x, with 0 allowed for some x ≠ 0: a trough rather than a bowl. For symmetric A this means every eigenvalue is ≥ 0, and an eigenvector with eigenvalue 0 points along the flat valley.",
    "probes": [
     "A surface xᵀAx is shown; mark the region where it is zero.",
     "Pick which of four quadratic surfaces is semi-definite but not definite.",
@@ -106,7 +106,7 @@
     "linalg.symmetric"
    ],
    "book": [],
-   "gist": "For a symmetric A, the bowl ½xᵀAx has gradient Ax, so the uphill arrow grows in proportion to the distance from the bottom.",
+   "gist": "For a symmetric A, the gradient of ½xᵀAx is Ax (so xᵀAx has gradient 2Ax): the uphill arrow depends linearly on x, and doubling x doubles it.",
    "probes": [
     "Level ellipses of ½xᵀAx with a marked point; draw the gradient arrow there.",
     "Move the point twice as far out along a line; set how much longer the gradient gets."
@@ -122,7 +122,7 @@
     "ode.exponential"
    ],
    "book": [],
-   "gist": "Every solution of ẋ = Ax dies out exponentially exactly when every eigenvalue of A has negative real part; the eigenvalue nearest the imaginary axis sets the slowest rate.",
+   "gist": "Every solution of ẋ = Ax dies out exponentially exactly when every eigenvalue of A has negative real part; the eigenvalue whose real part is closest to zero sets the slowest rate.",
    "probes": [
     "Eigenvalues are dots on the complex plane; sketch x₁(t) from the given start.",
     "Paint the region of the complex plane where eigenvalues give decaying solutions.",
@@ -146,7 +146,7 @@
      ]
     }
    ],
-   "gist": "A block matrix whose diagonal blocks are positive definite stays positive definite when the off-diagonal coupling, scaled by ε, is made small enough relative to them.",
+   "gist": "A symmetric matrix with positive definite diagonal blocks A, C stays positive definite once the off-diagonal coupling εB is small; for 2×2 with diagonal a, c > 0 and off-diagonal εb, the test is ε²b² < ac. A shrinking diagonal (εa for a) still works: the coupling enters squared, so εac beats ε²b².",
    "probes": [
     "A 2×2 matrix [[εa, εb], [εb, c+εd]]; set the largest ε that keeps its level curves closed ellipses.",
     "As a coupling slider grows, sketch the smaller eigenvalue against the slider value."
@@ -244,7 +244,7 @@
      ]
     }
    ],
-   "gist": "\"For every ε there is a δ\" is a game: a challenger names a tolerance ε, and you must answer with a δ that works. Negating it flips the quantifiers: some ε exists that no δ, however small, can meet.",
+   "gist": "“For every ε > 0 there is a δ > 0” is a challenge: for any tolerance ε named, you must find a δ so that every x with |x − a| < δ has |f(x) − L| < ε (within δ in, within ε out). Negated: some ε > 0 beats every δ > 0, since each δ-window holds an x whose f(x) lands outside the ε band.",
    "probes": [
     "An ε band is drawn around a target; set the widest δ window of starts that keeps the output inside it.",
     "Shrink ε; drag δ so the promise still holds, and sketch δ against ε.",
@@ -320,7 +320,7 @@
     "physics.energy-partials"
    ],
    "book": [],
-   "gist": "Among all paths a particle could take between two positions in a given time, the real one makes ∫(T − V)dt stationary; with L = ½mẋ² − V(x) the Euler–Lagrange equation is exactly mẍ = −V′(x).",
+   "gist": "Among all paths a particle could take between two positions in a given time, the real one makes ∫(T − V)dt stationary (T kinetic, V potential energy); with L = ½mẋ² − V(x) the Euler–Lagrange equation is exactly mẍ = −V′(x).",
    "probes": [
     "A ball thrown up and caught 2 s later; pick which candidate height curve (line, parabola, sharper arc) has stationary T − V total.",
     "Given V(x), pick the equation of motion that Euler–Lagrange gives for L = ½mẋ² − V.",
@@ -345,7 +345,7 @@
      ]
     }
    ],
-   "gist": "If f changes no faster than L·|x − y| between any two states (bounded steepness), each start has exactly one solution. Without it, as in ẋ = √|x| from 0, a solution may rest for a while and then leave.",
+   "gist": "If |f(x) − f(y)| ≤ L·|x − y| for all states x, y (steepness at most L), then ẋ = f(x) has exactly one solution from each start. Without it, as for ẋ = √|x| from 0, a solution may rest awhile, then leave.",
    "probes": [
     "Draw a double cone of slope ±L at a point; pick whether the graph of f stays inside it.",
     "ẋ = √|x| from x(0) = 0: sketch two different solutions.",
@@ -386,7 +386,7 @@
     "linalg.orthogonal-matrices"
    ],
    "book": [],
-   "gist": "A symmetric matrix has real eigenvalues and mutually perpendicular eigenvector axes, so turning the frame onto those axes makes it diagonal: A = RΛRᵀ with R a rotation.",
+   "gist": "A symmetric matrix has real eigenvalues and mutually perpendicular eigenvector axes, so turning the frame onto those axes makes it diagonal: A = RΛRᵀ, where R is a rotation whose columns are unit eigenvectors and Λ is diagonal with the eigenvalues.",
    "probes": [
     "A symmetric map stretches the unit circle into an ellipse; drag the frame onto the two eigen-axes.",
     "Pick which of two matrices (symmetric or not) has perpendicular eigenvectors.",

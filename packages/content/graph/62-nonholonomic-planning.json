@@ -48,7 +48,7 @@
      ]
     }
    ],
-   "gist": "A planner that only avoids obstacles assumes any direction of motion is allowed; for a car or a rolling finger its straight-line paths usually break the velocity constraints, so they must be replaced or reshaped.",
+   "gist": "A planner that only avoids obstacles treats every direction of motion as allowed; for a car or a rolling finger the paths it returns, such as sliding straight to the goal, usually break the velocity constraints, so they must be replaced or reshaped.",
    "probes": [
     "A straight segment joins two side-by-side parking poses; predict at how many points along it the car’s no-slip rule is broken.",
     "Pick which of three drawn paths a car could actually follow exactly."
@@ -71,7 +71,7 @@
      ]
     }
    ],
-   "gist": "Attaching a cost to each feasible trajectory (length, input energy or time) turns planning into picking the cheapest one; with bounded inputs and a time cost the answers tend to be saturated, switching inputs.",
+   "gist": "Give each feasible trajectory a cost (path length, input energy or travel time) and plan by choosing the cheapest. With bounded inputs and a time cost, the best inputs usually sit at their limits and jump between limit values (bang-bang control).",
    "probes": [
     "Two feasible car manoeuvres reach the same pose; predict which has lower ∫‖u‖²dt from their input plots.",
     "With |u| ≤ 1 and a time cost, sketch the shape you expect for the optimal steering input."
@@ -155,7 +155,7 @@
      ]
     }
    ],
-   "gist": "If the system is not nilpotent, the exact recipe only roughly works: approximate it by a nilpotent system or change inputs to make it nilpotent; near the goal each pass at least halves the error, so repeating converges.",
+   "gist": "Constant-input loops steer exactly when the system is nilpotent (finitely many brackets matter); otherwise they only approximate, so plan with a nilpotent approximation or recombine the input fields into a nilpotent set. Near the goal each pass at least halves the error, so repeated passes converge.",
    "probes": [
     "Each iteration halves the remaining distance from 1; predict how many passes bring it below 0.01.",
     "Run one steering pass on a non-nilpotent system; predict whether the endpoint error is zero, small or large."
@@ -294,7 +294,7 @@
      ]
     }
    ],
-   "gist": "Writing q̇₃ = q₁q̇₂ − q₂q̇₁ as a constraint with multiplier λ(t) and applying Euler–Lagrange gives λ̇ = 0 and u̇ = Λu with Λ = [[0, −λ], [λ, 0]]: the optimal input vector turns at constant rate λ.",
+   "gist": "To minimize ∫(u₁² + u₂²)dt, attach q̇₃ = q₁q̇₂ − q₂q̇₁ with a multiplier λ(t); the Euler–Lagrange equations give λ̇ = 0 and u̇ = Λu with Λ = [[0, −λ], [λ, 0]], so the optimal input vector turns at the constant rate λ.",
    "probes": [
     "Predict whether the multiplier λ(t) for Brockett’s system grows, decays or stays constant, then see the solution.",
     "An input arrow obeys u̇ = Λu with λ = 2; sketch its tip path for one second."
@@ -452,7 +452,7 @@
      ]
     }
    ],
-   "gist": "The multipliers form a constant Λ ∈ so(m) and u(t) = e^(Λt)u(0) with e^(Λt) ∈ SO(m); to reach a non-singular Y(1) from rest the input uses m/2 sinusoids at 2π, 2·2π, …, (m/2)·2π ((m − 1)/2 of them for odd m with rank m − 1).",
+   "gist": "The multipliers form one constant skew matrix Λ, so u(t) = e^(Λt)u(0) with e^(Λt) ∈ SO(m). Going from q = 0, Y = 0 back to q = 0 with a non-singular Y(1) (m even) uses m/2 sinusoids at 2π, 2·2π, …, (m/2)·2π; odd m with rank m − 1 needs (m − 1)/2.",
    "probes": [
     "For m = 4 with Y(1) non-singular, predict which frequencies appear in the optimal input.",
     "For m = 5, predict how many distinct sinusoid frequencies the optimal input needs."
@@ -712,7 +712,7 @@
      ]
     }
    ],
-   "gist": "The chained system is the field-side picture of a classical constraint-side normal form (Goursat): its n − 2 constraints dqₖ − qₖ₋₁dq₁ = 0 are annihilated exactly by g₁ and g₂.",
+   "gist": "Chained form is dual to the classical Goursat normal form: the velocities obeying its n − 2 constraints dqₖ − qₖ₋₁dq₁ = 0 (k = 3…n) are exactly the combinations of g₁ = (1, 0, q₂, …, qₙ₋₁) and g₂ = (0, 1, 0, …, 0), so constraints and allowed fields describe the same system.",
    "probes": [
     "For n = 5, predict how many Pfaffian constraints define the chained system.",
     "Check whether g₁ = (1, 0, q₂, q₃) satisfies the row dq₄ − q₃dq₁; predict yes or no first."
@@ -1164,7 +1164,7 @@
      ]
     }
    ],
-   "gist": "Sufficient test: Δ₀ = span{g₁, g₂, adᵏ_{g₁}g₂}, Δ₁ = span{g₂, …, adⁿ⁻²_{g₁}g₂} and Δ₂ = span{g₂, …, adⁿ⁻³_{g₁}g₂} have constant rank and are involutive, and some h₁ has dh₁·Δ₁ = 0, dh₁·g₁ = 1; Frobenius then gives h₂ with dh₂·Δ₂ = 0.",
+   "gist": "For two inputs with g₁, g₂ independent it suffices that Δ₀ = span{g₁, g₂, ad_{g₁}g₂, …, adⁿ⁻²_{g₁}g₂}, Δ₁ = span{g₂, …, adⁿ⁻²_{g₁}g₂}, Δ₂ = span{g₂, …, adⁿ⁻³_{g₁}g₂} have constant rank and are involutive, and some h₁ has dh₁·g₁ = 1, dh₁·Δ₁ = 0; Frobenius then gives an independent h₂ with dh₂·Δ₂ = 0.",
    "probes": [
     "For the car, predict which of x, y, θ, φ can serve as h₁ with dh₁·g₁ = 1 after scaling the drive input.",
     "Given Δ₂ ⊂ Δ₁ drawn as nested planes per point, predict how many independent functions are constant on Δ₁."
@@ -1421,7 +1421,7 @@
      ]
     }
    ],
-   "gist": "H* does not involve q₃, q₄, so p₃, p₄ are constant; writing u = r(sin α, cos α) gives α̈ = 2p₄r sin α, a pendulum equation, so α̇² = b − 2δ cos α and the inputs come from elliptic functions.",
+   "gist": "H* contains no q₃ or q₄, so p₃ and p₄ stay constant; writing u = r(sin α, cos α) turns the input equations into the pendulum equation α̈ = 2p₄r sin α, whose first integral α̇² = b − 2δ cos α (δ = 2p₄r, b a constant) is solved with elliptic integrals.",
    "probes": [
     "Treat α like a pendulum angle; predict whether α keeps turning or swings back for large b.",
     "Predict the turning rate α̇ at α = 0 given b and δ."
@@ -1481,7 +1481,7 @@
      ]
     }
    ],
-   "gist": "Minimize J = ½(Σ‖αᵢ‖² + γ‖q(1) − q_f‖²) by finite-dimensional optimization (e.g. Newton-like iterations); for large N and γ the minimizer nearly reaches q_f at low cost.",
+   "gist": "Choose the coefficients to minimize J = ½(Σ‖αᵢ‖² + γ‖q(1) − q_f‖²), where the weight γ > 0 punishes missing the goal; this is ordinary finite-dimensional optimization (e.g. Newton-type steps), and with N and γ large one hopes to land near q_f cheaply.",
    "probes": [
     "Drag γ from 1 to 1000; sketch how the final miss distance changes.",
     "Predict whether raising γ increases or decreases the input energy at the optimum."
@@ -1639,7 +1639,7 @@
      ]
     }
    ],
-   "gist": "Differentiating the product S(t) leaves terms Ad_{e^(−h₁B₁)⋯e^(−hⱼ₋₁Bⱼ₋₁)}Bⱼ; each conjugation expands into brackets that stop by nilpotency, so each is a polynomial combination Σₖ pⱼₖ(h)Bₖ.",
+   "gist": "Differentiating S(t) gives Ṡ = S Σⱼ ḣⱼ Ad_{e^(−h₁B₁)⋯e^(−hⱼ₋₁Bⱼ₋₁)}Bⱼ, where Ad_{e^(−hB)}X = e^(−hB)Xe^(hB); each conjugate expands as a bracket series that stops by nilpotency, so it equals Σₖ pⱼₖ(h)Bₖ with polynomials pⱼₖ.",
    "probes": [
     "Predict Ad_{e^(−h₁B₁)}B₂ to second order in h₁ for B₃ = [B₁, B₂], B₄ = [B₁, B₃].",
     "If degree-3 brackets vanish, predict the highest power of h₁ appearing."
@@ -1705,7 +1705,7 @@
      ]
     }
    ],
-   "gist": "For two inputs nilpotent of degree 3 on R⁴ with Hall basis g₁, g₂, [g₁, g₂], [g₁, [g₁, g₂]], [g₂, [g₁, g₂]] (v₅ = 0), the equation reads ḣ₁ = v₁, ḣ₂ = v₂, ḣ₃ = h₁v₂ + v₃, ḣ₄ = ½h₁²v₂ + h₁v₃ + v₄, ḣ₅ = h₂v₃ + h₁h₂v₂.",
+   "gist": "Two inputs, nilpotent of degree 3 on R⁴: the Hall basis is g₁, g₂, [g₁, g₂], [g₁, [g₁, g₂]], [g₂, [g₁, g₂]], the last depending on the others so v₅ = 0, and the equation is ḣ₁ = v₁, ḣ₂ = v₂, ḣ₃ = h₁v₂ + v₃, ḣ₄ = ½h₁²v₂ + h₁v₃ + v₄, ḣ₅ = h₂v₃ + h₁h₂v₂.",
    "probes": [
     "Apply v₁ = 1 then v₂ = 1 for one second each; predict h₃ at the end.",
     "With only v₂ active from h = 0, predict whether h₄ moves."
@@ -1736,7 +1736,7 @@
      ]
     }
    ],
-   "gist": "The five-state chained system is nilpotent of degree 4 with eight Hall elements; g₁, g₂ and ad¹⁻³_{g₁}g₂ span R⁵, so v₅ = v₇ = v₈ = 0 and the CFS equation lives on R⁸ with polynomial coefficients up to cubic.",
+   "gist": "The five-state chained system is nilpotent of degree 4 with eight Philip Hall elements; g₁, g₂, ad_{g₁}g₂, ad²_{g₁}g₂ and ad³_{g₁}g₂ already span R⁵, so v₅ = v₇ = v₈ = 0 and the CFS equation ḣ = Q(h)v runs on R⁸ with coefficients up to cubic in h.",
    "probes": [
     "Predict how many Hall basis elements of length ≤ 4 two generators produce.",
     "Predict which Hall elements must vanish for the chained fields."
@@ -1840,7 +1840,7 @@
      ]
     }
    ],
-   "gist": "Four segments of length √ε (u₁ = 1, u₂ = 1, u₁ = −1, u₂ = −1) give h = (0, 0, ε, h₄(ε)) with h₄ of higher order: a [g₁, g₂] step that also leaks into [g₁, [g₁, g₂]]; an eight-segment cycle with ∛ε segments targets the next bracket.",
+   "gist": "Four constant pieces of √ε seconds, u = (1, 0), (0, 1), (−1, 0), (0, −1), give Hall coordinates h = (0, 0, ε, h₄(ε)), h₄ of higher order: mostly a [g₁, g₂] step with slight leakage into [g₁, [g₁, g₂]]; eight pieces of ∛ε seconds target that next bracket.",
    "probes": [
     "Run the √ε square with ε = 0.01 and 0.04; predict how the [g₁, g₂] coordinate scales.",
     "Predict whether the square loop changes h₁ or h₂ at the end."
@@ -1963,7 +1963,7 @@
      ]
     }
    ],
-   "gist": "For a ball finger on a flat face, z = (q₁, q₂, −q₅, q₃ − q₁, q₄ + q₂) with v₁ = −u₂, v₂ = sec q₁ u₁ gives a two-chained system plus quadratic terms; sinusoids tuned numerically slide the object contact while the finger contact returns.",
+   "gist": "For a ball finger on a flat face, z = (q₁, q₂, −q₅, q₃ − q₁, q₄ + q₂), v₁ = −u₂, v₂ = sec q₁ u₁ give a two-chain system plus second- and higher-order terms; numerically tuned sinusoids then slide the object contact while the finger contact comes back.",
    "probes": [
     "Under a sinusoid manoeuvre, predict whether the finger-side contact (u_f, v_f) traces a closed or open curve.",
     "Predict which object coordinate is displaced net when the contact moves down the face."
@@ -2010,7 +2010,7 @@
      ]
     }
    ],
-   "gist": "For a sphere on a plane the rolling formulas collapse to ψ̇ = −sin u_f · v̇_f: moving along a line of longitude away from the equator twists the contact, and the radius drops out.",
+   "gist": "For a ball rolling on a plane the rolling equations reduce to ψ̇ = −sin u_f · v̇_f (u_f latitude, v_f longitude of the contact on the ball): only east–west motion away from the equator twists the contact, and the ball’s radius cancels out.",
    "probes": [
     "Roll along the equator (u_f = 0); predict the change in ψ.",
     "Double the sphere’s radius; predict the change in ψ for the same (u_f, v_f) path."
@@ -2098,7 +2098,7 @@
      ]
     }
    ],
-   "gist": "Rolling along a plate loop with sides x, π/2, π/2, x moves the ball’s contact point by l = 2x − 2tan⁻¹(2x/π) along a great circle; f is increasing from 0 to π/2, so every l < π/2 has exactly one x.",
+   "gist": "Rolling a unit ball around the plate loop ABCDA with sides x, π/2, π/2, x moves its contact point a distance f(x) = 2x − 2tan⁻¹(2x/π) along a great circle; f climbs steadily from 0 to π/2, so each target distance l < π/2 needs exactly one x.",
    "probes": [
     "To shift the contact by l = 0.3, drag x until f(x) = l; predict x first.",
     "Predict f(π/2) before it is computed."
@@ -2121,7 +2121,7 @@
      ]
     }
    ],
-   "gist": "The same loop-area reasoning explains reorienting a satellite with internal rotors and swimming by beating cilia: cyclic shape changes produce net motion in proportion to the enclosed area.",
+   "gist": "The same loop-area idea explains turning a satellite with internal rotors and swimming by beating cilia: repeating a closed cycle of shape changes leaves a net turn or drift, which for small loops grows in proportion to the area the loop encloses.",
    "probes": [
     "A satellite runs its rotors around a loop of shape space; predict whether a larger loop gives more net rotation.",
     "Reverse the cilia beat cycle; predict the swimming direction."
@@ -2174,7 +2174,7 @@
      ]
     }
    ],
-   "gist": "Differentiating u̇ᵢ = Σⱼ pᵀ[gᵢ, gⱼ]uⱼ again brings in pᵀ[gₖ, [gᵢ, gⱼ]] terms, so ü (and further derivatives) are written with deeper brackets.",
+   "gist": "Along an optimal path any field X obeys d/dt(pᵀX) = Σₖ pᵀ[gₖ, X]uₖ, so differentiating u̇ᵢ = Σⱼ pᵀ[gᵢ, gⱼ]uⱼ gives üᵢ = Σⱼ,ₖ pᵀ[gₖ, [gᵢ, gⱼ]]uₖuⱼ + Σⱼ pᵀ[gᵢ, gⱼ]u̇ⱼ; each further derivative adds one deeper bracket.",
    "probes": [
     "For Brockett’s system, predict ü in terms of u, using that all double brackets vanish.",
     "Predict whether ü is zero for a system whose first brackets vanish."
@@ -2203,7 +2203,7 @@
      ]
     }
    ],
-   "gist": "With a drift q̇ = f(q) + Σgᵢuᵢ the least-squares inputs satisfy u̇ = Ω(q, p)u + (pᵀ[f, gᵢ])ᵢ: the extra term breaks the constant-norm property.",
+   "gist": "With a drift, q̇ = f(q) + Σgᵢuᵢ, the least-squares inputs still satisfy uᵢ = −pᵀgᵢ but now u̇ᵢ = Σⱼ pᵀ[gᵢ, gⱼ]uⱼ + pᵀ[gᵢ, f]: the drift term is not a rotation, so ‖u‖ need not stay constant.",
    "probes": [
     "Add a constant drift f; predict whether ‖u(t)‖ can now change.",
     "If f commutes with every gᵢ, predict the extra term."

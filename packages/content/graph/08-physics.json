@@ -8,7 +8,7 @@
     "calculus.vector-derivative"
    ],
    "book": [],
-   "gist": "Rate of change of position, as an arrow.",
+   "gist": "Velocity v = dx/dt is the derivative of the position vector x: an arrow pointing the way the object is moving, whose length is its speed.",
    "probes": [
     "A ball's positions at equal times; place its velocity arrow."
    ]
@@ -22,7 +22,7 @@
     "calculus.second-derivative"
    ],
    "book": [],
-   "gist": "Rate of change of velocity.",
+   "gist": "Acceleration a = dv/dt = d²x/dt² is the rate of change of the velocity arrow; it is nonzero whenever speed or direction changes, so a car turning at steady speed still accelerates, toward the inside of the turn.",
    "probes": [
     "A car turns at constant speed; place its acceleration arrow."
    ]
@@ -36,7 +36,7 @@
     "vectors.add"
    ],
    "book": [],
-   "gist": "F = m a: pushes change velocity, more mass means less change.",
+   "gist": "Newton's law F = m a: the vector sum F of all forces on a body sets its acceleration a = F/m, so the same push speeds a heavier body up less.",
    "probes": [
     "Push two blocks equally; predict which speeds up more."
    ]
@@ -49,7 +49,7 @@
     "physics.force-mass"
    ],
    "book": [],
-   "gist": "A constant downward force m g near the ground.",
+   "gist": "Near the ground every body feels a constant downward force m g (g ≈ 9.8 m/s²), so, when no other force such as air drag acts, everything falls with the same downward acceleration g and a thrown ball traces a parabola.",
    "probes": [
     "A ball is thrown; sketch its path."
    ]
@@ -62,7 +62,7 @@
     "physics.force-mass"
    ],
    "book": [],
-   "gist": "m v: what pushes change over time.",
+   "gist": "Momentum p = m v; force is its rate of change, dp/dt = F, so a steady push F lasting time t adds F t, and when bodies only push on each other their total momentum stays the same.",
    "probes": [
     "Two carts collide and stick; predict their final speed."
    ]
@@ -76,7 +76,7 @@
     "vectors.cross"
    ],
    "book": [],
-   "gist": "Turning effect τ = r × F: farther and more sideways turns more.",
+   "gist": "Torque τ = r × F, with r the arrow from the pivot to where the force F acts; its size ‖r‖‖F‖ sin θ, with θ the angle between r and F, grows with distance from the pivot and with how sideways the push is.",
    "probes": [
     "Push a door at different places; predict which turns it fastest."
    ]
@@ -91,7 +91,7 @@
     "calculus.integral"
    ],
    "book": [],
-   "gist": "Force along the motion times distance: energy transferred.",
+   "gist": "Work W = F · d for a constant force F over a displacement d, so only the part of F along the motion counts; for a changing force it is the area under the force–distance curve. It is the energy the force hands over.",
    "probes": [
     "Drag a box with a slanted rope; predict the useful share of the pull."
    ]
@@ -105,7 +105,7 @@
     "physics.velocity"
    ],
    "book": [],
-   "gist": "Rate of work: P = F · v.",
+   "gist": "Power is the rate of doing work, P = W/t (or dW/dt); for a force F on a body moving with velocity v it is P = F · v.",
    "probes": [
     "Given a force and a velocity arrow, predict the power (with sign)."
    ]
@@ -119,7 +119,7 @@
     "arith.powers"
    ],
    "book": [],
-   "gist": "½ m v²: energy of motion.",
+   "gist": "Kinetic energy K = ½ m v² is the energy a mass m has from moving at speed v; doubling the speed makes it four times bigger, and the work done on a body equals its change in K.",
    "probes": [
     "Double the speed; predict the energy bar."
    ]
@@ -133,7 +133,7 @@
     "physics.gravity"
    ],
    "book": [],
-   "gist": "Stored energy from position (height, springs).",
+   "gist": "Energy stored by position, equal to the work done against a force to get there: raising mass m by height h stores V = m g h, and stretching a spring of stiffness k by x stores V = ½ k x².",
    "probes": [
     "A ball on a slope; predict the energy bar at each height."
    ]
@@ -147,7 +147,7 @@
     "physics.potential-energy"
    ],
    "book": [],
-   "gist": "Without friction, kinetic + potential stays constant.",
+   "gist": "With no friction or other losses, the total K + V stays constant, so energy only trades between motion and position: a body that drops a height h from rest gains speed v = √(2 g h).",
    "probes": [
     "A skater on a ramp; predict the speed at the bottom from the height."
    ]
@@ -161,7 +161,7 @@
     "ode.damping"
    ],
    "book": [],
-   "gist": "Springs pull back proportionally; dampers resist speed.",
+   "gist": "A spring stretched by x pushes back with force −k x (k, its stiffness); a damper moving at velocity v pushes back with −b v; together they give F = −k x − b v.",
    "probes": [
     "Stretch a spring twice as far; predict the pull."
    ]
@@ -174,7 +174,7 @@
     "physics.force-mass"
    ],
    "book": [],
-   "gist": "Resistance to sliding: viscous (∝ speed) or Coulomb (constant).",
+   "gist": "Friction opposes sliding. Dry (Coulomb) friction has fixed size μN, with N the force pressing the surfaces together, so speed drops steadily to zero; viscous friction b v grows with speed, so speed fades away exponentially.",
    "probes": [
     "A block slides on a rough floor; sketch its speed over time."
    ]
@@ -188,7 +188,7 @@
     "arith.mean"
    ],
    "book": [],
-   "gist": "The mass-weighted average point: where it balances.",
+   "gist": "The mass-weighted average position, x̄ = (m_1 x_1 + m_2 x_2 + …)/(m_1 + m_2 + …): the point where the body balances, pulled toward its heavier parts.",
    "probes": [
     "Two masses on a rod; place the balance point."
    ]
@@ -202,7 +202,7 @@
     "calculus.derivative"
    ],
    "book": [],
-   "gist": "How fast an angle changes: radians per second.",
+   "gist": "Spin rate ω = dθ/dt is how fast an angle θ changes, in radians per second; at steady ω the angle after time t is θ_0 + ω t, and a point at distance r from the center moves at speed r ω.",
    "probes": [
     "A wheel turns; predict where a marked spoke is after 1 s."
    ]
@@ -233,7 +233,7 @@
     "physics.angular-velocity"
    ],
    "book": [],
-   "gist": "Resistance to spinning: mass far from the axis counts more; torque = I × angular acceleration.",
+   "gist": "I = Σ m r², with r each mass's distance from the spin axis, measures how hard a body is to spin up: torque τ = I α, α being the rate of change of spin rate, so mass far out counts most.",
    "probes": [
     "A spinner pulls its arms in; predict its new spin rate.",
     "The same torque on a rod spun about its end vs its middle; predict which spins up faster (τ = I α)."
@@ -249,7 +249,7 @@
     "ode.oscillation"
    ],
    "book": [],
-   "gist": "Gravity's torque swings a hanging mass back and forth.",
+   "gist": "Gravity's torque pulls a hanging mass back toward straight down; for small swings of a pendulum of length L, θ̈ ≈ −(g/L) θ, so it oscillates with period T = 2π√(L/g), whatever its mass.",
    "probes": [
     "Lengthen the pendulum; predict the new swing period."
    ]

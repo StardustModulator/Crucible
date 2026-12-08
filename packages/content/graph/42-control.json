@@ -55,7 +55,7 @@
      ]
     }
    ],
-   "gist": "Feeding the model torque M(θd)θ̈d + C(θd, θ̇d)θ̇d + N reproduces θd only if the arm starts exactly on it; any initial error is never corrected.",
+   "gist": "Applying the plan's torque M(θd)θ̈d + C(θd, θ̇d)θ̇d + N(θd, θ̇d) makes θ follow θd only with a perfect model and a start exactly on the plan (position and velocity); since the actual state is never measured, any starting error is never corrected.",
    "probes": [
     "The arm starts 0.1 rad off with the open-loop torque; sketch θ(t) against θd(t).",
     "Pick what happens to an initial error under open-loop replay."
@@ -117,7 +117,7 @@
      ]
     }
    ],
-   "gist": "Cancelling Cθ̇ + N and scaling the corrected acceleration θ̈d − Kv ė − Kp e by M(θ) turns the arm's error into the linear system ë + Kv ė + Kp e = 0.",
+   "gist": "With error e = θ − θd and gain matrices Kp, Kv, τ = M(θ)(θ̈d − Kv ė − Kp e) + C(θ, θ̇)θ̇ + N(θ, θ̇) cancels the arm's nonlinear terms; since M is invertible, the error obeys the linear equation ë + Kv ė + Kp e = 0.",
    "probes": [
     "An arm under computed torque starts 0.5 rad off; sketch the error e(t).",
     "Remove the M(θ) factor; pick how the error response changes with posture.",
@@ -140,7 +140,7 @@
      ]
     }
    ],
-   "gist": "Computed torque splits into a feedforward part that drives the nominal path and a feedback part M(−Kv ė − Kp e) that corrects deviations.",
+   "gist": "Computed torque splits as τ = τ_ff + τ_fb: the feedforward τ_ff = M(θ)θ̈d + Cθ̇ + N supplies the torque needed to carry the arm along the planned path, and the feedback τ_fb = M(θ)(−Kv ė − Kp e) adds corrections that vanish when there is no error.",
    "probes": [
     "The arm is exactly on its path; set the size of the feedback torque.",
     "Sketch τff(t) and τfb(t) for a small start error."
@@ -200,7 +200,7 @@
      ]
     }
    ],
-   "gist": "Diagonal gains make each joint's error an independent mass-spring-damper: Kp sets its natural frequency and Kv its damping, so overshoot and speed can be dialed in.",
+   "gist": "With diagonal gains each joint's error obeys its own ëᵢ + kvᵢ ėᵢ + kpᵢ eᵢ = 0, a mass-spring-damper: √kpᵢ is its natural frequency, kvᵢ = 2√kpᵢ is critical damping (fastest with no overshoot), smaller kvᵢ overshoots and larger kvᵢ crawls.",
    "probes": [
     "Set Kv so a joint's step response just stops overshooting for Kp = 4.",
     "Halve Kv; sketch the new error response.",
@@ -246,7 +246,7 @@
      ]
     }
    ],
-   "gist": "τ = −Kv ė − Kp e acts like a virtual spring and damper pulling each joint toward its target; with no feedforward it cannot exactly track a moving target.",
+   "gist": "τ = −Kv ė − Kp e, with e = θ − θd and positive definite gains, acts like a virtual spring and damper pulling each joint toward its target; with no feedforward term it cannot exactly track a moving target.",
    "probes": [
     "A PD-controlled joint chases a ramp θd = t; sketch the error over time.",
     "Draw the virtual spring torque arrow for the shown error."
@@ -269,7 +269,7 @@
      ]
     }
    ],
-   "gist": "Adding a torque proportional to the accumulated error removes steady offsets such as an unmodelled load, but it can destabilize the loop or wind up when torques saturate.",
+   "gist": "Adding −Ki∫e dt, a torque proportional to the error accumulated over time, removes steady offsets such as an unmodelled load; but it can destabilize the loop, and while torques are saturated the integral keeps growing (windup), causing large overshoot.",
    "probes": [
     "A PD arm sags under an unmodelled weight; sketch the error after adding integral action.",
     "Torque saturates during a long error; sketch the integrator state and the overshoot that follows."
@@ -353,7 +353,7 @@
      ]
     }
    ],
-   "gist": "The error system is time-varying so LaSalle fails, but a skewed energy ½ėᵀMė + ½eᵀKpe + εeᵀMė proves exponential tracking for any positive definite Kp and Kv.",
+   "gist": "The error system is time-varying, so LaSalle's principle cannot be used, but a skewed energy ½ėᵀMė + ½eᵀKpe + εeᵀMė with small ε > 0 is positive definite and has a negative definite rate along the error equation, proving exponential tracking for any positive definite Kp and Kv.",
    "probes": [
     "Pick the reason LaSalle cannot be used here.",
     "Sketch ‖e(t)‖ on a log scale under augmented PD."
@@ -430,7 +430,7 @@
      ]
     }
    ],
-   "gist": "Replacing θ̇d by θ̇d + λe and θ̈d by θ̈d + λė in the feedforward also gives exponential tracking for λ > 0 and positive definite gains.",
+   "gist": "Here e = θd − θ, the reverse of the usual sign. Feeding forward a corrected reference, τ = M(θ̈d + λė) + C(θ̇d + λe) + N + Kv ė + Kp e, speeds the reference up when the arm lags; for λ > 0 and positive definite Kp, Kv the error still decays exponentially.",
    "probes": [
     "Raise λ; sketch the faster error decay.",
     "Set the reference velocity θ̇d + λe for the shown error and target speed."
@@ -462,7 +462,7 @@
      ]
     }
    ],
-   "gist": "Decoupled joint-space control moves the joints in a straight line in θ, but the tool sweeps a curved arc in the workspace.",
+   "gist": "A setpoint step under joint-space computed torque with equal diagonal gains moves θ along a straight line in joint space, but because forward kinematics is nonlinear the tool sweeps a curved path in the workspace.",
    "probes": [
     "A two-link arm steps to a new joint target; sketch the tool's path in the plane.",
     "Pick which of two workspace paths came from joint-space control."
@@ -584,7 +584,7 @@
      ]
     }
    ],
-   "gist": "Taking F = M̃(ẍd − Kv ė − Kp e) + C̃ẋ + Ñ and τ = JᵀF makes the tool error obey ë + Kv ė + Kp e = 0, so steps move the tool straight without inverse kinematics.",
+   "gist": "With tool error e = x − xd, F = M̃(ẍd − Kv ė − Kp e) + C̃ẋ + Ñ applied as τ = JᵀF gives ë + Kv ė + Kp e = 0: gains act on the tool directly, with equal gains on each coordinate a step moves the tool in a straight line, and no inverse kinematics is needed.",
    "probes": [
     "A step in tool position under workspace control: sketch the tool path in the plane.",
     "Sketch the joint path (in θ) for that same step.",
@@ -638,7 +638,7 @@
      ]
     }
    ],
-   "gist": "The augmented PD law written with workspace errors, mapped to torques by Jᵀ, also tracks end-effector trajectories exponentially.",
+   "gist": "The augmented PD law in tool coordinates, F = M̃ẍd + C̃ẋd + Ñ − Kv ė − Kp e with e = x − xd, applied as τ = JᵀF, also makes the tool track its desired path exponentially, by the same skewed-energy proof.",
    "probes": [
     "A tool tracks a circle under workspace PD from an off-path start; sketch its path.",
     "Pick the torque mapping (Jᵀ or J⁻¹) from the workspace force."
@@ -662,7 +662,7 @@
      ]
     }
    ],
-   "gist": "A tool pressed on a frictionless surface confines θ to h(θ) = 0, a set of dimension n − k parameterized by φ through θ = f(φ).",
+   "gist": "Keeping the tool on a frictionless surface imposes k independent equations h(θ) = 0 on the n joint values, leaving an (n − k)-dimensional set of allowed postures, written θ = f(φ) with φ the n − k free coordinates along the surface.",
    "probes": [
     "A two-link arm whose tip must touch a wall; sketch the allowed curve in (θ₁, θ₂).",
     "Set how many free coordinates remain for a 3-joint arm with its tip on a line."
@@ -734,7 +734,7 @@
      ]
     }
    ],
-   "gist": "Substituting θ = f(φ) and projecting with (∂f/∂φ)ᵀ gives M̃(φ)φ̈ + C̃φ̇ + Ñ = F, shaped like a free arm's equation, but the projection discards the constraint forces.",
+   "gist": "Substituting θ = f(φ) and multiplying by Jᵀ, with J = ∂f/∂φ, gives M̃(φ)φ̈ + C̃φ̇ + Ñ = F with M̃ = JᵀMJ and F = Jᵀτ: an arm-like equation for motion along the surface that no longer contains the constraint forces.",
    "probes": [
     "A torque is applied with the tip on a slot; sketch the motion along the slot.",
     "Pick what the projected equation can no longer tell you (contact force, motion, or energy)."
@@ -793,7 +793,7 @@
      ]
     }
    ],
-   "gist": "For a two-link arm whose tip must stay on a line through (l, 0) at angle α, h(θ) = (p(θ) − q)·n, and ∇h gives the torque direction that only pushes on the slot walls.",
+   "gist": "For a two-link arm whose tip p(θ) must stay in a slot through q = (l, 0) at angle α to the x-axis, the constraint is h(θ) = (p(θ) − q)·n = 0 with n = (sin α, −cos α) the slot's normal; torques along ∇h only push on the slot walls.",
    "probes": [
     "Tilt the slot angle α; draw the slot normal n.",
     "Pick the joint-torque arrow that causes no motion at the shown posture.",
@@ -820,7 +820,7 @@
      ]
     }
    ],
-   "gist": "Parameterizing the slot by position s needs inverse kinematics θ = f(s); computed torque plus λ times the normal direction then gives a correct but unwieldy controller.",
+   "gist": "Describing the tip by its position s along the slot (s = 0 at q) needs inverse kinematics θ = f(s); then with J = df/ds and e_s = s − sd, τ = MJ(s̈d − Kv ė_s − Kp e_s) + (CJ + MJ̇)ṡ + λ∇h tracks s and presses with force λ, but the formulas are unwieldy.",
    "probes": [
     "Drag s along the slot and place the elbow (elbow-down solution).",
     "Sketch θ₁(s) as the tip slides along the slot."

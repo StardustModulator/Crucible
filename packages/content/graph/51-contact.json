@@ -240,7 +240,7 @@
      ]
     }
    ],
-   "gist": "How fast the normal tilts as you move across the surface, measured along the tangent directions, forms the second fundamental form; feeding it a unit-speed direction gives how sharply the surface bends that way.",
+   "gist": "II is the 2×2 matrix with rows (c_u·n_u, c_u·n_v) and (c_v·n_u, c_v·n_v), where n_u, n_v say how the unit normal n changes along u and v. For a unit-speed path with coordinate rates α̇, α̇ᵀ II α̇ is how sharply the surface bends along it.",
    "probes": [
     "On a cylinder of radius 2, turn a direction arrow in the tangent plane; sketch the bending against direction angle.",
     "Pick the directions on a saddle that bend up and those that bend down.",
@@ -320,7 +320,7 @@
      ]
     }
    ],
-   "gist": "The torsion form is a row vector giving how fast the Gauss frame's x and y axes swing about the normal per unit distance moved; it is zero on a plane and, on a ball, nonzero off the equator, where the latitude lines curve.",
+   "gist": "T is the row (y·x_u/|c_u|, y·x_v/|c_v|), where x_u, x_v say how the Gauss frame's x axis changes along u and v: the frame's spin about the normal per unit distance moved each way. A square grid on a plane gives T = 0; a polar grid, or a ball off its equator, does not.",
    "probes": [
     "Walk east along latitude 45° on a unit ball; set how fast the frame turns about the normal per unit distance.",
     "Pick where the torsion form vanishes on a ball chart.",
@@ -399,7 +399,7 @@
      ]
     }
    ],
-   "gist": "If the point moves on the surface with coordinate rate α̇, its Gauss frame translates at Mα̇ in the tangent plane, tips about the tangent axes at the rate KMα̇ and spins about the normal at TMα̇.",
+   "gist": "As the point moves on the surface at coordinate rate α̇, its Gauss frame, read in its own axes, slides at Mα̇ along x and y, tilts its normal toward x and y at the rates KMα̇ = (ω_y, −ω_x), and spins about the normal at ω_z = TMα̇.",
    "probes": [
     "A point moves at speed 1 on a ball of radius 2; set the frame's tipping rate.",
     "On a plane, pick how the frame rotates while the point moves.",
@@ -467,7 +467,7 @@
      ]
     }
    ],
-   "gist": "Turning the object's curvature into the finger's axes by ψ and adding the finger's own gives the relative curvature. Two convex balls add, 1/ρ1 + 1/ρ2, but a ball in a matching cup gives zero, and then the contact can jump and the equations break.",
+   "gist": "K_f + K̃_o, where K̃_o = R_ψ K_o R_ψ puts the object's curvature in the finger's x–y axes; R_ψ has rows (cos ψ, −sin ψ), (−sin ψ, −cos ψ), a flip as the normals oppose. Two outward balls give (1/ρ_1 + 1/ρ_2)I; a ball in a matching cup gives 0, so the equations fail and the contact can jump.",
    "probes": [
     "A ball of radius 1 rests on a ball of radius 2; set the relative curvature.",
     "A ball sits in a cup; slide the cup's radius and pick when the relative curvature becomes singular.",
@@ -613,7 +613,7 @@
      ]
     }
    ],
-   "gist": "Montana's equations: the touch point moves on each surface at rates set by the rolling and sliding speeds through the inverse relative curvature and the metrics; ψ changes by the spin plus torsion terms, and v_z = 0.",
+   "gist": "With A = (K_f + K̃_o)⁻¹, r = (−ω_y, ω_x) and s = (v_x, v_y): α̇_f = M_f⁻¹ A (r − K̃_o s), α̇_o = M_o⁻¹ R_ψ A (r + K_f s), ψ̇ = ω_z + T_f M_f α̇_f + T_o M_o α̇_o, and v_z = 0; rolling and sliding set how the touch point crawls over each surface.",
    "probes": [
     "A flat finger slides 1 cm/s on a flat block without rolling; draw the contact's motion on each body.",
     "Double the relative curvature; sketch how far the contact moves per radian rolled.",
@@ -644,7 +644,7 @@
      ]
     }
    ],
-   "gist": "In pure rolling only ω_x and ω_y drive the contact: the touch point moves on each surface by (K_f + K̃_o)⁻¹ applied to the rolling rates, scaled by each metric, and ψ drifts through the torsion terms.",
+   "gist": "In pure rolling (v_x = v_y = ω_z = 0) only the rolling rates move the contact: α̇_f = M_f⁻¹ (K_f + K̃_o)⁻¹ (−ω_y, ω_x), α̇_o = M_o⁻¹ R_ψ (K_f + K̃_o)⁻¹ (−ω_y, ω_x), and ψ̇ = T_f M_f α̇_f + T_o M_o α̇_o.",
    "probes": [
     "Two equal balls roll on each other; set how far the contact moves on each per radian rolled.",
     "Double the rolling rate; sketch the contact speed on the finger.",

@@ -26,7 +26,7 @@
     "algebra.inequalities"
    ],
    "book": [],
-   "gist": "A point is interior to a region when some small disk (or ball) around it stays inside; boundary points have outside points arbitrarily close. A closed region keeps its boundary, and a flat piece of the plane in space has no interior at all.",
+   "gist": "A point is interior to a region when some small disk (or ball) around it stays inside; it is a boundary point when every such disk holds both inside and outside points. A closed region includes its boundary; a flat patch in space has no interior.",
    "probes": [
     "A shaded region with five marked points; pick the ones that are interior (a small disk around them stays inside).",
     "A filled square and a segment are drawn in the plane; paint every interior point of each (the segment has none).",
@@ -42,7 +42,7 @@
     "algebra.sets"
    ],
    "book": [],
-   "gist": "A set is convex when the straight segment between any two of its points stays inside it: disks, triangles and wedges are convex; crescents, stars and rings are not.",
+   "gist": "A set is convex when the straight segment between any two of its points stays inside it: disks, triangles and half-planes are convex; crescents, stars and rings are not.",
    "probes": [
     "Pick every convex shape among a disk, a star, a crescent and a triangle.",
     "A star shape is drawn; place two points inside it so the segment joining them leaves the star.",
@@ -109,7 +109,7 @@
     "algebra.half-plane"
    ],
    "book": [],
-   "gist": "Mixing arrows with only positive weights reaches a cone; the arrows positively span the plane (or space) when that cone is everything, which fails whenever some half-plane through the origin holds them all.",
+   "gist": "Mixing arrows with nonnegative weights reaches a cone; the arrows positively span the plane (or space) when that cone is everything. That fails exactly when all of them fit in one closed half-plane (half-space) whose edge passes through the origin.",
    "probes": [
     "Two arrows are fixed; drag a third so the three positively span the plane.",
     "Four arrows are drawn; paint every point reachable as a positive mix of them.",
@@ -159,7 +159,7 @@
     "geometry.interior-boundary"
    ],
    "book": [],
-   "gist": "If a point lies outside a convex set, some hyperplane puts the whole set strictly on one side and the point on the other; if it sits on the boundary, a supporting plane touches there with the set on one side.",
+   "gist": "If a point lies outside a closed convex set, some hyperplane puts the whole set strictly on one side and the point on the other; if it sits on the boundary, a supporting plane touches there with the set on one side.",
    "probes": [
     "A convex blob and an outside point; drag a line that separates them.",
     "A point on the edge of a convex polygon; draw a supporting line through it.",

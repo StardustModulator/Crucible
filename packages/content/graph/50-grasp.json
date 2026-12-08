@@ -159,7 +159,7 @@
      ]
     }
    ],
-   "gist": "A hard fingertip with friction delivers a full 3D force but no moment: its basis is the three force columns, and the force numbers must obey √(f1² + f2²) ≤ μ f3 with f3 ≥ 0.",
+   "gist": "A hard fingertip with friction delivers a full 3D force but no moment: its basis is the three force columns, with f1, f2 sideways and f3 along the normal, and they must obey √(f1² + f2²) ≤ μ f3 with f3 ≥ 0.",
    "probes": [
     "μ = 0.4 and f = (0.3, 0.4, 1); pick inside or outside the cone.",
     "Normal force 2 and μ = 0.5; paint the disk of allowed tangential forces in a top view.",
@@ -184,7 +184,7 @@
      ]
     }
    ],
-   "gist": "A soft fingertip flattens into a small patch, so besides a force in the friction cone it can twist the object about the normal, with the twist limited by |f4| ≤ γ f3; its basis adds a normal-moment column.",
+   "gist": "A soft fingertip flattens into a small patch, so besides a force in the friction cone it can twist the object about the normal: the basis gains a normal-moment column whose size f4 obeys |f4| ≤ γ f3 (γ: twisting-friction coefficient, f3: normal force).",
    "probes": [
     "A soft finger presses with 3 N and γ = 0.1; set the largest twist about the normal before it spins.",
     "Pick which contact can stop a coin from spinning about the contact normal: hard point or soft finger.",
@@ -270,7 +270,7 @@
      ]
     }
    ],
-   "gist": "G_i = Adᵀ(g_oci⁻¹) B_ci takes a contact's force numbers to the wrench felt at the object frame O: rotate the force into object axes and add the moment p_ci × f it makes about O.",
+   "gist": "G_i = Adᵀ(g_oci⁻¹) B_ci turns contact i's force numbers into the wrench at the object frame O: with g_oci = (p_ci, R_ci), the contact's force and moment are rotated by R_ci into O's axes, plus the moment p_ci × f of the rotated force f.",
    "probes": [
     "A finger pushes 1 N along a normal at offset p; draw the force arrow at O and set the moment.",
     "Slide the contact farther from O along a face; sketch the moment against distance.",
@@ -337,7 +337,7 @@
      ]
     }
    ],
-   "gist": "With frictionless contacts each column of G is (n_i, p_i × n_i): the inward unit normal and the moment that normal push makes about O, so G can be read straight off a picture of the pushes.",
+   "gist": "With frictionless contacts each column of G is (n_i, p_i × n_i): the inward unit normal at contact point p_i (both in object coordinates) and the moment that push makes about O, so G can be read straight off a picture of the pushes.",
    "probes": [
     "A planar push along −x at (1, 0.5); set its moment entry about O.",
     "Drag a push along a box edge until its column has zero moment.",
@@ -588,7 +588,7 @@
      ]
     }
    ],
-   "gist": "Equivalently, the convex hull of the wrench columns must contain a small ball around the origin; a flat hull, or one with the origin outside or on its surface, leaves some wrench unresisted.",
+   "gist": "A frictionless grasp is force-closure exactly when the convex hull of G's columns contains a small ball around the origin; a flat hull, or one with the origin outside or on its surface, leaves some wrench unresisted.",
    "probes": [
     "Columns are points in (f_x, f_y, τ); pick whether their hull wraps the origin.",
     "All four columns have τ = 0; pick the hull's shape (flat) and the wrench that escapes.",
@@ -739,7 +739,7 @@
      ]
     }
    ],
-   "gist": "Grasp planning chooses contact locations on a known object so the grasp is force-closure (and ideally manipulable); among valid choices one can maximize a quality score or stay far from the edge of the valid set.",
+   "gist": "Grasp planning chooses contact locations on a known object so the grasp is force-closure (and ideally lets the fingers move the object too); among valid choices one can maximize a quality score or stay as far as possible from the edge of the valid set.",
    "probes": [
     "A polygon with friction; drag two finger dots to a placement that resists every push.",
     "Two valid grasps are shown; pick the one that survives the largest finger misplacement.",
@@ -766,7 +766,7 @@
      ]
     }
    ],
-   "gist": "On a disk or a ball every normal passes through the center, so frictionless pushes never make a moment about it; the hull of all possible contact wrenches is flat and the object can always spin free.",
+   "gist": "An exceptional surface is one whose possible frictionless contact wrenches have a convex hull with no ball around the origin, so frictionless fingers can never hold it. Circles and spheres are examples: every normal passes through the center, so no push makes a moment about it.",
    "probes": [
     "Draw normals at five points on a disk; place the point they all pass through.",
     "Pick the shapes frictionless fingers can never hold: disk, ellipse, square, ball.",
@@ -816,7 +816,7 @@
      ]
     }
    ],
-   "gist": "Steinitz: if any frictionless grasp of an object closes, some 2p of its possible contact wrenches already surround the origin, so 6 contacts in the plane and 12 in space always suffice; some of those may even be spare.",
+   "gist": "Steinitz: if an object can be held by frictionless contacts at all, some 2p of its possible contact wrenches already have a hull surrounding the origin, so at most 6 contacts in the plane (p = 3) and 12 in space (p = 6) are ever needed.",
    "probes": [
     "Four arrows positively span the plane; pick an arrow that can be removed without losing the span, if any.",
     "Six arrows span the plane; remove arrows one at a time until the span breaks.",
@@ -849,7 +849,7 @@
      ]
     }
    ],
-   "gist": "Friction cuts the finger count: in the plane 3 frictional or soft contacts can hold any shape versus 4 frictionless, and in space 4 versus 7 (polyhedra, smooth bodies) or up to 12; a triangle or tetrahedron with a narrow cone shows fewer cannot always work.",
+   "gist": "Friction cuts the finger count: holding every object of a kind needs 3 frictional or soft contacts in the plane versus 4 frictionless, and in space 4 versus 7 (polyhedra) or 12 (other non-exceptional shapes); exceptional shapes need friction; a triangle or tetrahedron with small μ shows fewer fail.",
    "probes": [
     "An equilateral triangle with μ = tan 30°; drag two fingers to find a closed grasp, or pick 'impossible'.",
     "Set how many frictionless fingers a generic polyhedron needs.",
@@ -910,7 +910,7 @@
      ]
     }
    ],
-   "gist": "With n⊥ the normal turned a quarter turn, the cone edges are n ± μn⊥; asking p2 − p1 to lie strictly between cone 1's edges and p1 − p2 between cone 2's gives four sign conditions on 2D cross products.",
+   "gist": "With n⊥ the unit normal turned a quarter turn counterclockwise, the cone edges are n ± μn⊥; p2 − p1 lies strictly inside cone 1 when (n1 − μn1⊥) ⊗ (p2 − p1) > 0 and (n1 + μn1⊥) ⊗ (p2 − p1) < 0, and likewise p1 − p2 for cone 2.",
    "probes": [
     "Cone edges and the joining arrow are drawn; set the sign of each of the four cross products.",
     "Drag p2 until one inequality fails; pick which cone edge the segment crossed.",
@@ -1039,7 +1039,7 @@
      ]
     }
    ],
-   "gist": "A fingertip held at a fixed contact may not move relative to the object in any direction the contact can push: B_ciᵀ V = 0. A frictionless point forbids only the normal speed; a soft finger also forbids sliding and twisting.",
+   "gist": "Motion is blocked in exactly the directions a contact can push or twist: B_ciᵀ V_fici = 0, where V_fici is the body velocity of the object's contact frame relative to the fingertip. A frictionless point forbids only normal speed; a soft finger also forbids sliding and twisting about the normal.",
    "probes": [
     "A frictionless fingertip rests on a face; paint the relative velocities that keep contact without pushing in.",
     "Pick which relative motions a soft finger still allows (rocking about tangent axes).",
@@ -1091,7 +1091,7 @@
      ]
     }
    ],
-   "gist": "The fingertip's velocity relative to the object-fixed contact frame is the object's palm velocity carried to the contact minus the fingertip's palm velocity carried there; fixed contacts and fixed finger bases drop the extra terms.",
+   "gist": "The object's body velocity relative to the fingertip is V_fici = V_pci − Ad⁻¹(g_pci) Ad(g_pfi) V_pfi; its negative V^s_cifi is the fingertip's velocity seen from the contact frame. A base fixed in the palm gives V_pfi = V_sifi; a contact fixed on the object gives V_pci = Ad⁻¹(g_oci) V_po.",
    "probes": [
     "Object and fingertip both slide right at 1 cm/s; draw the relative velocity.",
     "The object turns about O; draw the contact point's velocity, then fingertip minus object.",
@@ -1197,7 +1197,7 @@
      ]
     }
    ],
-   "gist": "J_h θ̇ = Gᵀ V_po: finger joint rates and object velocity must agree at every contact in the directions the contacts constrain; J_h, G and FC together describe a multifingered grasp.",
+   "gist": "J_h θ̇ = Gᵀ V_po, with V_po the object's body velocity relative to the palm: finger joint rates and object velocity must agree at every contact in the directions the contacts constrain; J_h, G and FC together describe a multifingered grasp.",
    "probes": [
     "Two fingers hold a block; drag the block's velocity and draw each fingertip's matching velocity.",
     "The block rises 1 cm; pick the finger joint motion that keeps contact.",
@@ -1390,7 +1390,7 @@
      ]
     }
    ],
-   "gist": "Force-closure is about resisting wrenches, manipulability about following motions; a grasp may have either, both or neither, and a force-closure grasp is manipulable exactly when J_h is onto.",
+   "gist": "Force-closure, G(FC) = Rᵖ, is about resisting any wrench; manipulability, range of Gᵀ inside range of J_h, is about following any motion. Neither implies the other, so a grasp may have either, both or neither.",
    "probes": [
     "Four grasp pictures; match each to closure yes/no and manipulable yes/no.",
     "Pick the change that makes a closed but stuck grasp manipulable: add a finger joint or raise μ.",

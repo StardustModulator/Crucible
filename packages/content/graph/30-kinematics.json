@@ -20,7 +20,7 @@
      ]
     }
    ],
-   "gist": "The six classic joints (revolute, prismatic, helical, cylindrical, spherical, planar) each let one link move relative to its neighbour only within a subgroup of SE(3).",
+   "gist": "Six standard joints each keep one link's motion relative to the next inside a subgroup of SE(3): revolute (turn, 1 freedom), prismatic (slide, 1), helical (screw, 1), cylindrical (turn and slide on one axis, 2), spherical (any turn about a point, 3), planar (slide and turn within a plane, 3).",
    "probes": [
     "A joint is shown with its two links; drag the free link's ghost frame through the poses the joint allows, then pick the matching subgroup.",
     "Match each of six joint drawings to its number of freedoms.",
@@ -207,7 +207,7 @@
      ]
     }
    ],
-   "gist": "The classical route to g_st multiplies the relative transforms between neighbouring link frames, each depending only on its own joint value.",
+   "gist": "Classically, fix a frame Lᵢ to each link and multiply neighbour-to-neighbour poses: g_st(θ) = g_(sL₁)(θ₁) g_(L₁L₂)(θ₂) ··· g_(Lₙ₋₁Lₙ)(θₙ) g_(LₙT), where each factor depends only on its own joint's value.",
    "probes": [
     "Link frames L1, L2 are shown; joint 1 turns; place the ghost frames L1, L2 and T.",
     "Put the tiles g_sl1(θ1), g_l2t, g_l1l2(θ2) in the order that gives g_st.",
@@ -298,7 +298,7 @@
      ]
     }
    ],
-   "gist": "With every other joint frozen, turning joint i moves the tool by the screw motion e^(ξ̂ᵢθᵢ) multiplied on the left of the starting pose.",
+   "gist": "Moving only joint i by θᵢ carries every link beyond it rigidly (turning about, or sliding along, its axis), so the tool pose becomes e^(ξ̂ᵢθᵢ) times the starting pose, on the left; ξᵢ is joint i's twist for where its axis sits now (its home twist if the joints before it are at zero).",
    "probes": [
     "Only the last joint turns by 45°; drag the ghost tool frame to its new pose.",
     "Only joint 1 turns; sketch the path traced by the tool tip.",
@@ -562,7 +562,7 @@
      ]
     }
    ],
-   "gist": "The common industrial convention fixes a frame to each link by rules so that each neighbour-to-neighbour transform needs only four numbers (α, a, d, φ), one being the joint value.",
+   "gist": "Denavit–Hartenberg rules fix a frame to each link so that going from one link's frame to the next is four steps: turn φ about z, slide d along z, slide a along the new x, turn α about that x; φ (hinge) or d (slide) is the joint value.",
    "probes": [
     "Frames L1 and L2 are drawn; set the four numbers α, a, d, φ that carry L1 onto L2.",
     "Given α = 90°, a = 1, d = 0, φ = 0, place frame L2 relative to L1.",
@@ -588,7 +588,7 @@
      ]
     }
    ],
-   "gist": "A joint twist written in its own link frame becomes the base-frame twist by Ad of the home transform to the previous link; the exponential form needs only frames S and T.",
+   "gist": "If ξ_(i−1,i) is joint i's twist written in the previous link's frame Lᵢ₋₁, its base-frame twist is ξᵢ = Ad_g ξ_(i−1,i) with g = g_(sLᵢ₋₁)(0), that frame's home pose; the exponential form then needs only frames S and T.",
    "probes": [
     "A joint axis is given in link frame L2; drag it to its place in the base frame at θ = 0.",
     "Set how many frames each description needs: link frames versus twists.",
@@ -738,7 +738,7 @@
      ]
     }
    ],
-   "gist": "Sweeping the last link gives a circle, the middle link spreads it into an annulus, the first link sweeps that into a bigger annulus; the tool offset shrinks the dextrous ring on both edges.",
+   "gist": "With l₂ > l₃ and l₁ > l₂ + l₃, sweeping θ₃ gives a circle of radius l₃, then θ₂ an annulus from l₂ − l₃ to l₂ + l₃, then θ₁ the reachable annulus from l₁ − l₂ − l₃ to l₁ + l₂ + l₃; the dextrous ring, from l₁ − l₂ + l₃ to l₁ + l₂ − l₃, is 2l₃ narrower at each edge.",
    "probes": [
     "θ1 and θ2 are fixed; sketch the curve the tip traces as θ3 sweeps.",
     "Links 4, 2, 1: set the inner and outer radii of the reachable annulus.",
@@ -806,7 +806,7 @@
      ]
     }
    ],
-   "gist": "For a planar two-link arm the elbow angle comes from the tip distance r by the law of cosines (θ2 = π ± α), then θ1 = atan2(y, x) ∓ β swings the arm onto the target.",
+   "gist": "With r = √(x² + y²), the triangle with sides l₁, l₂, r gives its elbow angle α and shoulder angle β by the law of cosines; then θ₂ = π ± α and θ₁ = atan2(y, x) ± β, using the same sign in both.",
    "probes": [
     "Target at distance 2.5, links 2 and 1: set the elbow angle.",
     "The elbow is set; drag the shoulder angle so the tip lands on the target.",
@@ -838,7 +838,7 @@
      ]
     }
    ],
-   "gist": "The number of inverse solutions changes across the workspace: none outside, one on the boundary, two (elbow up and down) inside for a two-link arm; every branch must be followed.",
+   "gist": "How many joint solutions reach a target depends on where it lies: for a two-link arm with l₁ ≠ l₂, none outside the reachable ring, one on either edge (arm straight or folded), two (elbow up and down) strictly inside. Each choice must be carried through the rest of the solution.",
    "probes": [
     "Paint the regions where a two-link arm has 0, 1 and 2 solutions.",
     "The target slides outward to the boundary; sketch how the two elbow poses merge.",
@@ -866,7 +866,7 @@
      ]
     }
    ],
-   "gist": "To turn p about a fixed axis onto q, project both onto the plane normal to the axis; it works only if heights and radii match, and θ = atan2(ωᵀ(u′ × v′), u′ · v′).",
+   "gist": "To turn p about a unit axis ω through r onto q, let u = p − r, v = q − r, and u′, v′ their parts perpendicular to ω. It needs ωᵀu = ωᵀv and ‖u′‖ = ‖v′‖; then θ = atan2(ωᵀ(u′ × v′), u′ · v′), unless u′ = 0 (p on the axis, so every θ works).",
    "probes": [
     "p and q lie on a cylinder around the axis; set the angle that carries p onto q.",
     "Pick which candidate points q can be reached by turning p about the axis.",
@@ -893,7 +893,7 @@
      ]
     }
    ],
-   "gist": "To carry p onto q by turning about axis 2 then axis 1 (axes crossing at r), find the in-between point c lying on p's circle about axis 2 and on q's circle about axis 1; there are 0, 1 or 2.",
+   "gist": "To solve e^(ξ̂₁θ₁) e^(ξ̂₂θ₂) p = q with axes crossing at r, find a point c on p's circle about axis 2 and on q's circle about axis 1 (0, 1 or 2 such c), then get θ₂ (p to c) and θ₁ (c to q) by Subproblem 1.",
    "probes": [
     "Two circles are drawn; place every point c where they meet.",
     "Pick how many (θ1, θ2) solutions this layout has.",
@@ -920,7 +920,7 @@
      ]
     }
    ],
-   "gist": "To turn p about an axis until it is distance δ from q, project into the axis-normal plane (δ shrinks to δ′) and apply the law of cosines: θ = θ0 ± arccos(…), giving 0, 1 or 2 angles.",
+   "gist": "To turn p about unit axis ω through r until it is δ from q: take u′, v′ (the parts of p − r, q − r perpendicular to ω), shrink δ to δ′ with δ′² = δ² − (ωᵀ(p − q))², then θ = θ₀ ± arccos((‖u′‖² + ‖v′‖² − δ′²)/(2‖u′‖‖v′‖)), θ₀ the Subproblem 1 angle from u′ to v′: 0, 1 or 2 answers.",
    "probes": [
     "p's circle and a sphere of radius δ about q are shown; place where p may stop.",
     "Set the projected distance δ′ from δ and the height gap.",
@@ -948,7 +948,7 @@
      ]
     }
    ],
-   "gist": "A hinge motion leaves points on its own axis fixed, so applying both sides of the kinematics to such a point removes that joint (and later joints whose axes share the point).",
+   "gist": "A point p on a hinge's axis stays put when that hinge turns: e^(ξ̂θ)p = p. So applying both sides of e^(ξ̂₁θ₁)···e^(ξ̂ₙθₙ) = g_d g_st(0)⁻¹ (g_d the target pose) to a point on the axes of the last few joints deletes those factors.",
    "probes": [
     "Joint 3 turns; mark every point that stays still.",
     "Pick the point whose use removes both θ3 and θ4 from the equation.",
@@ -975,7 +975,7 @@
      ]
     }
    ],
-   "gist": "Because rigid motions keep distances, subtracting a point fixed by the first joints and taking a norm wipes those joints out and leaves a Subproblem 3 in the remaining one.",
+   "gist": "To solve e^(ξ̂₁θ₁)e^(ξ̂₂θ₂)e^(ξ̂₃θ₃) = g when q lies on the axes of joints 1 and 2: those joints fix q and keep distances, so applying both sides to a point p and subtracting q gives ‖e^(ξ̂₃θ₃)p − q‖ = ‖gp − q‖, a Subproblem 3 (rotate to a distance) for θ₃ with the known δ = ‖gp − q‖.",
    "probes": [
     "Joints 1 and 2 turn about axes through q; set the new distance from q to the moved point.",
     "Paint the joint angles that still affect ‖g p − q‖.",
@@ -1356,7 +1356,7 @@
      ]
     }
    ],
-   "gist": "Mobility is 6 per moving link minus what each joint takes away: F = 6(N − g) + Σ fᵢ, with 3 in place of 6 for planar mechanisms; it holds only when the joint constraints are independent.",
+   "gist": "With N moving links and g joints, joint i allowing fᵢ freedoms, the mobility is F = 6N − Σ(6 − fᵢ) = 6(N − g) + Σ fᵢ (3 in place of 6 for planar mechanisms); it is right only when the joint constraints are independent.",
    "probes": [
     "Three moving links and four hinges in the plane: set F.",
     "Drag joint tiles onto a linkage diagram until its mobility is 2.",
@@ -1496,7 +1496,7 @@
      ]
     }
    ],
-   "gist": "A passive ball joint is modeled as any rotation R about its center q, g = (R, (I − R)q); its three velocity columns (−eᵢ × q, eᵢ) never become dependent, unlike a three-motor wrist.",
+   "gist": "A passive ball joint at q is a free rotation R about q, the transform [R (I − R)q; 0 1]; its velocity twists (−eᵢ × q, eᵢ), eᵢ the unit x, y, z directions, never become dependent, so unlike a three-hinge wrist it has no singularity.",
    "probes": [
     "A ball joint at q turns the link by R; place the link's far end.",
     "Pick which device never loses a turning direction: a ball joint or a three-hinge wrist.",
@@ -1548,7 +1548,7 @@
      ]
     }
    ],
-   "gist": "Given the platform pose, each leg length is the distance from its base pivot to its moved platform pivot, θᵢ = ‖q_sᵢ − g q_tᵢ‖; the forward problem is far harder.",
+   "gist": "Given the platform pose g_st, each leg length is the distance from its base pivot q_sᵢ to its moved platform pivot (q_tᵢ in platform coordinates): θᵢ = ‖q_sᵢ − g_st q_tᵢ‖; the forward problem is far harder.",
    "probes": [
     "The platform tilts 10°; set leg 3's new length.",
     "The platform rises by 1; drag each leg-length slider.",
@@ -1687,7 +1687,7 @@
      ]
     }
    ],
-   "gist": "When the two turning axes do not meet, the in-between point still lies on p's circle about axis 2 and on q's circle about axis 1, but the circles sit in unrelated planes.",
+   "gist": "For e^(ξ̂₁θ₁)e^(ξ̂₂θ₂)p = q with axes that never meet, the middle point c = e^(ξ̂₂θ₂)p still lies on p's circle about axis 2 and on q's circle about axis 1; intersect those circles (now in unrelated planes), then Subproblem 1 gives θ₂ and θ₁.",
    "probes": [
     "Two skew axes with points p, q are shown; place where the two circles meet.",
     "Pick how many in-between points exist here.",
@@ -1712,7 +1712,7 @@
      ]
     }
    ],
-   "gist": "Turning p about two crossing axes so it ends δ1 from q1 and δ2 from q2 means the final point lies where three spheres meet: around q1, around q2, and around the axes' crossing point.",
+   "gist": "To turn p about two axes crossing at r so it ends δ₁ from q₁ and δ₂ from q₂: the final point lies on three spheres (radius δ₁ about q₁, δ₂ about q₂, ‖p − r‖ about r); intersect them, then Subproblem 2 gives θ₁ and θ₂.",
    "probes": [
     "Three spheres are drawn; place every common point.",
     "Pick how many (θ1, θ2) pairs this gives.",
@@ -1770,7 +1770,7 @@
      ]
     }
    ],
-   "gist": "Swapping the roles of base and tool inverts the forward map: g_ts is again a product of exponentials, joints listed tip to base, twists moved by g_st(0)⁻¹ and angles negated; an arm with its wrist at the base (an inverse elbow) is solved like an elbow arm aimed at g_d⁻¹.",
+   "gist": "Read from tool to base, g_ts(θ) = g_st(θ)⁻¹ is again a product of exponentials: joints in reverse order, each angle negated, each twist moved by g_st(0)⁻¹. So an inverse elbow (wrist at the base) is solved as an elbow arm aimed at g_d⁻¹.",
    "probes": [
     "Put the joint factors of g_st(θ)⁻¹ in order for a three-joint arm.",
     "A planar two-hinge arm sits at θ = (30°, 45°); set the joint angles of the same arm described from the tool back to the base.",

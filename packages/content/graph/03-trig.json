@@ -9,7 +9,7 @@
     "geometry.angles"
    ],
    "book": [],
-   "gist": "Measuring turn by arc length on a unit circle.",
+   "gist": "An angle in radians is the arc length it cuts from a circle of radius 1 (in general, arc ÷ radius), so a full turn is 2π, a half turn is π, and 180° = π radians.",
    "probes": [
     "Walk 1 unit along a unit circle; predict the angle swept."
    ]
@@ -23,7 +23,7 @@
     "geometry.circles"
    ],
    "book": [],
-   "gist": "A point at angle θ on a circle of radius 1.",
+   "gist": "The unit circle has radius 1 and center at the origin; an angle θ, measured counterclockwise from the positive x-axis, picks one point on it, and θ and θ + 2π pick the same point.",
    "probes": [
     "Given θ, place the point on the unit circle."
    ]
@@ -37,7 +37,7 @@
     "geometry.similar-triangles"
    ],
    "book": [],
-   "gist": "cos θ and sin θ are the x and y of the unit-circle point.",
+   "gist": "For angle θ, the point on the unit circle is (cos θ, sin θ), and on a circle of radius r it is (r cos θ, r sin θ); so in a right triangle, cos = adjacent ÷ hypotenuse and sin = opposite ÷ hypotenuse.",
    "probes": [
     "θ moves; predict the x-shadow length (cos θ).",
     "Predict the sign of sin θ in each quadrant."
@@ -52,7 +52,7 @@
     "geometry.pythagoras"
    ],
    "book": [],
-   "gist": "The unit-circle point always sits at distance 1.",
+   "gist": "The unit-circle point (cos θ, sin θ) is always exactly 1 from the origin, so by Pythagoras sin²θ + cos²θ = 1 for every angle θ.",
    "probes": [
     "Shadows shown for one θ; predict the hypotenuse."
    ]
@@ -66,7 +66,7 @@
     "trig.unit-circle"
    ],
    "book": [],
-   "gist": "cos θ = c is met by θ and −θ: two mirror-image angles share one cosine (elbow up and elbow down).",
+   "gist": "For −1 < c < 1, cos θ = c has two answers in one turn, θ = arccos c and θ = −arccos c, mirror images across the x-axis; this is why a two-link arm can reach a point elbow-up or elbow-down.",
    "probes": [
     "A height line cuts the unit circle; mark both angles whose cosine is the given value.",
     "An arm must reach a point; drag the second ghost arm that reaches it with the mirrored elbow."
@@ -81,7 +81,7 @@
     "algebra.slope"
    ],
    "book": [],
-   "gist": "tan θ is the slope of the angle's ray.",
+   "gist": "tan θ = sin θ ÷ cos θ, the slope (rise over run) of the ray at angle θ; it is undefined where cos θ = 0 (at ±90°) and repeats every half turn, π.",
    "probes": [
     "A ray at θ; predict its rise over run."
    ]
@@ -95,7 +95,7 @@
     "algebra.inverse-functions"
    ],
    "book": [],
-   "gist": "arcsin, arccos recover an angle (within a range).",
+   "gist": "arcsin, arccos and arctan undo sine, cosine and tangent by returning one angle: arcsin and arctan give an angle from −π/2 to π/2, arccos one from 0 to π; other angles with the same value must be found separately.",
    "probes": [
     "Given a height on the unit circle, mark both angles that produce it."
    ]
@@ -109,7 +109,7 @@
     "trig.inverse-trig"
    ],
    "book": [],
-   "gist": "atan2(y, x) gives the full-circle angle of a point.",
+   "gist": "atan2(y, x) gives the angle of the point (x, y) from the positive x-axis, between −π and π, using the signs of both x and y to pick the right quadrant; arctan(y/x) alone cannot tell (x, y) from (−x, −y).",
    "probes": [
     "Point in any quadrant; set the angle dial to its direction."
    ]
@@ -122,7 +122,7 @@
     "trig.sin-cos"
    ],
    "book": [],
-   "gist": "Turning by a then b is turning by a + b; cos and sin of sums.",
+   "gist": "Turning by a and then by b is turning by a + b, which gives cos(a + b) = cos a cos b − sin a sin b and sin(a + b) = sin a cos b + cos a sin b.",
    "probes": [
     "Two successive turns; predict the final position on the unit circle."
    ]
@@ -137,7 +137,7 @@
     "geometry.triangles"
    ],
    "book": [],
-   "gist": "c² = a² + b² − 2ab cos C: Pythagoras for any triangle.",
+   "gist": "In any triangle with sides a, b and c, where C is the angle between a and b (opposite c), c² = a² + b² − 2ab cos C; when C = 90° this is just Pythagoras.",
    "probes": [
     "Two arm lengths and the elbow angle; predict the shoulder-to-hand distance."
    ]
@@ -151,7 +151,7 @@
     "algebra.graphs"
    ],
    "book": [],
-   "gist": "sin and cos over time are waves with period 2π.",
+   "gist": "As θ grows steadily, sin θ and cos θ trace smooth waves between −1 and 1 that repeat every 2π, with cos θ running a quarter turn (π/2) ahead of sin θ; A sin(ωt) swings to height A and repeats every 2π/ω.",
    "probes": [
     "A point circles; sketch the trace of its height over time."
    ]
@@ -164,7 +164,7 @@
     "trig.sin-cos"
    ],
    "book": [],
-   "gist": "For small θ, sin θ ≈ θ and cos θ ≈ 1.",
+   "gist": "For a small angle θ in radians, sin θ ≈ θ and cos θ ≈ 1 − θ²/2 ≈ 1, because a short arc of the unit circle is almost a straight vertical step.",
    "probes": [
     "Zoom in near θ = 0; predict how sin θ compares to θ."
    ]
@@ -178,7 +178,7 @@
     "geometry.distance"
    ],
    "book": [],
-   "gist": "Locating a point by radius and angle.",
+   "gist": "Polar coordinates locate a point by its distance r from the origin and its angle θ from the positive x-axis: x = r cos θ and y = r sin θ, and going back, r = √(x² + y²).",
    "probes": [
     "Given (r, θ), place the point."
    ]
@@ -193,7 +193,7 @@
     "algebra.euler-e"
    ],
    "book": [],
-   "gist": "e^(iθ) = cos θ + i sin θ: exponentials of imaginary numbers rotate.",
+   "gist": "e^(iθ) = cos θ + i sin θ: the point at angle θ on the unit circle in the complex plane, so multiplying a complex number by e^(iθ) rotates it by θ about 0 without changing its length.",
    "probes": [
     "Grow θ; predict where e^(iθ) sits in the complex plane."
    ]

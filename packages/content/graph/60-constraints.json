@@ -69,7 +69,7 @@
      ]
     }
    ],
-   "gist": "Because holonomic constraints confine q to a smooth surface, we can coordinatize that surface and drop the constraints entirely, just as a frame pose replaces the constrained motion of every point of a rigid body.",
+   "gist": "Because k independent holonomic constraints confine q to a smooth surface of dimension n − k, we can label its points with n − k free coordinates and the constraints disappear, just as one frame's position and orientation replaces tracking every point of a rigid body.",
    "probes": [
     "A bead must stay on a circle in the plane; pick a single coordinate that describes it with no constraint left.",
     "Count how many numbers describe a rigid triangle of three points once the side lengths are fixed."
@@ -222,7 +222,7 @@
      ]
     }
    ],
-   "gist": "A Pfaffian constraint is integrable when some h(q) gives exactly the same allowed velocities, (∂h/∂q)q̇ = 0 ⇔ A q̇ = 0; A need not equal ∂h/∂q, only share its row space, so it is really holonomic.",
+   "gist": "A Pfaffian constraint A(q)q̇ = 0 is integrable when some h(q) allows exactly the same velocities at every q, A q̇ = 0 ⇔ (∂h/∂q)q̇ = 0; motion then stays on a level set of h, so it is holonomic in disguise. A need not equal ∂h/∂q: for example, scaling a row by a nonzero factor changes nothing.",
    "probes": [
     "A(q) = [2x, 2y] is shown; predict a function h whose level sets it describes.",
     "A row is scaled by a nonzero function; predict whether the allowed velocities change."
@@ -276,7 +276,7 @@
      ]
     }
    ],
-   "gist": "The forces that enforce A(q)q̇ = 0 act along the rows of A, Γ = Aᵀ(q)λ, with multipliers λ setting their sizes; when the constraint is integrable this matches (∂h/∂q)ᵀλ because the ranges agree.",
+   "gist": "The forces that enforce A(q)q̇ = 0 are combinations of the rows of A, Γ = Aᵀ(q)λ, with the multipliers λ setting their sizes; for an integrable constraint this gives the same force directions as the holonomic form (∂h/∂q)ᵀλ.",
    "probes": [
     "A skate can only move along its blade; sketch the direction of the force the ice applies.",
     "Given A = [1, 0, −1], predict the direction of the constraint force in q-space."
@@ -307,7 +307,7 @@
      ]
     }
    ],
-   "gist": "We assume constraint forces do no work, so energy is conserved; this is fine for pure rolling, but sliding makes friction depend on the normal force, so such losses are added later as external forces.",
+   "gist": "D'Alembert's principle: assume the constraint forces do no work, so they never add or remove energy. Rolling without slipping fits this; if contacts also slide, friction does work, so it is left out at first and added afterwards as an applied force.",
    "probes": [
     "A wheel rolls without slipping vs skids; predict in which case the ground contact force does work.",
     "Pick which constraint can be treated as workless: rolling ball, sliding block with friction, bead on wire."
@@ -462,7 +462,7 @@
      ]
     }
    ],
-   "gist": "Treat the bob as a free particle (x, y) with x² + y² = l², so A = [x, y]; the result is two second-order equations for a one-freedom system, but with the rod force exposed.",
+   "gist": "Treat the bob as a free particle (x, y), y up, held by x² + y² = l²: A = [x, y], mẍ + xλ = 0 and mÿ + mg + yλ = 0, two equations for one true freedom, but the rod's pull on the bob, −(x, y)λ, is exposed.",
    "probes": [
     "Drag the bob to an angle; predict the direction of the row A = [x, y] and of the rod force.",
     "Count the variables and the true freedoms of the Cartesian pendulum model."
@@ -645,7 +645,7 @@
      ]
     }
    ],
-   "gist": "Inserting δq₂ = −A₂⁻¹A₁δq₁ gives n − k equations: (Lagrange terms in q₁ − Υ₁) − A₁ᵀA₂⁻ᵀ(Lagrange terms in q₂ − Υ₂) = 0, then the constraint removes q̇₂ and q̈₂.",
+   "gist": "Putting δq₂ = −A₂⁻¹A₁δq₁ in and using that δq₁ is free leaves n − k equations E₁ − A₁ᵀA₂⁻ᵀE₂ = 0, where Eᵢ = d/dt ∂L/∂q̇ᵢ − ∂L/∂qᵢ − Υᵢ; the constraint q̇₂ = −A₂⁻¹A₁q̇₁ then eliminates q̇₂ and q̈₂.",
    "probes": [
     "With 4 coordinates and 2 constraints, predict how many second-order equations remain.",
     "Pick the matrix that carries the q₂ equations into the q₁ equations."
@@ -693,7 +693,7 @@
      ]
     }
    ],
-   "gist": "The reduced dynamics decouple: the steering torque spins the heading with the vertical-axis inertia, and the rolling torque turns the wheel with its axle inertia plus mρ², since rolling also drags the mass along.",
+   "gist": "The reduced dynamics decouple: steering obeys I_v θ̈ = τ_θ with I_v the inertia about the vertical axis, and rolling obeys (I_a + mρ²)φ̈ = τ_φ with I_a the axle inertia, the extra mρ² because rolling also drags the mass along.",
    "probes": [
     "Apply the same torque to a free-spinning and a rolling wheel; predict which spins up faster.",
     "Double the disk radius; predict how the effective rolling inertia changes."
@@ -785,7 +785,7 @@
      ]
     }
    ],
-   "gist": "Substitution adds (∂L/∂ṡ)Σⱼ(∂aᵢ/∂rⱼ − ∂aⱼ/∂rᵢ)ṙⱼ to the correct equations; these terms vanish only when the antisymmetric curl of a is zero.",
+   "gist": "Substituting ṡ = −aᵀ(r)ṙ into L before applying Lagrange's equations makes equation i differ from the correct one by (∂L/∂ṡ)Σⱼ(∂aᵢ/∂rⱼ − ∂aⱼ/∂rᵢ)ṙⱼ; this error disappears only if ∂L/∂ṡ = 0 or the cross partials of a match, ∂aᵢ/∂rⱼ = ∂aⱼ/∂rᵢ.",
    "probes": [
     "Given a(r) = (0, r₁), predict whether the spurious term is zero.",
     "Slide ∂L/∂ṡ to zero; predict what happens to the error terms."
@@ -868,7 +868,7 @@
      ]
     }
    ],
-   "gist": "The multipliers for the rolling disk are the ground forces m(ẍ, ÿ): a forward part mρφ̈ along the heading and a sideways part mρθ̇φ̇, which needs grip proportional to speed times turn rate.",
+   "gist": "The ground's force on the rolling disk is −(λ₁, λ₂) = m(ẍ, ÿ): a part mρφ̈ along the heading and a sideways part mρθ̇φ̇ toward the turn, so the grip needed grows with rolling speed times turn rate.",
    "probes": [
     "A disk rolls at constant speed and starts turning; predict the direction of the sideways ground force.",
     "Double the turn rate; predict the change in the sideways force."
@@ -923,7 +923,7 @@
      ]
     }
    ],
-   "gist": "With x ∈ R⁶ local coordinates of the object pose and Vᵇ = J(x)ẋ, the Newton–Euler equations with gravity become M_o ẍ + C_o ẋ + N_o = 0 with M_o = JᵀMJ > 0 and Ṁ_o − 2C_o skew.",
+   "gist": "With x ∈ R⁶ local coordinates of the object pose and Vᵇ = J(x)ẋ, the Newton–Euler equations with gravity become M_o ẍ + C_o ẋ + N_o = 0, where M_o = JᵀMJ > 0 wherever J is invertible and Ṁ_o − 2C_o is skew.",
    "probes": [
     "A box is in free fall; predict the gravity term in its body-frame equations as it tilts.",
     "Given J(x) singular at some Euler angles, predict what happens to M_o there."
@@ -997,7 +997,7 @@
      ]
     }
    ],
-   "gist": "Since δx is free, the object's Lagrange expression plus GJ_h⁻ᵀ times the fingers' Lagrange expression equals GJ_h⁻ᵀτ; these equations plus the velocity constraint describe the hand completely.",
+   "gist": "Substituting δθ = J_h⁻¹Gᵀδx and using that δx is free gives (d/dt ∂L/∂ẋ − ∂L/∂x) + GJ_h⁻ᵀ(d/dt ∂L/∂θ̇ − ∂L/∂θ) = GJ_h⁻ᵀτ; together with the grasp constraint J_h θ̇ = Gᵀẋ this describes hand and object completely.",
    "probes": [
     "Predict which map carries finger torques into object coordinates.",
     "With frictionless one-joint fingers pushing a block, predict the net force from given torques."
@@ -1027,7 +1027,7 @@
      ]
     }
    ],
-   "gist": "Eliminating θ̇ and θ̈ gives M̃ẍ + C̃ẋ + Ñ = F with M̃ = M_o + GJ_h⁻ᵀM_fJ_h⁻¹Gᵀ, C̃ adding finger Coriolis terms and d/dt(J_h⁻¹Gᵀ), Ñ = N_o + GJ_h⁻ᵀN_f, F = GJ_h⁻ᵀτ.",
+   "gist": "Eliminating θ̇ and θ̈ with the grasp constraint gives M̃ẍ + C̃ẋ + Ñ = F, with M̃ = M_o + GJ_h⁻ᵀM_fJ_h⁻¹Gᵀ, C̃ = C_o + GJ_h⁻ᵀ(C_fJ_h⁻¹Gᵀ + M_f d/dt(J_h⁻¹Gᵀ)), Ñ = N_o + GJ_h⁻ᵀN_f and F = GJ_h⁻ᵀτ.",
    "probes": [
     "A 1-D finger of mass 2 pushes a block of mass 3 with J_h = G = 1; predict M̃.",
     "Hold the object still; predict which terms of C̃ vanish."
@@ -1095,7 +1095,7 @@
      ]
     }
    ],
-   "gist": "Lemma: M̃ is symmetric positive definite, and M̃̇ − 2C̃ is skew because it sums the skew finger and object pieces plus a term whose transpose is its negative.",
+   "gist": "Just as for a single arm, M̃ is symmetric positive definite and M̃̇ − 2C̃ is skew-symmetric: it is the skew object and finger pieces plus a term that flips sign when transposed. So arm controllers resting on these two facts carry over to the hand.",
    "probes": [
     "Given numeric M̃̇ − 2C̃, predict the value of xᵀ(M̃̇ − 2C̃)x for any x.",
     "Pick which controllers from open-chain arms still work once these two properties hold."
@@ -1256,7 +1256,7 @@
      ]
     }
    ],
-   "gist": "Any robot system tied to a task variable by J(q)θ̇ = Gᵀ(q)ẋ gets dynamics M̃ẍ + C̃ẋ + Ñ = F of open-chain form with the same structural properties.",
+   "gist": "Any robot system whose joint rates θ̇ and task velocity ẋ are tied by J(q)θ̇ = Gᵀ(q)ẋ, with q = (θ, x), has dynamics M̃ẍ + C̃ẋ + Ñ = F shaped like an open-chain arm's, again with M̃ > 0 and M̃̇ − 2C̃ skew.",
    "probes": [
     "Pick which systems fit Jθ̇ = Gᵀẋ: two arms carrying a beam, an arm drawing on a board, a free arm.",
     "Predict the form of the dynamics for a new system once J and G are known."
@@ -1287,7 +1287,7 @@
      ]
     }
    ],
-   "gist": "Robots rigidly gripping one object act as fingers with full contacts, B = I and FC = Rᵖ; J stacks each arm's Jacobian moved by Ad⁻¹, Gᵀ stacks Ad⁻¹ of the object-to-tool transforms, and the hand dynamics follow.",
+   "gist": "Robots firmly gripping one shared object act as fingers whose contacts pass any wrench (B_ci = I, FC = Rᵖ); J is block-diagonal in each arm's Jacobian turned into tool-frame velocities by Ad⁻¹ of its tool pose, Gᵀ stacks Ad⁻¹ of each object-to-tool pose; grasp dynamics follow.",
    "probes": [
     "Two arms grip a beam; predict the size of J and Gᵀ.",
     "Pick the contact type that represents a welded grip."
@@ -1311,7 +1311,7 @@
      ]
     }
    ],
-   "gist": "An arm carrying a tool with J(θ)θ̇ = ẋ is the grasp form with G = I, giving M̃ = M_o + J⁻ᵀM_fJ⁻¹; set M_o = 0 to just command the end effector; since G = I has no null space there are no internal forces.",
+   "gist": "An arm holding a tool, J(θ)θ̇ = ẋ with J invertible, is the constrained form with G = I: M̃ = M_o + J⁻ᵀM_fJ⁻¹ (tool inertia plus arm inertia). M_o = 0 just commands the end effector, and G = I has no null space, so no internal forces.",
    "probes": [
     "An arm holds a welding torch; predict the effective inertia when the torch mass doubles.",
     "Predict how many internal-force directions exist when G = I."
@@ -1366,7 +1366,7 @@
      ]
     }
    ],
-   "gist": "J_h fails to be invertible either with spare joints (dependent columns, so internal motions) or too few (not onto, so contacts cannot be tracked); both can happen at once.",
+   "gist": "J_h fails to be square and invertible either with spare joints (dependent columns, so internal motions) or with too few (not full row rank, so some contact motions cannot be followed); both can happen at once.",
    "probes": [
     "A finger with 4 joints holds a point contact with friction; predict the number of internal motions.",
     "A 2-joint finger on a point contact with friction: predict which contact motions it cannot follow."
@@ -1390,7 +1390,7 @@
      ]
     }
    ],
-   "gist": "Constraints create redundancy even with six joints: N(J_h) holds finger motions that leave the object still (kinematic), N(G) holds forces that leave it still (actuator, internal forces).",
+   "gist": "A constrained hand can be redundant with only six joints per finger. Kinematic redundancy: joint rates in N(J_h) move the fingers without moving the object. Actuator redundancy: contact forces in N(G), the internal forces, squeeze without changing the object's motion.",
    "probes": [
     "A 6-joint finger on a soft-finger contact: predict how many redundant motions it has.",
     "Sort examples into motion redundancy and force redundancy."
@@ -1518,7 +1518,7 @@
      ]
     }
    ],
-   "gist": "For a unit three-link arm with absolute angles, K = (0, 0, 1) is ∂θ₃ and works unless θ₁ = θ₂; K = (sin(θ₂−θ₃), −sin(θ₁−θ₃), sin(θ₁−θ₂)) works unless all links align but is not a gradient.",
+   "gist": "For a three-link planar arm with unit links and angles measured from the horizontal, K = (0, 0, 1), the gradient of h = θ₃, fails only when links 1 and 2 are parallel; K = (sin(θ₂−θ₃), −sin(θ₁−θ₃), sin(θ₁−θ₂)) fails only when all three are, but is no gradient.",
    "probes": [
     "Drag the first two links into line; predict whether K = (0, 0, 1) still completes J.",
     "Test K₁ = sin(θ₂−θ₃) and K₂ = −sin(θ₁−θ₃) with cross partials; predict the result."
@@ -1697,7 +1697,7 @@
      ]
     }
    ],
-   "gist": "Remote motors pull cables routed along the links; each tendon ends on one link, yet it presses on every joint it crosses, coupling joints together.",
+   "gist": "Motors set away from the joints pull cables routed along the links; each tendon is anchored to one link, yet pulling it can torque every joint it passes over, so the joints are coupled.",
    "probes": [
     "A tendon runs over two joints to the fingertip; predict which joints feel torque when it is pulled.",
     "Pick why tendons are used: lighter fingers, or stiffer fingers."
@@ -1721,7 +1721,7 @@
      ]
     }
    ],
-   "gist": "The extension hᵢ(θ) gives how far the tendon end moves as joints turn; over pulleys it is linear, hᵢ = lᵢ ± Σ rᵢⱼθⱼ, with + where the path lengthens.",
+   "gist": "Tendon i's extension hᵢ(θ) is how far its end has moved as the joints turn; over pulleys it is linear, hᵢ = lᵢ ± Σⱼ rᵢⱼθⱼ (lᵢ: value at θ = 0, rᵢⱼ: pulley radius at joint j), with + where raising θⱼ lengthens the path.",
    "probes": [
     "A tendon wraps a radius-1 pulley on joint 1 and radius-0.5 on joint 2; predict the extension after turning both by 0.2 rad.",
     "Flip the routing side on one joint; predict the sign change."
@@ -1747,7 +1747,7 @@
      ]
     }
    ],
-   "gist": "Tendons routed through sheaths across a joint change length nonlinearly, such as l + 2√(a²+b²)cos(tan⁻¹(a/b) + θ/2) − 2b, while the opposite tendon wraps a pulley linearly; the roles swap when θ changes sign.",
+   "gist": "A tendon cutting straight across a bent joint between sheath ends has a nonlinear extension, h₁ = l₁ + 2√(a²+b²)cos(tan⁻¹(a/b) + θ/2) − 2b (a, b: the sheath ends' offsets from the joint); the opposite tendon wraps the pulley, h₂ = l₂ + Rθ. For θ < 0 they swap.",
    "probes": [
     "Sketch the top tendon's extension as the joint bends from 0 to 90°.",
     "Predict the slope of the nonlinear extension at θ = 0 compared with mid-bend."
@@ -1793,7 +1793,7 @@
      ]
     }
    ],
-   "gist": "With ė = Pᵀ(θ)θ̇ and work in equal to work out, tendon forces give joint torques τ = P(θ)f; P plays the role a grasp map plays for fingers.",
+   "gist": "The coupling matrix P(θ) = (∂h/∂θ)ᵀ turns joint rates into tendon-end speeds, ė = Pᵀθ̇; since tendon work equals joint work, tendon forces f give joint torques τ = P(θ)f, much as a grasp map turns contact forces into an object wrench.",
    "probes": [
     "Given h₁ = l₁ + 2θ₁ − θ₂, predict the first column of P.",
     "Pull tendon 1 with force 3; predict both joint torques."
@@ -1883,7 +1883,7 @@
      ]
     }
    ],
-   "gist": "A massless elastic tendon transmits the same force as a rigid one; with actuator position e it pulls with f = K(e + h(0) − h(θ)), giving dynamics with stiffness S(θ) = PK(h(θ) − h(0)) and input coupling Q = PK.",
+   "gist": "A massless elastic tendon passes force on like a rigid one. If motors set tendon-end positions e, tendons pull with f = K(e + h(0) − h(θ)) (K: diagonal stiffnesses), so Mθ̈ + Cθ̇ + N + S(θ) = Qe, with S(θ) = PK(h(θ) − h(0)) and Q = PK.",
    "probes": [
     "Hold the actuators fixed and bend the finger; predict the restoring torque direction.",
     "Double one tendon stiffness; predict the change in the joint torque for the same actuator shift."
@@ -1907,7 +1907,7 @@
      ]
     }
    ],
-   "gist": "With linear extensions P is constant and the stiffness is S = PKPᵀθ, a symmetric matrix whose off-diagonal entries come from tendons that cross both joints.",
+   "gist": "With linear extensions P is constant and h(θ) − h(0) = Pᵀθ, so S(θ) = PKPᵀθ; the joint stiffness matrix PKPᵀ is symmetric, and its off-diagonal entries come only from tendons that cross both joints.",
    "probes": [
     "Given pulley radii and stiffnesses, predict the off-diagonal stiffness entry.",
     "Remove the tendons that cross both joints; predict whether the joint stiffnesses decouple."
@@ -2024,7 +2024,7 @@
      ]
     }
    ],
-   "gist": "For a wanted τ use f = P⁺τ + f_N with f_N in N(P) positive and as small as keeps tendons taut; for elastic tendons choose e = (PK)⁺τ + e_N with e_N large enough that every tendon stays stretched.",
+   "gist": "For a wanted τ use f = P⁺τ + f_N with f_N in N(P), all positive and as small as keeps every tendon taut; for elastic tendons use e = (PK)⁺τ + e_N with e_N in N(PK), positive and large enough that every tendon stays stretched.",
    "probes": [
     "Given P⁺τ with one negative entry, slide the internal tension until all forces are positive.",
     "Predict what happens to tendon wear if f_N is chosen much larger than needed."
@@ -2048,7 +2048,7 @@
      ]
     }
    ],
-   "gist": "Control of a constrained system splits into tracking an object trajectory and holding a desired internal force; with rigid, known geometry these decouple, since internal forces do not move the object.",
+   "gist": "Controlling a constrained system means two jobs: make the object follow a desired trajectory, and hold a desired internal force; with rigid, exactly known parts the two jobs can be partly separated, because internal forces do not change the object's motion.",
    "probes": [
     "Change the squeeze while the object tracks a path; predict the effect on the path.",
     "Pick which goal keeps a grasped object from slipping."
@@ -2140,7 +2140,7 @@
      ]
     }
    ],
-   "gist": "For a grasp, f_N must keep every contact force inside its cone, and dynamic constraint forces add to it, so they are computed, measured, or assumed small; firm-grip lifting can take f_N = 0. The law is τ = J_hᵀG⁺F + J_hᵀf_N,d.",
+   "gist": "In a grasp, choose f_N so every contact force stays inside its friction cone (motion adds its own constraint forces, which must be computed, measured or assumed small), while rigid lifting can use f_N = 0. Final law: τ = J_hᵀG⁺F + J_hᵀf_{N,d}, with f_{N,d} the desired squeeze.",
    "probes": [
     "A box is lifted faster; slide f_N until all contact forces return inside their cones.",
     "Pick the squeeze to use for two arms welded to one beam."
@@ -2217,7 +2217,7 @@
      ]
     }
    ],
-   "gist": "A hand may have 10–20 actuators, 10–15 constraints and 30+ states, yet needs updates at 500 Hz or more, so one monolithic model is too slow; brains face the same many-freedom coordination problem.",
+   "gist": "A hand may have 10–20 actuators, 10–15 constraints and 30+ states, yet its controller must update 500 times a second or more (under 2 ms each), often too little time if the hand is treated as one big dynamical model; brains face the same many-freedom problem.",
    "probes": [
     "A controller runs at 500 Hz; predict the time budget per update.",
     "Pick which is cheaper to update fast: one big model or many small loops."

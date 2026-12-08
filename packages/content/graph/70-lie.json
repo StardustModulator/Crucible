@@ -112,7 +112,7 @@
      ]
     }
    ],
-   "gist": "Where two charts overlap, converting one set of coordinates into the other must be a diffeomorphism; that makes “smooth” mean the same thing in every chart.",
+   "gist": "Where charts (φ, U) and (ψ, V) overlap, the coordinate change ψ∘φ⁻¹, turning φ-numbers into ψ-numbers, must be a diffeomorphism; that makes “smooth” mean the same thing in every chart.",
    "probes": [
     "A circle has two angle charts, one measured from east, one from north; set the second coordinate of a point given the first.",
     "Sketch the conversion between the two angle charts on their overlap."
@@ -190,7 +190,7 @@
      ]
     }
    ],
-   "gist": "Taking the rate of change of functions at p in a fixed direction is linear in the function and obeys the product rule; any rule on functions with those two properties is called a derivation.",
+   "gist": "A derivation at p turns each smooth function f near p into a number X_p f, linearly, and obeys the product rule X_p(fg) = (X_p f)·g(p) + f(p)·(X_p g); the rate of change of f at p in a fixed direction is the model example.",
    "probes": [
     "Given the rates of f and g at p along v, set the rate of f·g.",
     "Pick which rule is a derivation: f ↦ f(p), f ↦ ∂f/∂x(p), f ↦ (∂f/∂x(p))²."
@@ -240,7 +240,7 @@
      ]
     }
    ],
-   "gist": "In a chart the n partial derivatives ∂/∂xᵢ at p form a basis of T_pM, so every tangent vector becomes a list of n numbers (X₁, …, Xₙ).",
+   "gist": "In a chart the n partial derivatives ∂/∂xᵢ at p form a basis of T_pM, so every tangent vector is X_p = X₁ ∂/∂x₁ + ⋯ + Xₙ ∂/∂xₙ and is recorded as the list of n numbers (X₁, …, Xₙ).",
    "probes": [
     "On a latitude–longitude grid, draw the arrows ∂/∂lat and ∂/∂long at the marked point.",
     "A tangent arrow is shown; set its two coordinates in the grid’s basis."
@@ -271,7 +271,7 @@
      ]
     }
    ],
-   "gist": "A smooth curve c(t) on M has a velocity ċ(t) in the tangent space at c(t), the derivation “rate of f along c”; every tangent vector is the velocity of some curve.",
+   "gist": "A smooth curve c(t) on M has a velocity ċ(t) in the tangent space at c(t): the derivation that sends each function f to d/dt f(c(t)), the rate of f along c; every tangent vector is the velocity of some curve.",
    "probes": [
     "A curve runs over a sphere; draw its velocity arrow at t = 0.",
     "Two curves pass through p; pick whether they have the same tangent vector there."
@@ -509,7 +509,7 @@
      ]
     }
    ],
-   "gist": "When every integral curve lasts for all time the field is complete, and its flow Φₜ is a one-parameter family of diffeomorphisms of M.",
+   "gist": "A field is complete when every integral curve can run for all time, −∞ < t < ∞; then its flow Φₜ, sending each start point q to where its integral curve is at time t, is a one-parameter family of diffeomorphisms of M.",
    "probes": [
     "Pick which fields on the line are complete: ẋ = 1, ẋ = x², ẋ = −x.",
     "Place Φ₋₁ of the marked point under the shown field."
@@ -584,7 +584,7 @@
      ]
     }
    ],
-   "gist": "A diffeomorphism F carries a field X on M to a field F_*X on N by pushing each arrow forward to the image point, making X and F_*X F-related; pulling back is pushing forward by F⁻¹.",
+   "gist": "A diffeomorphism F carries a field X on M to a field F_*X on N: at each q in N, take X's arrow at F⁻¹(q) and push it with the tangent map, (F_*X)_q = F_*X_(F⁻¹(q)); pulling a field back means pushing it forward by F⁻¹.",
    "probes": [
     "A map stretches the plane by 2 along x; draw the pushed-forward arrow at the image point.",
     "Pick the field obtained by turning a whirlpool field 90° about its center."
@@ -607,7 +607,7 @@
      ]
     }
    ],
-   "gist": "Pushing two fields forward and then taking their bracket gives the same field as bracketing first and pushing forward afterward (Prop A.1).",
+   "gist": "For a diffeomorphism F, F_*[X, Y] = [F_*X, F_*Y]: pushing two fields forward and then bracketing gives the same field as bracketing first and pushing the result forward.",
    "probes": [
     "Two fields and a rotation map are shown; draw the bracket of the rotated fields at a point.",
     "Order the two routes (push then bracket, bracket then push) and pick whether they agree."
@@ -633,7 +633,7 @@
      ]
     }
    ],
-   "gist": "A Lie algebra is a vector space with a bilinear bracket that is skew, [v, w] = −[w, v], and obeys the Jacobi identity; the cross product on R³ and AB − BA on matrices are examples.",
+   "gist": "A Lie algebra is a vector space with a bracket that is linear in each slot, skew ([v, w] = −[w, v]) and obeys the Jacobi identity [[u, v], w] + [[w, u], v] + [[v, w], u] = 0; the cross product on R³ and AB − BA on matrices are examples.",
    "probes": [
     "With the cross product, set the three Jacobi terms for the shown arrows and check that they cancel.",
     "Pick which operation is not skew: cross product, commutator AB − BA, matrix product AB."
@@ -731,7 +731,7 @@
      ]
     }
    ],
-   "gist": "Any smooth F: M → N pulls a one-form β on N back to F*β on M by measuring pushed-forward arrows; unlike pushing fields, no inverse is needed.",
+   "gist": "Any smooth F: M → N pulls a one-form β on N back to a one-form F*β on M: at p, (F*β)(X) = β(F_*X), so push the arrow forward and measure it with β there; unlike pushing fields, F need not be invertible.",
    "probes": [
     "The curve t ↦ (t, t²) maps the line into the plane; set the coefficient of the pulled-back form of dy at t = 1.",
     "Pick which can be moved along a map that is not invertible: fields forward or forms back."
@@ -801,7 +801,7 @@
      ]
     }
    ],
-   "gist": "Multiplying on the left and on the right can be done in either order, L_g∘R_h = R_h∘L_g; L_g and R_g coincide only when the group is abelian.",
+   "gist": "Multiplying on the left and on the right can be done in either order, L_g∘R_h = R_h∘L_g, since g(kh) = (gk)h; L_g and R_g are the same map for every g exactly when the group is abelian.",
    "probes": [
     "Apply left by g then right by h, and the reverse; pick whether the final poses differ.",
     "Pick the group in which L_g = R_g for every g: planar rotations, SO(3), SE(2)."
@@ -928,7 +928,7 @@
      ]
     }
    ],
-   "gist": "A field is left-invariant when left translation leaves it unchanged: its arrow at gh is L_g’s tangent map applied to its arrow at h.",
+   "gist": "A field X is left-invariant when left translation leaves it unchanged: X(gh) = T_hL_g X(h), so its arrow at gh is L_g’s tangent map applied to its arrow at h.",
    "probes": [
     "On SE(2) the arrow at e is given; draw the left-invariant arrow at pose g.",
     "Pick which field on the circle group is unchanged by rotation."
@@ -975,7 +975,7 @@
      ]
     }
    ],
-   "gist": "Brackets of left-invariant fields stay left-invariant, so bracketing their fields and reading at e makes T_eG a Lie algebra 𝔤, the group’s infinitesimal picture.",
+   "gist": "Brackets of left-invariant fields are again left-invariant, so [ξ₁, ξ₂] = [X_ξ₁, X_ξ₂](e) turns T_eG into a Lie algebra, written 𝔤: the group’s infinitesimal picture.",
    "probes": [
     "Pick the Lie algebra of the circle group: a line, a plane or a circle.",
     "Pick the bracket of any two elements of the Lie algebra of an abelian group."
@@ -1101,7 +1101,7 @@
      ]
     }
    ],
-   "gist": "The Lie algebra of SE(3) is the twists [ω̂ v; 0 0] ≅ R⁶, with bracket ((ω₁ × ω₂)^, ω₁ × v₂ − ω₂ × v₁); it is a Lie subalgebra of gl(4).",
+   "gist": "The Lie algebra of SE(3) is the twists ξ̂ = [ω̂ v; 0 0], matched with six-vectors ξ = (v, ω); the bracket is the commutator, with coordinates (ω₁ × v₂ − ω₂ × v₁, ω₁ × ω₂), so se(3) is a Lie subalgebra of gl(4).",
    "probes": [
     "Given two twists, set the linear part of their bracket.",
     "Set the bracket of two pure slides.",
@@ -1126,7 +1126,7 @@
      ]
     }
    ],
-   "gist": "The integral curve of X_ξ from e obeys φ(s + t) = φ(s)φ(t): a homomorphism from (R, +) into G that lasts for all time; every connected one-parameter subgroup arises this way.",
+   "gist": "The integral curve φ_ξ of X_ξ starting at e obeys φ_ξ(s + t) = φ_ξ(s)φ_ξ(t): a homomorphism from (R, +) into G that lasts for all time; every connected one-parameter subgroup arises this way.",
    "probes": [
     "Given φ(1) as a pose, place φ(2) and φ(−1).",
     "Pick which curve in planar rotations is a one-parameter subgroup: steady spin or speeding-up spin."
@@ -1148,7 +1148,7 @@
      ]
     }
    ],
-   "gist": "exp(ξ) is where the one-parameter subgroup of ξ is at time 1; scaling ξ by s just runs the same curve to time s, exp(sξ) = φ_ξ(s).",
+   "gist": "exp(ξ) = φ_ξ(1): follow the one-parameter subgroup φ_ξ of ξ for unit time. Scaling ξ by s retimes that same curve, φ_(sξ)(t) = φ_ξ(st), so exp(sξ) = φ_ξ(s).",
    "probes": [
     "Given the subgroup curve of ξ, place exp(ξ) and exp(2ξ).",
     "Halve ξ; place exp(ξ/2)."
@@ -1209,7 +1209,7 @@
      ]
     }
    ],
-   "gist": "For a compact group such as SO(3) every element is an exponential; SE(3) is not compact yet exp still reaches every rigid motion, while in GL(2) the matrix diag(−1, −2) is no exponential.",
+   "gist": "On a compact connected group such as SO(3) every element is an exponential; SE(3) is not compact yet exp still reaches every rigid motion, while in GL(2) the matrix diag(−1, −2) is no exponential.",
    "probes": [
     "Pick which elements are exponentials: a rotation, diag(−1, −2) in GL(2), a screw motion.",
     "Pick which groups are compact: SO(3), SE(3), R³."
@@ -1355,7 +1355,7 @@
      ]
     }
    ],
-   "gist": "On SO(3) the angle comes from the trace and the axis from (R − Rᵀ)/(2 sin θ); on SE(3) the twist is (A⁻¹p, ω). Both logs are many-valued since θ can shift by 2π.",
+   "gist": "On SO(3), log R = θω̂ with trace R = 1 + 2 cos θ and, when sin θ ≠ 0, ω̂ = (R − Rᵀ)/(2 sin θ); on SE(3), log [R p; 0 1] = [log R  A⁻¹p; 0 0], A as in exp. Both are many-valued: θ can shift by 2π, and at R = I any axis ω works.",
    "probes": [
     "Given a rotated frame, set θ and draw the axis ω.",
     "R = I: pick which axes give a valid log.",
@@ -1539,7 +1539,7 @@
      ]
     }
    ],
-   "gist": "Differentiating conjugation at e gives the action Ad_g on 𝔤; in a matrix group Ad_g ξ = gξg⁻¹, which for SE(3) is Chapter 2’s 6×6 Ad_g, relating V^s = Ad_g V^b.",
+   "gist": "Differentiating the conjugation I_g at e gives the action Ad_g on 𝔤; in a matrix group Ad_g ξ̂ = gξ̂g⁻¹, which on SE(3) twists is the 6×6 matrix Ad_g, so V^s = Ad_g V^b.",
    "probes": [
     "Given g and a twist’s screw axis, draw the axis of Ad_g ξ.",
     "Pick Ad_g ξ for an abelian group."
@@ -1882,7 +1882,7 @@
      ]
     }
    ],
-   "gist": "Rewriting a spatial velocity relative to another fixed frame applies Ad of the frame change, V^s_ac = Ad_g_ab V^s_bc; the body velocity is untouched by this change.",
+   "gist": "Switching the fixed frame from B to A multiplies the spatial velocity by Ad of the frame change: V^s_ac = Ad_(g_ab) V^s_bc, where g_ab is B’s pose seen from A. The body velocity of C stays the same.",
    "probes": [
     "Given g_ab and V^s_bc, draw the screw axis of V^s_ac.",
     "Pick which velocity stays the same when only the fixed frame changes."
@@ -1906,7 +1906,7 @@
      ]
     }
    ],
-   "gist": "Rigidly moving the frame attached to the body leaves V^s unchanged but changes the body velocity by Ad of g_bc⁻¹.",
+   "gist": "Replacing body frame B by a frame C bolted to the body at fixed offset g_bc leaves the spatial velocity unchanged, while the body velocity becomes V^b_ac = Ad_(g_bc⁻¹) V^b_ab.",
    "probes": [
     "Move the body frame 1 m along x; draw the new body velocity of a body spinning about z.",
     "Pick which velocity stays the same when only the body frame changes."
@@ -1962,7 +1962,7 @@
      ]
     }
    ],
-   "gist": "Ad_gᵀAd_g ≠ I when p ≠ 0, so two twists that are perpendicular as six-vectors can stop being perpendicular in another frame: the R⁶ dot product is not frame-free.",
+   "gist": "A frame change sends a twist ξ to Ad_g ξ, and Ad_gᵀAd_g ≠ I whenever the two origins differ (p ≠ 0), so twists with ξ₁·ξ₂ = 0 in one frame can have a nonzero dot product in another: the R⁶ dot product is not frame-free.",
    "probes": [
     "Two perpendicular twists are shown; shift the frame by p and set their new dot product.",
     "Pick the frame change that keeps the dot product: pure rotation or pure shift."
@@ -2161,7 +2161,7 @@
      ]
     }
    ],
-   "gist": "Since I_h = R_(h⁻¹)∘L_h, a left-invariant form is bi-invariant exactly when, at the identity, Ψ(Ad_h ξ, Ad_h η) = Ψ(ξ, η) for every h (Lemma A.4).",
+   "gist": "Conjugation I_h(g) = hgh⁻¹ is left translation by h followed by right translation by h⁻¹, and its tangent map at e is Ad_h; so a left-invariant form is bi-invariant exactly when Ψ_e(Ad_h ξ, Ad_h η) = Ψ_e(ξ, η) for every h and all twists ξ, η (Lemma A.4).",
    "probes": [
     "Given Ψ at e and h, set Ψ(Ad_h ξ, Ad_h ξ) for the shown twist and compare with Ψ(ξ, ξ).",
     "Put in order: left-invariant, Ad-invariant at e, right-invariant, bi-invariant."
@@ -2186,7 +2186,7 @@
      ]
     }
    ],
-   "gist": "A left-invariant quadratic form on SE(3) is bi-invariant only if its matrix at e is [0 βI; βI γI] in (v, ω) blocks: the slide–slide block must vanish (Prop A.5).",
+   "gist": "A left-invariant quadratic form on SE(3) is bi-invariant exactly when its matrix at e, in (v, ω) blocks, is [0 βI; βI γI] for some numbers β, γ: the slide–slide block must be zero (Prop A.5).",
    "probes": [
     "Set β and γ with sliders; shift the frame and pick whether the form’s values survive.",
     "Pick which block of Ψ at e must be zero."
@@ -2318,7 +2318,7 @@
      ]
     }
    ],
-   "gist": "A metric on SE(3) that ignores where you start (left- or right-invariant) comes down to two choices: a reference origin and a length scale that weighs slides against turns (Prop A.6).",
+   "gist": "With no bi-invariant metric available, a left- (or right-) invariant metric on SE(3), set at e and carried everywhere by translation, is fixed by exactly two choices: where the reference origin sits, and a length scale weighing slides against turns (Prop A.6).",
    "probes": [
     "Move the reference origin; pick which twists change length.",
     "Set the length scale at which a 1 m slide and a 1 rad turn count equally."
@@ -2343,7 +2343,7 @@
      ]
     }
    ],
-   "gist": "For ω ≠ 0 the Killing form gives the magnitude (it equals −4‖ω‖²) and the ratio −2⟨ξ,ξ⟩_H/⟨ξ,ξ⟩_K gives the pitch, so both are the same in every frame; pitch still scales with the length unit.",
+   "gist": "For a twist ξ = (v, ω) with ω ≠ 0, the magnitude is −¼⟨ξ,ξ⟩_K = ‖ω‖ and the pitch is −2⟨ξ,ξ⟩_H/⟨ξ,ξ⟩_K = v·ω/‖ω‖²; both forms are bi-invariant, so both attributes are the same in every frame, though pitch scales with the length unit.",
    "probes": [
     "Move the frame; set the pitch of the shown twist.",
     "Change meters to centimeters; set the new pitch."
@@ -2464,7 +2464,7 @@
      ]
     }
    ],
-   "gist": "Two tool frames give J₁ = Ad_h J₂, which changes singular values, so the joint angles that maximize σ_min (or the condition number) depend on where the tool frame is drawn.",
+   "gist": "Body Jacobians in two tool frames satisfy J₁ = Ad_h J₂, where h is tool frame 2’s pose seen from tool frame 1; Ad_h generally changes singular values, so the joint angles that make σ_min largest (or the condition number best) depend on where the tool frame is drawn.",
    "probes": [
     "Move the tool frame; drag the joint angle at which σ_min peaks.",
     "Pick which measure survives a change of tool frame: σ_min, condition number, det J."
@@ -2512,7 +2512,7 @@
      ]
     }
    ],
-   "gist": "Pulling a volume form back by F multiplies it by det J, F*Ω = (det J)Ω: the change-of-variables rule on a manifold.",
+   "gist": "Pulling a volume form back by a map F multiplies it by the determinant of F’s Jacobian J at each point, F*Ω = (det J)Ω: the change-of-variables rule carried over to manifolds.",
    "probes": [
     "F stretches x by 3; set the factor on the pulled-back area.",
     "Pick which map keeps every volume: shear, stretch, scaling by 2."
@@ -2535,7 +2535,7 @@
      ]
     }
    ],
-   "gist": "A volume form on a group is left- (right-) invariant when left (right) translation does not change it, and bi-invariant when both hold.",
+   "gist": "A volume form Ω on a group is left-invariant when every left translation pulls it back to itself, (L_g)*Ω = Ω, right-invariant when (R_g)*Ω = Ω for every g, and bi-invariant when both hold.",
    "probes": [
     "On SE(2), carry a small box at e to pose g by left translation; set its volume.",
     "Pick the condition that defines a bi-invariant volume."
@@ -2584,7 +2584,7 @@
      ]
     }
    ],
-   "gist": "The Killing form and bracket give a volume on so(3), −¼⟨ω₁, [ω₂, ω₃]⟩_K = ω₁·(ω₂ × ω₃), the triple product; spread by translation it gives SO(3) a finite total volume.",
+   "gist": "The Killing form and bracket give a volume on so(3), −¼⟨ω₁, [ω₂, ω₃]⟩_K = ω₁·(ω₂ × ω₃), the triple product; spread over SO(3) by translation, it gives the whole group a finite volume, 8π² rad³.",
    "probes": [
     "Given three spin axes, set the value of the volume form.",
     "Swap two of the axes; pick the new sign."
@@ -2632,7 +2632,7 @@
      ]
     }
    ],
-   "gist": "det J₁ = det Ad_h · det J₂ = det J₂, so the Jacobian-determinant measure is frame-free: it rests on the bi-invariant volume.",
+   "gist": "Moving the tool frame gives J₁ = Ad_h J₂ with det Ad_h = 1, so det J₁ = det J₂: the Jacobian-determinant measure is frame-free because it rests on the bi-invariant volume of SE(3).",
    "probes": [
     "Move the tool frame; set the new det J.",
     "Pick which manipulability measure is well posed."
@@ -2656,7 +2656,7 @@
      ]
     }
    ],
-   "gist": "L_M is the shortest total length of a path of segments linking each joint axis to the next; it does not depend on the reference configuration.",
+   "gist": "Choose a point c_i on each joint axis i; L_M is the smallest possible total length Σ‖c_i − c_(i−1)‖ of the chain of segments joining consecutive axes, and it is the same for every reference configuration.",
    "probes": [
     "Drag link points along the joint axes to shorten the chain; set L_M.",
     "Pick whether L_M changes when the home pose changes."
@@ -2682,7 +2682,7 @@
      ]
     }
    ],
-   "gist": "V_M integrates the bi-invariant volume over all poses the joints reach; for six revolute joints it is at most a reach ball (4/3)π L_M³ times the volume of SO(3), whatever the base and tool frames.",
+   "gist": "V_M integrates the bi-invariant volume over every pose the joints can reach; for an arm of six revolute joints it is at most a ball of radius L_M times the volume of SO(3), V_M ≤ (4/3)πL_M³ · 8π², whatever the base and tool frames.",
    "probes": [
     "Double L_M; set the factor by which the bound grows.",
     "Pick what the bound depends on: base frame, tool frame, length unit."

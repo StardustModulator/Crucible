@@ -9,7 +9,7 @@
     "arith.powers"
    ],
    "book": [],
-   "gist": "For a right triangle, a² + b² = c².",
+   "gist": "In a right triangle with shorter sides a and b and longest side c (the hypotenuse, opposite the right angle), a² + b² = c², so c = √(a² + b²).",
    "probes": [
     "Given legs 3 and 4, predict the hypotenuse length with a slider."
    ]
@@ -22,7 +22,7 @@
     "algebra.coordinates"
    ],
    "book": [],
-   "gist": "Points, segments, rays and lines in the plane.",
+   "gist": "A point is a single location (x, y). A segment joins two points and stops; a ray starts at one point and runs on forever through another; a line runs forever both ways, and two different points fix exactly one line.",
    "probes": [
     "Extend a segment through two points; predict where it hits the edge."
    ]
@@ -36,7 +36,7 @@
     "algebra.coordinates"
    ],
    "book": [],
-   "gist": "Distance between points from coordinate differences.",
+   "gist": "The distance between (x_1, y_1) and (x_2, y_2) is √((x_2 − x_1)² + (y_2 − y_1)²): the two coordinate differences are the legs of a right triangle whose hypotenuse is the distance.",
    "probes": [
     "Two points on a grid; predict their distance."
    ]
@@ -49,7 +49,7 @@
     "geometry.points-lines"
    ],
    "book": [],
-   "gist": "The amount of turn between two rays.",
+   "gist": "An angle measures how far one ray must turn about their shared starting point to line up with another: a full turn is 360°, a half turn 180°, and a quarter turn, a right angle, is 90°.",
    "probes": [
     "A ray turns; predict where it points after a quarter turn."
    ]
@@ -62,7 +62,7 @@
     "geometry.angles"
    ],
    "book": [],
-   "gist": "Three sides, three angles summing to a half turn.",
+   "gist": "A triangle has three corners joined by three sides, and its three inside angles always add up to 180° (a half turn), so knowing two angles fixes the third.",
    "probes": [
     "Two angles are shown; predict the third as a wedge."
    ]
@@ -76,7 +76,7 @@
     "arith.ratio"
    ],
    "book": [],
-   "gist": "Same shape, scaled: side ratios match.",
+   "gist": "Triangles with the same three angles are similar: one is a scaled copy of the other, so every side is multiplied by the same factor and the ratio of any two sides is the same in both.",
    "probes": [
     "A triangle is scaled by 2; predict where the new corner lands."
    ]
@@ -90,7 +90,7 @@
     "algebra.slope"
    ],
    "book": [],
-   "gist": "Lines meeting at a right angle; slopes multiply to −1.",
+   "gist": "Two lines are perpendicular when they meet at a right angle (90°); if neither is vertical, their slopes multiply to −1. The closest point of a line to a point P is where a perpendicular from P meets it.",
    "probes": [
     "Draw the line through a point perpendicular to a given line."
    ]
@@ -103,7 +103,7 @@
     "geometry.distance"
    ],
    "book": [],
-   "gist": "All points at one distance from a center.",
+   "gist": "A circle is every point at one fixed distance r, the radius, from a center; with center (a, b) its points satisfy (x − a)² + (y − b)² = r².",
    "probes": [
     "Given a center and one point, sketch the whole circle."
    ]
@@ -117,7 +117,7 @@
     "arith.multiply"
    ],
    "book": [],
-   "gist": "Circumference = 2πr; an arc is a share of it.",
+   "gist": "Every circle's circumference is 2πr, with r the radius and π ≈ 3.14159; an arc covering some fraction of the way around has that same fraction of 2πr as its length.",
    "probes": [
     "Unroll a circle of radius 1; predict how far it rolls in one turn."
    ]
@@ -131,7 +131,7 @@
     "geometry.triangles"
    ],
    "book": [],
-   "gist": "How much flat space a shape covers.",
+   "gist": "Area counts the unit squares a flat shape covers: a rectangle has base × height, a parallelogram also base × height (sliding the top sideways keeps area, with height measured at right angles to the base), and a triangle half of base × height.",
    "probes": [
     "A parallelogram is sheared from a rectangle; predict its area."
    ]
@@ -145,7 +145,7 @@
     "geometry.space"
    ],
    "book": [],
-   "gist": "How much space a solid fills.",
+   "gist": "Volume counts the unit cubes a solid fills: a box has length × width × height, and a slanted box or any prism has base area × height, with height measured straight up from the base, not along the slant.",
    "probes": [
     "A box is slanted (sheared); predict whether its volume changes."
    ]
@@ -158,7 +158,7 @@
     "algebra.coordinates"
    ],
    "book": [],
-   "gist": "Three axes locate a point (x, y, z).",
+   "gist": "In 3D, three number lines (the x, y and z axes) meet at right angles at the origin, and a point is located by (x, y, z); by convention, looking down from +z, turning x onto y is counterclockwise.",
    "probes": [
     "Place the point (1, 2, 3) in an orbitable 3D view."
    ]
@@ -172,7 +172,7 @@
     "geometry.points-lines"
    ],
    "book": [],
-   "gist": "A flat sheet in space through a point with a normal direction.",
+   "gist": "A plane is a flat sheet in space that extends forever; it is fixed by one point on it together with a normal direction, the direction at right angles to every line lying in the sheet.",
    "probes": [
     "A normal arrow is given; tilt a sheet to match its plane."
    ]
@@ -186,7 +186,7 @@
     "geometry.circles"
    ],
    "book": [],
-   "gist": "All points at one distance from a center in 3D.",
+   "gist": "A sphere is every point in space at one fixed distance r from a center; with center (a, b, c) its points satisfy (x − a)² + (y − b)² + (z − c)² = r².",
    "probes": [
     "A sphere and a line; predict the intersection points (0, 1 or 2)."
    ]
@@ -200,7 +200,7 @@
     "algebra.coordinates"
    ],
    "book": [],
-   "gist": "Mirroring flips handedness.",
+   "gist": "Reflecting in a mirror line sends each point straight across the line to the same distance on the other side; lengths and angles survive, but handedness flips, so corners lettered clockwise come back counterclockwise.",
    "probes": [
     "A shape is mirrored in a line; place its image."
    ]
@@ -214,7 +214,7 @@
     "geometry.angles"
    ],
    "book": [],
-   "gist": "Moving a shape without stretching keeps all distances and angles.",
+   "gist": "A rigid motion slides and turns a shape without stretching, bending or mirroring it, so every distance between two of its points and every angle stays the same: the moved copy is the same shape.",
    "probes": [
     "A shape is moved; predict which of four images is the same shape."
    ]
@@ -228,7 +228,7 @@
     "algebra.systems"
    ],
    "book": [],
-   "gist": "Two circles meet in 0, 1 or 2 points.",
+   "gist": "Two different circles with radii r_1 and r_2 whose centers are d apart cross at 2 points when |r_1 − r_2| < d < r_1 + r_2, touch at 1 point when d equals either bound, and otherwise never meet.",
    "probes": [
     "Drag one circle; predict the number and place of meeting points."
    ]

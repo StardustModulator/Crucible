@@ -9,7 +9,7 @@
     "algebra.functions"
    ],
    "book": [],
-   "gist": "How fast an output changes as the input changes.",
+   "gist": "How much the output changes per unit change of the input: (change in output) ÷ (change in input). Speed, for example, is distance gained per second.",
    "probes": [
     "A car's position graph; predict its speed at the marked time."
    ]
@@ -23,7 +23,7 @@
     "calculus.rate"
    ],
    "book": [],
-   "gist": "The value an expression approaches as the input approaches a point.",
+   "gist": "lim_(x→a) f(x) = L means f(x) gets as close to L as you like once x is close enough to a, with x ≠ a; f does not even need a value at a itself.",
    "probes": [
     "Shrink h; predict where the secant slope settles."
    ]
@@ -36,7 +36,7 @@
     "calculus.limits"
    ],
    "book": [],
-   "gist": "The slope of the curve at a point: instantaneous rate.",
+   "gist": "The slope of a curve at a single point, f′(a) = lim_(h→0) (f(a+h) − f(a))/h: the instantaneous rate of change of f, also written df/dx.",
    "probes": [
     "Drag the tangent line to touch the curve correctly at the marked point."
    ]
@@ -50,7 +50,7 @@
     "algebra.polynomials"
    ],
    "book": [],
-   "gist": "Power, sum and product rules build derivatives from parts.",
+   "gist": "Derivatives can be built piece by piece: (xⁿ)′ = n·xⁿ⁻¹, (c·f)′ = c·f′ for a constant c, and (f + g)′ = f′ + g′.",
    "probes": [
     "Sketch the derivative of x² before it is drawn."
    ]
@@ -64,7 +64,7 @@
     "algebra.composition"
    ],
    "book": [],
-   "gist": "Rates multiply through a chain of functions.",
+   "gist": "For a composition, the rates multiply: (f(g(x)))′ = f′(g(x))·g′(x), the outer function's rate (taken at g(x)) times the inner function's rate.",
    "probes": [
     "Three gears linked; predict how fast the last one spins."
    ]
@@ -78,7 +78,7 @@
     "trig.waves"
    ],
    "book": [],
-   "gist": "d/dt sin = cos, d/dt cos = −sin: velocity on a circle.",
+   "gist": "With t in radians, (sin t)′ = cos t and (cos t)′ = −sin t. So a point moving around the unit circle at (cos t, sin t) has velocity (−sin t, cos t), always perpendicular to its position.",
    "probes": [
     "A point circles; place its velocity arrow."
    ]
@@ -92,7 +92,7 @@
     "algebra.euler-e"
    ],
    "book": [],
-   "gist": "eᵗ grows at a rate equal to itself.",
+   "gist": "(eᵗ)′ = eᵗ: at every point, the slope of eᵗ equals its height. More generally (e^(at))′ = a·e^(at).",
    "probes": [
     "Predict the slope of eᵗ at the marked point from its height."
    ]
@@ -105,7 +105,7 @@
     "calculus.derivative"
    ],
    "book": [],
-   "gist": "The rate of change of the rate: curvature, acceleration.",
+   "gist": "f″ is the derivative of f′: how fast the slope itself is changing. f″ > 0 means the graph bends upward, f″ < 0 downward; the second derivative of position is acceleration.",
    "probes": [
     "Sketch where the curve bends up vs down."
    ]
@@ -119,7 +119,7 @@
     "geometry.space"
    ],
    "book": [],
-   "gist": "f(x, y) as a surface or a colored map.",
+   "gist": "A function such as f(x, y) takes several inputs and gives one output. Picture it as a surface at height f(x, y) above each point of the plane, or as a map colored by value.",
    "probes": [
     "Given f(x, y) = x + y as colors, predict the color at a new point."
    ]
@@ -133,7 +133,7 @@
     "calculus.multivariable"
    ],
    "book": [],
-   "gist": "The slope when moving in one input direction only.",
+   "gist": "∂f/∂x is the slope of f when only x changes and every other input is held fixed; ∂f/∂y is the same for y.",
    "probes": [
     "On a surface, predict the slope walking east only."
    ]
@@ -147,7 +147,7 @@
     "vectors.arrows"
    ],
    "book": [],
-   "gist": "The arrow of steepest ascent; its length is the steepness.",
+   "gist": "∇f = (∂f/∂x, ∂f/∂y, …), the vector of all partial derivatives. It points in the direction in which f increases fastest, and its length is that steepest slope.",
    "probes": [
     "On a hill map, place the steepest-uphill arrow at a point."
    ]
@@ -161,7 +161,7 @@
     "linalg.matrices"
    ],
    "book": [],
-   "gist": "All partial derivatives of a vector function: its best local linear map.",
+   "gist": "For f with outputs f_1, …, f_m depending on inputs x_1, …, x_n, the Jacobian is the m×n matrix with ∂f_i/∂x_j in row i, column j; times a small input change, it gives the output change approximately.",
    "probes": [
     "A warping map; predict where a tiny square near a point goes (a parallelogram)."
    ]
@@ -176,7 +176,7 @@
     "algebra.parametric-paths"
    ],
    "book": [],
-   "gist": "Differentiate each component: velocity of a moving point.",
+   "gist": "Differentiate each component: p(t) = (x(t), y(t)) has derivative ṗ = (ẋ, ẏ), where a dot means d/dt. It is the velocity of the moving point, tangent to its path.",
    "probes": [
     "A point moves on a path; place its velocity arrow."
    ]
@@ -190,7 +190,7 @@
     "linalg.matrices"
    ],
    "book": [],
-   "gist": "Differentiate entry by entry: how a frame's axes move.",
+   "gist": "Differentiate every entry: Ṙ(t) is the matrix of d/dt of R's entries. If R's columns are a moving frame's axes, the columns of Ṙ are the velocities of those axis tips.",
    "probes": [
     "A frame turns; place the velocity arrows of its axis tips."
    ]
@@ -203,7 +203,7 @@
     "calculus.derivative-rules"
    ],
    "book": [],
-   "gist": "d(fg) = f′g + fg′, including for matrices (order kept).",
+   "gist": "(fg)′ = f′g + fg′. It also holds for vectors and matrices if each factor keeps its place: (AB)′ = A′B + AB′, not A′B + B′A.",
    "probes": [
     "A rectangle with growing sides; predict how fast its area grows."
    ]
@@ -217,7 +217,7 @@
     "algebra.functions"
    ],
    "book": [],
-   "gist": "Adding up a cost along an entire path gives one number per path, so paths can be compared like numbers.",
+   "gist": "Integrating a cost along a whole path, J = ∫_0^T cost(t) dt, turns each path into one number, so paths can be ranked like numbers: the smaller J, the cheaper the path.",
    "probes": [
     "Two paths between the same points with a cost map; predict which path collects the smaller total.",
     "Stretch a path to make it longer; predict whether its length score goes up or down."
@@ -232,7 +232,7 @@
     "calculus.product-rule"
    ],
    "book": [],
-   "gist": "The integral of f·g′ equals the boundary term minus the integral of f′·g: moving a derivative from one factor to the other.",
+   "gist": "∫_a^b f·g′ dt = f(b)g(b) − f(a)g(a) − ∫_a^b f′·g dt. It comes from integrating the product rule and moves the derivative from g onto f, at the cost of an end-point term.",
    "probes": [
     "Two curves f and g′; predict the area under f·g′ from the boundary values and the area under f′·g.",
     "Pick which of three rewrites correctly moves the derivative off g."
@@ -248,7 +248,7 @@
     "algebra.sum-notation"
    ],
    "book": [],
-   "gist": "Accumulated total: area under a rate curve.",
+   "gist": "∫_a^b f(t) dt adds up f from a to b: the limit of sums Σ f(t_i)·Δt, i.e. the signed area under the graph. Integrating a rate gives the total change: ∫_a^b F′(t) dt = F(b) − F(a).",
    "probes": [
     "A speed graph; predict how far the car has gone."
    ]
@@ -262,7 +262,7 @@
     "algebra.series"
    ],
    "book": [],
-   "gist": "Approximating a curve near a point by a line, then a parabola, …",
+   "gist": "Near x = a, f(x) ≈ f(a) + f′(a)(x−a) + f″(a)(x−a)²/2 + …: first the best line, then the best parabola, each extra term matching one more derivative at a.",
    "probes": [
     "Place the line that best matches the curve near the point."
    ]
@@ -276,7 +276,7 @@
     "calculus.jacobian-matrix"
    ],
    "book": [],
-   "gist": "Near a point, a nonlinear map acts like its Jacobian.",
+   "gist": "Near a point x_0, a smooth map acts like its Jacobian J there: f(x_0 + δ) ≈ f(x_0) + J·δ for a small change δ, with error much smaller than δ.",
    "probes": [
     "Zoom into a warped grid; predict the straight grid it looks like."
    ]
@@ -290,7 +290,7 @@
     "calculus.gradient"
    ],
    "book": [],
-   "gist": "Where the slope is zero: valleys, peaks, saddles.",
+   "gist": "At a peak or valley of a smooth function (away from any edge) the slope is zero: f′ = 0, or ∇f = 0 with several inputs. A flat point can also be a saddle, so check f″ or nearby values.",
    "probes": [
     "Mark the lowest point of a surface by dropping a ball."
    ]
@@ -304,7 +304,7 @@
     "algebra.graphs"
    ],
    "book": [],
-   "gist": "Curves where f has one value: contour lines.",
+   "gist": "The level set of f at value c is every input where f equals c, the solutions of f(x, y) = c. On a height map these are the contour lines; moving along one, f does not change.",
    "probes": [
     "Sketch the contour line f(x, y) = 2 on a hill map."
    ]
@@ -319,7 +319,7 @@
     "calculus.extrema"
    ],
    "book": [],
-   "gist": "At a constrained best point the gradient is perpendicular to the constraint.",
+   "gist": "To make f largest or smallest while staying on a constraint g(x) = c, look where ∇f = λ∇g for some number λ: there ∇f is perpendicular to the constraint, so sliding along it gains nothing.",
    "probes": [
     "Slide along a constraint curve; predict where f is largest."
    ]
@@ -333,7 +333,7 @@
     "calculus.extrema"
    ],
    "book": [],
-   "gist": "Choosing a whole path to make an integral smallest (calculus of variations).",
+   "gist": "Choose a whole path, not just a number, to make a path cost J = ∫ cost dt smallest among paths with fixed ends. At the best path J is flat: a tiny bend of size ε changes J by far less than ε.",
    "probes": [
     "Several paths between two points; predict which has the least total cost.",
     "Bend the best path slightly; predict whether its total cost goes up, down or stays put to first order.",

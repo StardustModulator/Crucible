@@ -42,7 +42,7 @@
     "geometry.circle-intersections"
    ],
    "book": [],
-   "gist": "Two spheres share a circle, a single point or nothing; a circle crosses a sphere in at most two points, and three spheres share at most two points.",
+   "gist": "Two different spheres meet in a circle, a single point or nothing. A circle meets a sphere it does not lie on in at most two points, so three spheres whose centers are not on one line share at most two points.",
    "probes": [
     "Two spheres overlap; sketch the curve where their surfaces meet.",
     "A circle and a sphere are drawn; place every point they share.",
@@ -75,7 +75,7 @@
     "algebra.systems"
    ],
    "book": [],
-   "gist": "Several polynomial equations in several unknowns are solved by their common zeros; eliminating unknowns leaves one polynomial in one variable whose degree caps the number of answers.",
+   "gist": "A solution of a polynomial system satisfies every equation at once; substituting to eliminate unknowns usually leaves one polynomial in one unknown, whose roots are its possible values. Two plane curves of degrees m and n share at most mn points unless they share a whole piece.",
    "probes": [
     "A circle and a parabola are drawn; place every point that solves both.",
     "Substitute y = x + 1 into x² + y² = 5; mark the roots in x on the number line.",
@@ -141,7 +141,7 @@
     "linalg.ellipsoids"
    ],
    "book": [],
-   "gist": "A matrix sends the unit ball to an ellipsoid with semi-axes σᵢ along its left singular vectors; zero singular values flatten it into a lower-dimensional disc.",
+   "gist": "A = UΣVᵀ sends the unit ball to an ellipsoid whose semi-axes point along the columns of U and have lengths σᵢ, the singular values; each zero σᵢ flattens it by one dimension, so in the plane a rank-1 map squashes the disc to a segment.",
    "probes": [
     "A 2×2 matrix acts on the unit circle; sketch the image curve.",
     "Set the long and short semi-axes of the image ellipse.",
@@ -159,7 +159,7 @@
     "linalg.transpose"
    ],
    "book": [],
-   "gist": "In A = UΣVᵀ the first r columns of V span the row space and the rest the null space, while the first r columns of U span the column space and the rest the null space of Aᵀ.",
+   "gist": "In A = UΣVᵀ with r nonzero singular values, the first r columns of V span the row space (all directions perpendicular to the null space) and the rest the null space; the first r columns of U span the column space and the rest the null space of Aᵀ.",
    "probes": [
     "A rank-1 map on the plane: draw the input direction it sends to zero.",
     "Match each column of U and V to the subspace it spans.",
@@ -225,7 +225,7 @@
     "geometry.planes"
    ],
    "book": [],
-   "gist": "Each independent equation on n unknowns removes one freedom, so the solutions usually form an (n − m)-dimensional set: a surface, a curve or isolated points; an equation that repeats information from the others removes nothing.",
+   "gist": "With n unknowns and m independent equations, each equation removes one freedom, so the solutions usually form an (n − m)-dimensional set — in 3D a surface, a curve or isolated points; an equation that repeats what the others already say removes nothing.",
    "probes": [
     "Three unknowns and two independent equations: pick whether the solutions form a surface, a curve or separate points.",
     "Sketch every point with x² + y² + z² = 4 and z = 1.",

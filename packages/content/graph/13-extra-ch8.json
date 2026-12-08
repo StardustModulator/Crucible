@@ -39,7 +39,7 @@
      ]
     }
    ],
-   "gist": "k! is the product 1·2·…·k (0! = 1); it grows faster than any power aᵏ eventually, so terms like aᵏ/k! first rise and then shrink.",
+   "gist": "k! = 1·2·…·k, with 0! = 1. Each step multiplies aᵏ/k! by a/(k + 1), so the terms grow until k reaches about a and then shrink toward 0: k! eventually beats any power aᵏ.",
    "probes": [
     "Sketch aᵏ/k! against k for a = 3 before the bars are drawn; mark where the peak sits.",
     "Predict which is larger, 2¹⁰ or 10!, then reveal both."
@@ -68,7 +68,7 @@
      ]
     }
    ],
-   "gist": "Multiplying two waves of frequencies a and b gives waves at the sum and difference frequencies: sin a·sin b = ½[cos(a − b) − cos(a + b)]; equal frequencies leave a constant offset.",
+   "gist": "sin A · sin B = ½[cos(A − B) − cos(A + B)]: multiplying waves of frequencies a and b gives one wave at the difference |a − b| and one at the sum a + b; if a = b, A − B stays fixed, so ½cos(A − B) is a constant, and that constant is the product’s average.",
    "probes": [
     "Waves at 3 Hz and 5 Hz are multiplied; pick which frequencies appear in the product before its spectrum is shown.",
     "Sketch sin²(2πt) over one second; predict its average height."
@@ -92,7 +92,7 @@
      ]
     }
    ],
-   "gist": "Plotting (sin at, sin(bt + c)) traces a closed curve whose number of lobes is set by the frequency ratio a : b; a 1 : 2 ratio gives a figure eight.",
+   "gist": "For whole numbers a, b with no common factor and one of them even, (sin 2πat, sin 2πbt) traces a closed curve as t goes from 0 to 1, touching the right edge a times and the top edge b times; ratio 1 : 2 gives a figure eight.",
    "probes": [
     "Set x = sin 2πt and y = sin 4πt; sketch the curve traced over one second before it is drawn.",
     "Given a drawn Lissajous figure with three lobes along x, pick the frequency ratio that made it."
@@ -169,7 +169,7 @@
      ]
     }
    ],
-   "gist": "A function on [0, 1] can be written as a constant plus sines and cosines at 2πk; each coefficient is found by multiplying by that wave and averaging, since different waves average to zero against each other.",
+   "gist": "On [0, 1], f(t) = c + Σ (a_k cos 2πkt + b_k sin 2πkt), k = 1, 2, …; c is the average of f, and each a_k or b_k is twice the average of f times that wave, since different waves multiply to zero average.",
    "probes": [
     "A square wave is drawn; predict whether its sin 2πt coefficient is positive, negative or zero, then see the fit.",
     "Add terms one by one to approximate a sawtooth; predict where the partial sum overshoots."
@@ -248,7 +248,7 @@
      ]
     }
    ],
-   "gist": "A line integral ∮(P dx + Q dy) around a closed loop equals the area integral of ∂Q/∂x − ∂P/∂y over the region inside; loop effects become area effects.",
+   "gist": "Going counter-clockwise around a closed loop, ∮(P dx + Q dy) equals the integral of ∂Q/∂x − ∂P/∂y over the region inside, so a sum along the edge can be computed as a sum over the enclosed area.",
    "probes": [
     "For P = −y, Q = x, predict ∮ around a loop of area 3 before the computation is shown.",
     "Shrink the loop with a slider; sketch how the line integral changes with enclosed area."
@@ -445,7 +445,7 @@
      ]
     }
    ],
-   "gist": "Adjoin the dynamics with a multiplier p(t) and set H = L + pᵀf(q, u); an optimum must satisfy ṗ = −∂H/∂q and ∂H/∂u = 0 along the way.",
+   "gist": "Attach the dynamics q̇ = f(q, u) to the cost ∫L dt with a multiplier p(t), the costate, and form H = L + pᵀf; along an optimum ṗ = −∂H/∂q and ∂H/∂u = 0, which gives the best u from q and p.",
    "probes": [
     "For ẋ = u with cost ∫½u²dt, predict whether the costate p(t) is constant, linear or oscillating.",
     "With H = ½u² + pu, solve ∂H/∂u = 0 by eye and predict the optimal u in terms of p."
@@ -562,7 +562,7 @@
      ]
     }
    ],
-   "gist": "Solving ẋ² = b − 2δ cos x for time gives t = ∫dx/√(b − 2δ cos x), which reduces to ∫dσ/√(1 − k² sin²σ): an elliptic integral, not an elementary function; its inverse gives elliptic-function motions.",
+   "gist": "Solving ẋ² = b − 2δ cos x (b, δ constants, b > 2δ) for time gives t = ∫dx/√(b − 2δ cos x); with σ = x/2 this becomes a multiple of ∫dσ/√(1 − k² sin²σ), an elliptic integral with no elementary formula, whose inverse gives x(t).",
    "probes": [
     "Drag the swing amplitude of a pendulum; predict whether its period grows, shrinks or stays fixed.",
     "For k → 0, predict the value of ∫₀^(π/2) dσ/√(1 − k² sin²σ)."

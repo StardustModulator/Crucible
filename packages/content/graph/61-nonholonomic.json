@@ -159,7 +159,7 @@
      ]
     }
    ],
-   "gist": "Because second partials of h commute, αω is a gradient only if ∂(αωⱼ)/∂qᵢ = ∂(αωᵢ)/∂qⱼ for all i, j; the test is concrete but still needs the unknown α to be found.",
+   "gist": "A single constraint ω(q)q̇ = 0 is holonomic (locally) exactly when some nonzero α(q) makes ∂(αωⱼ)/∂qᵢ = ∂(αωᵢ)/∂qⱼ for all i, j, the mixed-partials condition for αω to be a gradient; no h is needed, but α must still be found.",
    "probes": [
     "For ω = (1, x) in the plane, predict whether the plain cross-partial test passes, then whether some α could fix it.",
     "Given a row and a candidate α, set each mixed-partial pair on a dial and predict whether they match."
@@ -305,7 +305,7 @@
      ]
     }
    ],
-   "gist": "In a system with a symmetry, cycling the shape variables around a closed loop can leave the symmetry variable (e.g. body orientation) shifted; this net change is a geometric phase and is the mechanical face of nonholonomy.",
+   "gist": "Moving a body's shape (e.g. a floating astronaut's arm angles, with angular momentum kept at zero) around a closed loop can leave its overall orientation turned; this net turn is a geometric phase, nonholonomy in mechanics, and running the loop backward reverses it.",
    "probes": [
     "A floating diver swings arms through a closed loop; sketch her body angle over one cycle and predict whether it returns.",
     "Run the arm loop in the opposite direction; predict the sign of the net body turn."
@@ -444,7 +444,7 @@
      ]
     }
    ],
-   "gist": "A field is complete when its flow exists for all times t, forward and backward; q̇ = q² is not, because solutions run off to infinity in finite time.",
+   "gist": "A field is complete when its flow φₜ(q) exists for every time t, forward and backward, from every start q; q̇ = q² is not, since from q = 1 the solution 1/(1 − t) escapes to infinity at t = 1.",
    "probes": [
     "For q̇ = −q, q̇ = q², q̇ = sin q pick which flows last forever from every start.",
     "Start q̇ = q² at q = 1; predict the time at which the solution blows up."
@@ -600,7 +600,7 @@
      ]
     }
    ],
-   "gist": "When [f, g] = 0 everywhere the two flows commute and the small square loop closes exactly; constant fields, or fields acting on separate coordinates, commute.",
+   "gist": "When [f, g] = 0 everywhere the two flows commute: f then g lands where g then f does, and the f, g, −f, −g loop closes exactly. Constant fields commute; (y, 0) and (0, 1) do not, since the first changes along the second.",
    "probes": [
     "Pick which pairs commute: (1,0)&(0,1), (1,0)&(0,x), (x,0)&(0,y).",
     "For a commuting pair, predict where the f, g, −f, −g loop ends."
@@ -1048,7 +1048,7 @@
      ]
     }
    ],
-   "gist": "A regular distribution is integrable exactly when it is involutive: brackets staying inside Δ is the whole obstacle to finding surfaces tangent to it.",
+   "gist": "A regular distribution is integrable exactly when it is involutive: surfaces whose tangent space at every point is exactly Δ_q fill space precisely when the bracket of any two fields in Δ stays in Δ.",
    "probes": [
     "For span{(1, 0, 0), (0, 1, x)} predict whether integral surfaces exist.",
     "An involutive plane field is drawn; predict the dimension of the surfaces that fill space."
@@ -1070,7 +1070,7 @@
      ]
     }
    ],
-   "gist": "For an involutive k-dimensional distribution the level surfaces of h = (h₁, …, h_{n−k}) stack up to fill space like pages of a book: a foliation, each surface a leaf.",
+   "gist": "For an involutive k-dimensional distribution, the level surfaces of the n − k functions h = (h₁, …, h_{n−k}) that Frobenius provides are integral manifolds stacked like pages of a book to fill space: a foliation, each surface a leaf, and motion along Δ never leaves its leaf.",
    "probes": [
     "Contours of h(x, y, z) = z − x² are drawn; predict which leaf a motion along the fields stays on.",
     "Count how many numbers label the leaves for a 2-dimensional involutive distribution in R⁵."
@@ -1196,7 +1196,7 @@
      ]
     }
    ],
-   "gist": "Rewrite the constraint rows as [I_k | α(q)]; then gⱼ = (−α column j, unit vector in slot k + j) is annihilated by every row, giving n − k independent allowed fields.",
+   "gist": "Combine the k constraint rows (reordering coordinates if needed) into the form [I_k | α(q)]; then gⱼ, with minus column j of α in its first k slots, a 1 in slot k + j and zeros elsewhere, has zero dot product with every row: n − k independent allowed fields.",
    "probes": [
     "Rows [1 0 a; 0 1 b] in R³: predict the single allowed field.",
     "Change α at one entry; predict which component of gⱼ changes."
@@ -1325,7 +1325,7 @@
      ]
     }
    ],
-   "gist": "For q̇ = Σgⱼuⱼ, take the input fields g₁…g_m and keep adding all their brackets: the space of fields you get is the controllability Lie algebra — every direction the inputs can reach.",
+   "gist": "The controllability Lie algebra of q̇ = Σgⱼuⱼ is the Lie algebra generated by its input fields g₁…g_m: the fields, their brackets, nested brackets, and combinations of all these — the directions that switching inputs back and forth can push the state.",
    "probes": [
     "For the rolling disk fields, predict how many independent directions the algebra has.",
     "Pick which nested brackets belong to the controllability Lie algebra of g₁, g₂."
@@ -1403,7 +1403,7 @@
      ]
     }
    ],
-   "gist": "The test behind Chow: stack g₁…g_m and enough brackets as columns and check whether their rank is n at the point.",
+   "gist": "Chow's test: at q, put g₁…g_m and their brackets (nested as deep as needed) as columns of a matrix; if its rank reaches n, the controllability Lie algebra is full rank and the system is locally controllable at q.",
    "probes": [
     "Fill in the bracket column for the unicycle and predict the rank of the 3×3 matrix.",
     "Find a point where the rank drops for given fields."
@@ -1428,7 +1428,7 @@
      ]
     }
    ],
-   "gist": "If Δ̄ is full rank near q₀, flowing along f₁, then a field not tangent to the curve so far, and so on, sweeps out a curve, then a surface, … up to an n-dimensional piece: reachable states have nonempty interior.",
+   "gist": "If Δ̄ is full rank near q₀, flow briefly along f₁ ∈ Δ̄, then along a field of Δ̄ not tangent to the set swept so far, and so on: a curve, a surface, …, an n-dimensional piece inside V, so R^V(q₀, ≤ T) has nonempty interior.",
    "probes": [
     "Flow along f₁ for t₁ ∈ (0, ε): sketch the set. Add f₂ for t₂: sketch the new set.",
     "Predict how many flow stages are needed to fill an open patch in R³."
@@ -1482,7 +1482,7 @@
      ]
     }
    ],
-   "gist": "Nonempty interior of R^V(q₀, ≤ T) for every V and T is equivalent to local controllability: drive to an interior point qf, then reversing the path maps a neighborhood of qf back to one around q₀.",
+   "gist": "R^V(q₀, ≤ T) has nonempty interior for every V and T exactly when the system is locally controllable: steer to a point qf ringed by reachable points W, then the reversed input carries W onto a neighborhood of q₀, all of it reachable.",
    "probes": [
     "An open blob of reachable points sits near q₀; predict where its preimage under the reversed path lands.",
     "Predict whether q₀ itself is inside the reachable set after concatenating the two input pieces."
@@ -1619,7 +1619,7 @@
      ]
     }
    ],
-   "gist": "A body (inertia I) with a leg of angle ψ and extension l (mass m at the foot) keeps Iθ̇ + m(l + d)²(θ̇ + ψ̇) = 0 in flight; with u₁ = ψ̇ and u₂ = l̇ the body angle obeys θ̇ = −m(l + d)²u₁/(I + m(l + d)²).",
+   "gist": "Body inertia I, leg angle ψ, foot mass m at distance l + d from the hip (d fixed, l the extension): zero angular momentum Iθ̇ + m(l + d)²(θ̇ + ψ̇) = 0 in flight, so with u₁ = ψ̇, u₂ = l̇ the body turns θ̇ = −m(l + d)²u₁/(I + m(l + d)²).",
    "probes": [
     "Swing the leg with it fully retracted, then fully extended; predict which gives the larger body rotation.",
     "Extend the leg without swinging it; predict how the body angle changes."
@@ -1650,7 +1650,7 @@
      ]
     }
    ],
-   "gist": "Two arms hinged to a floating body: kinetic energy does not depend on body angle θ, so ∂L/∂θ̇ = a₁₃ψ̇₁ + a₂₃ψ̇₂ + a₃₃θ̇ is conserved; at zero it gives θ̇ = −(a₁₃u₁ + a₂₃u₂)/a₃₃ with arm rates as inputs.",
+   "gist": "Floating body at angle θ with arms at angles ψ₁, ψ₂ relative to it: kinetic energy ignores θ, so the angular momentum a₁₃ψ̇₁ + a₂₃ψ̇₂ + a₃₃θ̇ (aᵢⱼ: kinetic-energy matrix entries that depend on ψ) is conserved; starting at zero, inputs uᵢ = ψ̇ᵢ give θ̇ = −(a₁₃u₁ + a₂₃u₂)/a₃₃.",
    "probes": [
     "Move both arms forward by the same amount and back again; predict the net body rotation.",
     "Swing only the left arm; predict the sign of the body's rotation."
@@ -1704,7 +1704,7 @@
      ]
     }
    ],
-   "gist": "Model each axle as one wheel: the rear wheel's sideways speed sin θ ẋ − cos θ ẏ must vanish, and so must the front wheel's, which also includes the body turning: sin(θ + φ)ẋ − cos(θ + φ)ẏ − l cos φ θ̇ = 0.",
+   "gist": "With (x, y) the rear-axle middle, θ the heading, φ the steering angle and l the axle gap, neither axle may slide sideways: sin θ ẋ − cos θ ẏ = 0 at the rear, and sin(θ + φ)ẋ − cos(θ + φ)ẏ − l cos φ θ̇ = 0 at the front.",
    "probes": [
     "The car moves straight ahead with steering 30°; predict whether the front wheel is slipping.",
     "Drag a velocity for the rear axle; predict whether it breaks the rear no-slip rule."
@@ -1789,7 +1789,7 @@
      ]
     }
    ],
-   "gist": "A unit ball rolling on a flat plate, with the two rolling rates as inputs, gives a five-state drift-free system whose fields involve sec q₁, tan q₁ and sin, cos of the contact angle q₅.",
+   "gist": "For a unit ball on a flat plane, with q₁, q₂ the contact's latitude and longitude on the ball, (q₃, q₄) its spot on the plane and q₅ = ψ, the rolling rates give q̇ = (0, sec q₁, −sin q₅, −cos q₅, −tan q₁)u₁ + (−1, 0, −cos q₅, sin q₅, 0)u₂.",
    "probes": [
     "Roll the ball along a square on the plate; predict whether it returns with the same face on top.",
     "Predict the speed of the contact over the ball's surface for u₁ = 1 near its equator."
@@ -2097,7 +2097,7 @@
      ]
     }
    ],
-   "gist": "For the hopper, [g₁, g₂] points purely along body angle of size 2Im(l + d)/(I + m(l + d)²)², so the fields plus one bracket span R³: κ = 2, growth vector (2, 3), relative growth (2, 1).",
+   "gist": "For the hopper, [g₁, g₂] points purely along the body angle θ, with size 2Im(l + d)/(I + m(l + d)²)², so the fields plus one bracket span R³: κ = 2, growth vector (2, 3), relative growth (2, 1).",
    "probes": [
     "Predict which coordinate the bracket of leg-swing and leg-extend moves.",
     "Drag the leg length; predict where the bracket is largest."
@@ -2232,7 +2232,7 @@
      ]
     }
    ],
-   "gist": "The length of a Lie product counts its generators: l(gᵢ) = 1 and l([A, B]) = l(A) + l(B); it equals the filtration level the product first lives in.",
+   "gist": "The length of a Lie product counts the generators in it: l(gᵢ) = 1 and l([A, B]) = l(A) + l(B); a product of length i always lies in the filtration level Δⁱ.",
    "probes": [
     "Predict the length of [g₁, [g₂, [g₁, g₂]]].",
     "Pick all products of length 3 from a list."
@@ -2330,7 +2330,7 @@
      ]
     }
    ],
-   "gist": "Build products length by length and keep those passing the rules; for three generators up to length 3 this gives 3 + 3 + 8 elements, and [g₁, [g₂, g₃]] is dropped because Jacobi writes it via the other two.",
+   "gist": "List every product of length 1, then 2, then 3, … and keep only those passing the Hall rules; three generators up to length 3 leave 3 + 3 + 8 products, and [g₁, [g₂, g₃]] is dropped since Jacobi makes it −[g₂, [g₃, g₁]] − [g₃, [g₁, g₂]].",
    "probes": [
     "Predict how many length-2 Hall elements three generators have.",
     "For two generators, predict how many basis elements have length 3."
@@ -2384,7 +2384,7 @@
      ]
     }
    ],
-   "gist": "Hitching N trailers, each to the middle of the previous rear axle, adds one heading angle per trailer: N + 4 states, still two inputs, each trailer turning at a rate set by the angle to the one ahead.",
+   "gist": "Each of N trailers, hitched at distance dᵢ to the middle of the rear axle ahead, adds its heading θᵢ (θ₀ is the car's): N + 4 states, still two inputs, and θ̇ᵢ = (1/dᵢ) cos(θ₀ − θ₁)⋯cos(θ_{i−2} − θ_{i−1}) sin(θ_{i−1} − θᵢ) u₁.",
    "probes": [
     "Drive straight with the trailers bent; predict how the angles evolve.",
     "Predict the state dimension for a car with 3 trailers."
@@ -2487,7 +2487,7 @@
      ]
     }
    ],
-   "gist": "A cat is modeled as two pendulums joined by a ball joint, configuration on S² × S²; zero angular momentum gives Pfaffian constraints whose shape loops can flip the body.",
+   "gist": "A falling cat is modeled as two pendulums (front and back halves) joined by a ball joint, so its configuration is their pair of directions in S² × S² (S², the unit sphere); zero angular momentum gives Pfaffian constraints, and shape loops enclosing area turn the body.",
    "probes": [
     "A falling cat bends and twists through a loop; predict whether it can land rotated 180° with zero spin.",
     "Count the dimension of S² × S² and the number of momentum constraints."
@@ -2536,7 +2536,7 @@
      ]
     }
    ],
-   "gist": "For m inputs the most new directions possible at level i is (1/i)(mⁱ − Σ jσ̄ⱼ over divisors j of i, j < i); systems reaching it at every level have maximum growth.",
+   "gist": "With m inputs, level i > 1 can add at most σ̄ᵢ = (1/i)(mⁱ − Σ jσ̄ⱼ) new directions, summing over the divisors j < i of i, with σ̄₁ = m; a system with σᵢ = σ̄ᵢ at every level has maximum growth.",
    "probes": [
     "For m = 2 predict the maximum new directions at levels 2 and 3.",
     "Compare the ball-on-plane σ = (2, 1, 2) with the maximum; predict whether it has maximum growth."

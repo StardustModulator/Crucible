@@ -17,7 +17,7 @@
      ]
     }
    ],
-   "gist": "When the Lagrangian contains a coordinate only through its rate (∂L/∂θ = 0), Lagrange's equation says the matching momentum ∂L/∂θ̇ never changes; for a free-floating body that momentum is the total angular momentum.",
+   "gist": "If L depends on a coordinate θ only through its rate θ̇ (∂L/∂θ = 0) and no applied force drives θ, Lagrange's equation makes the momentum ∂L/∂θ̇ constant; for a floating robot with θ its overall orientation, that constant is its total angular momentum.",
    "probes": [
     "L = ½(a θ̇² + b θ̇ ψ̇) with no θ anywhere; sketch ∂L/∂θ̇ over time while ψ is wiggled.",
     "Pick which coordinates of a free-floating robot are ignorable from a list of where the kinetic energy depends on each."

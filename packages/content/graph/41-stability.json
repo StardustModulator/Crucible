@@ -18,7 +18,7 @@
      ]
     }
    ],
-   "gist": "Equilibria of ẋ = f(x, t) are points where f vanishes for all time; shifting coordinates puts the one being studied at the origin, and each is studied on its own.",
+   "gist": "An equilibrium x* of ẋ = f(x, t) is a point with f(x*, t) = 0 for all t; switching to the shifted state z = x − x* puts the one being studied at the origin, and each equilibrium is treated separately this way.",
    "probes": [
     "A phase portrait with three rest points; place the new origin for studying the right one.",
     "Pick which marked points are equilibria of the drawn vector field."
@@ -42,7 +42,7 @@
      ]
     }
    ],
-   "gist": "A pendulum's hanging rest is stable and its upright rest unstable; adding damping makes the hanging rest asymptotically stable.",
+   "gist": "A pendulum hanging straight down is stable (a small nudge gives only a small swing), while one balanced straight up is unstable (any nudge grows into a fall). With damping, the hanging pendulum's swings also die out so it returns to rest: it is asymptotically stable.",
    "probes": [
     "Nudge the upright pendulum slightly; sketch its angle over 3 s.",
     "Nudge the hanging, damped pendulum; sketch its angle over 3 s.",
@@ -77,7 +77,7 @@
      ]
     }
    ],
-   "gist": "An equilibrium is stable if for every ε-ball there is a δ-ball such that starting inside δ keeps the state inside ε forever; staying near is required, converging is not.",
+   "gist": "The equilibrium 0 is stable if for every distance ε > 0 there is a distance δ > 0 with ‖x(t₀)‖ < δ ⇒ ‖x(t)‖ < ε for all t ≥ t₀: starting close enough keeps the state as close as demanded forever. Converging to 0 is not required.",
    "probes": [
     "An ε-circle on a phase portrait; set the largest δ that keeps every orbit inside it.",
     "Pick which of three phase portraits is stable but not convergent."
@@ -132,7 +132,7 @@
      ]
     }
    ],
-   "gist": "An equilibrium is unstable if some ε-ball is left by trajectories starting arbitrarily close, as along the outgoing direction of a saddle.",
+   "gist": "An equilibrium is unstable when it is not stable: there is some distance ε such that, however close to it you start, some trajectory still gets farther than ε away, as along the outgoing direction of a saddle.",
    "probes": [
     "A saddle portrait: drag a start point so the trajectory leaves the ε-circle fastest.",
     "Sketch the distance from a saddle over time for a tiny off-axis start."
@@ -180,7 +180,7 @@
      ]
     }
    ],
-   "gist": "Global means the property holds from every initial state, not just from some neighborhood of the equilibrium.",
+   "gist": "A stability property is global when it holds for every initial state x₀ ∈ ℝⁿ, not only near the equilibrium; for example, globally asymptotically stable means the equilibrium is stable and every trajectory, starting anywhere, converges to it.",
    "probes": [
     "Paint the starts that converge to the origin of a two-well system.",
     "Pick which phase portrait is globally asymptotically stable."
@@ -204,7 +204,7 @@
      ]
     }
    ],
-   "gist": "Exponential stability bounds the state by m e^(−α(t − t₀))‖x₀‖; the largest such α is the convergence rate, and it implies uniform asymptotic stability.",
+   "gist": "The origin is exponentially stable if there are constants m, α > 0 such that every start x(t₀) near 0 gives ‖x(t)‖ ≤ m e^(−α(t − t₀))‖x(t₀)‖ for all t ≥ t₀: the distance shrinks at least exponentially. The largest usable α is the rate of convergence; this implies uniform asymptotic stability.",
    "probes": [
     "Given m and α, sketch the envelope that ‖x(t)‖ must stay under.",
     "Pick which decay curve (1/t or e^(−t)) is exponentially stable.",
@@ -232,7 +232,7 @@
      ]
     }
    ],
-   "gist": "V(x, t) is locally positive definite if it is zero at the origin and, near it and for all time, bounded below by a strictly increasing function of ‖x‖: locally an energy bowl.",
+   "gist": "V(x, t) is locally positive definite if V(0, t) = 0 and, for all x within some distance ε of 0 and all t ≥ 0, V(x, t) ≥ α(‖x‖) for a continuous, strictly increasing α with α(0) = 0: near 0 it is an energy bowl at every time.",
    "probes": [
     "Pick which of four surfaces is locally positive definite.",
     "Draw a strictly increasing lower bound under the shown V(x)."
@@ -254,7 +254,7 @@
      ]
     }
    ],
-   "gist": "A positive definite function is a locally positive definite one whose lower bound grows without limit as ‖x‖ → ∞, so every level set is bounded.",
+   "gist": "V is positive definite if its bowl bound V(x, t) ≥ α(‖x‖) holds for every x, not just near 0, with α(p) → ∞ as p → ∞; so V grows without limit far from 0 and each region {V ≤ c} is bounded.",
    "probes": [
     "Pick the function whose level sets stay bounded: x²/(1 + x²) or x².",
     "Paint where the level set V = 1 lies for the shown V."
@@ -277,7 +277,7 @@
      ]
     }
    ],
-   "gist": "V is decrescent if, near the origin, it is bounded above by a strictly increasing function of ‖x‖ for all time, so the bowl cannot keep steepening as time passes.",
+   "gist": "V is decrescent if, for x near 0 and all t ≥ 0, V(x, t) ≤ β(‖x‖) for one continuous, strictly increasing β: a fixed ceiling, so the bowl cannot keep steepening as time passes.",
    "probes": [
     "V(x, t) = (1 + t)x² is animated; pick whether it is decrescent.",
     "Draw an upper bound curve over the shown V(x, t) family."
@@ -302,7 +302,7 @@
      ]
     }
    ],
-   "gist": "V̇ = ∂V/∂t + (∂V/∂x)f measures how V changes as the state follows the flow; it is negative where arrows cross level sets inward.",
+   "gist": "V̇ = ∂V/∂t + (∂V/∂x)f is the rate at which V changes for a state moving with ẋ = f(x, t), found by the chain rule without solving for x(t); if V does not depend on t it is ∇V·f, negative where the arrows point downhill on V.",
    "probes": [
     "Level sets of V and a vector field: paint where V̇ < 0.",
     "Sketch V(x(t)) along the shown trajectory.",
@@ -361,7 +361,7 @@
      ]
     }
    ],
-   "gist": "An energy-like V that is positive near 0, bounded above by a fixed function of |x|, and strictly falling (−V̇ > 0) near 0 forces nearby states to drain to the origin, at a rate that does not depend on the start time.",
+   "gist": "If −V̇ is locally positive definite (V falls at a rate of at least an increasing function of ‖x‖) and V itself is locally positive definite and decrescent, the origin is uniformly asymptotically stable: nearby states converge to 0, uniformly in the start time.",
    "probes": [
     "Sketch V(x(t)) when −V̇ is positive definite.",
     "Pick which V̇ maps (strictly negative off 0, or zero on a line) prove convergence."
@@ -385,7 +385,7 @@
      ]
     }
    ],
-   "gist": "When those same three conditions on V hold everywhere, not just near 0, every starting state drains to the origin.",
+   "gist": "If V and −V̇ are both positive definite and V is decrescent, with every bound holding for all x rather than only near 0, the origin is globally uniformly asymptotically stable: every starting state converges to 0.",
    "probes": [
     "Match each row of conditions to its conclusion (stable, uniform, asymptotic, global).",
     "Pick the V whose bounded level sets make the result global."
@@ -432,7 +432,7 @@
      ]
     }
    ],
-   "gist": "The origin is exponentially stable exactly when some V sits between α₁‖x‖² and α₂‖x‖², decreases at least as fast as α₃‖x‖², and has gradient bounded by α₄‖x‖.",
+   "gist": "The origin is exponentially stable exactly when, near 0, some V(x, t) satisfies α₁‖x‖² ≤ V ≤ α₂‖x‖², V̇ ≤ −α₃‖x‖² and ‖∂V/∂x‖ ≤ α₄‖x‖ for positive constants α₁, α₂, α₃, α₄.",
    "probes": [
     "Shade the band between α₁‖x‖² and α₂‖x‖² that V must stay in.",
     "Pick which V̇ bound (−‖x‖² or −‖x‖⁴) gives exponential decay."
@@ -511,7 +511,7 @@
      ]
     }
    ],
-   "gist": "If the linearization is uniformly asymptotically stable (for constant A, all eigenvalues in the open left half-plane), the nonlinear equilibrium is locally uniformly asymptotically stable.",
+   "gist": "If the linearization ż = A(t)z (with A bounded) is uniformly asymptotically stable, the nonlinear equilibrium is locally uniformly asymptotically stable; for constant A this means: every eigenvalue of A has negative real part ⇒ the origin is locally asymptotically stable.",
    "probes": [
     "Given the Jacobian's eigenvalues, pick the local behavior of the nonlinear system.",
     "Sketch x(t) near the pendulum's hanging rest using only its linearization."
@@ -535,7 +535,7 @@
      ]
     }
    ],
-   "gist": "Local stability holds only within some basin of starting states; Lyapunov level sets inside it give conservative estimates of that basin.",
+   "gist": "The region of attraction is the set of starting states whose trajectories converge to the equilibrium; a local result only promises some neighborhood of it. A bounded region {V ≤ c} on which V̇ < 0 except at 0 lies inside it, a safe but conservative estimate.",
    "probes": [
     "Paint the basin of attraction of the damped pendulum's hanging rest.",
     "Draw the largest Lyapunov level set that fits inside the true basin."
@@ -568,7 +568,7 @@
      ]
     }
    ],
-   "gist": "Mq̈ + Bq̇ + Kq = 0 with positive M, B, K has poles (−B ± √(B² − 4KM))/2M, always in the left half-plane, so it is globally exponentially stable.",
+   "gist": "Mq̈ + Bq̇ + Kq = 0 with M, B, K > 0 has poles λ = (−B ± √(B² − 4KM))/(2M), which always have negative real part, so the rest at q = q̇ = 0 is globally exponentially stable.",
    "probes": [
     "Raise B; drag where the two poles move on the complex plane.",
     "Given M, B, K, sketch q(t) from a released start.",
@@ -655,7 +655,7 @@
      ]
     }
    ],
-   "gist": "With a passive spring g and damper f (each with σ·g(σ) ≥ 0), V = x₂²/2 + ∫g gives V̇ = −x₂f(x₂) ≤ 0: stable, but the direct method alone cannot show convergence.",
+   "gist": "For ẋ₁ = x₂, ẋ₂ = −f(x₂) − g(x₁) with passive damper f and spring g (σf(σ) > 0, σg(σ) > 0 for small σ ≠ 0), V = x₂²/2 + ∫₀^(x₁) g(σ) dσ has V̇ = −x₂f(x₂) ≤ 0 near 0: stable, but V̇ vanishes all along x₂ = 0, so convergence needs more.",
    "probes": [
     "Pick which spring curves g(σ) are passive.",
     "Sketch V(x₁) = ∫₀^x₁ g for the shown spring curve.",
@@ -737,7 +737,7 @@
      ]
     }
    ],
-   "gist": "For autonomous systems with V̇ ≤ 0 on a bounded sublevel set, trajectories approach the largest invariant set inside {V̇ = 0}; if that is only the origin, it is asymptotically stable.",
+   "gist": "For time-invariant ẋ = f(x), if V is locally positive definite and V̇ ≤ 0 on a closed, bounded region Ω_c = {V ≤ c}, trajectories starting there approach the largest invariant set inside {x ∈ Ω_c : V̇ = 0}; if that set is just 0, the origin is asymptotically stable.",
    "probes": [
     "V̇ = 0 on the q-axis of a damped oscillator; sketch where trajectories end.",
     "Pick the systems LaSalle applies to (autonomous, periodic, general time-varying)."
@@ -760,7 +760,7 @@
      ]
     }
    ],
-   "gist": "To use LaSalle, ask which trajectories can stay forever where V̇ = 0; for the spring-damper x₂ ≡ 0 forces g(x₁) = 0, leaving only the origin.",
+   "gist": "To use LaSalle, ask which trajectories can stay forever where V̇ = 0. For the spring-damper, staying on x₂ = 0 keeps x₁ constant, so ẋ₂ = −g(x₁) must be 0, forcing x₁ = 0: only the origin remains.",
    "probes": [
     "On the line x₂ = 0, draw the velocity arrow at a few points and pick what can stay there.",
     "A spring with a flat zero-force stretch; paint the largest invariant set in V̇ = 0."
@@ -791,7 +791,7 @@
      ]
     }
    ],
-   "gist": "Where V̇ ≤ 0 the state can never climb to a higher level of V, so a closed, bounded region {V ≤ c} on which V̇ ≤ 0 holds is a trap; fitting such a region inside an ε-ball is the heart of Lyapunov's method.",
+   "gist": "Where V̇ ≤ 0 the state can never climb to a higher level of V, so a closed, bounded region {V ≤ c} on which V̇ ≤ 0 is invariant: a trap. Fitting such a trap within distance ε of 0 is the core of Lyapunov's stability proofs.",
    "probes": [
     "Level curves of V and a start on V = 2; paint where the trajectory may go if V̇ ≤ 0.",
     "V̇ ≤ 0 only inside a disk; set the largest c whose region {V ≤ c} fits inside it.",
@@ -815,7 +815,7 @@
      ]
     }
    ],
-   "gist": "If the linearization is not asymptotically stable, for instance with eigenvalues on the imaginary axis, it settles nothing: ẋ = −x³ and ẋ = x³ share the linearization ẋ = 0 but one rest is stable and one is not.",
+   "gist": "The indirect method concludes only from an asymptotically stable linearization; when some eigenvalues lie on the imaginary axis and none has positive real part it decides nothing: ẋ = −x³ and ẋ = x³ share the linearization ẋ = 0, yet the first rest is asymptotically stable and the second unstable.",
    "probes": [
     "ẋ = −x³ and ẋ = x³ from x(0) = 0.5; sketch both solutions on one plot.",
     "Given the Jacobian eigenvalues at a rest point, pick whether linearization decides stability.",

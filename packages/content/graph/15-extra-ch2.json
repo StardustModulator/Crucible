@@ -39,7 +39,7 @@
     "geometry.points-lines"
    ],
    "book": [],
-   "gist": "A line in space is a base point plus all multiples of a direction, q + λω; any point of the line can serve as the base point.",
+   "gist": "A line in space is every point q + λω: a base point q plus any real multiple λ of a direction vector ω; any point of the line can serve as q.",
    "probes": [
     "Given q and ω, set λ = 2 and place the point q + λω.",
     "Two (point, direction) pairs are drawn; pick whether they describe the same line.",
@@ -55,7 +55,7 @@
     "vectors.point-line-distance"
    ],
    "book": [],
-   "gist": "Two non-parallel lines in space have one shortest connecting segment, perpendicular to both; its length is the distance between the lines.",
+   "gist": "Two non-parallel lines in space have exactly one shortest connecting segment, and it is perpendicular to both; its length is the distance between the lines (zero if they cross). Parallel lines stay the same gap apart everywhere, and that gap is their distance.",
    "probes": [
     "Two skew lines are drawn; drag the two ends of the shortest connector onto them.",
     "Set the distance between the two shown lines with a slider.",
@@ -135,7 +135,7 @@
     "linalg.null-space"
    ],
    "book": [],
-   "gist": "For a linear map out of n-dimensional space, the dimension that survives plus the dimension crushed to zero always equals n.",
+   "gist": "For a linear map out of n-dimensional space, rank (the dimension of the outputs it reaches) plus nullity (the dimension of its null space) always equals n: whatever dimensions are not crushed to zero survive.",
    "probes": [
     "A 3D map squashes space onto a plane; set the dimension of its null space.",
     "A map from 6D has rank 4; set the dimension of what it sends to zero.",
@@ -150,7 +150,7 @@
     "linalg.change-of-basis"
    ],
    "book": [],
-   "gist": "PAP⁻¹ performs the same action as A, but described in another basis: convert in, act, convert back.",
+   "gist": "A and B = PAP⁻¹ (P invertible) are similar: B does what A does, carried over by P — undo P, apply A, redo P. If A stretches along the x-axis and P turns by 45°, B stretches along the 45° line.",
    "probes": [
     "A stretches along x by 2; P turns the plane by 45°. Place where PAP⁻¹ sends (1, 0).",
     "Order the tiles P, A, P⁻¹ so the product applies A along the turned axes.",
@@ -198,7 +198,7 @@
     "algebra.series"
    ],
    "book": [],
-   "gist": "A matrix norm measures the largest factor by which A can stretch a vector; it bounds the powers Aᵏ and so makes series like e^A converge.",
+   "gist": "‖A‖ is the largest factor by which A stretches any vector, so ‖Ax‖ ≤ ‖A‖‖x‖, ‖AB‖ ≤ ‖A‖‖B‖ and ‖Aᵏ‖ ≤ ‖A‖ᵏ; that bound is what makes series like e^A converge.",
    "probes": [
     "The unit circle is mapped by A to an ellipse; set ‖A‖ as the largest stretch.",
     "For ‖A‖ = 3, sketch the bound 3ᵏ/k! on the k-th term of e^A as k grows.",
@@ -213,7 +213,7 @@
     "calculus.limits"
    ],
    "book": [],
-   "gist": "A continuous function has no jumps, so if it can only take the values −1 or +1 along a connected path, it keeps one value throughout.",
+   "gist": "f is continuous when lim_(t→a) f(t) = f(a) at every a, so its graph has no jumps; hence a continuous f that can only equal −1 or +1 on an unbroken interval keeps the same value throughout.",
    "probes": [
     "f is +1 at t = 0 and may only be ±1; sketch it as t runs from 0 to 1.",
     "Pick which of four graphs is continuous.",
@@ -229,7 +229,7 @@
     "calculus.trig-derivatives"
    ],
    "book": [],
-   "gist": "sin θ is the alternating sum of odd powers θ − θ³/3! + …, and cos θ the alternating sum of even powers 1 − θ²/2! + ….",
+   "gist": "sin θ = θ − θ³/3! + θ⁵/5! − …, the odd powers each divided by its factorial with alternating signs; cos θ = 1 − θ²/2! + θ⁴/4! − …, the even powers in the same way.",
    "probes": [
     "Sketch the three-term partial sum of sin θ over [0, 2π] against the true curve.",
     "Set how many terms the cos series needs before it matches cos π to within 0.01.",
@@ -344,7 +344,7 @@
     "linalg.inverse"
    ],
    "book": [],
-   "gist": "Running the same flow backward undoes it, so (e^A)⁻¹ = e^(−A); transposing every power gives (e^A)ᵀ = e^(Aᵀ). For a skew A both equal e^(−A), so e^A is orthogonal.",
+   "gist": "Running the flow of A backward undoes it, so (e^A)⁻¹ = e^(−A); transposing every power gives (e^A)ᵀ = e^(Aᵀ). If A is skew (Aᵀ = −A), both equal e^(−A), so (e^A)ᵀ e^A = I.",
    "probes": [
     "e^A carried p to q; place where e^(−A) sends q.",
     "A is skew; pick which matrix equals (e^A)ᵀ: e^(−A), e^A or −e^A.",

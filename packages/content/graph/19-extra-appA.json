@@ -56,7 +56,7 @@
     "calculus.open-sets"
    ],
    "book": [],
-   "gist": "A set in Rⁿ is compact when it contains its own edge and fits inside some big ball; circles, spheres and filled cubes are compact, lines and planes are not.",
+   "gist": "A set in Rⁿ is compact when it is closed (it contains every point of its own edge) and bounded (it fits inside some big ball); circles, spheres and filled cubes are compact, while lines, planes and open disks are not.",
    "probes": [
     "Pick which sets are compact: circle, straight line, open square, sphere.",
     "A point walks along a set; mark the sets on which it can walk off forever."
@@ -105,7 +105,7 @@
     "geometry.planes"
    ],
    "book": [],
-   "gist": "Zoom in on a smooth surface at a point and it looks like a plane whose slopes are the partial derivatives there: the best flat approximation.",
+   "gist": "On the surface z = f(x, y), the tangent plane above (a, b) is z = f(a, b) + (∂f/∂x)·(x − a) + (∂f/∂y)·(y − b), with both partial derivatives taken at (a, b); zoomed in far enough, the smooth surface looks like this plane.",
    "probes": [
     "Tilt the ghost sheet so it just touches the bowl z = x² + y² at the marked point.",
     "Zoom in on a curved surface step by step; pick the zoom level where it looks flat."
@@ -168,7 +168,7 @@
     "trig.polar"
    ],
    "book": [],
-   "gist": "Two angles name each point on a globe; this flat map covers almost everything, but at the poles every longitude names the same point.",
+   "gist": "A point on a sphere of radius ρ is named by two angles, latitude (up from the equator) and longitude (around the pole-to-pole axis); it lies on a ring of radius ρ cos(latitude), and at either pole every longitude names the same point.",
    "probes": [
     "Given latitude and longitude sliders, place the point on the globe.",
     "Mark the points of the globe where the two angles are not unique."
@@ -201,7 +201,7 @@
     "linalg.transpose"
    ],
    "book": [],
-   "gist": "A linear functional turns a vector into a number linearly; on Rⁿ each one is a row vector a acting by a · v, and its level sets are evenly spaced parallel lines or planes.",
+   "gist": "A linear functional turns a vector into a number linearly; on Rⁿ each one is a row vector a acting by v ↦ a · v, and when a ≠ 0 the vectors it sends to …, −1, 0, 1, 2, … fill evenly spaced parallel lines (in R²) or planes (in R³).",
    "probes": [
     "A row vector’s level lines are drawn; drag an arrow tip to where it reads exactly 2.",
     "Given its readings on two arrows, set its reading on their sum."
@@ -232,7 +232,7 @@
     "linalg.rank-nullity"
    ],
    "book": [],
-   "gist": "The functionals that read zero on a k-dimensional subspace of Rⁿ form an (n − k)-dimensional space: allowed directions and the constraints that block the rest pair up this way.",
+   "gist": "The annihilator of a k-dimensional subspace of Rⁿ is the set of linear functionals that give zero on every vector in it; it is (n − k)-dimensional, so k allowed directions are matched by exactly n − k independent constraints.",
    "probes": [
     "A line through 0 in 3D is shown; tilt the level planes of a functional that reads zero along it.",
     "Set the dimension of the annihilator of a plane in R³."
@@ -265,7 +265,7 @@
     "linalg.null-space"
    ],
    "book": [],
-   "gist": "A symmetric form may give negative or zero “length” to nonzero vectors: x² − y² is indefinite but nondegenerate, while x² alone ignores y and is degenerate.",
+   "gist": "A symmetric form Ψ is indefinite when Ψ(v, v) is positive for some v and negative for others, and degenerate when some nonzero v has Ψ(v, w) = 0 for all w: x² − y² is indefinite but nondegenerate, while x² ignores y and is degenerate.",
    "probes": [
     "Paint the vectors with negative “length” under x² − y².",
     "Pick which form has a nonzero vector that pairs to zero with every vector."
@@ -281,7 +281,7 @@
     "vectors.basis"
    ],
    "book": [],
-   "gist": "Two vector spaces are isomorphic when an invertible linear map matches them; 3×3 skew matrices are “the same” as arrows in R³, and 4×4 twist matrices as six-vectors.",
+   "gist": "Two vector spaces are isomorphic when an invertible linear map matches them one-for-one, which happens exactly when they have the same dimension; e.g. 3×3 skew matrices (Wᵀ = −W, three free entries) match arrows in R³.",
    "probes": [
     "Match each skew matrix to its arrow.",
     "Pick which pair of spaces cannot be matched: 2×2 matrices and R⁴, skew 3×3 and R³, R² and R³."

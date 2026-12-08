@@ -6,7 +6,7 @@
    "layer": "arith",
    "prereqs": [],
    "book": [],
-   "gist": "Putting two groups together makes a bigger group; on a number line it is hopping right.",
+   "gist": "a + b is the size of the group you get by putting a group of a together with a group of b; on a number line, start at a and hop b steps right. Order does not matter: a + b = b + a.",
    "probes": [
     "Show two piles of dots merging; predict the size of the combined pile by dragging a marker on a number line.",
     "A hop of +b from a; predict the landing point on the number line."
@@ -18,7 +18,7 @@
    "layer": "arith",
    "prereqs": [],
    "book": [],
-   "gist": "Taking some away; on a number line it is hopping left.",
+   "gist": "a − b is what is left when b is taken away from a; on a number line, start at a and hop b steps left. It undoes addition: (a − b) + b = a.",
    "probes": [
     "A pile loses some dots; predict how many remain by setting the pile size.",
     "A hop of −b from a; predict where it lands."
@@ -33,7 +33,7 @@
     "arith.subtract"
    ],
    "book": [],
-   "gist": "Numbers as positions on a line; distance between them is a difference.",
+   "gist": "Every number is a point on a straight line with evenly spaced marks, bigger numbers further right. The distance between two points is the larger number minus the smaller one.",
    "probes": [
     "Two markers on the line; predict the length of the gap between them."
    ]
@@ -46,7 +46,7 @@
     "arith.number-line"
    ],
    "book": [],
-   "gist": "Positions to the left of zero; subtracting past zero.",
+   "gist": "A negative number like −3 sits as far left of 0 as 3 sits right of it; 3 and −3 are opposites, and a + (−a) = 0. Taking away more than you have lands below zero: 2 − 5 = −3.",
    "probes": [
     "Hop left from 3 by 5; predict where it lands (past zero)."
    ]
@@ -59,7 +59,7 @@
     "arith.negative"
    ],
    "book": [],
-   "gist": "How far a number is from zero, ignoring direction.",
+   "gist": "|x| is the distance from x to 0 on the number line, ignoring which side x is on: |−4| = |4| = 4. It is never negative, and |a − b| is the distance between a and b.",
    "probes": [
     "A point on the line; predict its distance from 0 by setting a bar length."
    ]
@@ -72,7 +72,7 @@
     "arith.number-line"
    ],
    "book": [],
-   "gist": "Greater means further right; < and > compare positions.",
+   "gist": "a < b means a lies to the left of b on the number line, and a > b means it lies to the right; the open side of the sign faces the bigger number. So −5 < −2, even though 5 > 2.",
    "probes": [
     "Two values appear as points; predict which side of the other each lands."
    ]
@@ -85,7 +85,7 @@
     "arith.add"
    ],
    "book": [],
-   "gist": "Repeated addition; a rows-by-columns grid of dots.",
+   "gist": "a × b means a copies of b added together, b + b + … + b, like a hops of size b from 0. It also counts the dots in a grid of a rows and b columns, which shows that a × b = b × a.",
    "probes": [
     "A 3×4 grid fills row by row; predict the total before it finishes.",
     "Hop +4 three times; predict the landing point."
@@ -100,7 +100,7 @@
     "arith.subtract"
    ],
    "book": [],
-   "gist": "Sharing equally; how many equal hops fit.",
+   "gist": "a ÷ b is the size of each share when a is split into b equal shares; the same number counts how many hops of size b fit into a. It undoes multiplication, (a ÷ b) × b = a, and dividing by 0 is never allowed.",
    "probes": [
     "12 dots are dealt into 3 bins; predict each bin height."
    ]
@@ -114,7 +114,7 @@
     "arith.negative"
    ],
    "book": [],
-   "gist": "Multiplying by a negative flips direction on the line.",
+   "gist": "Multiplying by a negative number flips the result to the other side of 0: (−a) × b = −(a × b), and (−a) × (−b) = a × b. Same signs give a positive answer, different signs a negative one.",
    "probes": [
     "An arrow of length 2 is scaled by −3; predict where its tip lands."
    ]
@@ -128,7 +128,7 @@
     "arith.number-line"
    ],
    "book": [],
-   "gist": "A part of a whole; a point between whole numbers.",
+   "gist": "a/b means cut 1 into b equal parts and take a of them, so a/b = a ÷ b. On the number line it is a hops of size 1/b from 0, so it can lie past 1: 7/4 = 1 + 3/4.",
    "probes": [
     "A bar split into 4; 3 parts shaded; predict the point 3/4 on the line."
    ]
@@ -141,7 +141,7 @@
     "arith.fractions"
    ],
    "book": [],
-   "gist": "Fractions written in tenths and hundredths.",
+   "gist": "Each place right of the decimal point is worth one tenth of the place before it: 0.37 = 3/10 + 7/100 = 37/100. Dividing turns a fraction into a decimal, e.g. 3/4 = 3 ÷ 4 = 0.75.",
    "probes": [
     "Zoom into the line between 0 and 1; predict where 0.35 sits."
    ]
@@ -155,7 +155,7 @@
     "arith.add"
    ],
    "book": [],
-   "gist": "Multiply before adding; brackets first.",
+   "gist": "Work out brackets first, then multiplication and division (left to right), then addition and subtraction (left to right). So 2 + 3 × 4 = 14, but (2 + 3) × 4 = 20.",
    "probes": [
     "Two machines compute 2+3×4 in different orders; predict which output is correct."
    ]
@@ -168,7 +168,7 @@
     "arith.multiply"
    ],
    "book": [],
-   "gist": "Repeated multiplication: a square, a cube, growth by a factor.",
+   "gist": "b^n means n copies of b multiplied together: 2^4 = 2 × 2 × 2 × 2 = 16. Adding 1 to n multiplies the result by b once more; b^2 is the area of a b-by-b square and b^3 the volume of a b-by-b-by-b cube.",
    "probes": [
     "A square of side 3 is drawn; predict how many unit tiles fill it."
    ]
@@ -182,7 +182,7 @@
     "arith.decimals"
    ],
    "book": [],
-   "gist": "The side of a square with a given area.",
+   "gist": "√A is the side of a square whose area is A: the number, not negative, that times itself gives A. So √49 = 7 because 7 × 7 = 49; most roots, like √2 ≈ 1.414, are not whole numbers.",
    "probes": [
     "A square of area 20 is shown; predict its side length with a slider."
    ]
@@ -195,7 +195,7 @@
     "arith.fractions"
    ],
    "book": [],
-   "gist": "Comparing amounts by division; scaling both keeps the ratio.",
+   "gist": "A ratio a : b means the first amount is a equal-size parts for every b such parts of the second. Scaling both by the same number keeps the ratio (2 : 3 = 4 : 6); to split a whole as a : b, cut it into a + b equal parts and give a to the first, b to the second.",
    "probes": [
     "A 2:3 recipe is doubled; predict the new amounts as bar heights."
    ]
@@ -209,7 +209,7 @@
     "arith.add"
    ],
    "book": [],
-   "gist": "The balance point of a set of numbers; weighted averages.",
+   "gist": "The mean of n numbers is their sum divided by n: (2 + 4 + 9) ÷ 3 = 5. It is the common height when bars are evened out, and the balance point of equal weights placed at those numbers on a line.",
    "probes": [
     "Weights hang on a ruler; predict where it balances."
    ]

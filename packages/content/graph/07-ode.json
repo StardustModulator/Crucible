@@ -9,7 +9,7 @@
     "algebra.functions"
    ],
    "book": [],
-   "gist": "A rule for how something changes, from which its future follows.",
+   "gist": "An equation linking an unknown function to its derivatives, such as ẋ = f(x, t) (a dot means d/dt). It gives the rate of change at every moment; with a starting value it fixes x(t) for later times.",
    "probes": [
     "Given ẋ = −x and a start, sketch x(t)."
    ]
@@ -23,7 +23,7 @@
     "arith.multiply"
    ],
    "book": [],
-   "gist": "Approximate the future by many small steps along the rate.",
+   "gist": "Approximate a solution of ẋ = f(x) by repeating x_(k+1) = x_k + h·f(x_k): move for a small time h along the current rate, then update the rate. Smaller steps give a more accurate path.",
    "probes": [
     "Take three steps by hand; place each new point."
    ]
@@ -37,7 +37,7 @@
     "calculus.exp-derivative"
    ],
    "book": [],
-   "gist": "Solutions grow or decay exponentially depending on the sign of a.",
+   "gist": "ẋ = a·x, with a a constant, has solution x(t) = e^(at)·x(0): it grows exponentially if a > 0, decays toward 0 if a < 0, and stays put if a = 0.",
    "probes": [
     "Slide a; predict whether x(t) blows up, stays or dies out."
    ]
@@ -51,7 +51,7 @@
     "calculus.multivariable"
    ],
    "book": [],
-   "gist": "An arrow at every point: a velocity map.",
+   "gist": "A rule that attaches an arrow f(x) to every point x. Read as velocities, ẋ = f(x) says a point at x moves with velocity f(x), like a leaf carried by flowing water.",
    "probes": [
     "Drop a leaf in a wind map; sketch its path."
    ]
@@ -65,7 +65,7 @@
     "ode.euler-steps"
    ],
    "book": [],
-   "gist": "Following the arrows for time t moves every point: a map of the plane.",
+   "gist": "The flow φ_t sends each starting point to where it lands after following the vector field for time t. It moves the whole space at once: φ_0 changes nothing and φ_s(φ_t(x)) = φ_(s+t)(x).",
    "probes": [
     "A blob is carried by the flow; predict its shape after time t."
    ]
@@ -80,7 +80,7 @@
     "linalg.eigen"
    ],
    "book": [],
-   "gist": "Linear systems are solved by x(t) = e^(At) x(0).",
+   "gist": "ẋ = Ax, with A a constant square matrix, is solved by x(t) = e^(At)·x(0). A real eigenvalue λ of A with eigenvector v (Av = λv) gives the straight-line solution x(t) = e^(λt)·v.",
    "probes": [
     "Given A, predict which of four phase pictures it makes."
    ]
@@ -93,7 +93,7 @@
     "ode.vector-fields"
    ],
    "book": [],
-   "gist": "Points where the velocity is zero: the system rests there.",
+   "gist": "A point x* where the vector field is zero, f(x*) = 0, so ẋ = 0 there: a system started exactly at x* stays there forever.",
    "probes": [
     "Mark every resting point in a vector field."
    ]
@@ -107,7 +107,7 @@
     "ode.equilibrium"
    ],
    "book": [],
-   "gist": "Position vs velocity plane: whole motions as curves.",
+   "gist": "A picture of the state plane, for example position x against velocity ẋ, with many solutions drawn as arrowed curves: each whole motion is one curve, and each equilibrium is a single dot.",
    "probes": [
     "A pendulum swings; sketch its curve in the position–velocity plane."
    ]
@@ -121,7 +121,7 @@
     "calculus.second-derivative"
    ],
    "book": [],
-   "gist": "ẍ = f(x, ẋ): rewrite as a first-order system of position and velocity.",
+   "gist": "An equation like ẍ = f(x, ẋ) becomes first-order by tracking position and velocity together: with v = ẋ, the state (x, v) obeys ẋ = v and v̇ = f(x, v).",
    "probes": [
     "A mass on a spring; predict its position-velocity loop."
    ]
@@ -135,7 +135,7 @@
     "trig.waves"
    ],
    "book": [],
-   "gist": "ẍ = −k x: a sine wave whose speed depends on k.",
+   "gist": "ẍ = −k·x with k > 0, like a mass on a spring, has solutions x(t) = A cos(√k t) + B sin(√k t): endless swings repeating every 2π/√k, faster for larger k.",
    "probes": [
     "Stiffen the spring; predict the new period."
    ]
@@ -149,7 +149,7 @@
     "ode.exponential"
    ],
    "book": [],
-   "gist": "Friction makes oscillations shrink exponentially.",
+   "gist": "Friction adds a term against the velocity, ẍ = −k·x − c·ẋ with c > 0. Light friction makes the swings shrink inside an envelope like e^(−ct/2); heavy friction makes x creep back to rest without swinging.",
    "probes": [
     "Add damping; sketch the decaying wave."
    ]
@@ -162,7 +162,7 @@
     "ode.flows"
    ],
    "book": [],
-   "gist": "For smooth systems, one start gives exactly one future; paths never cross.",
+   "gist": "If f in ẋ = f(x) is smooth, each starting point has exactly one solution, at least for a while. So two different solution curves can never cross, touch or split apart.",
    "probes": [
     "Two paths in a field: predict whether they can cross."
    ]
@@ -175,7 +175,7 @@
     "ode.equations"
    ],
    "book": [],
-   "gist": "When the rule itself changes with time (e.g. a moving target).",
+   "gist": "The rule depends on the clock as well as the state, ẋ = f(x, t), e.g. chasing a moving target. Then the same starting point, started at a different time, can follow a different path.",
    "probes": [
     "A target moves; predict the chaser's path."
    ]

@@ -20,7 +20,7 @@
      ]
     }
    ],
-   "gist": "A manipulator's dynamics is a nonlinear second-order ODE that turns joint actuator torques into joint accelerations; control is the inverse problem of finding torques for a wanted motion.",
+   "gist": "A manipulator's dynamics is a nonlinear second-order differential equation that turns the actuators' joint torques into joint accelerations; control runs it backwards, asking which torques will produce a wanted motion.",
    "probes": [
     "A one-joint arm in a horizontal plane gets a short torque pulse; sketch its joint angle over 2 s.",
     "Three torque profiles are shown; pick the one that brings the arm to rest at the marked angle."
@@ -44,7 +44,7 @@
      ]
     }
    ],
-   "gist": "A holonomic constraint is an algebraic relation among positions, g(r) = 0, such as a rod fixing the distance between two masses; it confines the state to a surface.",
+   "gist": "A holonomic constraint is an equation g(r) = 0 that involves only the particles' positions, never their velocities, such as a rigid rod fixing the distance between two masses; it keeps the positions on a level set of g.",
    "probes": [
     "Two masses joined by a rigid rod, one held fixed; paint where the other can be.",
     "Pick which of four rules (fixed distance, on a table, rolling without slip, on a wire) is not a position-only constraint."
@@ -68,7 +68,7 @@
      ]
     }
    ],
-   "gist": "Constraints act through forces along the gradient of g, normal to the allowed surface, with Lagrange-multiplier sizes just large enough to keep the motion tangent to it.",
+   "gist": "Each constraint gⱼ(r) = 0 pushes only along its gradient ∇gⱼ, perpendicular to the allowed surface, scaled by a Lagrange multiplier λⱼ just big enough to keep the motion on it: the applied forces satisfy F = M r̈ + Σⱼ λⱼ∇gⱼ, where M r̈ lists each particle's mass times its acceleration.",
    "probes": [
     "A bead slides on a curved wire; draw the direction of the wire's force on it at the marked point.",
     "A mass moves on a circle at rising speed; sketch the size of the constraint force over time."
@@ -141,7 +141,7 @@
      ]
     }
    ],
-   "gist": "The Lagrangian is kinetic minus potential energy, both written in generalized coordinates and their rates.",
+   "gist": "L(q, q̇) = T(q, q̇) − V(q): kinetic minus potential energy, both written in the generalized coordinates q and their rates q̇ (the potential energy depends on q alone).",
    "probes": [
     "A pendulum at a marked angle and speed; set L on a dial.",
     "Sketch L(t) for a frictionless swinging pendulum over one period."
@@ -166,7 +166,7 @@
      ]
     }
    ],
-   "gist": "The rule d/dt(∂L/∂q̇) − ∂L/∂q = Υ yields one equation of motion per generalized coordinate using only the energies, never the constraint forces.",
+   "gist": "With Υᵢ the generalized force on coordinate qᵢ, the rule d/dt(∂L/∂q̇ᵢ) − ∂L/∂qᵢ = Υᵢ gives one equation of motion per generalized coordinate, built from the energies alone with no constraint forces needed.",
    "probes": [
     "Given L for a cart on a spring, pick its equation of motion from four cards.",
     "A bead on a spinning hoop: sketch its angle over time after release, as predicted from L.",
@@ -322,7 +322,7 @@
      ]
     }
    ],
-   "gist": "Summing ½ρ‖ṗ + Ṙr‖² over a body splits into ½m‖ṗ‖² for its center plus a spin part ½ωᵀIω; the cross term vanishes because the frame sits at the mass center.",
+   "gist": "With the body frame at the mass center (position p, rotation R), body point r moves at ṗ + Ṙr; summing ½ρ‖ṗ + Ṙr‖² gives T = ½m‖ṗ‖² + ½ωᵀIω (ω the body angular velocity, I a fixed 3×3 matrix). The cross term drops out only because the frame sits at the mass center.",
    "probes": [
     "A wheel rolls along; set what fraction of its kinetic energy is spin.",
     "A bar slides and spins at once; sketch total kinetic energy as the spin slider grows."
@@ -379,7 +379,7 @@
      ]
     }
    ],
-   "gist": "Aligning the body frame with a body's principal (symmetry) axes makes the inertia tensor diagonal; spin about such an axis gives angular momentum along that same axis.",
+   "gist": "The principal axes are the perpendicular eigenvector directions of the symmetric inertia tensor; with the body frame along them I is diagonal, and a symmetric body's symmetry axes are among them. Spin about one gives angular momentum along that same axis.",
    "probes": [
     "A tilted box; drag the frame so the inertia matrix becomes diagonal.",
     "Pick which spin axis of an L-shaped block gives momentum parallel to spin."
@@ -403,7 +403,7 @@
      ]
     }
    ],
-   "gist": "A uniform bar with sides l, w, h has diagonal inertia such as m(w² + h²)/12: spin about an axis is resisted by the two dimensions across it.",
+   "gist": "A uniform box of mass m with sides l, w, h along x, y, z, framed at its center, has I = diag(m(w² + h²)/12, m(l² + h²)/12, m(l² + w²)/12): spin about an axis is resisted by the two side lengths across it.",
    "probes": [
     "A long thin bar; pick the axis with the smallest moment of inertia.",
     "Double the width w; set the new Ixx relative to the old.",
@@ -452,7 +452,7 @@
      ]
     }
    ],
-   "gist": "Stacking mI and I into a 6×6 block matrix M gives kinetic energy ½VᵇᵀMVᵇ for body velocity Vᵇ; M is symmetric and positive definite.",
+   "gist": "With the body frame at the mass center, the 6×6 block matrix M = [m·Id 0; 0 I] (Id the 3×3 identity, I the inertia tensor) gives kinetic energy T = ½(Vᵇ)ᵀMVᵇ for body velocity Vᵇ; M is symmetric and positive definite.",
    "probes": [
     "Given M and a body twist, set the kinetic energy on a dial.",
     "Pick which entries of M are nonzero for a frame at the mass center."
@@ -475,7 +475,7 @@
      ]
     }
    ],
-   "gist": "About a point offset by p from the mass center, the inertia grows by −m p̂² = m(‖p‖²I − ppᵀ), so an off-center axis always feels heavier than the parallel central one.",
+   "gist": "About a point offset by p from the mass center, the inertia tensor becomes I − m p̂² = I + m(‖p‖²·Id − ppᵀ), Id the identity; so an axis away from the center always has more inertia than the parallel axis through the center.",
    "probes": [
     "A rod spun about its end instead of its middle; set the new inertia as a multiple of the old.",
     "Slide the spin axis away from the center; sketch inertia versus offset."
@@ -506,7 +506,7 @@
      ]
     }
    ],
-   "gist": "Changing the body frame turns the 6×6 inertia into AdᵀMAd; away from the mass center its blocks couple translation with rotation, so M is block-diagonal only there.",
+   "gist": "Re-expressing a body's 6×6 inertia in a new body frame C gives M_c = Ad_(g_bc)ᵀ M_b Ad_(g_bc), with g_bc the pose of C seen from the old frame B; if C's origin is off the mass center, off-diagonal blocks couple translation with rotation.",
    "probes": [
     "Move the body frame off the mass center; paint the blocks of M that become nonzero.",
     "A bar pushed through a point off its center; pick whether it slides only, spins only, or both."
@@ -532,7 +532,7 @@
      ]
     }
    ],
-   "gist": "For a planar two-link arm T = ½θ̇ᵀM(θ)θ̇ with M = [[α + 2βc₂, δ + βc₂], [δ + βc₂, δ]]: the shoulder feels the most inertia when the elbow is straight.",
+   "gist": "For a planar two-link arm, T = ½θ̇ᵀM(θ)θ̇ with M = [[α + 2βc₂, δ + βc₂], [δ + βc₂, δ]], where c₂ = cos θ₂ and α, β, δ are positive constants set by the links' masses, lengths and inertias. Since β > 0, the shoulder's inertia α + 2βc₂ is largest when the elbow is straight (θ₂ = 0).",
    "probes": [
     "Sketch the shoulder's effective inertia M₁₁ as the elbow angle sweeps from −π to π.",
     "Elbow fixed, shoulder spun at 1 rad/s; set the kinetic energy.",
@@ -557,7 +557,7 @@
      ]
     }
    ],
-   "gist": "Lagrange's equations for the horizontal two-link arm give posture-dependent inertial terms plus velocity-product terms weighted by βsinθ₂, which together equal the joint torques.",
+   "gist": "For the two-link arm moving in a horizontal plane (no gravity), Lagrange's equations give M(θ)θ̈ plus velocity-product terms equal to the torques: −βs₂(2θ̇₁θ̇₂ + θ̇₂²) at the shoulder and +βs₂θ̇₁² at the elbow, where s₂ = sin θ₂.",
    "probes": [
     "The shoulder spins at constant speed with zero elbow torque; sketch the elbow angle over 1 s.",
     "Only the elbow is torqued from rest; draw which way the shoulder starts to turn.",
@@ -715,7 +715,7 @@
      ]
     }
    ],
-   "gist": "Stacking body-frame Newton and Euler gives one global six-dimensional law for a rigid body under a body wrench, needing no angle chart, unlike Lagrange with Euler angles.",
+   "gist": "Stacking the body-frame Newton and Euler equations gives one six-dimensional law, [m v̇ᵇ; I ω̇ᵇ] + [ωᵇ × m vᵇ; ωᵇ × I ωᵇ] = Fᵇ, for a body wrench Fᵇ at the mass center; it holds at every orientation, unlike Lagrange's equations with three angles.",
    "probes": [
     "A body wrench is applied to a resting block; draw its initial twist (linear and angular acceleration).",
     "Pick which of four motions a pure force through the center produces."
@@ -748,7 +748,7 @@
      ]
     }
    ],
-   "gist": "Rewriting the rigid-body equations with spatial velocity and spatial wrench gives an equivalent law in which the inertia moves with the body and translation still couples to rotation.",
+   "gist": "In the fixed frame the spatial wrench equals the rate of change of the spatial momentum M_s Vˢ, with M_s = Ad_(g⁻¹)ᵀ M Ad_(g⁻¹) (g the body's pose, M its constant body-frame inertia); unlike M, M_s generally changes as the body moves, and it mixes translation with rotation.",
    "probes": [
     "A spinning block drifts; pick which coordinates (body or spatial) keep its inertia matrix constant.",
     "Sketch a spatial-frame inertia entry over one revolution of the body."
@@ -771,7 +771,7 @@
      ]
     }
    ],
-   "gist": "The Newton–Euler equations can be written M V̇ᵇ + C Vᵇ = Fᵇ with M > 0 and Ṁ − 2C skew, the same structure the robot equations have.",
+   "gist": "The body-frame Newton–Euler equations take the form M V̇ᵇ + C Vᵇ = Fᵇ with M the constant, positive definite 6×6 inertia; since Ṁ = 0, choosing C skew (blocks m ω̂ᵇ and minus the hat of Iωᵇ) gives the same Ṁ − 2C skew structure robot arms have.",
    "probes": [
     "Pick which matrix C (two candidates) makes Ṁ − 2C skew for a spinning body.",
     "Set the power C Vᵇ · Vᵇ delivers for the given twist."
@@ -923,7 +923,7 @@
      ]
     }
    ],
-   "gist": "Expanding Lagrange's equations for L = ½θ̇ᵀMθ̇ − V writes every velocity-product force as Γᵢⱼₖθ̇ⱼθ̇ₖ, each Γ built from three partial derivatives of M.",
+   "gist": "For L = ½θ̇ᵀMθ̇ − V, Lagrange's equations become Σⱼ Mᵢⱼθ̈ⱼ + Σⱼₖ Γᵢⱼₖθ̇ⱼθ̇ₖ + ∂V/∂θᵢ = Υᵢ, where the Christoffel symbols Γᵢⱼₖ = ½(∂Mᵢⱼ/∂θₖ + ∂Mᵢₖ/∂θⱼ − ∂Mₖⱼ/∂θᵢ) set the velocity-product forces.",
    "probes": [
     "M depends only on θ₂; pick which Γᵢⱼₖ can be nonzero.",
     "Constant M; set the velocity-product force for any motion."
@@ -953,7 +953,7 @@
      ]
     }
    ],
-   "gist": "Velocity-product forces with θ̇ᵢ² are centrifugal and those with θ̇ᵢθ̇ⱼ (i ≠ j) Coriolis; they arise from non-inertial joint coordinates and vanish when the arm is still.",
+   "gist": "In Σ Γᵢⱼₖθ̇ⱼθ̇ₖ, terms with a squared rate θ̇ⱼ² are centrifugal and terms with a product θ̇ⱼθ̇ₖ (j ≠ k) are Coriolis; they appear because joint coordinates are measured on moving links, and they vanish when the arm is still.",
    "probes": [
     "Match each term (θ̇₁², θ̇₁θ̇₂, θ̈₁) to its name.",
     "Shoulder spinning, elbow free; draw which way the elbow is flung.",
@@ -984,7 +984,7 @@
      ]
     }
    ],
-   "gist": "Collecting Cᵢⱼ = ΣₖΓᵢⱼₖθ̇ₖ makes C(θ, θ̇)θ̇ the velocity-product force; other matrices give the same product, but this choice has a special skew structure.",
+   "gist": "Collecting Cᵢⱼ = ΣₖΓᵢⱼₖθ̇ₖ makes C(θ, θ̇)θ̇ the velocity-product force; other matrices give the same product, but this choice makes Ṁ − 2C skew-symmetric.",
    "probes": [
     "Given the Γ table and θ̇, set the entry C₁₂ on a dial.",
     "Two different C give the same Cθ̇; pick the one built from Christoffel symbols."
@@ -1048,7 +1048,7 @@
      ]
     }
    ],
-   "gist": "Other joint forces join gravity in N(θ, θ̇): viscous friction −βθ̇ᵢ opposes each joint's speed, and forces at the end-effector reach the joints through the Jacobian transpose.",
+   "gist": "−N(θ, θ̇) is every joint force besides the actuator torques: with gravity and viscous friction (a drag −βθ̇ᵢ opposing each joint's speed), Nᵢ = ∂V/∂θᵢ + βθ̇ᵢ; a force at the tool adds to the joints through the Jacobian transpose.",
    "probes": [
     "A joint coasts with viscous friction; sketch its speed over time.",
     "A weight hangs at the tip of a two-link arm; draw the torque arrows each joint must supply."
@@ -1204,7 +1204,7 @@
      ]
     }
    ],
-   "gist": "For the elbow arm the base joint decouples from the others (M₁₂ = M₁₃ = 0) and some link inertias never appear, because the joints cannot spin the links about those axes.",
+   "gist": "For the elbow arm, M₁₂ = M₁₃ = 0: the base joint's acceleration is inertially uncoupled from the other two joints (velocity-product terms still link them), and inertias like I_x1 never appear, since no joint spins link 1 about its x-axis.",
    "probes": [
     "Paint the zero entries of the elbow arm's 3×3 inertia matrix.",
     "Sketch M₁₁ as the shoulder lifts from horizontal to vertical.",
@@ -1229,7 +1229,7 @@
      ]
     }
    ],
-   "gist": "Aᵢⱼ, the adjoint of the inverse partial product from joint j+1 to i, carries joint j's twist into link i's view; the link Jacobian columns are Ad(g_slᵢ(0)⁻¹)Aᵢⱼξⱼ.",
+   "gist": "For i > j, Aᵢⱼ = Ad((e^(ξ̂ⱼ₊₁θⱼ₊₁)···e^(ξ̂ᵢθᵢ))⁻¹) (Aᵢᵢ = identity, Aᵢⱼ = 0 for i < j) moves joint j's twist past the joints up to i; column j of link i's body Jacobian is Ad(g_slᵢ(0)⁻¹)Aᵢⱼξⱼ.",
    "probes": [
     "Bend joint 2; place where joint 1's axis appears in link 3's frame.",
     "Pick which Aᵢⱼ is the identity and which are zero."
@@ -1259,7 +1259,7 @@
      ]
     }
    ],
-   "gist": "M′ᵢ = AdᵀMᵢAd with g_slᵢ(0)⁻¹ moves link i's inertia to the base frame at the home posture, so the arm's dynamics needs only twists and these constant matrices.",
+   "gist": "M′ᵢ = Ad(g_slᵢ(0)⁻¹)ᵀ Mᵢ Ad(g_slᵢ(0)⁻¹) re-expresses link i's 6×6 inertia in the base frame with the arm at its home posture; these constant matrices plus the joint twists determine the whole arm's dynamics.",
    "probes": [
     "A link sits off the base origin at home; paint the coupling blocks in its M′ᵢ.",
     "Slide the link farther out; sketch its reflected rotational inertia against distance."
@@ -1283,7 +1283,7 @@
      ]
     }
    ],
-   "gist": "Mᵢⱼ(θ) sums ξᵢᵀAₗᵢᵀM′ₗAₗⱼξⱼ over links l beyond both joints, so only outer links contribute and only the Aᵢⱼ depend on posture.",
+   "gist": "Mᵢⱼ(θ) = Σ ξᵢᵀAₗᵢᵀM′ₗAₗⱼξⱼ over links l from max(i, j) to n: only links moved by both joints i and j contribute, and only the Aₗᵢ, Aₗⱼ change with posture.",
    "probes": [
     "Four-joint arm: paint which links contribute to M₂₃.",
     "Pick which entry of M involves the fewest links."
@@ -1309,7 +1309,7 @@
      ]
     }
    ],
-   "gist": "Moving joint k changes Aₗⱼξⱼ by Aₗₖ[Aₖⱼξⱼ, ξₖ], so ∂M/∂θₖ and hence the Coriolis matrix come from Lie brackets of joint twists.",
+   "gist": "Turning joint k changes Aₗⱼξⱼ at the rate Aₗₖ[Aₖⱼξⱼ, ξₖ] when j ≤ k ≤ l, and not at all otherwise, so ∂M/∂θₖ, and with it the Coriolis matrix, comes from Lie brackets of joint twists.",
    "probes": [
     "Parallel joint axes vs crossing ones: pick which pair gives a zero bracket.",
     "Pick which joints' motion can change Aₗⱼξⱼ (k between j and l)."
@@ -1334,7 +1334,7 @@
      ]
     }
    ],
-   "gist": "For a SCARA arm the vertical slide is decoupled (mass m₄, gravity m₄g only), while the planar joints share inertia like α + β + 2γcosθ₂ and Coriolis terms from γsinθ₂.",
+   "gist": "In a SCARA arm the vertical slide θ₄ stands apart: its inertia is just m₄ and it alone feels gravity, m₄g. The horizontal joints couple, with shoulder inertia α + β + 2γ cos θ₂ (α, β, γ link constants) and Coriolis terms carrying γ sin θ₂.",
    "probes": [
     "Sketch M₁₁ of a SCARA arm as θ₂ sweeps a full turn.",
     "Pick the joint whose torque depends on gravity.",
