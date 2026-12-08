@@ -215,7 +215,7 @@ P.push(defineProbe<{ k: number; q: V2 }, V2>({
   },
   scene: ({ k, q }) => {
     const F = FLOWS[k]!, p1 = clP(F.phi(q, F.tau));
-    return scene2([-5.6, -2.8, 5.6, 2.8], grid(2), fieldEl(F.f, 'fixed', 1, 0.25, undefined, 0.6),
+    return scene2([-5.6, -2.8, 5.6, 2.8], grid(2), fieldEl(F.f, 'fixed', 1, undefined, undefined, 0.6),
       ...legEls(k, q, 0, F.tau, 'accent', 'f'), ...legEls(k, p1, 0, F.tau, 'accent', 'f'),
       pt(q, 'given', 'start', 7), txt([-4, 2.4], F.name, 'given', 17), txt([4, 2.4], 'then −f, −f', 'accent', 17));
   },
@@ -310,6 +310,14 @@ P.push(defineProbe<{ A: M2; B: M2; C: M2; q: V2; T1: V2; T2: V2 }, V2>({
 }));
 
 // ═════════════ bracket of scaled fields ═════════════
+/** βg drawn along the line through q in the f direction (where L_f β shows). */
+function betaRow(f: V2, g: V2, beta: (p: V2) => number, q: V2): El2[] {
+  const pts = [-3, -2, -1, 0, 1, 2, 3].map((k): V2 => (f[0] ? [k, q[1]] : [q[0], k]));
+  const mx = Math.max(...pts.map((p) => Math.abs(beta(p))), 1e-9), sc = Math.min(0.45, 1.4 / mx);
+  return [{ ...seg(pts[0]!, pts[6]!, 'accent', 1, true), opacity: 0.5 },
+    ...pts.filter((p) => Math.abs(beta(p)) > 1e-9).map((p) => arr(p, clP(addP(p, mulP(g, beta(p) * sc))), 'accent', undefined, 2.5)),
+    txt(addP(pts[6]!, f[0] ? [0.7, 0] : [0, 0.4]), 'βg', 'accent', 16)];
+}
 P.push(defineProbe<{ dir: 0 | 1; a: number; b: number; c: number; q: V2 }, V2>({
   id: 'nonholonomic.bracket-chain-rule/scaled-commuting', concept: 'nonholonomic.bracket-chain-rule', pattern: 'place-vector',
   prompt: 'f and g commute. Drag [f, βg].', difficulty: 3,
@@ -327,8 +335,8 @@ P.push(defineProbe<{ dir: 0 | 1; a: number; b: number; c: number; q: V2 }, V2>({
     const f: V2 = dir === 0 ? [1, 0] : [0, 1], g: V2 = dir === 0 ? [0, 1] : [1, 0];
     const beta = (p: V2) => a * p[0] + b * p[1] + c;
     return scene2([-7.2, -3.6, 7.2, 3.6], grid(2),
-      fieldEl(() => f, 'fixed', 1, 0.35, [-3.5, -3.2, 3.5, 3.2], 0.55),
-      fieldEl((p) => mulP(g, beta(p)), 'accent', 1, 0.3, [-3.5, -3.2, 3.5, 3.2]),
+      fieldEl(() => f, 'fixed', 1, 0.3, [-3.5, -3.2, 3.5, 3.2], 0.5),
+      ...betaRow(f, g, beta, q),
       pt(q, 'given', 'q', 7),
       txt([-5.6, 2.9], `f = ${vs(f)}`, 'given', 17), txt([-5.6, 2.2], `g = ${vs(g)}`, 'given', 17), txt([5.6, 2.9], `β = ${lin([[a, 'x'], [b, 'y']], c)}`, 'accent', 17));
   },
@@ -344,7 +352,7 @@ P.push(defineProbe<{ dir: 0 | 1; a: number; b: number; c: number; q: V2 }, V2>({
     return [
       [ring(q, 0.4), box([5.6, 2.9], 2.8, 0.6)],
       [nudge(q, q1, 'along f')],
-      [arr(q, addP(q, mulP(g, beta(q) * 0.3)), 'hint', undefined, 2.5), arr(q1, addP(q1, mulP(g, beta(q1) * 0.3)), 'hint', undefined, 2.5)],
+      [note(addP(q, f[0] ? [0.5, -0.55] : [0.9, 0.5]), `β = ${n(beta(q))}`, 14), note(addP(q1, f[0] ? [0.5, -0.55] : [0.9, 0.5]), `β = ${n(beta(q1))}`, 14), mark(q1)],
       [note([5.6, 2.2], '[f, βg] = (L_f β) g')],
     ];
   },
@@ -473,4 +481,664 @@ P.push(defineProbe<{ v: V2; q: V2; ax: 0 | 1 }, number>({
     { test: (p, { v, ax }) => p === v[1 - ax], hint: ({ ax }) => [note([5, -2.6], `α = ${ax === 0 ? 'x' : 'y'} reads ${ax === 0 ? 'x' : 'y'}-steps`)] },
     { test: (p, { v, ax }) => p === -v[ax], hint: () => [note([5, -2.6], 'which way does α grow?')] },
   ],
+}));
+
+// ═════════════ distributions ═════════════
+const zcol = (g: Mat): V3 => [g[0]![2]!, g[1]![2]!, g[2]![2]!];
+const tr3 = (g: Mat): V3 => [g[0]![3]!, g[1]![3]!, g[2]![3]!];
+const DQ: V3 = [0, 0, 0.9];
+const spanRot = (b: number, c: number) => mulM3(rotZ(c * D), rotY(b * D));
+function mulM3(A: number[][], B: number[][]): number[][] { return A.map((r) => B[0]!.map((_, j) => r.reduce((s, x, k) => s + x * B[k]![j]!, 0))); }
+const spanVecs = (b: number, c: number, t: number, ph: number): [V3, V3] => {
+  const R = spanRot(b, c);
+  return [clP3(mulV(R, [1.2 * Math.cos(t * D), 1.2 * Math.sin(t * D), 0])), clP3(mulV(R, [Math.cos((t + ph) * D), Math.sin((t + ph) * D), 0]))];
+};
+P.push(defineProbe<{ b: number; c: number; t: number; ph: number }, Mat>({
+  id: 'nonholonomic.distribution/span-plane', concept: 'nonholonomic.distribution', pattern: 'place-frame',
+  prompt: 'Tilt the plane so it holds both arrows.', difficulty: 2,
+  generate: (r) => ({ b: r.pick([30, 45, 60, 90]), c: r.pick([0, 45, 90, 135, 180, 225, 270, 315]), t: r.pick([0, 30, 60]), ph: r.pick([70, 90, 110]) }),
+  scene: ({ b, c, t, ph }) => {
+    const [g1, g2] = spanVecs(b, c, t, ph);
+    return scene3([
+      { k: 'floor', size: 4, step: 0.5 },
+      a3(DQ, add3(DQ, g1), 'accent', 'g₁'), a3(DQ, add3(DQ, g2), 'accent', 'g₂'), p3(DQ, 'given', 'q'),
+      t3([0, 0, 2.6], 'Δ_q = span{g₁, g₂}', 'given', 16),
+    ], { distance: 6.5, target: [0, 0, 0.9] });
+  },
+  widget: () => ({ k: 'frame3', start: homog(rotZ(0), DQ) }),
+  truth: ({ b, c }) => homog(spanRot(b, c), DQ),
+  judge: (p, { b, c }) => {
+    const nT = zcol(homog(spanRot(b, c), DQ)), nP = zcol(p), d = dst(tr3(p), DQ);
+    const ang = Math.acos(Math.min(1, Math.abs(dot(nT, nP)) / (norm(nP) || 1)));
+    return { ok: d <= 0.3 && ang <= 12 * D, err: d / 0.3 + ang / (12 * D) };
+  },
+  live: (_i, p) => [{ k: 'plane3', point: tr3(p), normal: zcol(p), size: 2.6, role: 'pred', opacity: 0.22 }],
+  reveal: ({ b, c }) => [{ k: 'plane3', point: DQ, normal: zcol(homog(spanRot(b, c), DQ)), size: 2.6, role: 'truth', opacity: 0.3 }, t3([0, 0, -0.4], 'plane of g₁, g₂', 'truth')],
+  hints: ({ b, c, t, ph }) => {
+    const [g1, g2] = spanVecs(b, c, t, ph);
+    return [
+      [ring3(DQ, 0.22)],
+      [{ k: 'axis3', point: DQ, dir: g1, length: 3.4, role: 'hint', solid: true, width: 2 }, note3(add3(DQ, mul3(g1, 1.35)), 'plane holds g₁')],
+      [{ k: 'axis3', point: DQ, dir: g2, length: 3.4, role: 'hint', solid: true, width: 2 }],
+      [{ k: 'segment3', a: add3(DQ, g1), b: add3(DQ, g2), role: 'hint', width: 3 }, note3(add3(DQ, mul3(add3(g1, g2), 0.6)), 'and this edge')],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => Math.abs(zcol(p)[2]) > 0.995, hint: () => [note3([0, 0, 2.2], 'turn it: still flat')] },
+    { test: (p, { b, c, t, ph }) => { const [g1, g2] = spanVecs(b, c, t, ph), z = zcol(p); return Math.abs(dot(z, normalize(g1))) > 0.97 || Math.abs(dot(z, normalize(g2))) > 0.97; }, hint: () => [note3([0, 0, 2.2], 'blue z is the normal')] },
+  ],
+}));
+
+const SLOPE_F: { lab: string; s: (x: number) => number }[] = [
+  { lab: 'g₂ = (0, 1, x)', s: (x) => x }, { lab: 'g₂ = (0, 1, x/2)', s: (x) => x / 2 }, { lab: 'g₂ = (0, 1, −x)', s: (x) => -x },
+  { lab: 'g₂ = (0, 1, −x/2)', s: (x) => -x / 2 }, { lab: 'g₂ = (0, 1, 1)', s: () => 1 }, { lab: 'g₂ = (0, 1, −1/2)', s: () => -0.5 },
+];
+P.push(defineProbe<{ k: number; x0: number; x1: number }, number>({
+  id: 'nonholonomic.distribution/move-point', concept: 'nonholonomic.distribution', pattern: 'set-value',
+  prompt: 'Set the plane’s slope at q₁.', difficulty: 3,
+  generate: (r) => {
+    const k = r.int(0, SLOPE_F.length - 1), x0 = r.pick([-1, 0]);
+    for (let t = 0; t < 30; t++) { const x1 = r.pick([-2, -1, 1, 2]); if (x1 !== x0 && SLOPE_F[k]!.s(x1) !== 0) return { k, x0, x1 }; }
+    return { k, x0, x1: 2 };
+  },
+  scene: ({ k, x0, x1 }) => {
+    const F = SLOPE_F[k]!, q0: V3 = [x0, 0, 1];
+    return scene3([
+      { k: 'floor', size: 6, step: 0.5 }, p3([x1, 0, 1], 'given', 'q₁', 0.09), { k: 'segment3', a: [x1, 0, 0], b: [x1, 0, 1], role: 'fixed', width: 1.5, dash: true },
+      patch3(q0, [1, 0, 0], [0, 1, F.s(x0)], 0.6, 'given', 2.5),
+      a3(q0, add3(q0, [0.9, 0, 0]), 'given', 'g₁'), a3(q0, add3(q0, clP3([0, 0.9, 0.9 * F.s(x0)])), 'accent', 'g₂'), p3(q0, 'given', 'q₀'),
+      t3([0, 0, 2.9], 'g₁ = (1, 0, 0)', 'given', 17), t3([0, 0, 2.5], F.lab, 'accent', 17), t3([0, 0, 2.1], 'slope = rise per y', 'fixed', 14),
+    ], { distance: 6, target: [0, 0, 1.2] });
+  },
+  widget: () => ({ k: 'value', min: -2, max: 2, step: 0.25, start: 0, display: 'slider' }),
+  truth: ({ k, x1 }) => SLOPE_F[k]!.s(x1),
+  live: ({ x1 }, p) => [patch3([x1, 0, 1], [1, 0, 0], [0, 1, p], 0.6, 'pred', 2.5)],
+  reveal: ({ k, x1 }) => { const s = SLOPE_F[k]!.s(x1), q1: V3 = [x1, 0, 1]; return [patch3(q1, [1, 0, 0], [0, 1, s], 0.6, 'truth', 3), a3(q1, add3(q1, clP3([0, 0.9, 0.9 * s])), 'truth', 'g₂(q₁)')]; },
+  hints: ({ k, x1 }) => {
+    const q1: V3 = [x1, 0, 1], lin = k < 4;
+    return [
+      [ring3(q1, 0.22)],
+      [note3([x1, 0, 1.6], 'g₂ at q₁')],
+      [{ k: 'axis3', point: q1, dir: [1, 0, 0], length: 1.6, role: 'hint', solid: true, width: 2 }],
+      [note3([x1, 0, 0.5], lin ? `x = ${n(x1)} here` : 'g₂ has no x')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k, x0, x1 }) => SLOPE_F[k]!.s(x0) !== SLOPE_F[k]!.s(x1) && Math.abs(p - SLOPE_F[k]!.s(x0)) < 0.13, hint: () => [note3([0, 0, 2.3], 'g₂ depends on x')] },
+    { test: (p, { k, x1 }) => Math.abs(p + SLOPE_F[k]!.s(x1)) < 0.13, hint: () => [note3([0, 0, 2.3], 'check the sign of x')] },
+  ],
+}));
+P.push(defineProbe<{ v: 0 | 1; a: number }, number>({
+  id: 'nonholonomic.regular-distribution/dimension-drop', concept: 'nonholonomic.regular-distribution', pattern: 'place-point',
+  prompt: 'Where does dim Δ drop to 1?', difficulty: 2,
+  generate: (r) => ({ v: r.pick([0, 1] as const), a: r.int(-4, 4) }),
+  scene: ({ v, a }) => {
+    const g2 = (p: V2): V2 => (v === 0 ? [(p[0] - a) / 2, (p[0] - a) / 2] : [1, (p[0] - a) / 2]);
+    const xm = a === 0 ? 'x' : a > 0 ? `x − ${a}` : `x + ${-a}`;
+    return scene2([-7.4, -3.7, 7.4, 3.7], grid(2),
+      fieldEl(() => [1, 0], 'fixed', 1, 0.45, [-6.5, -3, 6.5, 3], 0.7), fieldEl(g2, 'accent', 1, 0.45, [-6.5, -3, 6.5, 3]),
+      txt([-5.3, 3.35], 'g₁ = (1, 0)', 'given', 16), txt([0, 3.35], v === 0 ? `g₂ = ½(${xm}, ${xm})` : `g₂ = (1, ½(${xm}))`, 'accent', 16),
+      txt([5.3, 3.35], 'Δ = span{g₁, g₂}', 'given', 16));
+  },
+  widget: () => ({ k: 'value', min: -6, max: 6, step: 1, start: -6, display: 'numberline' }),
+  truth: ({ a }) => a,
+  live: (_i, p) => [{ ...seg([p, -3.3], [p, 3], 'pred', 1.5, true), opacity: 0.7 }],
+  reveal: ({ v, a }) => [seg([a, -3.3], [a, 3], 'truth', 2.5, true), truthPoint([a, 0], 'dim 1'), truthText([a + (a > 3 ? -1.8 : 1.8), -2.6], v === 0 ? 'g₂ = 0' : 'g₂ ∥ g₁', 17)],
+  hints: ({ a }) => [
+    [box([0, 3.35], 4.8, 0.6)],
+    [note([0, -3.3], 'parallel or zero?')],
+    [bracket(Math.max(-6, a - 1), Math.min(6, a + 1), 0)],
+    [note([-5, -3.3], `det = ½(${a === 0 ? 'x' : a > 0 ? `x − ${a}` : `x + ${-a}`})`)],
+  ],
+  misconceptions: [
+    { test: (p, { a }) => a !== 0 && p === -a, hint: () => [note([5, -3.3], 'solve x − a = 0')] },
+    { test: (p, { a }) => p !== a, hint: ({ v }) => [note([5, -2.7], v === 0 ? 'where does g₂ vanish?' : 'where is g₂ flat?')] },
+  ],
+}));
+
+/** Planar distributions for the regularity cards. */
+const REG_POOL: { lab: string; gs: ((p: V2) => V2)[] }[] = [
+  { lab: '(1, 0), (0, 1)', gs: [() => [1, 0], () => [0, 1]] },
+  { lab: '(1, 0), (0, x)', gs: [() => [1, 0], (p) => [0, p[0]]] },
+  { lab: '(1, 0), (0, 1 + x²)', gs: [() => [1, 0], (p) => [0, 1 + p[0] * p[0]]] },
+  { lab: '(1, 0), (x, x)', gs: [() => [1, 0], (p) => [p[0], p[0]]] },
+  { lab: '(1, 0), (y, 0)', gs: [() => [1, 0], (p) => [p[1], 0]] },
+  { lab: '(1, y), (0, 1)', gs: [(p) => [1, p[1]], () => [0, 1]] },
+  { lab: '(x, y)', gs: [(p) => [p[0], p[1]]] },
+  { lab: '(1, 0), (1, y)', gs: [() => [1, 0], (p) => [1, p[1]]] },
+  { lab: '(cos x, sin x)', gs: [(p) => [Math.cos(p[0]), Math.sin(p[0])]] },
+];
+const REG_OK = REG_POOL.map(({ gs }) => {
+  const ranks = new Set<number>();
+  for (let x = -2; x <= 2.001; x += 0.5) for (let y = -2; y <= 2.001; y += 0.5) ranks.add(rankOf(gs.map((g) => [...g([x, y])])));
+  return ranks.size === 1;
+});
+const pick4 = (r: Rng, ok: boolean[], m = 4): number[] => {
+  for (let t = 0; t < 100; t++) {
+    const ks = r.shuffle(ok.map((_, i) => i)).slice(0, m);
+    const good = ks.filter((k) => ok[k]).length;
+    if (good >= 1 && good <= m - 1) return ks;
+  }
+  return [ok.indexOf(true), ok.indexOf(false), ...ok.map((_, i) => i).filter((i) => i !== ok.indexOf(true) && i !== ok.indexOf(false))].slice(0, m);
+};
+P.push(defineProbe<{ ks: number[] }, number[]>({
+  id: 'nonholonomic.regular-distribution/pick-regular', concept: 'nonholonomic.regular-distribution', pattern: 'pick-picture',
+  prompt: 'Pick every Δ with the same dimension everywhere.', difficulty: 2,
+  generate: (r) => ({ ks: pick4(r, REG_OK) }),
+  scene: () => scene2([-7, -3.2, 7, 3.2],
+    arr([-4.5, -0.5], [-2.8, 0.3], 'given', undefined, 3), arr([-4.5, -0.5], [-4.1, 1.3], 'accent', undefined, 3), pt([-4.5, -0.5]), txt([-4.2, -1.6], 'dim 2', 'given', 20),
+    arr([0, -0.5], [1.6, -0.5], 'given', undefined, 3), arr([0, -0.2], [1.1, -0.2], 'accent', undefined, 3), pt([0, -0.5]), txt([0.7, -1.6], 'dim 1', 'given', 20),
+    pt([4.5, -0.5]), arr([4.5, -0.5], [6, -0.5], 'given', undefined, 3), txt([5.2, -1.6], 'dim 1 (g₂ = 0)', 'given', 16),
+    txt([0, 2.4], 'regular: same dim', 'given', 22)),
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map((k) => {
+    const E = REG_POOL[k]!, cx = -2.2;
+    return card([-4.7, -2.5, 4.7, 2.5], rect(cx - 2.4, -2.4, cx + 2.4, 2.4, 'fixed', false),
+      ...E.gs.map((g, j) => fieldEl((p) => g([p[0] - cx, p[1]]), j === 0 ? 'given' : 'accent', 1, 0.3, [cx - 2, -2, cx + 2, 2])),
+      txt([2.5, 0], E.lab, 'given', 17));
+  }) }),
+  truth: ({ ks }) => ks.map((k, i) => (REG_OK[k] ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [truthText([0, -2.6], ks.map((k) => (REG_OK[k] ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [box([0, 2.4], 9, 0.8)],
+    [note([0, -2.6], 'find a collapse point')],
+    [note([-4.5, 1.9], 'look at x = 0, y = 0', 15)],
+    [note([4.5, 1.9], 'single field: zero?', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => ks.some((k, i) => k === 4 && !p.includes(i)), hint: () => [note([0, -2.6], 'dim 1 everywhere is regular')] },
+    { test: (p, { ks }) => ks.some((k, i) => (k === 1 || k === 3) && p.includes(i)), hint: () => [note([0, -2.6], 'at x = 0 g₂ collapses')] },
+  ],
+}));
+
+// ═════════════ involutive ═════════════
+interface Pair3 { l1: string; l2: string; g1: Fld; g2: Fld }
+const INV_A: Pair3[] = [
+  { l1: '(1, 0, 0)', l2: '(0, 1, x)', g1: () => [1, 0, 0], g2: (q) => [0, 1, q[0]!] },
+  { l1: '(1, 0, 0)', l2: '(0, 1, −x)', g1: () => [1, 0, 0], g2: (q) => [0, 1, -q[0]!] },
+  { l1: '(1, 0, 0)', l2: '(0, 1, y)', g1: () => [1, 0, 0], g2: (q) => [0, 1, q[1]!] },
+  { l1: '(1, 0, 0)', l2: '(0, 1, 1)', g1: () => [1, 0, 0], g2: () => [0, 1, 1] },
+  { l1: '(1, 0, y)', l2: '(0, 1, 0)', g1: (q) => [1, 0, q[1]!], g2: () => [0, 1, 0] },
+  { l1: '(1, 0, y)', l2: '(0, 1, x)', g1: (q) => [1, 0, q[1]!], g2: (q) => [0, 1, q[0]!] },
+  { l1: '(1, 0, −y)', l2: '(0, 1, x)', g1: (q) => [1, 0, -q[1]!], g2: (q) => [0, 1, q[0]!] },
+];
+const brAt = (E: Pair3, q: V3): V3 => clP3(brk(E.g1, E.g2)([...q]));
+P.push(defineProbe<{ k: number; q: V3 }, V3>({
+  id: 'nonholonomic.involutive/bracket-leaves', concept: 'nonholonomic.involutive', pattern: 'place-point',
+  prompt: 'Drag the tip of [g₁, g₂] at q.', difficulty: 3,
+  generate: (r) => ({ k: r.int(0, INV_A.length - 1), q: [r.int(-1, 1), r.int(-1, 1), 1] }),
+  scene: ({ k, q }) => {
+    const E = INV_A[k]!, a = E.g1([...q]), b = E.g2([...q]);
+    return scene3([
+      { k: 'floor', size: 5, step: 0.5 },
+      { k: 'plane3', point: q, normal: normal3(a, b), size: 2.4, role: 'fixed', opacity: 0.16 },
+      patch3(q, a, b, 0.7, 'given', 2),
+      a3(q, add3(q, clP3(a)), 'given', 'g₁'), a3(q, add3(q, clP3(b)), 'accent', 'g₂'), p3(q, 'given', 'q'),
+      t3([q[0], q[1] - 2, 2.9], `g₁ = ${E.l1}`, 'given', 16), t3([q[0], q[1] - 2, 2.55], `g₂ = ${E.l2}`, 'accent', 16),
+    ], { distance: 7, target: [q[0], q[1], 1.2] });
+  },
+  widget: ({ q }) => ({ k: 'point3', start: add3(q, [0.6, 0.6, 0.6]) }),
+  truth: ({ k, q }) => clP3(add3(q, brAt(INV_A[k]!, q))),
+  tolerance: 0.25,
+  live: ({ q }, p) => (dst(p, q) < 0.05 ? [] : [a3(q, p as V3, 'pred', undefined, 2.5)]),
+  reveal: ({ k, q }) => {
+    const b = brAt(INV_A[k]!, q);
+    return norm(b) < 1e-6 ? [p3(q, 'truth', '[g₁, g₂] = 0', 0.1), t3(add3(q, [0, 0, -0.5]), 'involutive here', 'truth')]
+      : [a3(q, add3(q, b), 'truth', '[g₁, g₂]'), t3(add3(q, [0, 0, -0.5]), 'leaves the plane', 'truth')];
+  },
+  hints: ({ k, q }) => {
+    const E = INV_A[k]!, q1 = add3(q, [0.8, 0, 0]), Dg2g1 = clP3(mulV(jacN(E.g2, [...q]), E.g1([...q])));
+    return [
+      [ring3(q, 0.22)],
+      [note3(add3(q, [0, 0, 1.4]), 'g₂ along g₁')],
+      [a3(q1, add3(q1, clP3(E.g2([...q1]))), 'hint', 'g₂ further on', 2.5)],
+      [note3([q[0], q[1] - 2, 2.2], `(∂g₂/∂q)g₁ = ${vs(Dg2g1)}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k, q }) => { const b = brAt(INV_A[k]!, q); return norm(b) > 0.1 && dst(p, sub3(q, b)) < 0.25; }, hint: ({ q }) => [note3(add3(q, [0, 0, 1.8]), 'order: (∂g₂)g₁ − (∂g₁)g₂')] },
+    { test: (p, { k, q }) => norm(brAt(INV_A[k]!, q)) > 0.1 && dst(p, q) < 0.25, hint: ({ q }) => [note3(add3(q, [0, 0, 1.8]), 'g₂ tilts along g₁')] },
+    { test: (p, { k, q }) => norm(brAt(INV_A[k]!, q)) < 0.1 && dst(p, q) >= 0.25, hint: ({ q }) => [note3(add3(q, [0, 0, 1.8]), 'nothing changes here: zero')] },
+  ],
+}));
+
+const INV_B: Pair3[] = [
+  ...INV_A,
+  { l1: '(1, 0, 0)', l2: '(0, 0, 1)', g1: () => [1, 0, 0], g2: () => [0, 0, 1] },
+  { l1: '(0, 1, 0)', l2: '(1, 0, y)', g1: () => [0, 1, 0], g2: (q) => [1, 0, q[1]!] },
+  { l1: '(1, 0, x)', l2: '(0, 1, 0)', g1: (q) => [1, 0, q[0]!], g2: () => [0, 1, 0] },
+];
+const SAMPLE3: V3[] = [[0.3, -0.7, 0.2], [-1.1, 0.4, 0.5], [0.8, 1.2, -0.3], [1.5, -1.3, 0.9]];
+const INV_OK = INV_B.map((E) => SAMPLE3.every((q) => rankOf([E.g1([...q]), E.g2([...q]), brk(E.g1, E.g2)([...q])]) <= 2));
+const PCAM: Cam = { az: 55, el: 20, o: [0, 0.3], s: 1.05 };
+const CARD_PTS: V3[] = [-1.2, 0, 1.2].flatMap((x) => [-1.2, 0, 1.2].map((y): V3 => [x, y, 0]));
+const planeCard = (E: Pair3, lab = true): Scene2 => card([-3.6, -2.1, 3.6, 1.9], ...planeField(E.g1, E.g2, PCAM, 'accent', 0.36, CARD_PTS), lab ? txt([0, -1.75], `${E.l1}, ${E.l2}`, 'given', 15) : null);
+P.push(defineProbe<{ ks: number[] }, number[]>({
+  id: 'nonholonomic.involutive/pick-involutive', concept: 'nonholonomic.involutive', pattern: 'pick-picture',
+  prompt: 'Pick every involutive plane field.', difficulty: 3,
+  generate: (r) => ({ ks: pick4(r, INV_OK) }),
+  scene: () => {
+    const c: Cam = { ...CAM, o: [0, -0.2], s: 1.6 };
+    return scene2([-6.6, -3, 6.6, 3],
+      patch([0, 0, 0], [1, 0, 0], [0, 1, 0], 1, c, 'fixed'),
+      { k: 'arrow', from: prj([0, 0, 0], c), to: prj([1.1, 0, 0], c), role: 'given', width: 3, label: 'g₁' },
+      { k: 'arrow', from: prj([0, 0, 0], c), to: prj([0, 1.1, 0], c), role: 'given', width: 3, label: 'g₂' },
+      { k: 'arrow', from: prj([0, 0, 0], c), to: prj([0.3, 0.2, 1.1], c), role: 'accent', width: 3, label: '[g₁, g₂] ?' },
+      txt([-4.4, 2.4], 'involutive:', 'given', 20), txt([-4.4, 1.7], 'bracket stays in Δ', 'given', 18));
+  },
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map((k) => planeCard(INV_B[k]!)) }),
+  truth: ({ ks }) => ks.map((k, i) => (INV_OK[k] ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [truthText([4.4, -2.4], ks.map((k) => (INV_OK[k] ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [note([4.4, 2.4], 'compute [g₁, g₂]')],
+    [note([4.4, 1.7], 'constant fields: 0')],
+    [note([4.4, 1.0], 'z-part must cancel')],
+    [note([4.4, 0.3], 'twisting planes fail')],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => ks.some((k, i) => k === 0 && !p.includes(i)), hint: () => [note([-4.4, -2.4], 'flat planes: bracket 0')] },
+    { test: (p, { ks }) => ks.some((k, i) => (k === 0 || k === 1) && p.includes(i) && !INV_OK[k]), hint: () => [note([-4.4, -2.4], '(0,1,x) twists along x')] },
+  ],
+}));
+
+// ═════════════ involutive closure ═════════════
+const VEH: { name: string; n: number; add: number; fl: string }[] = [
+  { name: 'unicycle', n: 3, add: 1, fl: 'drive, turn' },
+  { name: 'car', n: 4, add: 2, fl: 'drive, steer' },
+  { name: 'puck', n: 2, add: 0, fl: 'push x, push y' },
+  { name: 'rail puck', n: 3, add: 0, fl: 'slide x, spin' },
+];
+const vehEls = (v: number, c: V2, t: number, role: Role = 'given'): El2[] => {
+  if (v === 0) return [wheelTop(c, t, role, 0.7, 0.2), arr(c, addP(c, mulP(u2(t), 1.6)), 'accent', 'drive', 3), ...curl(c, 1, t + 40, t + 140, 'accent', 'turn'), txt(addP(c, [0, -1.6]), 'wheel, top view', 'fixed', 14)];
+  if (v === 1) { const f = addP(c, mulP(u2(t), 1.2)); return [...carTop(c, t, 25, role), arr(c, addP(c, mulP(u2(t), -1.4)), 'accent', 'drive', 3), ...curl(f, 0.55, t + 70, t + 160, 'accent', 'steer')]; }
+  if (v === 2) return [circ(c, 0.45, role, true), arr(c, addP(c, [1.5, 0]), 'accent', 'x', 3), arr(c, addP(c, [0, 1.5]), 'accent', 'y', 3)];
+  return [seg(addP(c, [-2.5, 0]), addP(c, [2.5, 0]), 'fixed', 2), circ(c, 0.45, role, true), seg(c, addP(c, mulP(u2(t), 0.45)), 'fixed', 2), arr(addP(c, [0, -0.7]), addP(c, [1.5, -0.7]), 'accent', 'slide x', 3), ...curl(c, 0.75, 40, 140, 'accent', 'spin')];
+};
+P.push(defineProbe<{ v: number; t: number }, number>({
+  id: 'nonholonomic.involutive-closure/new-directions', concept: 'nonholonomic.involutive-closure', pattern: 'count',
+  prompt: 'How many new directions does the closure add?', difficulty: 3,
+  generate: (r) => ({ v: r.pick([0, 0, 1, 1, 2, 3]), t: r.pick([0, 20, 35, -20]) }),
+  scene: ({ v, t }) => scene2([-6.6, -3.2, 6.6, 3.2], ...vehEls(v, [-1.2, -0.3], t),
+    txt([3.9, 2.2], `state in R^${VEH[v]!.n}`, 'given', 20), txt([3.9, 1.4], `Δ = span{${VEH[v]!.fl}}`, 'accent', 17), txt([3.9, 0.6], 'dim Δ = 2', 'given', 17)),
+  widget: () => ({ k: 'count', max: 4, start: 3 }),
+  truth: ({ v }) => VEH[v]!.add,
+  reveal: ({ v }) => [truthText([3.9, -1.2], VEH[v]!.add === VEH[v]!.n - 2 ? `closure: all R^${VEH[v]!.n}` : 'closure = Δ', 20), truthText([3.9, -2.0], `+${VEH[v]!.add} new`, 20)],
+  hints: ({ v, t }) => {
+    const c: V2 = [-1.2, -0.3];
+    const h4: El2[] = v === 0 ? [arr(c, addP(c, mulP(u2(t - 90), 1.5)), 'hint', '[drive, turn]', 2.5)]
+      : v === 1 ? [...curl(c, 1.9, t - 30, t + 30, 'hint', 'heading turns'), note([3.9, -2.8], 'then: bracket again')]
+      : [note([3.9, -2.8], 'constant fields: [f, g] = 0')];
+    return [
+      [ring(c, 1.7)],
+      [note([3.9, -0.4], 'bracket until stuck')],
+      [note([3.9, -1.2], `between 0 and ${VEH[v]!.n - 2}`)],
+      h4,
+    ];
+  },
+  misconceptions: [
+    { test: (p, { v }) => v === 1 && p === 1, hint: () => [note([3.9, -2.2], 'bracket again: one more')] },
+    { test: (p, { v }) => VEH[v]!.add === 0 && p > 0, hint: () => [note([3.9, -2.2], 'these flows commute')] },
+  ],
+}));
+
+const CL_POOL = INV_B.filter((_, i) => i !== 3); // drop the constant-tilt plane (looks like the flat one)
+const CL_OK = CL_POOL.map((E) => SAMPLE3.every((q) => rankOf([E.g1([...q]), E.g2([...q]), brk(E.g1, E.g2)([...q])]) <= 2));
+const cubeCard = (): Scene2 => {
+  const c: Cam = { ...PCAM, s: 1 }, P8 = (x: number, y: number, z: number) => prj([x, y, z], c);
+  return card([-3.6, -2.1, 3.6, 1.9],
+    poly([P8(1, -1, -1), P8(1, 1, -1), P8(1, 1, 1), P8(1, -1, 1)], 'accent', true, 1.5, true),
+    poly([P8(-1, -1, 1), P8(1, -1, 1), P8(1, 1, 1), P8(-1, 1, 1)], 'accent', true, 1.5, true),
+    poly([P8(-1, 1, -1), P8(1, 1, -1), P8(1, 1, 1), P8(-1, 1, 1)], 'accent', true, 1.5, true));
+};
+P.push(defineProbe<{ k: number; other: number; order: number[] }, number>({
+  id: 'nonholonomic.involutive-closure/closure-picture', concept: 'nonholonomic.involutive-closure', pattern: 'pick-picture',
+  prompt: 'Which picture is the closure of Δ?', difficulty: 3,
+  generate: (r) => {
+    const goods = CL_OK.map((o, i) => (o ? i : -1)).filter((i) => i >= 0), bads = CL_OK.map((o, i) => (o ? -1 : i)).filter((i) => i >= 0);
+    const k = r() < 0.6 ? r.pick(goods) : r.pick(bads);
+    let other = r.pick(goods); for (let t = 0; t < 20 && other === k; t++) other = r.pick(CL_POOL.map((_, i) => i));
+    if (other === k) other = (k + 1) % CL_POOL.length;
+    return { k, other, order: r.shuffle([0, 1, 2, 3]) };
+  },
+  scene: ({ k }) => {
+    const E = CL_POOL[k]!, c: Cam = { ...PCAM, o: [-2.6, 0.2], s: 1.5 };
+    return scene2([-7, -3.3, 7, 3.3], ...planeField(E.g1, E.g2, c, 'accent', 0.42, CARD_PTS), ...axes3({ ...c, o: [-5.6, -2.2] }, 0.8),
+      txt([3.8, 1.6], `g₁ = ${E.l1}`, 'given', 18), txt([3.8, 0.9], `g₂ = ${E.l2}`, 'given', 18), txt([3.8, -0.1], 'Δ = span{g₁, g₂}', 'accent', 18));
+  },
+  widget: ({ k, other, order }) => {
+    const E = CL_POOL[k]!, cards = [planeCard(E, false), cubeCard(),
+      card([-3.6, -2.1, 3.6, 1.9], ...lineField(E.g1, PCAM, 'accent', 0.4, CARD_PTS)), planeCard(CL_POOL[other]!, false)];
+    return { k: 'choice', options: order.map((j) => cards[j]!) };
+  },
+  truth: ({ k, order }) => order.indexOf(CL_OK[k] ? 0 : 1),
+  reveal: ({ k }) => [truthText([3.8, -1.4], CL_OK[k] ? 'closure = Δ' : 'closure: all R³', 22), truthText([3.8, -2.2], CL_OK[k] ? 'already involutive' : 'bracket leaves Δ', 16)],
+  hints: ({ k }) => {
+    const E = CL_POOL[k]!, q: V3 = [0, 0, 0], b = brk(E.g1, E.g2)([...q]), c: Cam = { ...PCAM, o: [-2.6, 0.2], s: 1.5 };
+    return [
+      [box([3.8, 1.25], 4.6, 1.4)],
+      [note([3.8, -1.0], 'add every bracket')],
+      [note([3.8, -1.7], `[g₁, g₂] = ${vs(b)}`)],
+      [norm(b) < 1e-6 ? note([-2.6, 2.6], 'nothing new appears') : { k: 'arrow', from: prj(q, c), to: prj(add3(q, clP3(normalize(b))), c), role: 'hint', width: 3, label: '[g₁, g₂]' }],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k, order }) => !CL_OK[k] && order[p] === 0, hint: () => [note([3.8, -2.6], 'the bracket points out')] },
+    { test: (p, { k, order }) => !!CL_OK[k] && order[p] === 1, hint: () => [note([3.8, -2.6], 'brackets add nothing new')] },
+  ],
+}));
+
+// ═════════════ one field is always involutive ═════════════
+/** Arrows h(p)·f along the f-line through q, shifted sideways by `off`. */
+function rowArrows(f: V2, h: (p: V2) => number, q: V2, off: number, role: Role, label: string): El2[] {
+  const side = perpP(f), pts = [-3, -2, -1, 0, 1, 2, 3].map((k): V2 => addP(f[0] ? [k, q[1]] : [q[0], k], mulP(side, off)));
+  const mx = Math.max(...pts.map((p) => Math.abs(h(p))), 1e-9), sc = Math.min(0.5, 0.85 / mx);
+  return [...pts.filter((p) => Math.abs(h(p)) > 1e-9).map((p) => arr(p, clP(addP(p, mulP(f, h(p) * sc))), role, undefined, 2.5)), txt(addP(pts[6]!, f[0] ? [0.75, 0] : [0, 0.45]), label, role, 16)];
+}
+interface OneI { dir: 0 | 1; kind: 0 | 1 | 2; a: number; b: number; c: number; q: V2 }
+const oneS = (i: OneI, p: V2) => (i.dir === 0 ? p[0] : p[1]);
+const oneAl = (i: OneI, p: V2) => (i.kind === 0 ? i.a : i.kind === 1 ? i.a * oneS(i, p) : oneS(i, p));
+const oneBe = (i: OneI, p: V2) => (i.kind === 0 ? i.b * oneS(i, p) : i.kind === 1 ? i.b : oneS(i, p) + i.c);
+const oneCoef = (i: OneI) => (i.kind === 0 ? i.a * i.b : i.kind === 1 ? -i.a * i.b : -i.c);
+const oneTruth = (i: OneI) => { const base = i.dir === 0 ? 0 : Math.PI / 2, t = oneCoef(i) > 0 ? base : base + Math.PI; return cl(Math.atan2(Math.sin(t), Math.cos(t))); };
+P.push(defineProbe<OneI, number>({
+  id: 'nonholonomic.one-dim-involutive/bracket-direction', concept: 'nonholonomic.one-dim-involutive', pattern: 'set-angle',
+  prompt: 'Which way does [αf, βf] point?', difficulty: 3,
+  generate: (r) => ({ dir: r.pick([0, 1] as const), kind: r.pick([0, 1, 2] as const), a: r.pick([1, 2, -1]), b: r.pick([1, 2, -1, 3]), c: r.pick([1, 2, -1, -2]), q: [r.int(-2, 2), r.int(-1, 1)] }),
+  scene: (i) => {
+    const f: V2 = i.dir === 0 ? [1, 0] : [0, 1], s = i.dir === 0 ? 'x' : 'y';
+    const al = i.kind === 0 ? n(i.a) : i.kind === 1 ? signed(i.a, s) : s, be = i.kind === 0 ? signed(i.b, s) : i.kind === 1 ? n(i.b) : lin([[1, s]], i.c);
+    return scene2([-7.4, -3.7, 7.4, 3.7], grid(2),
+      ...rowArrows(f, (p) => oneAl(i, p), i.q, -0.3, 'fixed', 'αf'), ...rowArrows(f, (p) => oneBe(i, p), i.q, 0.3, 'accent', 'βf'),
+      pt(i.q, 'given', 'q', 7),
+      txt([-5.6, 3.1], `f = ${vs(f)}`, 'given', 18), txt([-5.6, 2.4], `α = ${al}`, 'given', 18), txt([-5.6, 1.7], `β = ${be}`, 'accent', 18));
+  },
+  widget: ({ q }) => ({ k: 'angle', center: q, radius: 1.6 }),
+  truth: (i) => oneTruth(i),
+  reveal: (i) => [truthArrow(i.q, clP(addP(i.q, mulP(u2(oneTruth(i) / D), 1.9))), '[αf, βf]'), truthText([5.4, -3.1], `= (${n(oneCoef(i))}) f`, 20)],
+  hints: (i) => {
+    const f: V2 = i.dir === 0 ? [1, 0] : [0, 1], first = oneAl(i, i.q) * (i.kind === 0 ? i.b : i.kind === 1 ? 0 : 1);
+    return [
+      [box([-5.6, 2.4], 3, 2)],
+      [note([5.4, 3.1], 'a multiple of f')],
+      [seg(clP(addP(i.q, mulP(f, -3))), clP(addP(i.q, mulP(f, 3))), 'hint', 1.8, true)],
+      [note([5.4, 2.4], `α L_f β = ${n(cl(first))}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => Math.abs(angleDiffR(p, oneTruth(i)) - Math.PI / 2) < 0.35, hint: () => [note([5.4, -2.4], 'it stays along f')] },
+    { test: (p, i) => angleDiffR(p, oneTruth(i)) > Math.PI - 0.35, hint: () => [note([5.4, -2.4], 'sign: α L_fβ − β L_fα')] },
+  ],
+}));
+function angleDiffR(a: number, b: number) { const d = Math.atan2(Math.sin(a - b), Math.cos(a - b)); return Math.abs(d); }
+
+const ONE_F: { lab: string; f: (p: V2) => V2; curve: (q: V2) => (s: number) => V2; range: [number, number]; circle?: boolean }[] = [
+  { lab: 'f = (1, x/2)', f: ([x]) => [1, x / 2], curve: ([x0, y0]) => (x) => [x, y0 + (x * x - x0 * x0) / 4], range: [-3.6, 3.6] },
+  { lab: 'f = (−y, x)', f: ([x, y]) => [-y, x], curve: (q) => (t) => mulP(u2(t), lenP(q)), range: [0, 360], circle: true },
+  { lab: 'f = (1, cos x)', f: ([x]) => [1, Math.cos(x)], curve: ([x0, y0]) => (x) => [x, y0 + Math.sin(x) - Math.sin(x0)], range: [-3.6, 3.6] },
+];
+const CARD_BOX = [-3.6, -2.1, 3.6, 2.1] as const;
+function reachCard(k: number, q: V2, kind: number): Scene2 {
+  const F = ONE_F[k]!, cv = F.curve(q), q0 = F.circle ? Math.atan2(q[1], q[0]) / D : q[0];
+  const runs = (a: number, b: number) => clipRuns(curvePts((s) => clP(cv(s)), a, b, 40), CARD_BOX);
+  let set: El2[] = [];
+  if (kind === 0) set = runs(F.range[0], F.range[1]).map((r) => poly(r, 'accent', false, 4));
+  else if (kind === 1) set = F.circle ? [circ([0, 0], lenP(q), 'accent', true)] : runs(q0, F.range[1]).map((r) => poly(r, 'accent', false, 4));
+  else if (kind === 2) {
+    if (F.circle) set = [{ k: 'polyline', pts: curvePts((t) => clP(mulP(u2(t), lenP(q) + 0.45)), 0, 360, 36), closed: true, fill: true, role: 'accent', width: 1.5, holes: [curvePts((t) => clP(mulP(u2(t), lenP(q) - 0.45)), 0, 360, 36)] }];
+    else { const up = curvePts((x) => addP(cv(x), [0, 0.45]), -3.6, 3.6, 24), dn = curvePts((x) => addP(cv(x), [0, -0.45]), 3.6, -3.6, 24); set = [{ ...poly([...up, ...dn].map(clP), 'accent', true, 1.5, true), opacity: 0.7 }]; }
+  } else set = [{ ...rect(-3.5, -2, 3.5, 2, 'accent', true), opacity: 0.6 }];
+  return card([-3.8, -2.2, 3.8, 2.2], fieldEl(F.f, 'fixed', 1, undefined, [-3.5, -2, 3.5, 2], 0.45), ...set, pt(q, 'given', undefined, 6));
+}
+P.push(defineProbe<{ k: number; q: V2; order: number[] }, number>({
+  id: 'nonholonomic.one-dim-involutive/one-input-reach', concept: 'nonholonomic.one-dim-involutive', pattern: 'pick-picture',
+  prompt: 'With one input, where can q go?', difficulty: 2,
+  generate: (r) => {
+    const k = r.int(0, 2);
+    const q: V2 = k === 1 ? clP(mulP(u2(r.pick([0, 60, 120, 200, 300])), r.pick([1.2, 1.5]))) : [r.pick([-1, -0.5, 0.5]), r.pick([-0.5, 0, 0.5])];
+    return { k, q, order: r.shuffle([0, 1, 2, 3]) };
+  },
+  scene: ({ k, q }) => scene2([-6.6, -3.2, 6.6, 3.2], fieldEl(ONE_F[k]!.f, 'fixed', 1, undefined, [-4, -3, 4, 3], 0.7), pt(q, 'given', 'q', 8),
+    txt([-5.3, 2.5], ONE_F[k]!.lab, 'given', 18), txt([-5.3, 1.8], 'q̇ = f(q) u', 'accent', 18), txt([-5.3, 1.1], 'u: any sign', 'accent', 16)),
+  widget: ({ k, q, order }) => ({ k: 'choice', options: order.map((j) => reachCard(k, q, j)) }),
+  truth: ({ order }) => order.indexOf(0),
+  reveal: ({ k, q }) => { const F = ONE_F[k]!; return [...clipRuns(curvePts((s) => clP(F.curve(q)(s)), F.range[0], F.range[1], 60), [-6.5, -3.1, 6.5, 3.1]).map((r) => poly(r, 'truth', false, 4)), truthText([5.2, -2.6], 'one curve', 20)]; },
+  hints: ({ k, q }) => {
+    const F = ONE_F[k]!, d = unitP(F.f(q)), cv = F.curve(q), q0 = F.circle ? Math.atan2(q[1], q[0]) / D : q[0], w = F.circle ? 35 : 0.8;
+    return [
+      [ring(q, 0.45)],
+      [nudge(q, clP(addP(q, mulP(d, 1.2))), '+u'), nudge(q, clP(addP(q, mulP(d, -1.2))), '−u')],
+      [note([5.2, 2.5], 'velocity always ∥ f')],
+      [poly(curvePts((s) => clP(cv(s)), q0 - w, q0 + w, 12), 'hint', false, 3, false, true)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { order }) => order[p] === 3, hint: () => [note([5.2, -2.6], 'one input: one direction')] },
+    { test: (p, { order }) => order[p] === 2, hint: () => [note([5.2, -2.6], 'no sideways step at all')] },
+    { test: (p, { order }) => order[p] === 1, hint: () => [note([5.2, -2.6], 'u can be negative')] },
+  ],
+}));
+
+// ═════════════ Lie algebra axioms ═════════════
+const LIE_POOL: { f: string; sub: string; ok: boolean }[] = [
+  { f: 'AB − BA', sub: 'A, B matrices', ok: true }, { f: 'a × b', sub: 'a, b in R³', ok: true },
+  { f: 'a · b', sub: 'a, b in R³', ok: false }, { f: 'AB', sub: 'A, B matrices', ok: false },
+  { f: 'AB + BA', sub: 'A, B matrices', ok: false }, { f: '[f, g]', sub: 'vector fields', ok: true },
+  { f: 'a + b', sub: 'a, b in R³', ok: false }, { f: '2(AB − BA)', sub: 'A, B matrices', ok: true },
+];
+P.push(defineProbe<{ ks: number[] }, number[]>({
+  id: 'nonholonomic.lie-algebra-def/pick-brackets', concept: 'nonholonomic.lie-algebra-def', pattern: 'pick-picture',
+  prompt: 'Pick every product that is a Lie bracket.', difficulty: 2,
+  generate: (r) => ({ ks: pick4(r, LIE_POOL.map((e) => e.ok)) }),
+  scene: () => scene2([-7, -2.6, 7, 2.6],
+    txt([0, 2.1], 'a Lie bracket is', 'given', 20),
+    rect(-6.4, -0.25, -2.8, 0.85, 'fixed', false), txt([-4.6, 0.3], 'bilinear', 'given', 22),
+    rect(-1.9, -0.25, 1.9, 0.85, 'fixed', false), txt([0, 0.3], '[x, y] = −[y, x]', 'given', 22),
+    rect(2.8, -0.25, 6.4, 0.85, 'fixed', false), txt([4.6, 0.3], 'Jacobi holds', 'given', 22)),
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map((k) => textCard(LIE_POOL[k]!.f, 30, 'given', LIE_POOL[k]!.sub)) }),
+  truth: ({ ks }) => ks.map((k, i) => (LIE_POOL[k]!.ok ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [truthText([0, -1.9], ks.map((k) => (LIE_POOL[k]!.ok ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [box([0, 0.3], 4.2, 1.4)],
+    [note([0, -1.0], 'swap → minus sign?')],
+    [note([-4.6, -1.0], 'so [x, x] = 0')],
+    [note([4.6, -1.0], 'test with x = y')],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => ks.some((k, i) => k === 3 && p.includes(i)), hint: () => [note([0, -1.9], 'AB ≠ −BA in general')] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 2 && p.includes(i)), hint: () => [note([0, -1.9], 'a · b = b · a: symmetric')] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 1 && !p.includes(i)), hint: () => [note([0, -1.9], 'b × a = −(a × b)')] },
+  ],
+}));
+
+P.push(defineProbe<{ a: V3; b: V3 }, V3>({
+  id: 'nonholonomic.lie-algebra-def/cross-swap', concept: 'nonholonomic.lie-algebra-def', pattern: 'place-point',
+  prompt: 'Given a × b, drag the tip of b × a.', difficulty: 1,
+  generate: (r) => {
+    for (let t = 0; t < 300; t++) {
+      const a: V3 = [r.int(-1, 1), r.int(-1, 1), r.int(-1, 1)], b: V3 = [r.int(-1, 1), r.int(-1, 1), r.int(-1, 1)], c = cross(a, b);
+      if (norm(a) >= 1 && norm(b) >= 1 && norm(c) >= 1 && norm(c) <= 1.8) return { a, b };
+    }
+    return { a: [1, 0, 0], b: [0, 1, 0] };
+  },
+  scene: ({ a, b }) => {
+    const c = clP3(cross(a, b));
+    return scene3([{ k: 'floor', size: 4, step: 0.5 }, a3([0, 0, 0], a, 'given', 'a'), a3([0, 0, 0], b, 'given', 'b'), a3([0, 0, 0], c, 'accent', 'a × b'), p3([0, 0, 0], 'given')], { distance: 6, target: [0, 0, 0] });
+  },
+  widget: () => ({ k: 'point3', start: [0.6, -0.6, 0.6] }),
+  truth: ({ a, b }) => clP3(cross(b, a)),
+  tolerance: 0.25,
+  live: (_i, p) => (norm(p) < 0.05 ? [] : [a3([0, 0, 0], p as V3, 'pred', undefined, 2.5)]),
+  reveal: ({ a, b }) => [a3([0, 0, 0], clP3(cross(b, a)), 'truth', 'b × a')],
+  hints: ({ a, b }) => {
+    const c = clP3(cross(a, b)), ua = normalize(a), ub = normalize(b);
+    const arc: V3[] = Array.from({ length: 9 }, (_, k) => clP3(mul3(normalize(add3(mul3(ub as unknown as V3, 1 - k / 8), mul3(ua as unknown as V3, k / 8))) as unknown as V3, 0.7)));
+    return [
+      [ring3(c, 0.2)],
+      [note3(mul3(c, 1.4), 'swap the order')],
+      [{ k: 'axis3', point: [0, 0, 0], dir: c, length: 4.5, role: 'hint', solid: true, width: 2 }],
+      [{ k: 'path3', pts: arc, role: 'hint', width: 3 }, a3(arc[7]!, arc[8]!, 'hint', 'b turns to a', 2.5)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { a, b }) => dst(p, cross(a, b)) < 0.25, hint: ({ a, b }) => [note3(mul3(clP3(cross(a, b)), 1.6), 'swapping flips the sign')] },
+    { test: (p) => norm(p) < 0.25, hint: () => [note3([0, 0, 1.5], 'only a × a = 0')] },
+  ],
+}));
+
+// ═════════════ Lie algebra generated by fields ═════════════
+const GEN: { l1: string; l2: string; br: string; g1: Fld; g2: Fld }[] = [
+  { l1: '(1, 0, 0)', l2: '(0, 1, x)', br: '(0, 0, 1)', g1: () => [1, 0, 0], g2: (q) => [0, 1, q[0]!] },
+  { l1: '(1, 0, 0)', l2: '(0, 1, 0)', br: '(0, 0, 0)', g1: () => [1, 0, 0], g2: () => [0, 1, 0] },
+  { l1: '(1, 0, 0)', l2: '(0, 1, x²)', br: '(0, 0, 2x)', g1: () => [1, 0, 0], g2: (q) => [0, 1, q[0]! * q[0]!] },
+  { l1: '(cos z, sin z, 0)', l2: '(0, 0, 1)', br: '(sin z, −cos z, 0)', g1: (q) => [Math.cos(q[2]!), Math.sin(q[2]!), 0], g2: () => [0, 0, 1] },
+  { l1: '(1, 0, y)', l2: '(0, 1, x)', br: '(0, 0, 0)', g1: (q) => [1, 0, q[1]!], g2: (q) => [0, 1, q[0]!] },
+  { l1: '(1, 0, 0)', l2: '(x, 0, 0)', br: '(1, 0, 0)', g1: () => [1, 0, 0], g2: (q) => [q[0]!, 0, 0] },
+];
+const genRank = (k: number, q: V3) => { const E = GEN[k]!; return rankOf([E.g1([...q]), E.g2([...q]), brk(E.g1, E.g2)([...q])]); };
+P.push(defineProbe<{ k: number; q: V3 }, number>({
+  id: 'nonholonomic.generated-lie-algebra/rank-after-bracket', concept: 'nonholonomic.generated-lie-algebra', pattern: 'count',
+  prompt: 'Rank at q after one bracket round?', difficulty: 3,
+  generate: (r) => {
+    const k = r.int(0, GEN.length - 1);
+    return { k, q: [k === 2 ? r.pick([0, 0, 1, -1]) : r.int(-1, 1), r.int(-1, 1), k === 3 ? r.pick([0.5, 1, 1.5]) : 1] };
+  },
+  scene: ({ k, q }) => {
+    const E = GEN[k]!, a = clP3(E.g1([...q])), b = clP3(E.g2([...q]));
+    return scene3([
+      { k: 'floor', size: 5, step: 0.5 },
+      a3(q, add3(q, mul3(a, 1.3)), 'given', 'g₁'), a3(q, add3(q, mul3(b, 1.3)), 'accent', 'g₂'), p3(q, 'given', `q = ${vs(q)}`),
+      t3([q[0], q[1], 3.1], `g₁ = ${E.l1}`, 'given', 17), t3([q[0], q[1], 2.7], `g₂ = ${E.l2}`, 'accent', 17),
+    ], { distance: 5, target: [q[0], q[1], 1.6] });
+  },
+  widget: () => ({ k: 'count', max: 3, start: 0 }),
+  truth: ({ k, q }) => genRank(k, q),
+  reveal: ({ k, q }) => { const b = clP3(brk(GEN[k]!.g1, GEN[k]!.g2)([...q])); return [...(norm(b) > 1e-6 ? [a3(q, add3(q, mul3(b, 0.9)), 'truth', '[g₁, g₂]')] : []), t3(add3(q, [0, 0, -0.5]), `rank ${genRank(k, q)}`, 'truth', 18)]; },
+  hints: ({ k, q }) => {
+    const E = GEN[k]!, b = clP3(brk(E.g1, E.g2)([...q]));
+    return [
+      [ring3(q, 0.22)],
+      [note3([q[0], q[1], 2.3], 'add [g₁, g₂]')],
+      [note3([q[0], q[1], 1.95], `[g₁, g₂] = ${E.br}`)],
+      [norm(b) > 1e-6 ? a3(q, add3(q, mul3(b, 0.9)), 'hint', 'new arrow', 2.5) : note3(add3(q, [0, 0, -0.4]), 'zero here')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k, q }) => p === 3 && genRank(k, q) === 2, hint: ({ q }) => [note3([q[0], q[1], 1.6], 'bracket adds nothing here')] },
+    { test: (p, { k, q }) => p === 2 && genRank(k, q) === 3, hint: ({ q }) => [note3([q[0], q[1], 1.6], 'bracket leaves their plane')] },
+    { test: (p, { k, q }) => p === 2 && genRank(k, q) === 1, hint: ({ q }) => [note3([q[0], q[1], 1.6], 'g₁ and g₂ are parallel')] },
+  ],
+}));
+
+const MEMB: { lab: string; ok: boolean }[] = [
+  { lab: 'f − g', ok: true }, { lab: '[f, g]', ok: true }, { lab: '2f + [f, g]', ok: true }, { lab: '[f, [f, g]]', ok: true }, { lab: '3g', ok: true },
+  { lab: 'x f', ok: false }, { lab: '(0, 1, 0)', ok: false }, { lab: 'y g', ok: false }, { lab: '(0, 0, x)', ok: false },
+];
+P.push(defineProbe<{ ks: number[] }, number[]>({
+  id: 'nonholonomic.generated-lie-algebra/pick-members', concept: 'nonholonomic.generated-lie-algebra', pattern: 'pick-picture',
+  prompt: 'Pick every field in the algebra of f, g.', difficulty: 4,
+  generate: (r) => ({ ks: pick4(r, MEMB.map((e) => e.ok)) }),
+  scene: () => {
+    const c: Cam = { ...CAM, o: [-3, -0.4], s: 1.3 };
+    return scene2([-7, -2.8, 7, 2.8],
+      ...[-1.2, 0, 1.2].flatMap((x): El2[] => { const q: V3 = [x * 0.9, x, 0]; return [
+        { k: 'arrow', from: prj(q, c), to: prj(add3(q, [0.8, 0, 0]), c), role: 'given', width: 2.5 },
+        { k: 'arrow', from: prj(q, c), to: prj(add3(q, [0, 0.8, 0.8 * x * 0.9]), c), role: 'accent', width: 2.5 },
+        { k: 'arrow', from: prj(q, c), to: prj(add3(q, [0, 0, 0.8]), c), role: 'fixed', width: 2.5 }]; }),
+      ...axes3({ ...c, o: [-6.2, -2] }, 0.6),
+      txt([3.6, 2.0], 'f = (1, 0, 0)', 'given', 18), txt([3.6, 1.3], 'g = (0, 1, x)', 'accent', 18), txt([3.6, 0.6], '[f, g] = (0, 0, 1)', 'fixed', 18),
+      txt([3.6, -0.6], 'a f + b g + c[f, g]', 'given', 18));
+  },
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map((k) => textCard(MEMB[k]!.lab, 30)) }),
+  truth: ({ ks }) => ks.map((k, i) => (MEMB[k]!.ok ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [truthText([3.6, -2.3], ks.map((k) => (MEMB[k]!.ok ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [box([3.6, -0.6], 5.2, 0.7)],
+    [note([3.6, -1.3], 'a, b, c: numbers')],
+    [note([-3, 2.4], '[f, [f, g]] = 0')],
+    [note([-3, -2.4], 'x f: x varies')],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => ks.some((k, i) => (k === 5 || k === 7) && p.includes(i)), hint: () => [note([3.6, -2.3], 'coefficients must be constants')] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 6 && p.includes(i)), hint: () => [note([3.6, -2.3], 'g − x[f, g]: x varies')] },
+  ],
+}));
+
+// ═════════════ integrable distributions ═════════════
+const INTG: (Pair3 & { h: string; h4: string })[] = [
+  { l1: '(1, 0, 0)', l2: '(0, 1, 0)', g1: () => [1, 0, 0], g2: () => [0, 1, 0], h: 'h = z', h4: 'z never changes' },
+  { l1: '(1, 0, 0)', l2: '(0, 0, 1)', g1: () => [1, 0, 0], g2: () => [0, 0, 1], h: 'h = y', h4: 'y never changes' },
+  { l1: '(1, 0, y)', l2: '(0, 1, x)', g1: (q) => [1, 0, q[1]!], g2: (q) => [0, 1, q[0]!], h: 'h = z − xy', h4: 'ż = y ẋ + x ẏ' },
+  { l1: '(1, 0, 0)', l2: '(0, 1, y)', g1: () => [1, 0, 0], g2: (q) => [0, 1, q[1]!], h: 'h = z − y²/2', h4: 'ż = y ẏ' },
+  { l1: '(1, 0, 2x)', l2: '(0, 1, 0)', g1: (q) => [1, 0, 2 * q[0]!], g2: () => [0, 1, 0], h: 'h = z − x²', h4: 'ż = 2x ẋ' },
+  { l1: '(0, 1, 0)', l2: '(0, 0, 1)', g1: () => [0, 1, 0], g2: () => [0, 0, 1], h: 'h = x', h4: 'x never changes' },
+];
+P.push(defineProbe<{ k: number; opts: number[]; ans: number }, number>({
+  id: 'nonholonomic.integrable-distribution/guess-h', concept: 'nonholonomic.integrable-distribution', pattern: 'pick-picture',
+  prompt: 'Which h is constant along Δ?', difficulty: 3,
+  generate: (r) => {
+    const k = r.int(0, INTG.length - 1), wrong = r.shuffle(INTG.map((_, i) => i).filter((i) => i !== k)).slice(0, 3);
+    const s = shuffled(r, k, wrong);
+    return { k, opts: s.options, ans: s.answer };
+  },
+  scene: ({ k }) => {
+    const E = INTG[k]!, c: Cam = { ...PCAM, o: [-2.6, 0.2], s: 1.5 };
+    return scene2([-7, -3.3, 7, 3.3], ...planeField(E.g1, E.g2, c, 'accent', 0.42, CARD_PTS), ...axes3({ ...c, o: [-5.8, -2.3] }, 0.8),
+      txt([3.8, 1.8], `g₁ = ${E.l1}`, 'given', 18), txt([3.8, 1.1], `g₂ = ${E.l2}`, 'given', 18), txt([3.8, 0.1], 'L_g h = 0 for both', 'accent', 17));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((j) => textCard(INTG[j]!.h, 30)) }),
+  truth: ({ ans }) => ans,
+  reveal: ({ k }) => [truthText([3.8, -1.3], INTG[k]!.h, 26), truthText([3.8, -2.1], 'level sets hold Δ', 16)],
+  hints: ({ k }) => [
+    [box([3.8, 1.45], 4.6, 1.4)],
+    [note([3.8, -0.7], 'h flat along g₁')],
+    [note([3.8, -1.4], 'and flat along g₂')],
+    [note([3.8, -2.4], INTG[k]!.h4)],
+  ],
+  misconceptions: [{ test: (p, { ans }) => p !== ans, hint: () => [note([-2.6, 2.8], 'test L_g h on each')] }],
+}));
+
+type Cand = { lab: string; ok: boolean; kind: 'lin' | 'circ' | 'para'; a?: number; b?: number; k?: number };
+const INTB: { lab: string; f: (p: V2) => V2; cands: Cand[] }[] = [
+  { lab: 'f = (1, 1)', f: () => [1, 1], cands: [
+    { lab: 'h = x − y', ok: true, kind: 'lin', a: 1, b: -1 }, { lab: 'h = 2y − 2x', ok: true, kind: 'lin', a: -2, b: 2 }, { lab: 'h = (x − y)²', ok: true, kind: 'lin', a: 1, b: -1 },
+    { lab: 'h = x + y', ok: false, kind: 'lin', a: 1, b: 1 }, { lab: 'h = x', ok: false, kind: 'lin', a: 1, b: 0 }, { lab: 'h = y', ok: false, kind: 'lin', a: 0, b: 1 }] },
+  { lab: 'f = (−y, x)', f: ([x, y]) => [-y, x], cands: [
+    { lab: 'h = x² + y²', ok: true, kind: 'circ' }, { lab: 'h = x² + y² + 3', ok: true, kind: 'circ' }, { lab: 'h = √(x² + y²)', ok: true, kind: 'circ' },
+    { lab: 'h = x', ok: false, kind: 'lin', a: 1, b: 0 }, { lab: 'h = x + y', ok: false, kind: 'lin', a: 1, b: 1 }, { lab: 'h = y', ok: false, kind: 'lin', a: 0, b: 1 }] },
+  { lab: 'f = (1, 0)', f: () => [1, 0], cands: [
+    { lab: 'h = y', ok: true, kind: 'lin', a: 0, b: 1 }, { lab: 'h = 3y + 1', ok: true, kind: 'lin', a: 0, b: 3 }, { lab: 'h = y³', ok: true, kind: 'lin', a: 0, b: 1 },
+    { lab: 'h = x', ok: false, kind: 'lin', a: 1, b: 0 }, { lab: 'h = x + y', ok: false, kind: 'lin', a: 1, b: 1 }, { lab: 'h = x − y', ok: false, kind: 'lin', a: 1, b: -1 }] },
+  { lab: 'f = (1, 2x)', f: ([x]) => [1, 2 * x], cands: [
+    { lab: 'h = y − x²', ok: true, kind: 'para', k: 1 }, { lab: 'h = 2x² − 2y', ok: true, kind: 'para', k: 1 },
+    { lab: 'h = y', ok: false, kind: 'lin', a: 0, b: 1 }, { lab: 'h = y + x²', ok: false, kind: 'para', k: -1 }, { lab: 'h = x', ok: false, kind: 'lin', a: 1, b: 0 }] },
+];
+const LBOX = [-2.1, -2.1, 2.1, 2.1] as const;
+function levelCurves(c: Cand): V2[][] {
+  if (c.kind === 'circ') return [0.7, 1.3, 1.9].map((r) => curvePts((t) => clP(mulP(u2(t), r)), 0, 360, 32));
+  if (c.kind === 'para') return [-2, -1, 0, 1].flatMap((c0) => clipRuns(curvePts((x) => [x, c.k! * x * x + c0], -2.1, 2.1, 20), LBOX));
+  const a = c.a!, b = c.b!, L = Math.hypot(a, b), d: V2 = [-b / L, a / L], nn: V2 = [a / L, b / L];
+  return [-2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.4].flatMap((s) => clipRuns(curvePts((t) => addP(mulP(nn, s), mulP(d, t)), -4, 4, 16), LBOX));
+}
+const shiftRuns = (runs: V2[][], dx: number) => runs.map((r) => r.map((p): V2 => [cl(p[0] + dx), p[1]]));
+P.push(defineProbe<{ k: number; cs: number[] }, number[]>({
+  id: 'nonholonomic.integrable-distribution/pick-constant', concept: 'nonholonomic.integrable-distribution', pattern: 'pick-picture',
+  prompt: 'Pick every h that stays constant along f.', difficulty: 2,
+  generate: (r) => { const k = r.int(0, INTB.length - 1); return { k, cs: pick4(r, INTB[k]!.cands.map((c) => c.ok)) }; },
+  scene: ({ k }) => scene2([-7, -3.2, 7, 3.2], fieldEl(INTB[k]!.f, 'accent', 1, undefined, [-3, -3, 3, 3]),
+    txt([-5.2, 2.5], INTB[k]!.lab, 'accent', 20), txt([5.2, 2.5], 'L_f h = 0 ?', 'given', 20), txt([5.2, 1.7], 'h: level curves', 'given', 16)),
+  widget: ({ k, cs }) => ({ k: 'pick', options: cs.map((j) => {
+    const C = INTB[k]!.cands[j]!, cx = -2.2;
+    return card([-4.7, -2.5, 4.7, 2.5], rect(cx - 2.2, -2.2, cx + 2.2, 2.2, 'fixed', false),
+      ...shiftRuns(levelCurves(C), cx).map((r) => poly(r, 'given', false, 1.6)),
+      fieldEl((p) => INTB[k]!.f([p[0] - cx, p[1]]), 'accent', 1, undefined, [cx - 1.9, -1.9, cx + 1.9, 1.9]),
+      txt([2.4, 0], C.lab, 'given', 17));
+  }) }),
+  truth: ({ k, cs }) => cs.map((j, i) => (INTB[k]!.cands[j]!.ok ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ k, cs }) => [truthText([5.2, -2.4], cs.map((j) => (INTB[k]!.cands[j]!.ok ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [note([5.2, 0.9], 'arrows vs curves')],
+    [note([5.2, 0.2], 'along, not across')],
+    [note([5.2, -0.5], 'L_f h = ∇h · f')],
+    [note([5.2, -1.2], 'F(good h) works too')],
+  ],
+  misconceptions: [{ test: (p, { k, cs }) => cs.some((j, i) => !INTB[k]!.cands[j]!.ok && p.includes(i)), hint: () => [note([-5.2, -2.4], 'its curves cross the arrows')] }],
 }));
