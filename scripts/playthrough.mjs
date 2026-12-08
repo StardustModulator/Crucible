@@ -30,7 +30,7 @@ function wrongValue(w, t) {
     case 'value': { const d = Math.max((w.max - w.min) * 0.25, w.step * 3); return t + d <= w.max ? t + d : t - d; }
     case 'count': return t + 1 <= w.max ? t + 1 : t - 1;
     case 'choice': return (t + 1) % w.options.length;
-    case 'pick': { const s = new Set(t); s.has(0) ? s.delete(0) : s.add(0); return [...s].sort((a, b) => a - b); }
+    case 'pick': { const s = new Set(t); s.has(0) ? s.delete(0) : s.add(0); if (!s.size) s.add(1); return [...s].sort((a, b) => a - b); } // never empty: an empty pick is 'untouched'
     case 'order': { const o = [...t]; [o[0], o[1]] = [o[1], o[0]]; return o; }
     case 'interval': { const d = Math.max((w.max - w.min) * 0.25, w.step * 3); return t[1] + d <= w.max ? [t[0] + d, t[1] + d] : [t[0] - d, t[1] - d]; }
     case 'sketch': return t.map((y) => y + (w.yMax - w.yMin) * 0.4 * (y > (w.yMin + w.yMax) / 2 ? -1 : 1));
