@@ -43,7 +43,7 @@ const minis = (ids: number[]): El2[] => ids.flatMap((k, i): El2[] => {
   const s = POOL[k]!, x = -5 + 2 * i, at = (p: V2): V2 => [x + MS * p[0], MY + MS * p[1]];
   return [
     { k: 'polyline', pts: s.pts.map(at), closed: true, fill: true, role: 'given', width: 1.5 },
-    { k: 'text', at: [x - 0.9, MY + 0.75], text: String.fromCharCode(65 + i), size: 18, role: s.convex ? 'truth' : 'given' },
+    { k: 'text', at: [x, MY + 1.0], text: String.fromCharCode(65 + i), size: 18, role: s.convex ? 'truth' : 'given' },
     s.convex || !s.fail
       ? { k: 'text', at: [x + 0.85, MY - 0.45], text: '✓', size: 26, role: 'truth' }
       : { k: 'segment', a: at(s.fail[0]), b: at(s.fail[1]), role: 'truth', width: 3 },

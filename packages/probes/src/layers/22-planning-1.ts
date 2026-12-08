@@ -194,8 +194,13 @@ function cwJudge(p: readonly number[], i: CwI) {
   const near = p.filter((_, k) => Math.abs(k * dx - 5) <= 0.5);
   const clear = Math.min(...near.map((y) => (i.top ? i.wy - y : y - i.wy)));
   const jump = Math.max(...p.slice(1).map((y, k) => Math.abs(y - p[k]!)));
-  return { e0, e1, s0, s1, clear, jump };
+  // the sharpest heading change between neighbouring chords: a car cannot take a corner without slipping
+  const th = p.slice(1).map((y, k) => Math.atan((y - p[k]!) / dx));
+  let turn = 0, at = 1;
+  for (let k = 1; k < th.length; k++) { const d = Math.abs(th[k]! - th[k - 1]!); if (d > turn) { turn = d; at = k; } }
+  return { e0, e1, s0, s1, clear, jump, turn, at: [cl(at * dx), cl(p[at]!)] as V2 };
 }
+const CW_TURN = 40 * DEG, CW_FLAT = 0.3;
 P.push(defineProbe<CwI, number[]>({
   id: 'nonholonomic.motion-planning-problem/car-past-wall', concept: 'nonholonomic.motion-planning-problem', pattern: 'sketch-curve',
   prompt: 'Sketch a path the car can drive.', difficulty: 3,
@@ -214,8 +219,8 @@ P.push(defineProbe<CwI, number[]>({
   truth: cwTruth,
   judge: (p, i) => {
     const e = cwJudge(p, i);
-    const ok = e.e0 <= 0.5 && e.e1 <= 0.5 && e.s0 <= 0.5 && e.s1 <= 0.5 && e.clear >= 0.2 && e.jump <= 1.2;
-    return { ok, err: e.e0 + e.e1 + e.s0 + e.s1 + Math.max(0, 0.2 - e.clear) + Math.max(0, e.jump - 1.2) };
+    const ok = e.e0 <= 0.5 && e.e1 <= 0.5 && e.s0 <= CW_FLAT && e.s1 <= CW_FLAT && e.clear >= 0.2 && e.jump <= 1.2 && e.turn <= CW_TURN;
+    return { ok, err: e.e0 + e.e1 + e.s0 + e.s1 + Math.max(0, 0.2 - e.clear) + Math.max(0, e.jump - 1.2) + Math.max(0, e.turn - CW_TURN) };
   },
   reveal: (i) => {
     const f = cwF(i), ys = cwTruth(i);
@@ -230,8 +235,9 @@ P.push(defineProbe<CwI, number[]>({
     [poly(cwTruth(i).slice(0, 10).map((y, k): V2 => [(10 * k) / (CW_N - 1), y]), 'hint', 3, { dash: true })],
   ],
   misconceptions: [
-    { test: (p, i) => { const e = cwJudge(p, i); return e.e0 <= 0.5 && e.e1 <= 0.5 && (e.s0 > 0.5 || e.s1 > 0.5); }, hint: () => [note([5, -4.45], 'start and end flat', 14)] },
+    { test: (p, i) => { const e = cwJudge(p, i); return e.e0 <= 0.5 && e.e1 <= 0.5 && (e.s0 > CW_FLAT || e.s1 > CW_FLAT); }, hint: () => [note([5, -4.45], 'start and end flat', 14)] },
     { test: (p, i) => cwJudge(p, i).clear < 0.2, hint: (i) => [note([5, i.top ? 4.3 : -3.8], 'the path crosses the wall', 14)] },
+    { test: (p, i) => cwJudge(p, i).turn > CW_TURN, hint: (i, p) => { if (!p) return [note([5, -4.45], 'a corner needs sideways slip', 14)]; const e = cwJudge(p, i); return [ring(e.at, 0.55), note([clamp(e.at[0], 1.6, 8.4), e.at[1] + (e.at[1] > 3 ? -0.9 : 0.9)], 'a corner needs sideways slip', 14)]; } },
   ],
 }));
 
@@ -342,36 +348,72 @@ P.push(defineProbe<{ g: Pose2; kinds: FpK[] }, number[]>({
 
 // ═════════════════════════ nonholonomic.optimal-control-planning ═════════════════════════
 // Four inputs drive the same distance (same area under u); which costs the least (or most) ∫u²?
-type OcK = 'const' | 'sine' | 'tri' | 'half' | 'late';
-const OC_U: Record<OcK, U> = {
-  const: () => 1, sine: (t) => (PI / 2) * Math.sin(PI * t), tri: (t) => (t <= 0.5 ? 4 * t : 4 * (1 - t)),
-  half: (t) => (t < 0.5 ? 2 : 0), late: (t) => (t < 0.5 ? 0 : 2),
-};
-const OC_COST: Record<OcK, number> = { const: 1, sine: PI * PI / 8, tri: 4 / 3, half: 2, late: 2 };
-const ocPts = (k: OcK, p: Plot): V2[] => (k === 'half' ? [p.P(0, 2), p.P(0.5, 2), p.P(0.5, 0)] : k === 'late' ? [p.P(0, 0), p.P(0.5, 0), p.P(0.5, 2), p.P(1, 2)]
-  : Array.from({ length: 25 }, (_, j) => p.P(j / 24, OC_U[k](j / 24))));
-function ocCard(k: OcK): Scene2 {
-  const p = mkPlot(0, 1, 0, 2.2, 0, 0, 3, 2.2), pts = ocPts(k, p);
-  return scene2([-0.7, -0.6, 3.6, 3.1], ...axes(p, 't', 'u', [1, 2]), poly([p.P(0, 0), ...pts, p.P(1, 0)], 'accent', 1, { closed: true, fill: true, opacity: 0.25 }), poly(pts, 'accent', 2.5));
+// Most cards are step inputs held for quarters of the time (cost = ¼·Σh²); a sine or triangle bump may
+// join as a distractor but is never the extreme card, and the flat input appears in about 40% of instances.
+type OcCard = { k: 'step'; h: number[] } | { k: 'sine' } | { k: 'tri' };
+const ocU = (c: OcCard): U => (c.k === 'sine' ? (t) => (PI / 2) * Math.sin(PI * t) : c.k === 'tri' ? (t) => (t <= 0.5 ? 4 * t : 4 * (1 - t)) : (t) => c.h[Math.min(3, Math.floor(t * 4))]!);
+const ocCost = (c: OcCard) => (c.k === 'sine' ? (PI * PI) / 8 : c.k === 'tri' ? 4 / 3 : c.h.reduce((s, h) => s + h * h, 0) / 4);
+const ocPeak = (c: OcCard) => (c.k === 'sine' ? PI / 2 : c.k === 'tri' ? 2 : Math.max(...(c.h)));
+const ocSum = (h: readonly number[]) => `¼(${h.map((x) => n(x * x)).join('+')})`;
+function ocCard(c: OcCard): Scene2 {
+  const p = mkPlot(0, 1, 0, 3.2, 0, 0, 3, 2.3);
+  const pts: V2[] = c.k === 'step' ? c.h.flatMap((h, j): V2[] => [p.P(j / 4, h), p.P((j + 1) / 4, h)]) : Array.from({ length: 25 }, (_, j) => p.P(j / 24, ocU(c)(j / 24)));
+  return scene2([-0.7, -0.6, 3.6, 3.25], ...axes(p, 't', 'u', [1, 2, 3]),
+    ...[0.25, 0.5, 0.75].map((t) => seg(p.P(t, 0), p.P(t, 3.2), 'fixed', 0.6, true)),
+    poly([p.P(0, 0), ...pts, p.P(1, 0)], 'accent', 1, { closed: true, fill: true, opacity: 0.25 }), poly(pts, 'accent', 2.5),
+    ...(c.k === 'step' ? c.h.map((h, j) => txt([p.X(j / 4 + 0.125), p.Y(h) + 0.22], n(h), 11, 'given')) : []));
 }
-P.push(defineProbe<{ ks: OcK[]; most: boolean }, number>({
+interface OcI { cards: OcCard[]; most: boolean }
+const ocAns = ({ cards, most }: OcI) => { const c = cards.map(ocCost); return c.indexOf(most ? Math.max(...c) : Math.min(...c)); };
+/** Quarter heights in half units (0 … 3), summing to 4 so the area is 1. */
+function ocStep(r: Rng): number[] {
+  for (;;) {
+    const a = [0, 0, 0].map(() => r.int(0, 6)), last4 = 8 - a.reduce((s, x) => s + x, 0);
+    if (last4 >= 0 && last4 <= 6) return r.shuffle([...a, last4]).map((x) => x / 2);
+  }
+}
+P.push(defineProbe<OcI, number>({
   id: 'nonholonomic.optimal-control-planning/cheapest-input', concept: 'nonholonomic.optimal-control-planning', pattern: 'pick-picture',
   prompt: 'Which input has the lowest cost?', difficulty: 2,
   promptFor: ({ most }) => (most ? 'Which input has the highest cost?' : 'Which input has the lowest cost?'),
-  generate: (r) => ({ ks: r.shuffle(['const', 'sine', 'tri', r.pick(['half', 'late'] as OcK[])]), most: r() < 0.4 }),
-  scene: () => scene2([-4.2, -2.2, 4.2, 2.2],
+  generate: (r) => {
+    for (let tries = 0; tries < 400; tries++) {
+      const most = r() < 0.45, cards: OcCard[] = [];
+      if (r() < 0.4) cards.push({ k: 'step', h: [1, 1, 1, 1] });
+      if (r() < 0.5) cards.push({ k: r() < 0.5 ? 'sine' : 'tri' });
+      while (cards.length < 4) cards.push({ k: 'step', h: ocStep(r) });
+      const i = { cards: r.shuffle(cards), most }, c = i.cards.map(ocCost), t = ocAns(i), ct = c[t]!;
+      if (i.cards[t]!.k !== 'step') continue;
+      if (c.some((x, j) => j !== t && Math.abs(x - ct) < 0.15)) continue;
+      const keys = i.cards.map((x) => (x.k === 'step' ? x.h.join(',') : x.k));
+      if (new Set(keys).size < 4) continue;
+      return i;
+    }
+    return { cards: [{ k: 'step', h: [1, 1, 1, 1] }, { k: 'sine' }, { k: 'step', h: [2, 2, 0, 0] }, { k: 'step', h: [0.5, 1.5, 1.5, 0.5] }], most: false };
+  },
+  scene: () => scene2([-4.2, -2.7, 4.2, 3.0],
     car({ t: 0, x: -2.6, y: 0.4 }, 'given', 1), car({ t: 0, x: 2.6, y: 0.4 }, 'given', 1, { dash: true }), arr([-1.8, 0.4], [1.8, 0.4], 'fixed', undefined, 2), txt([0, 0.0], 'same goal', 14, 'fixed'),
     txt([0, -0.8], 'every input: area = 1', 16), txt([0, -1.6], 'cost = ∫u² dt', 22, 'accent')),
-  widget: ({ ks }) => ({ k: 'choice', options: ks.map(ocCard) }),
-  truth: ({ ks, most }) => { const c = ks.map((k) => OC_COST[k]); return c.indexOf(most ? Math.max(...c) : Math.min(...c)); },
-  reveal: ({ ks, most }) => { const c = ks.map((k) => OC_COST[k]); const k = ks[c.indexOf(most ? Math.max(...c) : Math.min(...c))]!; return [truthText([0, 1.6], `${k === 'const' ? 'flat' : 'tall block'}: cost ${n(OC_COST[k])}`, 18)]; },
-  hints: () => [
-    [box([0, -1.6], 3.6, 0.7)],
-    [note([0, 1.65], 'squares punish peaks', 15)],
-    [note([0, 1.65], 'squares punish peaks', 15), note([2.8, -1.0], '2² = 4 > 1²', 14)],
-    [note([-2.8, -1.0], 'flat: 1²·1 = 1', 14)],
+  widget: ({ cards }) => ({ k: 'choice', options: cards.map(ocCard) }),
+  truth: ocAns,
+  reveal: (i) => {
+    const t = ocAns(i), c = i.cards[t]!;
+    return [truthText([0, 2.6], `card ${t + 1}: ${c.k === 'step' ? ocSum(c.h) : ''} = ${n(ocCost(c))}`, 17),
+      truthText([0, 2.05], `costs ${i.cards.map((x) => n(ocCost(x))).join(' · ')}`, 14)];
+  },
+  hints: (i) => {
+    const t = ocAns(i), j = i.cards.findIndex((c, k) => k !== t && c.k === 'step'), c = i.cards[j]! as { k: 'step'; h: number[] };
+    return [
+      [box([0, -1.6], 3.6, 0.7)],
+      [note([0, 2.6], 'squares punish peaks', 15)],
+      [note([0, 2.05], 'cost = ¼·Σh²', 15)],
+      [note([0, 1.5], `card ${j + 1}: ${ocSum(c.h)} = ${n(ocCost(c))}`, 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => { const pk = i.cards.map(ocPeak), want = i.most ? Math.max(...pk) : Math.min(...pk); return pk[p] === want && p !== ocAns(i); }, hint: () => [note([0, -2.35], 'square every piece, not peaks', 14)] },
+    { test: (p, i) => p !== ocAns(i), hint: () => [note([0, -2.35], 'square first, then add up', 14)] },
   ],
-  misconceptions: [{ test: (p, i) => p !== -1, hint: () => [note([0, 2.0], 'square first, then add up', 14)] }],
 }));
 
 // Fastest lane change with |ω| ≤ 1: sketch the steering input.
@@ -463,47 +505,47 @@ P.push(defineProbe<LcI, number>({
 }));
 
 // Depth-3 tree of a car with three turning choices: how close does the best leaf get to the goal?
-interface NlI { goal: V2 }
-const NL_K = [0.85, 0, -0.85], NL_S = 1.2;
-function nlTree(): { arcs: V2[][]; leaves: V2[] } {
+// The step length S and the turn curvature κ change per instance, so the tree (and its leaves) does too.
+interface NlI { goal: V2; S: number; kap: number }
+function nlTree({ S, kap }: { S: number; kap: number }): { arcs: V2[][]; leaves: V2[] } {
   const arcs: V2[][] = [], leaves: V2[] = [];
   const grow = (p: Pose2, d: number) => {
     if (d === 3) { leaves.push(clP([p.x, p.y])); return; }
-    for (const k of NL_K) { arcs.push(drivePath(p, NL_S, k, 6)); grow(drive(p, NL_S, k), d + 1); }
+    for (const k of [kap, 0, -kap]) { arcs.push(drivePath(p, S, k, 6)); grow(drive(p, S, k), d + 1); }
   };
   grow({ t: 0, x: 0, y: 0 }, 0);
   return { arcs, leaves };
 }
-const NL_TREE = nlTree();
-const nlNear = (g: V2) => NL_TREE.leaves.reduce((b, q) => (dst(q, g) < dst(b, g) ? q : b));
+const nlNear = (i: NlI) => nlTree(i).leaves.reduce((b, q) => (dst(q, i.goal) < dst(b, i.goal) ? q : b));
+const nlD = (i: NlI) => dst(nlNear(i), i.goal);
 P.push(defineProbe<NlI, number>({
   id: 'nonholonomic.input-sequence-tree/nearest-leaf', concept: 'nonholonomic.input-sequence-tree', pattern: 'set-value',
   prompt: 'How near does the best leaf get?', difficulty: 2,
   generate: (r) => {
-    for (let k = 0; k < 60; k++) {
-      const g: V2 = [cl(r.uniform(1.5, 3.6)), cl(r.uniform(-2.2, 2.2))], dd = dst(nlNear(g), g);
-      if (dd >= 0.3 && dd <= 0.9) return { goal: g };
+    const S = r.pick([1.0, 1.2, 1.4]), kap = r.pick([0.7, 0.85, 1.0]);
+    for (let k = 0; k < 80; k++) {
+      const i = { S, kap, goal: [cl(r.uniform(1.2, 3 * S)), cl(r.uniform(-2.2, 2.2))] as V2 }, dd = nlD(i);
+      if (dd >= 0.3 && dd <= 0.9) return i;
     }
-    return { goal: [2.0, 1.75] };
+    return { S: 1.2, kap: 0.85, goal: [2.0, 1.75] };
   },
-  scene: ({ goal }) => scene2([-0.9, -3.0, 4.6, 3.0],
+  scene: (i) => scene2([-0.9, -3.0, 4.6, 3.0],
     { k: 'grid', step: 0.5, role: 'fixed' },
-    ...NL_TREE.arcs.map((a) => poly(a, 'fixed', 1.4)),
+    ...nlTree(i).arcs.map((a) => poly(a, 'fixed', 1.4)),
     car({ t: 0, x: 0, y: 0 }, 'given', 0.7),
-    { k: 'dots', pts: NL_TREE.leaves, role: 'given', size: 4 },
-    pt(goal, 'accent', 9, 'goal'), txt([1.8, 2.75], 'grid = 0.5', 13, 'fixed')),
+    { k: 'dots', pts: nlTree(i).leaves, role: 'given', size: 4 },
+    pt(i.goal, 'accent', 9, 'goal'), txt([1.8, 2.75], 'grid = 0.5', 13, 'fixed')),
   widget: () => ({ k: 'value', min: 0, max: 2, step: 0.05, start: 0, display: 'slider' }),
-  truth: ({ goal }) => cl(Math.round(dst(nlNear(goal), goal) * 20) / 20),
+  truth: (i) => cl(Math.round(nlD(i) * 20) / 20),
   tolerance: 0.08,
-  live: ({ goal }, p) => [circ(goal, Math.max(p, 0.01), 'pred', { dash: true, width: 2 })],
-  reveal: ({ goal }) => { const q = nlNear(goal); return [seg(goal, q, 'truth', 3), truthText(addP(mulP(addP(goal, q), 0.5), [0.3, 0.3]), n(dst(q, goal), 2), 15)]; },
-  hints: ({ goal }) => {
-    const d = dst(nlNear(goal), goal);
+  reveal: (i) => { const q = nlNear(i), d = nlD(i); return [circ(i.goal, d, 'truth', { dash: true, width: 1.5 }), seg(i.goal, q, 'truth', 3), truthText(addP(mulP(addP(i.goal, q), 0.5), [0.3, 0.3]), n(d, 2), 15)]; },
+  hints: (i) => {
+    const d = nlD(i);
     return [
-      [ring(goal, 0.3)],
+      [ring(i.goal, 0.3)],
       [note([1.8, -2.75], 'nearest dot', 15)],
-      [circ(goal, Math.max(0.05, d - 0.2), 'hint', { dash: true }), circ(goal, d + 0.2, 'hint', { dash: true })],
-      [mark(nlNear(goal))],
+      [circ(i.goal, Math.max(0.05, d - 0.2), 'hint', { dash: true }), circ(i.goal, d + 0.2, 'hint', { dash: true })],
+      [mark(nlNear(i))],
     ];
   },
   misconceptions: [{ test: (p) => p < 0.05, hint: () => [note([1.8, -2.75], 'no leaf sits on it', 15)] }],
@@ -666,10 +708,10 @@ P.push(defineProbe<PbI, number>({
     ...[1, 0.1, 0.01, 0.001].flatMap((v): El2[] => [seg([-0.15, pbY(v)], [10.6, pbY(v)], 'fixed', 0.8), txt([-1.05, pbY(v)], String(v), 12, 'fixed')]),
     ...rngList(0, 11).map((k) => txt([pbX(k), -7.25], String(k), 12, 'fixed')), txt([10.6, -6.75], 'pass', 13, 'fixed'),
     seg([-0.2, pbY(i.tau)], [10.6, pbY(i.tau)], 'accent', 2.5, true), txt([9.6, pbY(i.tau) + 0.4], `goal ${i.tau}`, 14, 'accent'),
-    ...pbDot(i, 0, 'given'), ...pbDot(i, 1, 'given'), txt([5, 1.45], `error ÷ ${i.f} each pass`, 16, 'accent')),
+    ...pbDot(i, 0, 'given'), ...pbDot(i, 1, 'given'), txt([4.2, 1.45], `error ÷ ${i.f} each pass`, 16, 'accent'), txt([8.9, 1.45], 'not nilpotent', 13, 'fixed')),
   widget: () => ({ k: 'count', max: 20, start: 0 }),
   truth: pbK,
-  live: (i, p) => rngList(2, Math.min(p, 11)).flatMap((k) => pbDot(i, k, 'pred', k === Math.min(p, 11))),
+  live: (_, p) => (p >= 1 && p <= 11 ? [seg([pbX(p), -6.95], [pbX(p), -6.45], 'pred', 3)] : []),
   reveal: (i) => [...rngList(2, pbK(i)).flatMap((k) => pbDot(i, k, 'truth', k === pbK(i))), truthText([pbX(pbK(i)), pbY(i.e0 / i.f ** pbK(i)) - 0.6], `pass ${pbK(i)}`, 14)],
   hints: (i) => {
     const t = pbK(i);
@@ -989,13 +1031,14 @@ P.push(defineProbe<F8I, number>({
 // Piecewise-constant inputs: what is ∫‖u‖² dt?
 interface CpI { a: number; b: number; tau: number }
 const cpT = ({ a, b, tau }: CpI) => a * a * tau + b * b * (1 - tau);
-const CP1 = mkPlot(0, 1, -3.3, 3.3, 0, 5.2, 8, 3.6), CP2 = mkPlot(0, 1, -3.3, 3.3, 0, 0.4, 8, 3.6);
+const CP1 = mkPlot(0, 1, -3.3, 3.3, 0, 5.2, 8, 3.6), CP2 = mkPlot(0, 1, -3.3, 3.3, 0, 0.4, 8, 3.6), CPS = mkPlot(0, 1, 0, 9.5, 11.2, 0.4, 3.6, 8.4);
+const CP_YT = [-3, -2, -1, 1, 2, 3];
 P.push(defineProbe<CpI, number>({
   id: 'nonholonomic.least-squares-steering/cost-from-plots', concept: 'nonholonomic.least-squares-steering', pattern: 'set-value',
   prompt: 'What does this steering cost?', difficulty: 2,
   generate: (r) => ({ a: r.sign() * r.int(1, 3), b: r.sign() * r.int(1, 3), tau: r.pick([0.25, 0.5, 0.75]) }),
-  scene: ({ a, b, tau }) => scene2([-1.8, -0.6, 10.6, 10.4],
-    ...axes(CP1, 't', 'u_1', [-3, 3], [1]), ...axes(CP2, 't', 'u_2', [-3, 3], [1]),
+  scene: ({ a, b, tau }) => scene2([-1.8, -0.6, 15.8, 10.4],
+    ...axes(CP1, 't', 'u_1', CP_YT, [1]), ...axes(CP2, 't', 'u_2', CP_YT, [1]), ...axes(CPS, 't', 'u_1² + u_2²', [1, 4, 9], [1]),
     poly([CP1.P(0, a), CP1.P(tau, a), CP1.P(tau, 0), CP1.P(1, 0)], 'accent', 3), poly([CP2.P(0, 0), CP2.P(tau, 0), CP2.P(tau, b), CP2.P(1, b)], 'accent', 3),
     seg(CP1.P(tau, -3.3), CP1.P(tau, 3.3), 'fixed', 1, true), seg(CP2.P(tau, -3.3), CP2.P(tau, 3.3), 'fixed', 1, true),
     txt([CP2.X(tau), CP2.oy - 0.3], `t = ${tau}`, 12, 'fixed'),
@@ -1003,14 +1046,16 @@ P.push(defineProbe<CpI, number>({
   widget: () => ({ k: 'value', min: 0, max: 10, step: 0.25, start: 0, display: 'slider' }),
   truth: cpT,
   reveal: ({ a, b, tau }) => [
-    rect(CP1.X(0), CP1.Y(0), CP1.X(tau), CP1.Y(a), 'truth', { fill: true, opacity: 0.25 }), rect(CP2.X(tau), CP2.Y(0), CP2.X(1), CP2.Y(b), 'truth', { fill: true, opacity: 0.25 }),
-    truthText([9.4, 4.6], `= ${n(cpT({ a, b, tau }))}`, 20)],
+    rect(CPS.X(0), CPS.Y(0), CPS.X(tau), CPS.Y(a * a), 'truth', { fill: true, opacity: 0.45 }), rect(CPS.X(tau), CPS.Y(0), CPS.X(1), CPS.Y(b * b), 'truth', { fill: true, opacity: 0.45 }),
+    poly([CPS.P(0, a * a), CPS.P(tau, a * a), CPS.P(tau, b * b), CPS.P(1, b * b)], 'truth', 3),
+    truthText([CPS.X(tau / 2), CPS.Y(a * a) + 0.35], `${n(a * a)}·${n(tau)}`, 12), truthText([CPS.X((1 + tau) / 2), CPS.Y(b * b) + 0.35], `${n(b * b)}·${n(1 - tau)}`, 12),
+    truthText([13.4, 9.95], `cost = ${n(cpT({ a, b, tau }))}`, 18)],
   hints: ({ a, b, tau }) => {
     const t = cpT({ a, b, tau }), lo = Math.max(0, Math.floor(t - 1.5)), hi = Math.ceil(t + 1.5);
     return [
       [box([5.4, 9.9], 5.6, 0.7)],
-      [note([9.2, 7.0], 'square each piece', 14)],
-      [note([9.2, 2.2], `between ${lo} and ${hi}`, 14)],
+      [note([13.0, 7.2], 'square each piece', 14)],
+      [note([13.0, 6.4], `between ${lo} and ${hi}`, 14)],
       [note([CP1.X(tau / 2), CP1.Y(a) + (a > 0 ? 0.4 : -0.4)], `${n(a)}²·${tau} = ${n(a * a * tau)}`, 14)],
     ];
   },
@@ -1834,29 +1879,41 @@ P.push(defineProbe<SwI, number>({
 }));
 
 // ═════════════════════════ nonholonomic.second-order-model ═════════════════════════
-// All eight nested brackets [g_a, [g_b, g_c]] with two inputs: how many distinct directions?
+// Five of the eight nested brackets [g_a, [g_b, g_c]] with two inputs: how many distinct directions?
+// SB 0..3 are ±A, ±B (A = [g₁,[g₁,g₂]], B = [g₂,[g₁,g₂]]); 4..7 vanish because they contain [g_i, g_i].
 const SB = [[1, 1, 2], [1, 2, 1], [2, 1, 2], [2, 2, 1], [1, 1, 1], [1, 2, 2], [2, 1, 1], [2, 2, 2]] as const;
 const sbStr = ([a, b, c]: readonly number[]) => `[g_${a},[g_${b},g_${c}]]`;
-const sbPos = (k: number): V2 => [-3.3 + (k % 4) * 2.2, 1.0 - Math.floor(k / 4) * 1.4];
+const sbPos = (k: number): V2 => (k < 3 ? [-2.4 + k * 2.4, 1.0] : [-1.2 + (k - 3) * 2.4, -0.4]);
+const sbLbl = (s: number) => (s >= 4 ? '0' : ['A', '−A', 'B', '−B'][s]!);
+const sbDirs = (order: readonly number[]) => new Set(order.filter((s) => s < 4).map((s) => s >> 1)).size;
 P.push(defineProbe<{ order: number[] }, number>({
   id: 'nonholonomic.second-order-model/distinct-brackets', concept: 'nonholonomic.second-order-model', pattern: 'count',
   prompt: 'How many new directions do these give?', difficulty: 3,
-  generate: (r) => ({ order: r.shuffle(rngList(0, 7)) }),
-  scene: ({ order }) => scene2([-4.6, -2.3, 4.6, 2.3],
+  generate: (r) => {
+    for (;;) {
+      const order = r.shuffle(rngList(0, 7)).slice(0, 5);
+      const z = order.filter((s) => s >= 4).length;
+      // at least one zero bracket and one non-zero; keep 1 and 2 directions about equally likely
+      if (z === 0 || z === 5) continue;
+      if (sbDirs(order) === 2 && r() < 0.45) continue;
+      return { order };
+    }
+  },
+  scene: ({ order }) => scene2([-4.6, -2.4, 4.6, 2.8],
     ...order.map((s, k) => txt(sbPos(k), sbStr(SB[s]!), 17)),
     txt([0, -1.9], 'ignore signs, zeros', 14, 'fixed'), txt([0, 1.95], 'two inputs, level 3', 14, 'fixed')),
   widget: () => ({ k: 'count', max: 10, start: 0 }),
-  truth: () => 2,
-  reveal: ({ order }) => order.flatMap((s, k) => (s < 4 ? [truthText(addP(sbPos(k), [0, -0.5]), s % 2 === 0 ? (s === 0 ? 'A' : 'B') : (s === 1 ? '−A' : '−B'), 14)] : [truthText(addP(sbPos(k), [0, -0.5]), '0', 14)])),
+  truth: ({ order }) => sbDirs(order),
+  reveal: ({ order }) => order.map((s, k) => truthText(addP(sbPos(k), [0, -0.5]), sbLbl(s), 14)),
   hints: ({ order }) => [
-    [box([0, 0.3], 8.9, 2.6)],
-    [note([0, -1.45], '[g, g] = 0', 15)],
+    [box([0, 0.3], 8.0, 2.6)],
+    [note([-2.4, -1.4], '[g, g] = 0', 15)],
     order.flatMap((s, k) => (s >= 4 ? [note(addP(sbPos(k), [0, -0.5]), '✗', 16)] : [])),
-    order.flatMap((s, k) => (s === 1 || s === 3 ? [note(addP(sbPos(k), [0, -0.5]), '= −', 14)] : [])),
+    [note([2.4, -1.4], '[a,b] = −[b,a]', 15), ...order.flatMap((s, k) => (s === 1 || s === 3 ? [note(addP(sbPos(k), [0, -0.5]), '= −', 14)] : []))],
   ],
   misconceptions: [
-    { test: (p) => p === 4, hint: () => [note([0, 2.25], 'swapping only flips the sign', 14)] },
-    { test: (p) => p >= 6, hint: () => [note([0, 2.25], '[g_i, g_i] = 0', 14)] },
+    { test: (p, { order }) => { const nz = order.filter((s) => s < 4).length; return nz !== sbDirs(order) && p === nz; }, hint: () => [note([0, 2.5], 'swapping only flips the sign', 14)] },
+    { test: (p, { order }) => p === order.length || p === sbDirs(order) + order.filter((s) => s >= 4).length, hint: () => [note([0, 2.5], '[g_i, g_i] = 0', 14)] },
   ],
 }));
 
@@ -1874,6 +1931,14 @@ type DrK = 'up' | 'down' | 'back';
 const drCls = (f: number): DrK => { const d = DR_SIM[f]!.end[3]!; return d > 1e-3 ? 'up' : d < -1e-3 ? 'down' : 'back'; };
 const DRA = mkPlot(0, 1, -1.3, 1.3, 0, 2.3, 8, 2.4), DRB = mkPlot(0, 1, -1.3, 1.3, 0, -1.4, 8, 2.4);
 const drQ12 = (f: number) => { const tr = DR_SIM[f]!.traj, M = Math.max(...tr.map((q) => Math.abs(q[2]!))) || 1; return tr.map((q, k): V2 => DRB.P(k / (tr.length - 1), q[2]! / M)); };
+/** The area under q₁₂·u₁ (scaled like the q₁₂ plot), split into its positive part and its negative part. */
+function drProdFill(f: number): El2[] {
+  const N = 160, M = Math.max(...DR_SIM[f]!.traj.map((q) => Math.abs(q[2]!))) || 1;
+  const sim = sim5(DR_F[f]!.u1, DR_F[f]!.u2, [0, 0, 0, 0, 0], 400, N);
+  const v = sim.traj.map((q, k) => (q[2]! / M) * DR_F[f]!.u1(k / N));
+  const part = (sgnP: number, op: number): El2 => poly([DRB.P(0, 0), ...v.map((y, k) => DRB.P(k / N, sgnP > 0 ? Math.max(0, y) : Math.min(0, y))), DRB.P(1, 0)], 'hint', 1, { closed: true, fill: true, opacity: op });
+  return [part(1, 0.35), part(-1, 0.15)];
+}
 function drCard(k: DrK): Scene2 {
   const p = mkPlot(0, 1, -1.2, 1.2, 0, -1.1, 3, 2.2);
   const f: U = k === 'up' ? (t) => t - 0.2 * Math.sin(2 * PI * t) : k === 'down' ? (t) => -t + 0.2 * Math.sin(2 * PI * t) : (t) => 0.7 * Math.sin(2 * PI * t);
@@ -1897,7 +1962,8 @@ P.push(defineProbe<{ f: number; order: DrK[] }, number>({
       [box([10.8, 0.9], 3.4, 0.6)],
       [note([10.8, -0.4], 'sign of q_12·u_1', 14)],
       [note([10.8, -1.1], 'area under product', 14)],
-      [poly(tr.map((q, k): V2 => DRB.P(k / (tr.length - 1), (q[2]! / M) * DR_F[f]!.u1(k / (tr.length - 1)))), 'hint', 2.5, { dash: true })],
+      [...drProdFill(f), poly(tr.map((q, k): V2 => DRB.P(k / (tr.length - 1), (q[2]! / M) * DR_F[f]!.u1(k / (tr.length - 1)))), 'hint', 2.5, { dash: true }),
+        note([10.8, -1.8], drCls(f) === 'back' ? 'net area 0' : drCls(f) === 'up' ? 'net area > 0' : 'net area < 0', 14)],
     ];
   },
   misconceptions: [

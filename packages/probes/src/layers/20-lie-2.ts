@@ -2123,7 +2123,7 @@ P.push(defineProbe<EG, number>({
     [note([3.2, -2.6], `rate ${Math.abs(i.c)}: angle ${Math.abs(i.c) === 1 ? '' : Math.abs(i.c)}t`, 15)],
     [arcR([0, 0], 1.3, Math.min(0, a / 2), Math.max(0, a / 2), 'hint'), note(c2(mul2(u2(a / 4), 1.7)), 'half way', 13)],
   ]; },
-  misconceptions: [{ test: (p, i) => angleDiff(p, -i.c * egT(i)) < 8 * DEG, hint: (i) => [note([0, -2.6], i.c > 0 ? 'e₁ goes to +e₂ first' : 'e₁ goes to −e₂ first', 15)] }],
+  misconceptions: [{ test: (p, i) => angleDiff(p, -i.c * egT(i)) < 8 * DEG && angleDiff(p, i.c * egT(i)) > 8 * DEG, hint: (i) => [note([0, -2.6], i.c > 0 ? 'e₁ goes to +e₂ first' : 'e₁ goes to −e₂ first', 15)] }],
 }));
 interface ED { a: [number, number]; k: 0 | 1 }
 const EDX = (t: number) => 4 * t;

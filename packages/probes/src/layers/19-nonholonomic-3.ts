@@ -1110,12 +1110,12 @@ P.push(defineProbe<{ sys: LeafSys; order: number[] }, number>({
     } else {
       // the leaf through q₀ = LQ, drawn relative to q₀: z − xy stays constant (saddle) or z stays 0 (flat)
       const Z = (X: number, Y: number) => (sys === 'saddle' ? (X + LQ[0]!) * (Y + LQ[1]!) - LQ[0]! * LQ[1]! : 0) + 0.02;
-      const g = [-1, -0.5, 0, 0.5, 1], ts = Array.from({ length: 17 }, (_, j) => -1 + j / 8);
+      const g = [-0.7, -0.35, 0, 0.35, 0.7], ts = Array.from({ length: 15 }, (_, j) => -0.7 + j * 0.1);
       for (const c of g) {
         els.push({ k: 'path3', pts: ts.map((t): V3 => [t, c, Z(t, c)]), role: 'truth', width: 2 });
         els.push({ k: 'path3', pts: ts.map((t): V3 => [c, t, Z(c, t)]), role: 'truth', width: 2 });
       }
-      els.push({ k: 'text3', at: [1.1, -1.1, Z(1, -1) + 0.3], text: 'trapped leaf', role: 'truth', size: 15 });
+      els.push({ k: 'text3', at: [0.8, -0.8, Z(0.7, -0.7) + 0.35], text: 'trapped leaf', role: 'truth', size: 15 });
     }
     return els;
   },
@@ -2070,12 +2070,12 @@ P.push(defineProbe<BallI, number>({
       { k: 'point3', at: add3(corners[0]!, [0, 0, BR]), role: 'accent', size: 0.08, label: 'mark' },
       { k: 'text3', at: [0, 0, 2.0], text: `side = ${['', 'π/2', 'π', '3π/2'][i.side]} × radius`, role: 'given', size: 17 },
       { k: 'text3', at: [0, 0, 1.6], text: 'roll, no spin', role: 'fixed', size: 14 },
-    ], { distance: 5.6, target: [0, 0, 0.6], yaw: 0.5, pitch: 0.6 });
+    ], { distance: 4.3 + 0.7 * i.side, target: [0, 0, 0.6], yaw: 0.5, pitch: 0.6 });
   },
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((k) => { const m = MARKS[k]!.v; return scene2([-1.8, -1.9, 1.8, 1.6],
     circ([0, 0], 1.2, 'given', true), m[2] >= 0 ? pt([m[0] * 1.2, m[1] * 1.2], 'accent', undefined, 9) : circ([0, 0], 0.18, 'accent', false, true),
-    arr([-1.7, -1.3], [-1.05, -1.3], 'x', undefined, 2), arr([-1.7, -1.3], [-1.7, -0.65], 'y', undefined, 2), txt([-0.9, -1.05], 'x', 'x', 11), txt([-1.45, -0.6], 'y', 'y', 11),
-    txt([0.3, -1.6], `${MARKS[k]!.s}`, 'fixed', 14)); }) }),
+    arr([-1.7, 0.85], [-1.1, 0.85], 'x', undefined, 2), arr([-1.7, 0.85], [-1.7, 1.45], 'y', undefined, 2), txt([-1.0, 1.05], 'x', 'x', 11), txt([-1.45, 1.45], 'y', 'y', 11),
+    txt([0, -1.6], `${MARKS[k]!.s}`, 'fixed', 14)); }) }),
   truth: (i) => i.opts.indexOf(markIdx(ballMarkAfter(i))),
   reveal: (i) => {
     const corners = sqCorners(i);

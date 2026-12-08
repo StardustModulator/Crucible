@@ -2500,10 +2500,10 @@ P.push(defineProbe<{ opts: number[]; ans: number }, number>({
   widget: ({ opts }) => ({ k: 'choice', options: opts.map(pfCard) }),
   truth: ({ ans }) => ans,
   reveal: ({ opts, ans }) => {
-    const E = PF[opts[ans]!]!, c: Cam = { ...PCAM, o: [-0.4, -0.2], s: 0.9 }, us = [-1, -0.5, 0, 0.5, 1];
+    const E = PF[opts[ans]!]!, c: Cam = { az: 20, el: 14, o: [-0.4, -0.3], s: 0.95 }, us = [-0.9, -0.45, 0, 0.45, 0.9];
     const mesh = (cc: number): El2[] => [...us.map((u) => poly(us.map((v) => prj(clP3(E.sheet!(cc, u, v)), c)), 'truth', false, 1.4)),
       ...us.map((v) => poly(us.map((u) => prj(clP3(E.sheet!(cc, u, v)), c)), 'truth', false, 1.4))];
-    return [...[-0.9, 0, 0.9].flatMap(mesh), truthText([3.6, -2.3], `${E.lab}: sheets`, 18), truthText([3.6, -2.9], E.h!, 16)];
+    return [...[-1.1, 0, 1.1].flatMap(mesh), truthText([3.6, -2.3], `${E.lab}: sheets`, 18), truthText([3.6, -2.9], E.h!, 16)];
   },
   hints: () => [
     [box([3.6, 2.3], 5.2, 0.7)],

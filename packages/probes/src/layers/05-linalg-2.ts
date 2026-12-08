@@ -1328,7 +1328,7 @@ const setK = defineProbe<{ a: number; b: number; c: number }, number>({
     }
   },
   scene: ({ a, b, c }) => grid(6.5,
-    arr([0, 0], [a, c], 'x', 'c₁', 3.5),
+    arr([0, 0], [a, c], 'given', 'c₁', 3.5),
     seg([b, -6.5], [b, 6.5], 'fixed', 2, true), txt([b + 0.9, 5.8], 'c₂ = (b, k)', 'fixed', 15),
     mat([-6.3, 6.2], [[a, b], [c, 'k']], 'given', 30)),
   live: ({ a, b, c }, k) => [
@@ -1350,7 +1350,7 @@ const setK = defineProbe<{ a: number; b: number; c: number }, number>({
   ],
 });
 
-const CR_AT: V2[] = [[-3.3, 3.1], [3.3, 3.1], [-3.3, -3.5], [3.3, -3.5]];
+const CR_AT: V2[] = [[-10.5, 0], [-3.5, 0], [3.5, 0], [10.5, 0]];
 const crPair = ({ c1s, t, rots }: { c1s: V2[]; t: number; rots: number[] }, j: number): [V2, V2] =>
   j === 0 ? [c1s[0]!, sc2(c1s[0]!, t)] : [c1s[j]!, sc2(ap(R(rots[j - 1]!), c1s[j]!), 0.8)];
 const crusher = defineProbe<{ c1s: V2[]; t: number; rots: number[]; options: number[]; answer: number }, number>({
@@ -1359,11 +1359,11 @@ const crusher = defineProbe<{ c1s: V2[]; t: number; rots: number[]; options: num
     const c1s = r.shuffle<V2>([[2, 1], [1, 2], [2, -1], [1, -2], [2, 0], [0, 2], [-2, 1]]).slice(0, 4);
     return { c1s, t: r.pick([-1, 0.5, -0.5, 1.5]), rots: [r.sign() * 14, r.sign() * 75, r.sign() * 110], ...shuffled(r, 0, [1, 2, 3]) };
   },
-  scene: (i) => scene2([-6.5, -6.8, 6.5, 7],
-    txt([0, 6.6], 'A x = 0, x ≠ 0', 'accent', 20),
+  scene: (i) => scene2([-14, -4.4, 14, 4.6],
+    txt([0, 4.1], 'A x = 0, x ≠ 0', 'accent', 20),
     ...i.options.flatMap((j, q) => {
       const [a, b] = crPair(i, j), c = CR_AT[q]!;
-      return [...panelGrid(c, 3), { k: 'polyline', pts: [c, add2(c, a), add2(c, add2(a, b)), add2(c, b)], closed: true, fill: true, role: 'fixed' } as El2,
+      return [...panelGrid(c, 3.2), { k: 'polyline', pts: [c, add2(c, a), add2(c, add2(a, b)), add2(c, b)], closed: true, fill: true, role: 'fixed' } as El2,
         arr(c, add2(c, a), 'x', 'c₁'), arr(c, add2(c, b), 'y', 'c₂'), txt([c[0] - 2.6, c[1] + 2.6], 'ABCD'[q]!, 'given', 20)];
     })),
   widget: (i) => ({ k: 'choice', options: i.options.map((j) => { const [a, b] = crPair(i, j); return grid(2.8, { k: 'polyline', pts: [[0, 0], a, add2(a, b), b], closed: true, fill: true, role: 'fixed' }, arr([0, 0], a, 'x'), arr([0, 0], b, 'y')); }) }),
@@ -1378,8 +1378,8 @@ const crusher = defineProbe<{ c1s: V2[]; t: number; rots: number[]; options: num
     const c = CR_AT[i.answer]!, a = i.c1s[0]!, b = sc2(a, i.t);
     const [wa, wb] = crPair(i, i.options[wrong]!), wc = CR_AT[wrong]!;
     return [
-      [...i.options.map((j, q) => ring(add2(CR_AT[q]!, crPair(i, j)[0]), 0.4)), note([0, 5.9], 'look at columns')],
-      i.options.map((j, q) => lineThru(crPair(i, j)[0], 'hint', 2.9, CR_AT[q]!, true, 1.6)),
+      [...i.options.map((j, q) => ring(add2(CR_AT[q]!, crPair(i, j)[0]), 0.4)), note([0, -3.9], 'look at columns')],
+      i.options.map((j, q) => lineThru(crPair(i, j)[0], 'hint', 3, CR_AT[q]!, true, 1.6)),
       [lineThru(wa, 'hint', 2.9, wc, true, 1.6), ring(add2(wc, wb), 0.4), note(add2(wc, add2(wb, [0, -0.7])), 'off the line')],
       [arr(c, add2(c, b), 'hint', `${fx(i.t)}·c₁`, 2.5), arr(add2(c, b), c, 'hint', '−c₂', 2.5)],
     ];
@@ -1966,7 +1966,7 @@ const zeroValley = defineProbe<{ phi: number }, V3>({
 
 /** pick-trough cards in (u, w) coordinates along the card's own turned axes: 0 trough, 1 near-miss bowl, 2 saddle, 3 round bowl, 4 upside-down trough. */
 const ptSurf = (j: number, lt: number) => (s: number, t: number) =>
-  [lt * s * s, lt * s * s + 0.2 * t * t, 0.45 * (s * s - t * t), 0.45 * (s * s + t * t), -lt * s * s][j]! * 0.7;
+  [lt * s * s, lt * s * s + 0.3 * t * t, 0.45 * (s * s - t * t), 0.45 * (s * s + t * t), -lt * s * s][j]! * 0.7;
 const pickSemi = defineProbe<{ lt: number; kinds: number[]; rots: number[]; options: number[]; answer: number }, number>({
   id: 'linalg.positive-semidefinite/pick-trough', concept: 'linalg.positive-semidefinite', pattern: 'pick-picture', prompt: 'Which is semi-definite but not definite?', difficulty: 2,
   generate: (r) => ({ lt: r.pick([0.5, 0.9]), kinds: [0, 1, 2, r.pick([3, 4])], rots: [0, 1, 2, 3].map(() => r.int(0, 11) * 15), ...shuffled(r, 0, [1, 2, 3]) }),
@@ -2063,7 +2063,7 @@ const largestEps = defineProbe<LE, number>({
   },
   hints: (i) => {
     const M85 = leM(i, leCrit(i) * 0.85), { vectors: V, values } = symEig(M85), z: V2 = [V[0]![1]!, V[1]![1]!];
-    const tip = sc2(z, Math.min(2.4, 1 / Math.sqrt(values[1]!)));
+    const tip = sc2(z, Math.min(3, 1 / Math.sqrt(values[1]!)));
     if (!i.book) {
       const [a, c, b] = COUP[i.ci]!;
       return [

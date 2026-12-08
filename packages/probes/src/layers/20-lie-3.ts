@@ -1711,7 +1711,7 @@ const WS_OPTS = ['V^s', 'V^b', 'both', 'neither'];
 const WS_C: Pose2[] = [pose(30, 0.2, -0.4), pose(-20, -0.5, 0.2), pose(60, 0.6, -0.6), pose(0, -0.3, -0.5), pose(120, 0.9, -0.2)];
 const WS_A: Pose2[] = [pose(0, -3, -1.8), pose(0, -3.4, 1.0), pose(90, -3.2, -1.2)];
 const WS_B: Pose2[] = [pose(90, 3, -1.8), pose(-90, 3.4, 1.0), pose(180, 3.0, -1.2), pose(45, 3.2, 1.4)];
-const WS_D: Pose2[] = [pose(0, 1.5, 0.8), pose(90, 1.6, -0.6), pose(-45, -0.6, 1.0), pose(180, 1.4, 0.9)];
+const WS_D: Pose2[] = [pose(0, 1.5, 0.8), pose(90, 1.6, -0.6), pose(-45, 1.6, 1.0), pose(180, 1.8, 0.6)];
 type WSA = 'stays' | 'changes';
 interface WS { ci: number; ai: number; ni: number; ask: WSA; ord: string[] }
 const wsGen = (r: Rng): WS => ({ ci: r.int(0, WS_C.length - 1), ai: r.int(0, WS_A.length - 1), ni: r.int(0, 3), ask: r.pick(['stays', 'changes'] as WSA[]), ord: r.shuffle([...WS_OPTS]) });
@@ -1768,7 +1768,8 @@ P.push(defineProbe<NB, V2>({
     const D = nbPose(i);
     return scene2(VS, grid(0),
       { k: 'body', pose: i.c, shape: [[-1, -0.9], [2, -0.9], [2, 0.9], [-1, 0.9]].map((p) => [p[0]! * (i.d[0] < 0 ? -1 : 1), p[1]! * (i.d[1] < 0 ? -1 : 1) + (i.d[1] ? Math.sign(i.d[1]) * 0.6 : 0)] as V2), role: 'fixed', opacity: 0.35 },
-      fr(i.c, 'given', 'C', 0.9), ...spin(org(i.c), i.w, 'accent', 0.55, `ω = ${n(i.w)}`),
+      fr(i.c, 'given', 'C', 0.9), ...spin(org(i.c), i.w, 'accent', 0.55),
+      txt(c2(add2(org(i.c), mul2(rot2v(unit2(sub2(org(i.c), nbD(i))), 0.7), 1.25))), `ω = ${n(i.w)}`, 15, 'accent'),
       fr(D, 'given', 'D', 0.8, true),
       poly(rectP(NBI[0] - 2.4, NBI[1] - 2.6, NBI[0] + 2.4, NBI[1] + 2.6), 'fixed', 1.5, true, true),
       fr({ t: 0, x: NBI[0], y: NBI[1] }, 'given', undefined, 1), txt([NBI[0], NBI[1] + 3.0], 'D’s axes', 16),
@@ -1954,7 +1955,7 @@ const levelSets = (c: V2, S: S2, k: number, role: Role = 'given', clip: V2 = [2.
   const { phi, l1, l2 } = eigS(S);
   return [...unitSet(c, l1, l2, k, role, phi, 0.9, clip), ...unitSet(c, -l1, -l2, k, role, phi, 0.9, clip, true)];
 };
-const psiTxt = (S: S2) => S[0]![1] === 0 ? `diag(${n(S[0]![0]!)}, ${n(S[1]![1]!)})` : `[${n(S[0]![0]!)} ${n(S[0]![1]!)}; ${n(S[1]![0]!)} ${n(S[1]![1]!)}]`;
+const psiTxt = (S: S2) => S[0]![1] === 0 ? `diag(${n(S[0]![0]!)}, ${n(S[1]![1]!)})` : `[${n(S[0]![0]!)}, ${n(S[0]![1]!)}; ${n(S[1]![0]!)}, ${n(S[1]![1]!)}]`;
 P.push(defineProbe<{ ci: number; ord: MK[] }, number>({
   id: 'lie.metric-rn/unit-curve', concept: 'lie.metric-rn', pattern: 'pick-picture', prompt: 'Which curve is vᵀΨv = 1?', difficulty: 2,
   generate: (r) => ({ ci: r.int(0, MR_CASES.length - 1), ord: r.shuffle(['ok', 'inv', 'swap', 'circ'] as MK[]) }),
