@@ -48,6 +48,17 @@ function quiver(F: F2, pts: readonly V2[], role: Role, L = 0.42, maxMag = 1, wid
     return [arr(p, [p[0] + d[0] * s, p[1] + d[1] * s], role, undefined, width)];
   });
 }
+/** Field drawn in a panel centred at c: arrows at c + p show F(p) (p local, origin at c). */
+function quiverAt(F: F2, c: V2, h: number, role: Role, L = 0.4, maxMag = 2, width = 1.8): El2[] {
+  const out: El2[] = [seg([c[0] - h - 0.3, c[1]], [c[0] + h + 0.3, c[1]], 'fixed', 1), seg([c[0], c[1] - h - 0.3], [c[0], c[1] + h + 0.3], 'fixed', 1)];
+  for (let x = -h; x <= h + 1e-9; x += 1) for (let y = -h; y <= h + 1e-9; y += 1) {
+    const d = F([x, y]), m = lenP(d), p: V2 = [c[0] + x, c[1] + y];
+    if (!(m > 1e-9) || !Number.isFinite(m)) { out.push(pt(p, role, 2.5)); continue; }
+    const k = (L * Math.min(1, m / maxMag)) / m;
+    out.push(arr(p, [p[0] + d[0] * k, p[1] + d[1] * k], role, undefined, width));
+  }
+  return out;
+}
 const gridPts = (x0: number, x1: number, y0: number, y1: number, step = 1, off = 0): V2[] => {
   const out: V2[] = [];
   for (let x = x0 + off; x <= x1 + 1e-9; x += step) for (let y = y0 + off; y <= y1 + 1e-9; y += step) out.push([x, y]);
@@ -1534,6 +1545,12 @@ function sqImage(i: SqI, k: SqK): V2[] {
     : (i.vert ? [p[0], p[1] + i.c * mid] : [p[0] + i.c * mid, p[1]]));
 }
 const SQ_V: Box = [-4.5, -4, 4.5, 4];
+/** One shared, tight view for all cards: every option, the square and the origin. */
+const sqBox = (i: SqI): Box => {
+  const ps = [...sqCorners(i), ...i.opts.flatMap((o) => sqImage(i, o)), [0, 0] as V2];
+  const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+  return [Math.min(...xs) - 0.8, Math.min(...ys) - 0.8, Math.max(...xs) + 0.8, Math.max(...ys) + 0.8];
+};
 P.push(defineProbe<SqI, number>({
   id: 'nonholonomic.flow-map/square-image', concept: 'nonholonomic.flow-map', pattern: 'pick-picture',
   prompt: 'Which shape is the square at t = 1?', difficulty: 3,
@@ -1549,9 +1566,9 @@ P.push(defineProbe<SqI, number>({
     field(i.vert ? ([x]) => [0, i.c * x] : ([, y]) => [i.c * y, 0], 'accent', { scale: 0.3, opacity: 0.6, region: [-4.5, -4, 4.5, 4] }),
     poly(sqCorners(i), 'given', 2.5, { closed: true, fill: true }),
     txt([-6.6, 3.0], i.vert ? `f = (0, ${i.c > 0 ? '' : '−'}x)` : `f = (${i.c > 0 ? '' : '−'}y, 0)`, 22, 'accent'), txt([-6.6, 2.0], 'flow for t = 1', 16)),
-  widget: (i) => ({ k: 'choice', options: i.opts.map((o) => scene2(SQ_V, { k: 'grid', step: 1, role: 'fixed', opacity: 0.4 }, poly(sqCorners(i), 'fixed', 1.5, { closed: true, dash: true }), poly(sqImage(i, o), 'given', 2.5, { closed: true, fill: true }))) }),
+  widget: (i) => ({ k: 'choice', options: i.opts.map((o) => scene2(sqBox(i), { k: 'grid', step: 1, role: 'fixed', opacity: 0.4 }, poly(sqCorners(i), 'fixed', 1.5, { closed: true, dash: true }), poly(sqImage(i, o), 'given', 2.5, { closed: true, fill: true }))) }),
   truth: (i) => i.opts.indexOf('right'),
-  reveal: (i) => [poly(sqImage(i, 'right'), 'truth', 3, { closed: true }), ...sqCorners(i).map((p) => arr(p, sqImage(i, 'right')[sqCorners(i).findIndex((q) => q === p)]!, 'truth', undefined, 1.5))],
+  reveal: (i) => [poly(sqImage(i, 'right'), 'truth', 3, { closed: true }), ...sqCorners(i).map((p, k) => arr(p, sqImage(i, 'right')[k]!, 'truth', undefined, 1.5))],
   hints: (i) => {
     const cs = sqCorners(i), near = i.vert ? cs.reduce((a, p) => (Math.abs(p[0]) < Math.abs(a[0]) ? p : a)) : cs.reduce((a, p) => (Math.abs(p[1]) < Math.abs(a[1]) ? p : a));
     const far = i.vert ? cs.reduce((a, p) => (Math.abs(p[0]) > Math.abs(a[0]) ? p : a)) : cs.reduce((a, p) => (Math.abs(p[1]) > Math.abs(a[1]) ? p : a));
@@ -1588,7 +1605,7 @@ P.push(defineProbe<{ ids: number[] }, number[]>({
   scene: () => scene2([-6.5, -3, 6.5, 3.2],
     txt([0, 2.6], 'exists for all t, ±', 20),
     arr([-6, -2], [-0.6, -2], 'fixed', undefined, 1.5), arr([-6, -2], [-6, 2], 'fixed', undefined, 1.5), txt([-0.7, -2.4], 't', 13, 'fixed'), txt([-6.3, 1.8], 'q', 13, 'fixed'),
-    { k: 'curve', f: (t) => -2 + 0.4 * Math.exp(t / 2.2 * 1.2), from: -6, to: -1.5, role: 'given', width: 2.5 }, txt([-3.2, 0.9], 'grows: fine', 14),
+    { k: 'curve', f: (t) => -2 + 0.35 * Math.exp((t + 6) * 0.48), from: -6, to: -1.5, role: 'given', width: 2.5 }, txt([-3.2, 0.9], 'grows: fine', 14),
     arr([0.6, -2], [6, -2], 'fixed', undefined, 1.5), arr([0.6, -2], [0.6, 2], 'fixed', undefined, 1.5), txt([5.9, -2.4], 't', 13, 'fixed'),
     { k: 'curve', f: (t) => Math.min(2, -2 + 0.6 / (4.6 - t)), from: 0.6, to: 4.35, role: 'given', width: 2.5 }, seg([4.6, -2], [4.6, 2], 'fixed', 1.5, true), txt([3.3, 0.9], 'escapes: not', 14)),
   widget: ({ ids }) => ({ k: 'pick', options: ids.map(cfCard) }),
@@ -1694,16 +1711,16 @@ P.push(defineProbe<FcI, V2>({
   },
   scene: (i) => scene2([-8.5, -4.5, 4.5, 4.5], { k: 'grid', step: 1, role: 'fixed', labels: 2 },
     field(([, y]) => [i.c * y, 0], 'fixed', { scale: 0.4, opacity: 0.5, region: [-4.5, -4.5, 4.5, 4.5] }),
-    pt(i.P0, 'given', 8, 'P'), arr(i.P0, fcGo(i, i.s), 'accent', undefined, 2.5), pt(fcGo(i, i.s), 'accent', 8, `φ_${n(i.s)}(P)`),
+    pt(i.P0, 'given', 8, 'P'), arr(i.P0, fcGo(i, i.s), 'accent', undefined, 2.5), pt(fcGo(i, i.s), 'accent', 8, `φ_{${n(i.s)}}(P)`),
     txt([-6.6, 3.4], `f = (${i.c === 1 ? '' : n(i.c)}y, 0)`, 22), txt([-6.6, 2.4], `s = ${n(i.s)}, t = ${n(i.t)}`, 18, 'accent'), txt([-6.6, 1.4], 'φ_t ∘ φ_s = ?', 18)),
   widget: () => ({ k: 'point', start: [-3.5, 3.5], snap: 0.25 }),
   tolerance: 0.2,
   truth: (i) => fcGo(i, i.s + i.t),
-  reveal: (i) => [arr(fcGo(i, i.s), fcGo(i, i.s + i.t), 'truth', undefined, 3), truthPoint(fcGo(i, i.s + i.t), `φ_${n(i.s + i.t)}(P)`)],
+  reveal: (i) => [arr(fcGo(i, i.s), fcGo(i, i.s + i.t), 'truth', undefined, 3), truthPoint(fcGo(i, i.s + i.t), `φ_{${n(i.s + i.t)}}(P)`)],
   hints: (i) => [
     [ring(fcGo(i, i.s), 0.5)],
     [nudge(fcGo(i, i.s), addP(fcGo(i, i.s), [Math.sign(i.c * i.P0[1]) * 1.2, 0]), 'keeps going')],
-    [note([-6.6, 0.3], `same as φ_${n(i.s + i.t)}`, 15)],
+    [note([-6.6, 0.3], `same as φ_{${n(i.s + i.t)}}`, 15)],
     [note([-6.6, -0.6], `x moves ${n(cl(i.c * i.P0[1]))} per s`, 14)],
   ],
   misconceptions: [
@@ -1814,8 +1831,8 @@ function soCard(k: number, kind: BendK): Scene2 {
   const off: V2 = kind === 'left' ? mulP(perpP(d), m) : kind === 'right' ? mulP(perpP(d), -m) : kind === 'ahead' ? mulP(d, m) : kind === 'behind' ? mulP(d, -m) : [0, 0];
   const end = addP(tip, off), ctrl = addP(S.q0, mulP(f, SO_EPS / 2));
   const curve = Array.from({ length: 17 }, (_, j): V2 => { const s = j / 16; return addP(addP(mulP(S.q0, (1 - s) ** 2), mulP(ctrl, 2 * s * (1 - s))), mulP(end, s * s)); });
-  const cx = (S.q0[0] + tip[0]) / 2, cy = (S.q0[1] + tip[1]) / 2, R = Math.max(1.2, L * 0.85);
-  return scene2([cx - R, cy - R, cx + R, cy + R], arr(S.q0, tip, 'fixed', undefined, 2), poly(curve, 'given', 2.5, { dash: true }), pt(end, 'given', 8), pt(S.q0, 'accent', 6));
+  const cx = (S.q0[0] + tip[0]) / 2, cy = (S.q0[1] + tip[1]) / 2, R = Math.max(0.5, L * 0.72);
+  return scene2([cx - 1.9 * R, cy - R, cx + 1.9 * R, cy + R], arr(S.q0, tip, 'fixed', undefined, 2), poly(curve, 'given', 2.5, { dash: true }), pt(end, 'given', 8), pt(S.q0, 'accent', 6));
 }
 interface SoI { k: number; opts: BendK[] }
 P.push(defineProbe<SoI, number>({
@@ -1947,7 +1964,7 @@ P.push(defineProbe<BhI, number>({
   generate: (r) => r.pick([{ k: 1, eps: 2, e2: 1 }, { k: 0.5, eps: 2, e2: 1 }, { k: 0.5, eps: 3, e2: 1.5 }, { k: 1, eps: 2, e2: 0.5 }, { k: 0.5, eps: 3, e2: 1 }] as BhI[]),
   scene: (i) => { const L = bhLoop(i, i.eps), d = bhGap(i.k, i.eps), q0: V2 = [-i.eps / 2, -d / 2];
     return scene2([-8.5, -3.6, 4.5, 3.6], { k: 'grid', step: 1, role: 'fixed', opacity: 0.4 },
-      ...L.legs.map((ps) => poly(ps, 'given', 2.5)), pt(q0, 'given', 7, 'q₀'), seg(q0, L.end, 'accent', 4), txt([q0[0] - 0.9, 0], `gap ${n(d)}`, 15, 'accent'),
+      ...L.legs.map((ps) => poly(ps, 'given', 2.5)), pt(q0, 'given', 7, 'q₀'), pt(L.end, 'given', 7, 'end'), arr(subP(q0, [0.4, 0]), subP(L.end, [0.4, 0]), 'accent', undefined, 3), txt([q0[0] - 1.3, 0], `gap ${n(d)}`, 15, 'accent'),
       txt([-6.6, 3.0], 'g₁ = (1, 0)', 16), txt([-6.6, 2.3], `g₂ = (0, ${i.k === 1 ? '' : n(i.k)}x)`, 16), txt([-6.6, 1.2], `ε = ${n(i.eps)}`, 20), txt([-6.6, 0.3], `new ε = ${n(i.e2)}`, 20, 'accent')); },
   widget: (i) => ({ k: 'value', min: 0, max: bhGap(i.k, i.eps), step: 0.125, start: bhGap(i.k, i.eps), display: 'slider' }),
   truth: (i) => bhGap(i.k, i.e2),
@@ -2228,7 +2245,7 @@ const mz = (A: M2): M2 => A.map((r) => r.map((x) => x + 0)) as M2;
 const LMS: M2[] = [[[0, -1], [1, 0]], [[1, 0], [0, -1]], [[0, 1], [0, 0]], [[0, 0], [1, 0]], [[1, 0], [0, 0]], [[0, 1], [1, 0]], [[1, 1], [0, 1]]];
 type LfK = 'BA-AB' | 'AB-BA' | 'AB' | 'BA';
 const lfMat = (A: M2, B: M2, k: LfK): M2 => mz(k === 'BA-AB' ? msub(mm(B, A), mm(A, B)) : k === 'AB-BA' ? msub(mm(A, B), mm(B, A)) : k === 'AB' ? mm(A, B) : mm(B, A));
-const linCard = (M: M2): Scene2 => scene2([-2.6, -2.6, 2.6, 2.6], ...quiver((p) => mv(M, p), gridPts(-2, 2, -2, 2, 1), 'fixed', 0.42, 2, 1.5), { k: 'matrix', at: [-1.0, 0.75], rows: M, cell: 30, role: 'given' });
+const linCard = (M: M2): Scene2 => scene2([-5.2, -2.4, 4.6, 2.4], ...quiverAt((p) => mv(M, p), [2, 0], 1.5, 'fixed', 0.42, 2, 1.5), { k: 'matrix', at: [-4.4, 0.8], rows: M, cell: 30, role: 'given' });
 interface LfI { a: number; b: number; opts: LfK[] }
 P.push(defineProbe<LfI, number>({
   id: 'nonholonomic.linear-field-bracket/bracket-matrix', concept: 'nonholonomic.linear-field-bracket', pattern: 'pick-picture',
@@ -2244,9 +2261,9 @@ P.push(defineProbe<LfI, number>({
   },
   scene: ({ a, b }) => scene2([-7, -3.6, 7, 3.6],
     txt([-4.6, 2.9], 'f = A q', 20), { k: 'matrix', at: [-5.6, 2.2], rows: LMS[a]!, cell: 34 },
-    ...quiver((p) => mv(LMS[a]!, p), gridPts(-6, -3, -2.6, 0, 1), 'given', 0.4, 2),
+    ...quiverAt((p) => mv(LMS[a]!, p), [-4.6, -1.4], 1.5, 'given', 0.4, 2),
     txt([0.6, 2.9], 'g = B q', 20, 'accent'), { k: 'matrix', at: [-0.4, 2.2], rows: LMS[b]!, cell: 34, role: 'accent' },
-    ...quiver((p) => mv(LMS[b]!, p), gridPts(-1.2, 1.8, -2.6, 0, 1), 'accent', 0.4, 2),
+    ...quiverAt((p) => mv(LMS[b]!, p), [0.6, -1.4], 1.5, 'accent', 0.4, 2),
     txt([5, 1.2], '[f, g] = C q', 18), txt([5, 0.3], 'C = ?', 22)),
   widget: ({ a, b, opts }) => ({ k: 'choice', options: opts.map((o) => linCard(lfMat(LMS[a]!, LMS[b]!, o))) }),
   truth: ({ opts }) => opts.indexOf('BA-AB'),
@@ -2280,7 +2297,7 @@ P.push(defineProbe<LcI, number[]>({
   },
   scene: ({ a }) => scene2([-7, -3.4, 7, 3.4],
     txt([-4, 2.8], 'f = A q', 20), { k: 'matrix', at: [-5, 2.1], rows: LCA[a]!.A, cell: 34 },
-    ...quiver((p) => mv(LCA[a]!.A, p), gridPts(-1.5, 1.5, -1.5, 1.5, 1).map((p): V2 => [p[0] + 1.5, p[1] + 0.2]).map((p) => p), 'given', 0.45, 2).map((e) => e),
+    ...quiverAt((p) => mv(LCA[a]!.A, p), [-0.6, 0.2], 1.5, 'given', 0.45, 2),
     txt([3.6, 2.8], '[f, g] = (BA − AB)q', 15), txt([3.6, -2.6], 'commute ⇔ AB = BA', 16, 'accent')),
   widget: ({ a, ids }) => ({ k: 'pick', options: ids.map((k) => linCard(LCA[a]!.pool[k]!)) }),
   truth: ({ a, ids }) => ids.map((k, i) => (comm(LCA[a]!.A, LCA[a]!.pool[k]!) ? i : -1)).filter((i) => i >= 0),
