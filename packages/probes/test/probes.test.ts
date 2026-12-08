@@ -13,7 +13,6 @@ const fileList = process.env.PROBES_FILE ? new Set<string>(JSON.parse(readFileSy
 const probes = ALL.filter((p) => (!only || p.concept.startsWith(only) || p.id.startsWith(only)) && (!fileList || fileList.has(p.concept)));
 const SEEDS = Array.from({ length: 30 }, (_, k) => 1 + k * 7919);
 
-const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 /** Words in a label: only tokens with 2+ letters count — math (7 + 2 = 9, θ, x²) is free. */
 // sub/superscript groups (R_ab, Ad_(g), e^(ξθ)) are notation, not words
 const MARK = /_(\{[^}]*\}|\([^)]*\)|[\p{L}\p{N}\p{M}′]+)|\^(\{[^}]*\}|\([^)]*\)|[^\s_^{}()]\p{M}*)/gu;
@@ -117,7 +116,7 @@ describe(`probes (${probes.length})`, () => {
       expect(g.byId.has(p.concept), `${p.id}: unknown concept ${p.concept}`).toBe(true);
       expect(p.id.startsWith(`${p.concept}/`), `${p.id}: id must start with "${p.concept}/"`).toBe(true);
       expect(p.pattern in PATTERNS, `${p.id}: unknown pattern`).toBe(true);
-      expect(words(promptOf(p)), `${p.id}: prompt "${promptOf(p)}" > 8 words`).toBeLessThanOrEqual(8);
+      expect(wordsIn(promptOf(p)), `${p.id}: prompt "${promptOf(p)}" > 8 words`).toBeLessThanOrEqual(8);
     }
   });
 
@@ -132,7 +131,7 @@ function check(p: ProbeDef) {
     const tag = `${p.id} seed ${seed}`;
     const i = p.generate(rng(seed));
     expect(JSON.stringify(p.generate(rng(seed))), `${tag}: generate not deterministic`).toBe(JSON.stringify(i));
-    if (p.promptFor) expect(words(promptOf(p, i)), `${tag}: prompt "${promptOf(p, i)}" > 8 words`).toBeLessThanOrEqual(8);
+    if (p.promptFor) expect(wordsIn(promptOf(p, i)), `${tag}: prompt "${promptOf(p, i)}" > 8 words`).toBeLessThanOrEqual(8);
     const sc = p.scene(i, 1), sc0 = p.scene(i, 0);
     expect(finite(sc), `${tag}: non-finite number in scene at`).toBe(null);
     expect(finite(sc0), `${tag}: non-finite number in scene(t=0) at`).toBe(null);
