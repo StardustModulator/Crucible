@@ -21,7 +21,8 @@ export type Pattern = keyof typeof PATTERNS;
 
 /** Prediction widgets. Each produces a typed prediction value. */
 export type Widget =
-  | { k: 'point'; start?: V2; snap?: number }
+  /** `through`: also draw the whole line from this anchor through the dragged point (aim a line or axis; judge the direction with a custom `judge`). */
+  | { k: 'point'; start?: V2; snap?: number; through?: V2 }
   | { k: 'vector'; from: V2; start?: V2; snap?: number }
   | { k: 'frame'; start: Pose2; snap?: { pos: number; ang: number } }
   | { k: 'value'; min: number; max: number; step: number; start?: number; display?: 'slider' | 'numberline' }

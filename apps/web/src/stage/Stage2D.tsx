@@ -201,7 +201,12 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
   switch (widget.k) {
     case 'point': {
       const p = (value as V2 | null) ?? widget.start ?? [(v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2];
+      const a = widget.through, d = a ? Math.hypot(p[0] - a[0], p[1] - a[1]) : 0;
+      const far = (v.x1 - v.x0) + (v.y1 - v.y0);
+      const ends = a && d > 1e-6 ? [v.S([a[0] - ((p[0] - a[0]) / d) * far, a[1] - ((p[1] - a[1]) / d) * far]), v.S([a[0] + ((p[0] - a[0]) / d) * far, a[1] + ((p[1] - a[1]) / d) * far])] : null;
       body = <>
+        {ends && <line x1={ends[0]![0]} y1={ends[0]![1]} x2={ends[1]![0]} y2={ends[1]![1]} strokeWidth={2.5} className={`stroke r-${role} ${untouched ? 'dash' : ''}`} />}
+        {a && <circle cx={v.S(a)[0]} cy={v.S(a)[1]} r={5} className="dot r-given" />}
         <circle cx={v.S(p)[0]} cy={v.S(p)[1]} r={7} className={`dot r-${role}`} />
         {Handle({ at: p, onDrag: (w) => onChange([snap(w[0], widget.snap), snap(w[1], widget.snap)]) })}{Q({ at: p })}
       </>;

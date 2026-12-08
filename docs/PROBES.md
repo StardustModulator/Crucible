@@ -67,7 +67,7 @@ shown first and is targeted at that exact mistake.
 |---|---|---|
 | `value` `display:'numberline'` | a number that lives on a line in the scene | handle sits on y = 0 of the scene |
 | `value` `display:'slider'` | a magnitude (length, area, det, torque, eigenvalue) | set `step`; `tolerance` if continuous |
-| `point` / `vector` | 2D positions, arrows, results of maps | `snap` 0.1 or 0.5; truth inside the view |
+| `point` / `vector` | 2D positions, arrows, results of maps | `snap` 0.1 or 0.5; truth inside the view. `point` with `through: anchor` draws the whole line from the anchor through the dragged point: use it to aim a line, axis or contact normal (judge the direction with a custom `judge`). |
 | `frame` | a planar pose (x, y, θ) | origin handle + rotate handle |
 | `angle` | an angle at a centre | radians; default tolerance 8° |
 | `point3` | a 3D point | drag arrows, snaps 0.05 |
