@@ -27,6 +27,17 @@ function clipPts(pts: readonly V2[], b: Box, role: Role = 'given', width = 2.5, 
   flush();
   return out;
 }
+/** The part of segment a–b inside the box (Liang–Barsky), or nothing. */
+function segIn(a: V2, b: V2, B: Box, role: Role = 'given', width = 2, ex: Ex = {}): El2[] {
+  let t0 = 0, t1 = 1;
+  const d: V2 = [b[0] - a[0], b[1] - a[1]];
+  for (const [p, q] of [[-d[0], a[0] - B[0]], [d[0], B[2] - a[0]], [-d[1], a[1] - B[1]], [d[1], B[3] - a[1]]] as [number, number][]) {
+    if (Math.abs(p) < 1e-12) { if (q < 0) return []; continue; }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+  }
+  return t1 > t0 ? [seg([a[0] + d[0] * t0, a[1] + d[1] * t0], [a[0] + d[0] * t1, a[1] + d[1] * t1], role, width, ex)] : [];
+}
 /** y = f(x) on [x0, x1], clipped to the box. */
 const plot = (f: (x: number) => number, x0: number, x1: number, b: Box, role: Role = 'given', width = 2.5, ex: Ex = {}, N = 160) =>
   clipPts(Array.from({ length: N + 1 }, (_, k) => { const x = x0 + ((x1 - x0) * k) / N; return P2(x, f(x)); }), b, role, width, ex);
@@ -294,12 +305,13 @@ const fatePick = defineProbe<FateI, number>({
   truth: ({ a, order }) => order.indexOf(fateOf(a)),
   // the true x(t) = e^(at) in the inset (origin at (3.4, −1.6), one unit per unit), with slope ticks ẋ = a·x
   reveal: ({ a }) => {
-    const O: V2 = [3.4, -1.6], xs = a > 0 ? [1, 2, 3] : a < 0 ? [1, 0.5, 0.25] : [1, 1, 1];
+    // tangent arrows at points along the curve at least 0.9 apart (still low enough to fit)
+    const O: V2 = [3.4, -1.6], at: V2[] = [];
+    for (let t = 0; t <= 3.6; t += 0.1) { const p: V2 = [t, Math.exp(a * t)]; if (p[1] <= 2.4 && (!at.length || Math.hypot(p[0] - last(at)[0], p[1] - last(at)[1]) >= 0.9)) at.push(p); }
     return [
       ...plot((t) => Math.exp(a * t), 0, 4.5, [0, -0.3, 4.6, 3.1], 'truth', 3).map((e) => shift(e, O[0], O[1])),
       // forward tangent arrows: the slope is a·x, so it steepens as x grows (or flattens as x shrinks)
-      ...xs.flatMap((x, j) => { const t = a === 0 ? 1.5 * j : Math.log(x) / a, d = normalize([1, a * x]), e: V2 = [t + d[0]! * 0.8, x + d[1]! * 0.8];
-        return e[1] > 3.1 ? [] : [shift(truthArrow([t, x], e), O[0], O[1])]; }),
+      ...at.slice(0, 3).map(([t, x]) => { const d = normalize([1, a * x]); return shift(truthArrow([t, x], [t + d[0]! * 0.6, x + d[1]! * 0.6]), O[0], O[1]); }),
       truthText([O[0] + 3.4, O[1] + 3.0], 'slope = a·x', 15),
       truthText([0, -1.9], fateOf(a) === 'grow' ? 'blows up' : fateOf(a) === 'decay' ? 'dies out' : 'stays put', 20),
     ];
@@ -694,17 +706,18 @@ const eigenLine = defineProbe<ElI, V2>({
   tolerance: 0.2,
   reveal: (i) => {
     const q = elAt(i, i.t), lam = elLam(i);
-    return [seg(i.p, q, 'truth', 4), truthPoint(q, 'x(t)'), truthText([-6.6, -1.9], 'e^(λt)·x(0)', 16),
+    const u = normalize(i.p);
+    return [...segIn([-u[0]! * 9, -u[1]! * 9], [u[0]! * 9, u[1]! * 9], [-4, -3.8, 7, 3.8], 'truth', 1.2, { dash: true, opacity: 0.6 }), seg(i.p, q, 'truth', 4), truthPoint(q, 'x(t)'), truthText([-6.6, -1.9], 'e^(λt)·x(0)', 16),
       truthText([-6.6, -2.7], `λ = ${lam > 0 ? '' : '−'}ln 2: ${lam > 0 ? '×' : '÷'}${2 ** i.t}`, 15)];
   },
   hints: (i) => {
     const u = normalize(i.p), L = 9, Ap = mulA([[0, i.s * LN2], [i.s * LN2, 0]], i.p), grow = elLam(i) > 0;
-    const far: V2 = [u[0]! * L, u[1]! * L], ln = clipPts([[-far[0], -far[1]], far], [-4, -3.8, 7, 3.8], 'hint', 2, { dash: true });
+    const far: V2 = [u[0]! * L, u[1]! * L], ln = segIn([-far[0], -far[1]], far, [-4, -3.8, 7, 3.8], 'hint', 2, { dash: true });
     const side: V2 = grow ? [u[0]! * L, u[1]! * L] : [0, 0];
     return [
       [ring(i.p, 0.5), ...ln],
       [arr(i.p, [i.p[0] + Ap[0], i.p[1] + Ap[1]], 'hint', 3, 'A x'), note([-6.6, -1.9], 'A x ∥ x', 15)],
-      [...clipPts([i.p, side], [-4, -3.8, 7, 3.8], 'hint', 7, { opacity: 0.4 }), note([-6.6, -2.6], 'stays on line', 15)],
+      [...segIn(i.p, side, [-4, -3.8, 7, 3.8], 'hint', 7, { opacity: 0.4 }), note([-6.6, -2.6], 'stays on line', 15)],
       [mark(elAt(i, i.t / 2), `t = ${n(i.t / 2)}`)],
     ];
   },
@@ -817,7 +830,7 @@ const startHere = defineProbe<ShI, number[]>({
     const x0 = shX0(i);
     return [...[-0.5, 0, 0.5].flatMap((d) => { const g = shSol(i, i.roots[i.r]! + d), w = Math.abs(i.roots[i.r]! + d - x0) < 0.1 ? 3 : 1.5;
       return plot((X) => clamp(g(X / SH_S), -3.6, 3.6), 0, SH_S * SH_T, [0, -3.5, 12.5, 3.5], 'truth', w, w < 2 ? { dash: true } : {}); }),
-    truthText([SH_S * SH_T - 1.5, 4.0], i.d === 0 ? 'rests forever' : 'leaves or settles', 15)];
+    truthText([SH_S * SH_T - 1.5, 4.0], i.d === 0 ? 'rests forever' : shF(i)(x0) * i.d < 0 ? 'settles back' : 'runs away', 15)];
   },
   hints: (i) => {
     const f = shF(i), x0 = shX0(i), g = f(x0), path = shSol(i);
@@ -1592,7 +1605,7 @@ const blowUp = defineProbe<BlI, number[]>({
   scene: ({ x0 }) => scene2(BL_VIEW, ...tAxes(BL_S * BL_T, -0.3, 6.3, 't', 'x', intTicks(BL_T, BL_S)),
     ...[1, 2, 3, 4, 5].map((y) => txt([-0.45, y], String(y), 11, 'fixed')),
     seg([0, 6], [BL_S * BL_T, 6], 'fixed', 1.2, { dash: true }), txt([BL_S * BL_T + 1.0, 6], 'off chart', 13, 'fixed'),
-    pt([0, x0], 'accent', 7, `x(0) = ${n(x0)}`), txt([7, 4.6], 'ẋ = x²', 28)),
+    pt([0, x0], 'accent', 7), txt([1.0, x0 - 0.35], `x(0) = ${n(x0)}`, 13, 'accent'), txt([7, 4.6], 'ẋ = x²', 28)),
   widget: () => ({ k: 'sketch', from: 0, to: BL_S * BL_T, samples: 31, yMin: 0, yMax: 6 }),
   truth: blTruth,
   // Past the escape time there is no solution, so only the samples before it are judged; the sketch must also
@@ -1604,7 +1617,7 @@ const blowUp = defineProbe<BlI, number[]>({
     return { ok: e <= 0.6 && top && e < eExp, err: e };
   },
   reveal: ({ x0 }) => [...plot((X) => x0 / (1 - (x0 * X) / BL_S), 0, BL_S / x0 - 0.01, [0, 0, 10, 6.2], 'truth', 3, {}, 400), seg([BL_S / x0, 0], [BL_S / x0, 6.2], 'truth', 1.5, { dash: true }),
-    poly([[BL_S / x0, 0], [BL_S * BL_T, 0], [BL_S * BL_T, 6.2], [BL_S / x0, 6.2]], 'fixed', 1, { closed: true, fill: true, opacity: 0.25 }),
+    poly([[BL_S / x0, 0], [BL_S * BL_T, 0], [BL_S * BL_T, 6.2], [BL_S / x0, 6.2]], 'fixed', 1, { closed: true, fill: true, opacity: 0.45 }),
     txt([(BL_S / x0 + BL_S * BL_T) / 2, 3.2], 'no solution', 13, 'fixed'),
     truthText([BL_S / x0 + 0.2, -0.55], `gone at t = ${n(1 / x0)}`, 14)],
   hints: ({ x0 }) => {
@@ -1632,9 +1645,9 @@ const escTime = defineProbe<EscI, number>({
   generate: (r) => { const [k, x0] = r.pick(ESC_PAIRS); return { k, x0 }; },
   scene: ({ k, x0 }) => {
     const T = 1 / (k * x0), sg = 0.5 / x0;
-    return scene2(ESC_VIEW, { k: 'numberline', from: 0, to: 5, step: 0.25, role: 'fixed' }, arr([0, 0], [0, 3.2], 'fixed', 1.5), txt([5.4, -0.45], 't', 15, 'fixed'), txt([-0.35, 3.1], 'x', 15, 'fixed'),
-      ...plot((t) => sg * x0 / (1 - k * x0 * t), 0, T / 3, ESC_VIEW, 'given', 3), pt([0, 0.5], 'accent', 7, `x(0) = ${n(x0)}`),
-      txt([3.6, 3.0], kText(k), 24), txt([3.6, 2.3], 'so far', 14, 'fixed'));
+    return scene2(ESC_VIEW, { k: 'numberline', from: 0, to: 5, step: 0.25, role: 'fixed' }, arr([0, 0], [0, 3.2], 'fixed', 1.5), txt([5.5, 0.25], 't', 15, 'fixed'), txt([-0.35, 3.1], 'x', 15, 'fixed'),
+      ...plot((t) => sg * x0 / (1 - k * x0 * t), 0, T / 3, ESC_VIEW, 'given', 3), pt([0, 0.5], 'accent', 7), txt([0.55, 0.22], `x(0) = ${n(x0)}`, 13, 'accent'),
+      txt([4.5, 3.0], kText(k), 24), txt([4.5, 2.3], 'so far', 14, 'fixed'));
   },
   widget: () => ({ k: 'value', min: 0, max: 5, step: 0.25, start: 0, display: 'numberline' }),
   truth: ({ k, x0 }) => 1 / (k * x0),
@@ -1644,17 +1657,17 @@ const escTime = defineProbe<EscI, number>({
     // hint 2: beside this curve, the ẋ = x² curve from the same start (k = 1): the k-times-faster field
     // reaches each height in 1/k of the time
     const base: El2[] = k === 1 ? [] : [...plot((t) => sg * x0 / (1 - x0 * t), 0, Math.min(T1 / 3, 5), ESC_VIEW, 'hint', 2, { dash: true }),
-      note([Math.min(T1 / 3, 4.6) + 0.2, sg * x0 / (1 - x0 * Math.min(T1 / 3, 4.6)) + 0.35], 'ẋ = x²', 13)];
+      note([Math.min(T1 / 3, 4.6) + 0.55, sg * x0 / (1 - x0 * Math.min(T1 / 3, 4.6)) - 0.12], 'ẋ = x²', 13)];
     return [
       [ring([0, 0.5], 0.35)],
-      [...base, note([3.6, 1.6], k === 1 ? 'each doubling quicker' : k > 1 ? `${n(k)}× as fast` : `${n(1 / k)}× slower`, 13)],
+      [...base, note([4.5, 1.6], k === 1 ? 'each doubling quicker' : k > 1 ? `${n(k)}× as fast` : `${n(1 / k)}× slower`, 13)],
       [mark([T / 2, 1], 'x doubled')],
-      [mark([(3 * T) / 4, 2], '×4'), ...(7 * T / 8 <= 5 ? [arr([(7 * T) / 8, 2.9], [(7 * T) / 8, 3.45], 'hint', 2.5, '×8 ↑')] : [])],
+      [mark([(3 * T) / 4, 2], '×4'), ...(7 * T / 8 <= 5 ? [arr([(7 * T) / 8, 2.6], [(7 * T) / 8, 3.15], 'hint', 2.5, '×8 ↑')] : [])],
     ];
   },
   misconceptions: [
-    { test: (p, { k, x0 }) => Math.abs(p - x0) < 0.13 && Math.abs(x0 - 1 / (k * x0)) > 0.2, hint: () => [note([3.6, 0.9], 'T = 1/(k·x(0))', 14)] },
-    { test: (p) => p >= 4.9, hint: () => [note([3.6, 0.9], 'it does escape', 14)] },
+    { test: (p, { k, x0 }) => Math.abs(p - x0) < 0.13 && Math.abs(x0 - 1 / (k * x0)) > 0.2, hint: () => [note([4.5, 0.9], 'T = 1/(k·x(0))', 14)] },
+    { test: (p) => p >= 4.9, hint: () => [note([4.5, 0.9], 'it does escape', 14)] },
   ],
 });
 
@@ -1669,9 +1682,9 @@ const doublingTimes = defineProbe<DbI, number>({
   scene: ({ x0, m }) => {
     const d = 1 / (2 * x0), h = (q: number) => DB_SG * q;
     return scene2(DB_VIEW, { k: 'numberline', from: 0, to: 4.5, step: 0.25, role: 'fixed' }, arr([0, 0], [0, 3.6], 'fixed', 1.5),
-      txt([4.9, -0.45], 't', 15, 'fixed'), txt([-0.3, 3.5], 'x', 15, 'fixed'),
-      ...plot((t) => h(1 / (1 - x0 * t)), 0, d, DB_VIEW, 'given', 3), pt([0, h(1)], 'accent', 7, `x(0) = ${n(x0)}`),
-      seg([0, h(2)], [d, h(2)], 'fixed', 1, { dash: true }), seg([d, 0], [d, h(2)], 'fixed', 1, { dash: true }), pt([d, h(2)], 'given', 6, '×2'),
+      txt([4.75, 0.3], 't', 15, 'fixed'), txt([-0.3, 3.5], 'x', 15, 'fixed'),
+      ...plot((t) => h(1 / (1 - x0 * t)), 0, d, DB_VIEW, 'given', 3), pt([0, h(1)], 'accent', 7), txt([0.75, h(1) - 0.3], `x(0) = ${n(x0)}`, 13, 'accent'),
+      seg([0, h(2)], [d, h(2)], 'fixed', 1, { dash: true }), seg([d, 0], [d, h(2)], 'fixed', 1, { dash: true }), pt([d, h(2)], 'given', 6), txt([-0.3, h(2)], '×2', 13),
       { k: 'interval', a: 0, b: d, y: -0.85, role: 'given' }, txt([d / 2, -0.55], n(d), 13),
       seg([0, h(m)], [4.5, h(m)], 'accent', 2, { dash: true }), txt([4.2, h(m) + 0.3], `x = ${n(m * x0)}`, 15, 'accent'),
       txt([3.4, 3.6], 'ẋ = x²', 22));
@@ -1684,7 +1697,7 @@ const doublingTimes = defineProbe<DbI, number>({
     const bars = Array.from({ length: 5 }, (_, j) => { const a = T * (1 - 2 ** -j), b = T * (1 - 2 ** -(j + 1)); const y = -0.85 + (j % 2) * 0.16; return seg([a, y], [b, y], 'truth', 6 - j); });
     return [...plot((t) => h(1 / (1 - i.x0 * t)), 0, Math.min(dbTime(i) + 0.02, 4.5), DB_VIEW, 'truth', 3), ...bars,
       seg([T, 0], [T, 3.6], 'truth', 1.5, { dash: true }), truthText([Math.min(T, 4.4), 3.75], 'wall', 13),
-      truthPoint([dbTime(i), 0], `t = ${n(dbTime(i))}`), truthText([2.4, 1.6], 'halves each time', 15)];
+      truthPoint([dbTime(i), 0], `t = ${n(dbTime(i))}`), truthText([i.x0 === 0.25 ? 1.2 : 3.5, 2.8], 'halves each time', 15)];
   },
   hints: (i) => {
     const d = 1 / (2 * i.x0), h = (q: number) => DB_SG * q;
@@ -1862,7 +1875,8 @@ const halveT = defineProbe<HtI, number>({
       // the two fields sampled on the big loop (its own x, y): X = (1, 0) everywhere, Y = (0, x) grows with x
       ...[-0.5, 0, 0.5].flatMap((u): El2[] => { const xl = u * t, P: V2 = [HT_BIG[0] + sg * xl * 0.8, HT_BIG[1] + 1.7];
         return Math.abs(xl) < 1e-9 ? [pt(P, 'y', 3)] : [arr(P, [P[0], P[1] + 0.6 * Math.sign(xl)], 'y', 1.8)]; }),
-      ...[0.3, 0.7].map((v) => { const P: V2 = [HT_BIG[0] - sg * t / 2 - 0.9, HT_BIG[1] + sg * v * t * t]; return arr(P, [P[0] + 0.55, P[1]], 'x', 1.8); }),
+      ...[0.3, 0.7].map((v) => { const P: V2 = [HT_BIG[0] + sg * t / 2 + 0.5, HT_BIG[1] + sg * v * t * t]; return arr(P, [P[0] + 0.55, P[1]], 'x', 1.8); }),
+      txt([HT_BIG[0] + sg * t / 2 + 0.8, HT_BIG[1] + sg * 0.5 * t * t], 'X', 13, 'x'), txt([HT_BIG[0] + 0.28, HT_BIG[1] + 1.45], 'Y', 13, 'y'),
       txt([0, 2.25], 'X = (1, 0),  Y = (0, x)', 16));
   },
   widget: () => ({ k: 'count', max: 12, start: 0 }),

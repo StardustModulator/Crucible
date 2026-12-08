@@ -823,13 +823,20 @@ const fhTruth = memo((i: FhI) => cl(simpson((t) => fhF(i)(t) * i.a * Math.sin(2 
 const FH_P = mkPlot(0, 1, -8, 8, 6, 6, 6.4, 0.2);
 const FH_LAB = ['1', 'sin 2πt', 'cos 2πt', 'sin 4πt'];
 const fhBarX = (k: number) => 0.7 + k * 1.35;
+const FH_W: ((t: number) => number)[] = [() => 1, (t) => Math.sin(2 * PI * t), (t) => Math.cos(2 * PI * t), (t) => Math.sin(4 * PI * t)];
+/** Strip k: the product wave_k(t)·sin 2πt over one period, + and − parts filled; only sin 2πt leaves net area. */
+const fhStrip = (k: number, role: Role, y0 = -4.9, w = 1.15, h = 0.55): El2[] => {
+  const x0 = fhBarX(k) - w / 2, ts = xsOf(0, 1, 41), f = (t: number) => FH_W[k]!(t) * Math.sin(2 * PI * t);
+  const part = (sg: number): El2 => poly([[x0, y0], ...ts.map((t): V2 => clP([x0 + w * t, y0 + h * (sg > 0 ? Math.max(0, f(t)) : Math.min(0, f(t)))])), [x0 + w, y0]], role, 1.2, sg < 0, true, true);
+  return [seg([x0, y0], [x0 + w, y0], 'fixed', 1), part(1), part(-1), poly(ts.map((t): V2 => clP([x0 + w * t, y0 + h * f(t)])), role, 2)];
+};
 P.push(defineProbe<FhI, number>({
   id: 'nonholonomic.fourier-steering/first-harmonic', concept: 'nonholonomic.fourier-steering', pattern: 'set-value',
   prompt: 'How far does α move in one period?', difficulty: 3,
   generate: (r) => ({ c0: r.pick([-1, 0, 1, 2]), s1: r.pick([-3, -2, -1, 1, 2, 3]), c1: r.pick([-2, -1, 1, 2]), s2: r.pick([-2, -1, 1, 2]), a: r.pick([1, 2]) }),
   scene: (i) => {
     const cs = [i.c0, i.s1, i.c1, i.s2];
-    return scene2([-0.6, -3.7, 13.6, 4.4],
+    return scene2([-0.6, -6.0, 13.6, 4.4],
       txt([2.7, 3.8], 'f(l(t)) = Σ β · wave', 'given', 17),
       seg([0, 0.2], [5.4, 0.2], 'fixed', 1.5),
       ...cs.flatMap((c, k): El2[] => [
@@ -843,10 +850,11 @@ P.push(defineProbe<FhI, number>({
   },
   widget: () => ({ k: 'value', min: -4, max: 4, step: 0.25, start: 0, display: 'slider' }),
   truth: (i) => fhTruth(i),
-  reveal: (i) => [truthText([2.7, -3.3], `Δα = ${n(fhTruth(i))}`, 20)],
+  reveal: (i) => [...[0, 2, 3].flatMap((k) => [...fhStrip(k, 'fixed'), txt([fhBarX(k), -5.75], 'net 0', 'fixed', 12)]), ...fhStrip(1, 'truth'),
+    txt([fhBarX(1), -5.75], 'net ½', 'truth', 12), txt([6.3, -4.9], '× sin 2πt', 'fixed', 13), truthText([2.7, -3.3], `Δα = ${n(fhTruth(i))}`, 20)],
   hints: (i) => [
     [box([9.4, 3.8], 3.2, 0.6)],
-    [ring([fhBarX(1), 0.2 + i.s1 * 0.3], 0.55), note([2.7, 3.1], 'only match survives', 14)],
+    [ring([fhBarX(1), 0.2 + i.s1 * 0.3], 0.55), note([2.7, 3.1], 'only match survives', 14), ...[0, 1, 2, 3].flatMap((k) => fhStrip(k, 'hint')), note([6.3, -4.9], '× sin 2πt', 13)],
     [note([9.4, 3.1], '∫₀¹ sin² 2πt dt = ½', 14)],
     [note([2.7, -3.3], `${i.a} × ${i.s1 < 0 ? `(${n(i.s1)})` : n(i.s1)} × ½`, 16)],
   ],
@@ -908,7 +916,7 @@ P.push(defineProbe<HaI, number[]>({
     pt(HA_F.P(i.l0, hopF(i.l0)), 'accent', `l₀ = ${n(i.l0)}`, 6),
     ...hopperEls([-2.4, 2.2], 0, i.l0, 'given', 1), ...curl([-2.4, 2.2], 1.25, 230, 310, 'accent', 'ψ swings'),
     txt([-2.4, -2.4], 'α̇ = f(l) ψ̇', 'given', 17),
-    ...axesP(HA_S, 't', 'ψ', [-1, 1], []), ...curveP(HA_S, (t) => Math.sin(2 * PI * t), 0, 1, 'accent', 2.5, false, 40),
+    ...axesP(HA_S, 't', 'ψ', [1], []), ...curveP(HA_S, (t) => Math.sin(2 * PI * t), 0, 1, 'accent', 2.5, false, 40),
     ...axesP(HA_A, 't', 'α', [-0.5, 0.5], [0.5, 1])),
   widget: () => skW(HA_A),
   truth: (i) => skT(HA_A, haF(i)),
@@ -984,7 +992,7 @@ P.push(defineProbe<HpI, number>({
   widget: () => ({ k: 'value', min: 0, max: 1, step: 0.05, start: 0, display: 'slider' }),
   truth: (i) => hpC(i),
   tolerance: 0.03,
-  reveal: (i) => [seg(HP_P.P(0, 0), HP_P.P(1, 0), 'truth', 3.5), txt(addP(HP_P.P(1, 0), [0.6, 0.35]), 'α', 'truth', 16), truthText([-3.6, -3.0], `c = ${n(hpC(i))}`, 20)],
+  reveal: (i) => [seg(HP_P.P(0, 0), HP_P.P(1, 0), 'truth', 3.5), txt(addP(HP_P.P(1, 0), [0.6, 0.35]), 'α', 'truth', 16), truthText([9.4, 3.7], `c = ${n(hpC(i))}`, 20)],
   hints: (i) => [
     [box([-3.6, -1.9], 6.4, 0.65)],
     [note([6.3, -2.6], 'θ turns against ψ', 14)],
@@ -2670,6 +2678,45 @@ P.push(defineProbe<EtI, number[]>({
       },
       hint: () => [note([12.8, -1.4], 'check the sign of p₄', 14)],
     },
+  ],
+}));
+
+// Growth after level-3 brackets: Engel reaches all 4 directions (2, 3, 4); other systems stop earlier or need 5.
+interface GwSys { eq: string[]; g1: VF; g2: VF; b12: string; b112: string; b212: string }
+const GW_SYS: GwSys[] = [
+  { eq: ['q̇₁ = u₁', 'q̇₂ = u₂', 'q̇₃ = q₁u₂ − q₂u₁', 'q̇₄ = q₁² u₂'], g1: EN_G1, g2: EN_G2, b12: '(0, 0, 2, 2q₁)', b112: '(0, 0, 0, 2)', b212: '0' },
+  { eq: ['q̇₁ = u₁', 'q̇₂ = u₂', 'q̇₃ = q₁u₂ − q₂u₁'], g1: (q) => [1, 0, -q[1]!], g2: (q) => [0, 1, q[0]!], b12: '(0, 0, 2)', b112: '0', b212: '0' },
+  { eq: ['q̇₁ = u₁', 'q̇₂ = u₂', 'q̇₃ = q₁u₂ − q₂u₁', 'q̇₄ = q₁² u₂', 'q̇₅ = q₂² u₁'], g1: (q) => [1, 0, -q[1]!, 0, q[1]! ** 2], g2: (q) => [0, 1, q[0]!, q[0]! ** 2, 0], b12: '(0, 0, 2, 2q₁, −2q₂)', b112: '(0, 0, 0, 2, 0)', b212: '(0, 0, 0, 0, −2)' },
+  { eq: ['q̇₁ = u₁', 'q̇₂ = u₂', 'q̇₃ = q₂ u₁', 'q̇₄ = q₃ u₁'], g1: chG1(4), g2: chG2(4), b12: '(0, 0, −1, 0)', b112: '(0, 0, 0, 1)', b212: '0' },
+];
+/** Rank of {g₁, g₂, [g₁, g₂], [g₁, [g₁, g₂]], [g₂, [g₁, g₂]]} at a generic point. */
+const gwRank = memo((k: number) => {
+  const S = GW_SYS[k]!, nn = S.eq.length, q = [0.37, -0.61, 0.23, 0.41, -0.29].slice(0, nn), b = lieBr(S.g1, S.g2);
+  return rank([S.g1(q), S.g2(q), b(q), lieBr(S.g1, b)(q), lieBr(S.g2, b)(q)].map((v) => rnd(v, 3)) as Mat);
+});
+interface GwI { k: number }
+P.push(defineProbe<GwI, number>({
+  id: 'nonholonomic.engel-system/growth', concept: 'nonholonomic.engel-system', pattern: 'count',
+  prompt: 'How many directions with brackets up to level 3?', difficulty: 3,
+  generate: (r) => ({ k: r.int(0, GW_SYS.length - 1) }),
+  scene: ({ k }) => scene2([-0.6, -3.6, 12.6, 3.4],
+    ...GW_SYS[k]!.eq.map((e, j): El2 => txt([2.4, 2.8 - j * 0.8], e, 'given', 16)),
+    txt([8.6, 2.8], 'level 1: g₁, g₂', 'given', 15), txt([8.6, 1.9], `[g₁, g₂] = ${GW_SYS[k]!.b12}`, 'accent', 15),
+    txt([8.6, 0.8], 'level 3:', 'given', 15), txt([8.6, 0.1], '[g₁, [g₁, g₂]], [g₂, [g₁, g₂]]', 'given', 14),
+    txt([8.6, -0.9], `${GW_SYS[k]!.eq.length} states`, 'fixed', 13)),
+  widget: () => ({ k: 'count', max: 6, start: 0 }),
+  truth: ({ k }) => gwRank(k),
+  reveal: ({ k }) => [truthText([8.6, -3.0], `growth (2, 3, ${gwRank(k)})`, 20)],
+  hints: ({ k }) => [
+    [box([8.6, 1.9], 5.4, 0.6)],
+    [note([2.4, -1.6], 'differentiate it along g₁, g₂', 13)],
+    [note([8.6, -1.6], `[g₁, [g₁, g₂]] = ${GW_SYS[k]!.b112}`, 14)],
+    [note([8.6, -2.3], `[g₂, [g₁, g₂]] = ${GW_SYS[k]!.b212}`, 14)],
+  ],
+  misconceptions: [
+    { test: (p, { k }) => p === GW_SYS[k]!.eq.length && gwRank(k) < p, hint: () => [note([2.4, -3.0], 'level 3 adds nothing new', 14)] },
+    { test: (p, { k }) => p === 3 && gwRank(k) > 3, hint: () => [note([2.4, -3.0], 'the new brackets add directions', 14)] },
+    { test: (p) => p > 5, hint: () => [note([2.4, -3.0], 'count independent ones only', 14)] },
   ],
 }));
 

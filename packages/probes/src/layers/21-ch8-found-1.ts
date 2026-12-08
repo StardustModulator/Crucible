@@ -1071,21 +1071,21 @@ const penBestA = defineProbe<PbI, number>({
     { k: 'numberline', from: -1, to: 4.5, step: 0.5, role: 'fixed' },
     capped((a) => a * a, -1, 4.5, 3.6, 'given'), capped((a) => g * (a - T) ** 2, -1, 4.5, 3.6, 'accent'),
     txt([-0.9, 3.3], 'a²', 16), txt([Math.min(4.6, T + 0.9), 3.3], `${gStr(g)}(a − ${T})²`, 15, 'accent'),
-    pt([T, 0], 'accent', 6), txt([T, 0.45], 'target', 13, 'accent'),
+    pt([T, 0], 'accent', 6), txt([T, -0.85], 'target', 13, 'accent'),
     txt([1.8, 4.1], `total = a² + ${gStr(g)}(a − ${T})²`, 18), txt([4.6, -0.6], 'a', 15, 'fixed')),
   widget: () => ({ k: 'value', min: -1, max: 4.5, step: 0.25, start: -0.75, display: 'numberline' }),
   truth: ({ g, T }) => (g * T) / (1 + g),
   reveal: ({ g, T }) => [capped((a) => a * a + g * (a - T) ** 2, -1, 4.5, 3.9, 'truth', 2.6, true), truthPoint([(g * T) / (1 + g), 0], n((g * T) / (1 + g)))],
   hints: ({ g, T }) => [
     [ring([0, 0], 0.3), ring([T, 0], 0.3)],
-    [note([1.8, -1.3], g > 1 ? 'target pulls harder' : g < 1 ? 'a² pulls harder' : 'equal pulls', 15)],
-    [bracket(g > 1 ? T / 2 : g < 1 ? 0 : T / 4, g > 1 ? T : g < 1 ? T / 2 : (3 * T) / 4, -0.8)],
+    [note([1.8, -1.5], g > 1 ? 'target pulls harder' : g < 1 ? 'a² pulls harder' : 'equal pulls', 15)],
+    [bracket(g > 1 ? T / 2 : g < 1 ? 0 : T / 4, g > 1 ? T : g < 1 ? T / 2 : (3 * T) / 4, -1.15)],
     [note([1.8, 3.6], `slopes cancel: 2a = ${g === 1 ? '' : gStr(g) + '·'}2(${T} − a)`, 14)],
   ],
   misconceptions: [
-    { test: (p, { g, T }) => g !== 1 && Math.abs(p - T / 2) < 0.01, hint: () => [note([1.8, -1.3], 'the weight γ matters')] },
-    { test: (p, { T }) => Math.abs(p - T) < 0.01, hint: () => [note([1.8, -1.3], 'soft, not a hard rule')] },
-    { test: (p, { g, T }) => g !== 1 && Math.abs(p - T / (1 + g)) < 0.01, hint: () => [note([1.8, -1.3], 'closer to the heavier pull')] },
+    { test: (p, { g, T }) => g !== 1 && Math.abs(p - T / 2) < 0.01, hint: () => [note([1.8, -1.5], 'the weight γ matters')] },
+    { test: (p, { T }) => Math.abs(p - T) < 0.01, hint: () => [note([1.8, -1.5], 'soft, not a hard rule')] },
+    { test: (p, { g, T }) => g !== 1 && Math.abs(p - T / (1 + g)) < 0.01, hint: () => [note([1.8, -1.5], 'closer to the heavier pull')] },
   ],
 });
 
@@ -1297,7 +1297,7 @@ const conjDegree = defineProbe<{ B: number[][] }, number>({
       C = brk(N3, C);
       const x = -5.2 + 2.1 * (k - 1);
       out.push(truthText([x + 0.55, -1.0], `h^${k}`, 14), { k: 'matrix', at: [x, -1.3], rows: roundM(C), role: k > d ? 'fixed' : 'truth', cell: 20 });
-      if (k > d) out.push(seg([x - 0.15, -1.4], [x + 1.25, -2.6], 'truth', 2.5), seg([x - 0.15, -2.6], [x + 1.25, -1.4], 'truth', 2.5));
+      if (k > d) out.push(seg([x - 0.05, -1.35], [x + 0.85, -2.1], 'truth', 2.5), seg([x - 0.05, -2.1], [x + 0.85, -1.35], 'truth', 2.5));
     }
     return [...out, truthText([0, -3.25], `degree ${d}`, 20)];
   },
@@ -1688,7 +1688,7 @@ const frEnd = (i: FrI, kind: FrKind): [V2, V2] => {
     case 'true': return [u, v];
     case 'mirror': return [u, [-v[0], -v[1]]];
     case 'scaled': return [[1.35 * u[0], 1.35 * u[1]], [1.35 * v[0], 1.35 * v[1]]];
-    case 'shear': return [u, turn(u, 55 * DEG)];
+    case 'shear': return [u, turn(u, 45 * DEG)];
     case 'back': { const S = -2 * (i.w[0]! + i.w[1]! + i.w[2]!) * DEG; return [turn(u, S), turn(v, S)]; }
   }
 };

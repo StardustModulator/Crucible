@@ -2,7 +2,7 @@
 // angle than 00-arith.ts (a different picture and, where it helps, a different widget).
 import {
   defineProbe, lineScene, scene2, hop, hops, pile, ring, nudge, bracket, note, mark,
-  truthPoint, truthText, distinct, scramble, n, type El2, type V2, type Scene2,
+  truthPoint, truthText, truthArrow, distinct, scramble, shuffled, box, n, type El2, type V2, type Scene2,
 } from '../kit.ts';
 
 const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0);
@@ -94,8 +94,11 @@ const compareRegion = defineProbe<{ a: number; gt: boolean }, [number, number]>(
     return { ok: e <= 0.5, err: e };
   },
   reveal: ({ a, gt }) => [
-    { k: 'interval', a: gt ? a : -10, b: gt ? 10 : a, y: 0, role: 'truth', openA: gt, openB: !gt },
-    truthText([gt ? (a + 10) / 2 : (a - 10) / 2, 0.8], gt ? 'all greater' : 'all less', 16),
+    // drawn above the line (not hidden under the learner's interval); the arrow says "and on forever"
+    // open circle at a (a itself is not included), arrow running off the end of the line
+    truthArrow([a + (gt ? 0.2 : -0.2), 0.7], [gt ? 10.75 : -10.75, 0.7]),
+    { k: 'circle', c: [a, 0.7], r: 0.2, role: 'truth', width: 3 },
+    truthText([gt ? (a + 10) / 2 : (a - 10) / 2, 1.35], gt ? 'all greater' : 'all less', 16),
   ],
   hints: ({ a, gt }) => {
     const s = gt ? 1 : -1, t = a + 2 * s, u = a - 2 * s;
@@ -153,7 +156,7 @@ const signPattern = defineProbe<{ m: number; kt: number }, number>({
         { k: 'point', at: [k * m, 0], role: 'given', size: 7 },
         { k: 'text', at: [k * m, -1.1], text: `${k}×${paren(m)}`, size: 14 },
       ]),
-      { k: 'text', at: [-Math.sign(m) * 5, 2.1], text: `${n(kt)} × ${paren(m)} = ?`, size: 24, role: 'accent' });
+      { k: 'text', at: [0, 2.1], text: `${n(kt)} × ${paren(m)} = ?`, size: 24, role: 'accent' });
   },
   widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: -10, display: 'numberline' }), // not on the given 0×m dot at 0
   truth: ({ m, kt }) => kt * m,
@@ -181,21 +184,64 @@ const fracName = defineProbe<{ d: number; p: number }, number>({
       { k: 'segment', a: [w, -0.1], b: [w, 0.1], role: 'given', width: 2.5 },
       { k: 'text', at: [w, -0.32], text: String(w), size: 16 },
     ]),
-    ...Array.from({ length: 3 * d }, (_, k): El2 => rect(k / d, 0.3, (k + 1) / d, 0.55, k < p ? 'accent' : 'fixed', k < p, 1.5)),
+    // no shaded cells: the learner counts the 1/d steps from 0 themselves
     { k: 'point', at: [p / d, 0], role: 'given', size: 8 },
     { k: 'text', at: [p / d, 0.85], text: `? / ${d}`, size: 22 }),
   widget: () => ({ k: 'count', max: 20, start: 0 }),
   truth: ({ p }) => p,
-  reveal: ({ d, p }) => [truthPoint([p / d, 0]), truthText([p / d, -0.65], `${p}/${d}`, 22)],
+  reveal: ({ d, p }) => [
+    ...Array.from({ length: p }, (_, k): El2 => rect(k / d, 0.3, (k + 1) / d, 0.55, 'truth', true, 1.5)),
+    truthPoint([p / d, 0]), truthText([p / d, 1.2], `= ${p}/${d}`, 20),
+  ],
   hints: ({ d, p }) => [
-    [rect(0, 0.22, 1, 0.63, 'hint', false, 3)],
-    [note([0.5, -0.65], `${d} parts`)],
-    [bracket(Math.floor(p / d), Math.floor(p / d) + 1)],
-    [1, 2, 3].map((w) => note([w, -0.65], `${w * d}/${d}`, 14)),
+    [rect(0, -0.18, 1, 0.18, 'hint', false, 3)],                                                     // H1: look at one whole
+    [...Array.from({ length: d }, (_, k): El2 => rect(k / d, 0.3, (k + 1) / d, 0.55, 'hint', k % 2 === 0, 1.5)), note([0.5, -0.65], `${d} parts`, 14)], // H2: 1 = d parts
+    [bracket(Math.floor(p / d), Math.floor(p / d) + 1)],                                                // H3: which whole
+    [1, 2, 3].map((w) => note([w, -0.65], `${w * d}/${d}`, 14)),                                       // H4: wholes in parts
   ],
   misconceptions: [
     { test: (v, { d, p }) => p > d && v === p % d, hint: () => [note([1.5, 1.2], 'count from 0')] },
     { test: (v, { p }) => v === p + 1, hint: () => [note([1.5, -1.0], 'parts, not ticks')] },
+  ],
+});
+
+// ───────────── fractions: equal fractions, same length ─────────────
+// Top bar: d1 parts, p1 shaded. Bottom bar of the same length: d2 = m·d1 smaller parts.
+// How many small parts cover the same length? p1/d1 = (p1·m)/d2.
+type EqI = { d1: number; p1: number; m: number };
+const EQ_L = 10;
+const eqCells = (d: number, y0: number, y1: number, role: El2['role'], fillTo: number, width = 1.5) =>
+  Array.from({ length: d }, (_, k): El2 => rect((EQ_L * k) / d, y0, (EQ_L * (k + 1)) / d, y1, k < fillTo ? role : 'fixed', k < fillTo, width));
+const fracEqual = defineProbe<EqI, number>({
+  id: 'arith.fractions/equal-parts', concept: 'arith.fractions', pattern: 'count', prompt: 'Shade the same length below.', difficulty: 2,
+  generate: (r) => {
+    const d1 = r.pick([2, 3, 4, 5, 6]);
+    return { d1, p1: r.int(1, d1 - 1), m: r.int(2, Math.floor(12 / d1)) };
+  },
+  scene: ({ d1, p1, m }) => scene2([-0.6, -2.0, 12.4, 4.6],
+    ...eqCells(d1, 2.2, 3.2, 'accent', p1, 2),
+    ...eqCells(d1 * m, 0, 1, 'accent', 0),
+    { k: 'text', at: [11.3, 2.7], text: `${p1}/${d1}`, size: 22 },
+    { k: 'text', at: [11.3, 0.5], text: `?/${d1 * m}`, size: 22 }),
+  widget: () => ({ k: 'count', max: 12, start: 0 }),
+  live: ({ d1, m }, v) => Array.from({ length: Math.min(v, d1 * m) }, (_, k): El2 => rect((EQ_L * k) / (d1 * m), 0, (EQ_L * (k + 1)) / (d1 * m), 1, 'pred', true, 1.5)),
+  truth: ({ p1, m }) => p1 * m,
+  reveal: ({ d1, p1, m }) => { const x = (EQ_L * p1) / d1; return [
+    { k: 'segment', a: [x, -0.3], b: [x, 3.5], role: 'truth', width: 3, dash: true },
+    rect(0, 0, x, 1, 'truth', false, 3.5),
+    truthText([EQ_L / 2, 4.0], `${p1}/${d1} = ${p1 * m}/${d1 * m}`, 22),
+  ]; },
+  hints: ({ d1, p1, m }) => { const x = (EQ_L * p1) / d1; return [
+    [rect(-0.1, 2.1, x + 0.1, 3.3, 'hint', false, 3)],                                           // H1: this length
+    [{ k: 'segment', a: [x, 2.1], b: [x, -0.2], role: 'hint', width: 2.5, dash: true }, note([x, -0.6], 'same edge', 14)], // H2: drop the edge
+    Array.from({ length: d1 - 1 }, (_, k): El2 => ({ k: 'segment', a: [(EQ_L * (k + 1)) / d1, 2.2], b: [(EQ_L * (k + 1)) / d1, -0.15], role: 'hint', width: 2, dash: true })), // H3: every big part over the small ones
+    // H4: one big part = m small ones (when only one part is shaded that IS the answer, so just start the count)
+    p1 > 1 ? [rect(0, -0.1, EQ_L / d1, 1.1, 'hint', false, 3.5), note([EQ_L / (2 * d1), -1.3], `1 part = ${m}`, 14)]
+      : [rect(0, -0.1, EQ_L / (d1 * m), 1.1, 'hint', false, 3.5), note([EQ_L / (2 * d1 * m), -1.3], 'count: 1, …', 14)],
+  ]; },
+  misconceptions: [
+    { test: (v, { p1 }) => v === p1, hint: () => [note([EQ_L / 2, -1.8], 'smaller parts below')] },
+    { test: (v, { d1, p1, m }) => v === p1 + d1 * m - d1, hint: () => [note([EQ_L / 2, -1.8], 'match the lengths')] },
   ],
 });
 
@@ -231,53 +277,71 @@ const decGrid = defineProbe<{ a: number; b: number }, number>({
 });
 
 // ───────────── order of operations: which machine follows the rules? ─────────────
-type OpsI = { form: 0 | 1 | 2; a: number; b: number; c: number; answer: number };
-/** Correct and wrong two-step computations for each expression form. */
-function opsSteps({ form, a, b, c }: OpsI) {
-  if (form === 0) return {
-    expr: `${a} + ${b} × ${c}`, R: a + b * c,
-    good: [`${b} × ${c} = ${b * c}`, `${a} + ${b * c} = ${a + b * c}`],
-    bad: [`${a} + ${b} = ${a + b}`, `${a + b} × ${c} = ${(a + b) * c}`],
-  };
-  if (form === 1) return {
-    expr: `(${a} + ${b}) × ${c}`, R: (a + b) * c,
-    good: [`${a} + ${b} = ${a + b}`, `${a + b} × ${c} = ${(a + b) * c}`],
-    bad: [`${b} × ${c} = ${b * c}`, `${a} + ${b * c} = ${a + b * c}`],
-  };
-  return {
-    expr: `${a} × (${b} + ${c})`, R: a * (b + c),
-    good: [`${b} + ${c} = ${b + c}`, `${a} × ${b + c} = ${a * (b + c)}`],
-    bad: [`${a} × ${b} = ${a * b}`, `${a * b} + ${c} = ${a * b + c}`],
-  };
+// Three operations, so three machines can work in three different orders: the right one, plain
+// left-to-right (or brackets ignored) and "+ before ×". A guess passes only one time in three.
+type OpsI = { form: 0 | 1 | 2; a: number; b: number; c: number; d: number; kinds: number[]; answer: number };
+type OpsMachine = { steps: string[]; R: number; why: string };
+const eq = (x: number, op: string, y: number, z: number) => `${x} ${op} ${y} = ${z}`;
+/** The expression and its machines: [right, wrong 1, wrong 2], each three steps. */
+function opsSteps({ form, a, b, c, d }: { form: 0 | 1 | 2; a: number; b: number; c: number; d: number }): { expr: string; m: OpsMachine[]; key: string; rule: string } {
+  if (form === 0) {          // a × b + c × d
+    const ab = a * b, cd = c * d, s = b + c;
+    return { expr: `${a} × ${b} + ${c} × ${d}`, key: 'spot the ×', rule: '× before +', m: [
+      { steps: [eq(a, '×', b, ab), eq(c, '×', d, cd), eq(ab, '+', cd, ab + cd)], R: ab + cd, why: '' },
+      { steps: [eq(a, '×', b, ab), eq(ab, '+', c, ab + c), eq(ab + c, '×', d, (ab + c) * d)], R: (ab + c) * d, why: 'not left-to-right' },
+      { steps: [eq(b, '+', c, s), eq(a, '×', s, a * s), eq(a * s, '×', d, a * s * d)], R: a * s * d, why: '× before +' },
+    ] };
+  }
+  if (form === 1) {          // (a + b) × c + d
+    const s = a + b, bc = b * c, t = c + d;
+    return { expr: `(${a} + ${b}) × ${c} + ${d}`, key: 'spot the ( )', rule: '( ) go first', m: [
+      { steps: [eq(a, '+', b, s), eq(s, '×', c, s * c), eq(s * c, '+', d, s * c + d)], R: s * c + d, why: '' },
+      { steps: [eq(b, '×', c, bc), eq(a, '+', bc, a + bc), eq(a + bc, '+', d, a + bc + d)], R: a + bc + d, why: 'brackets go first' },
+      { steps: [eq(a, '+', b, s), eq(c, '+', d, t), eq(s, '×', t, s * t)], R: s * t, why: '× before +' },
+    ] };
+  }
+  const t = c + d, s = a + b, bc = b * c;   // a + b × (c + d)
+  return { expr: `${a} + ${b} × (${c} + ${d})`, key: 'spot the ( )', rule: '( ) go first', m: [
+    { steps: [eq(c, '+', d, t), eq(b, '×', t, b * t), eq(a, '+', b * t, a + b * t)], R: a + b * t, why: '' },
+    { steps: [eq(a, '+', b, s), eq(s, '×', c, s * c), eq(s * c, '+', d, s * c + d)], R: s * c + d, why: 'not left-to-right' },
+    { steps: [eq(b, '×', c, bc), eq(a, '+', bc, a + bc), eq(a + bc, '+', d, a + bc + d)], R: a + bc + d, why: 'brackets go first' },
+  ] };
 }
-const machine = (steps: string[]): Scene2 => scene2([0, 0, 10, 7],
-  rect(0.6, 0.4, 9.4, 6.6, 'fixed', false, 1.5),
-  { k: 'text', at: [5, 5.6], text: steps[0]!, size: 20 },
-  { k: 'arrow', from: [5, 4.9], to: [5, 3.9], role: 'fixed', width: 2 },
-  { k: 'text', at: [5, 3.2], text: steps[1]!, size: 20 },
-  { k: 'arrow', from: [5, 2.5], to: [5, 1.6], role: 'fixed', width: 2 },
-  { k: 'text', at: [5, 1.0], text: steps[1]!.split('= ')[1]!, size: 26, role: 'accent' });
+const machine = ({ steps, R }: OpsMachine): Scene2 => scene2([0, 0, 10, 9.4],
+  rect(0.4, 0.3, 9.6, 9.1, 'fixed', false, 1.5),
+  ...steps.flatMap((st, j): El2[] => [
+    { k: 'text', at: [5, 8.2 - 2.0 * j], text: st, size: 18 },
+    { k: 'arrow', from: [5, 7.6 - 2.0 * j], to: [5, 6.8 - 2.0 * j], role: 'fixed', width: 2 },
+  ]),
+  { k: 'text', at: [5, 1.4], text: String(R), size: 26, role: 'accent' });
 
 const opsMachines = defineProbe<OpsI, number>({
   id: 'arith.order-ops/machines', concept: 'arith.order-ops', pattern: 'pick-picture', prompt: 'Which machine follows the rules?', difficulty: 2,
-  generate: (r) => ({ form: r.pick([0, 1, 2] as const), a: r.int(2, 6), b: r.int(2, 6), c: r.int(2, 6), answer: r.int(0, 1) }),
-  scene: (i) => scene2([-1, -2.4, 9, 3.2], { k: 'text', at: [4, 1.2], text: opsSteps(i).expr, size: 38 }),
-  widget: (i) => { const s = opsSteps(i); const o = i.answer === 0 ? [s.good, s.bad] : [s.bad, s.good]; return { k: 'choice', options: o.map(machine) }; },
+  generate: (r) => {
+    let i: Omit<OpsI, 'kinds' | 'answer'>;
+    // the three machines must end on three different numbers
+    do i = { form: r.pick([0, 1, 2] as const), a: r.int(2, 5), b: r.int(2, 5), c: r.int(2, 5), d: r.int(2, 5) };
+    while (new Set(opsSteps(i).m.map((x) => x.R)).size < 3);
+    const { options, answer } = shuffled(r, 0, [1, 2]);
+    return { ...i, kinds: options, answer };
+  },
+  scene: (i) => scene2([-1, -4.4, 9, 3.2], { k: 'text', at: [4, 1.4], text: opsSteps(i).expr, size: 36 }),
+  widget: (i) => { const s = opsSteps(i); return { k: 'choice', tall: true, options: i.kinds.map((k) => machine(s.m[k]!)) }; },
   truth: ({ answer }) => answer,
-  reveal: (i) => { const s = opsSteps(i); return [truthText([4, 0.0], s.good[0]!, 22), truthText([4, -0.8], s.good[1]!, 22)]; },
+  reveal: (i) => { const g = opsSteps(i).m[0]!; return g.steps.map((st, j) => truthText([4, -2.6 - 0.65 * j], st, 18)); },
   hints: (i) => {
-    const s = opsSteps(i);
+    const s = opsSteps(i), g = s.m[0]!.steps;
     return [
-      [note([4, 2.5], i.form === 0 ? 'spot the ×' : 'spot the ( )')],
-      [note([4, 0.0], i.form === 0 ? '× before +' : '( ) go first')],
-      [note([4, -0.7], 'order: ( ) × +')],
-      [note([4, -1.4], `first: ${s.good[0]}`)],
+      [note([4, 2.6], s.key)],                       // H1: what decides the order
+      [note([4, 0.25], s.rule)],                     // H2: the rule
+      [note([4, -0.45], `first: ${g[0]}`)],          // H3: rules out a machine
+      [note([4, -1.15], `then: ${g[1]}`)],           // H4: second step
     ];
   },
-  misconceptions: [{
-    test: (p, i) => p !== i.answer,
-    hint: (i) => [note([4, -2.05], i.form === 0 ? 'not left-to-right' : 'brackets beat ×')],
-  }],
+  misconceptions: [1, 2].map((w) => ({
+    test: (p: number, i: OpsI) => i.kinds[p] === w,
+    hint: (i: OpsI) => [note([4, -1.85], opsSteps(i).m[w]!.why)],
+  })),
 });
 
 // ───────────── powers: growth by a factor ─────────────
@@ -288,7 +352,8 @@ const powGeom = ({ b, k }: PowI) => {
 };
 const powGrowth = defineProbe<PowI, number>({
   id: 'arith.powers/growth', concept: 'arith.powers', pattern: 'set-value', prompt: 'How tall is the next bar?', difficulty: 2,
-  generate: (r) => { const b = r.pick([2, 3]); return { b, k: b === 2 ? r.pick([4, 5]) : r.pick([3, 4]) }; },
+  // 9 instances, 9 different answers: 2³…2⁷, 3³, 3⁴, 4³, 5³ (at least two bars always given)
+  generate: (r) => r.pick<PowI>([{ b: 2, k: 3 }, { b: 2, k: 4 }, { b: 2, k: 5 }, { b: 2, k: 6 }, { b: 2, k: 7 }, { b: 3, k: 3 }, { b: 3, k: 4 }, { b: 4, k: 3 }, { b: 5, k: 3 }]),
   scene: (i) => {
     const { b, k } = i, { x, h, W } = powGeom(i);
     return scene2([0, -1.6, W, 10],
@@ -300,7 +365,8 @@ const powGrowth = defineProbe<PowI, number>({
       { k: 'bar', x: x(k), h: 0.05, w: 0.9, role: 'ghost', label: '?' },
       { k: 'text', at: [x(k), -0.7], text: `${b}${sup(k)}`, size: 20, role: 'accent' });
   },
-  widget: ({ b }) => ({ k: 'value', min: 0, max: b === 2 ? 40 : 100, step: 1, display: 'slider', start: 0 }),
+  widget: ({ b, k }) => ({ k: 'value', min: 0, max: Math.ceil((1.25 * b ** k) / 10) * 10, step: 1, display: 'slider', start: 0 }),
+  live: (i, v) => { const { x, sy } = powGeom(i); return [{ k: 'bar', x: x(i.k), h: Math.max(0.05, v * sy), w: 0.9, role: 'pred', label: v > 0 ? String(v) : '' }]; },
   truth: ({ b, k }) => b ** k,
   reveal: (i) => { const { x, h } = powGeom(i); return [{ k: 'bar', x: x(i.k), h: h(i.k), w: 0.9, role: 'truth', label: String(i.b ** i.k) }]; },
   hints: (i) => {
@@ -315,6 +381,7 @@ const powGrowth = defineProbe<PowI, number>({
   misconceptions: [
     { test: (v, { b, k }) => v === b ** (k - 1) + b, hint: ({ b }) => [note([1.6, 9.5], `× ${b}, not + ${b}`)] },
     { test: (v, { b, k }) => v === b * k, hint: ({ b, k }) => [note([1.6, 8.8], `${k} times × ${b}`)] },
+    { test: (v, { b, k }) => v === 2 * b ** (k - 1) - b ** (k - 2) && b ** (k - 1) + b !== v, hint: ({ b }) => [note([1.6, 8.1], `each bar × ${b}`)] },
   ],
 });
 
@@ -340,7 +407,7 @@ const rootTiles = defineProbe<{ s: number }, number>({
     const A = s * s, rows = Math.ceil(A / 10), g = 4.4 / s, pts: V2[] = [];
     for (let i = 0; i < s - 1; i++) for (let j = 0; j < s - 1; j++) pts.push([6 + g * (i + 0.5), 0.6 + g * (j + 0.5)]);
     return [
-      [ring([0.2 + (Math.min(A, 10) - 1) * 0.21, 4.8 - (rows - 1) * 0.21], 0.45 + Math.max((Math.min(A, 10) - 1) * 0.21, (rows - 1) * 0.21))],
+      [box([0.2 + (Math.min(A, 10) - 1) * 0.21, 4.8 - (rows - 1) * 0.21], (Math.min(A, 10) - 1) * 0.42 + 0.5, (rows - 1) * 0.42 + 0.5)], // H1: all the tiles
       [note([8.2, -0.5], 'side × side')],
       [note([8.2, -1.2], `between ${s - 2} and ${s + 2}`)],
       [{ k: 'dots', pts, role: 'hint', size: 5 }, note([2.1, -0.5], `${s - 1}×${s - 1} = ${(s - 1) ** 2} < ${A}`, 16)],
@@ -385,12 +452,16 @@ const ratioSplit = defineProbe<{ a: number; b: number; k: number }, number>({
 // ───────────── mean: level the bars ─────────────
 type MeanI = { hs: number[] };
 const meanX = (j: number) => 1.2 + 1.4 * j;
+const median = (xs: readonly number[]) => { const q = [...xs].sort((a, b) => a - b), h = q.length >> 1; return q.length % 2 ? q[h]! : (q[h - 1]! + q[h]!) / 2; };
 const meanLevel = defineProbe<MeanI, number>({
   id: 'arith.mean/level-bars', concept: 'arith.mean', pattern: 'set-value', prompt: 'Even them out: how tall is each?', difficulty: 2,
   generate: (r) => {
     const cnt = r.int(3, 5);
     let hs: number[];
-    do hs = Array.from({ length: cnt }, () => r.int(1, 8)); while (sum(hs) % cnt !== 0 || Math.max(...hs) - Math.min(...hs) < 3);
+    // whole-number mean, and neither "halfway between tallest and shortest" nor the middle bar lands on it
+    const bad = (m: number) => Math.abs((Math.max(...hs) + Math.min(...hs)) / 2 - m) < 1 || Math.abs(median(hs) - m) < 1;
+    do hs = Array.from({ length: cnt }, () => r.int(1, 8));
+    while (sum(hs) % cnt !== 0 || Math.max(...hs) - Math.min(...hs) < 3 || bad(sum(hs) / cnt));
     return { hs };
   },
   scene: ({ hs }) => { const W = meanX(hs.length - 1) + 1.2; return scene2([-0.6, -1.2, W + 0.8, 10.6],
@@ -401,8 +472,11 @@ const meanLevel = defineProbe<MeanI, number>({
     { k: 'segment', a: [0.35, 0], b: [W - 0.3, 0], role: 'fixed', width: 1.5 },
     ...hs.map((h, j): El2 => ({ k: 'bar', x: meanX(j), h, w: 0.9, role: 'given', label: String(h) }))); },
   widget: () => ({ k: 'value', min: 0, max: 10, step: 1, display: 'slider', start: 0 }),
+  live: ({ hs }, v) => { const W = meanX(hs.length - 1) + 1.2; return v > 0 ? [{ k: 'segment', a: [0.35, v], b: [W - 0.3, v], role: 'pred', width: 2.5, dash: true }] : []; },
   truth: ({ hs }) => sum(hs) / hs.length,
+  // why: the parts sticking out above the level (filled) exactly fill the gaps below it (outlined)
   reveal: ({ hs }) => { const m = sum(hs) / hs.length, W = meanX(hs.length - 1) + 1.2; return [
+    ...hs.flatMap((h, j): El2[] => (h === m ? [] : [rect(meanX(j) - 0.45, Math.min(h, m), meanX(j) + 0.45, Math.max(h, m), 'truth', h > m, 2.5)])),
     { k: 'segment', a: [0.35, m], b: [W - 0.3, m], role: 'truth', width: 3.5 },
     truthText([W / 2, 9.6], `${sum(hs)} ÷ ${hs.length} = ${m}`, 20),
   ]; },
@@ -419,8 +493,8 @@ const meanLevel = defineProbe<MeanI, number>({
   },
   misconceptions: [
     { test: (v, { hs }) => v === (Math.max(...hs) + Math.min(...hs)) / 2, hint: ({ hs }) => [note([(meanX(hs.length - 1) + 1.2) / 2, 9.5], 'use every bar')] },
-    { test: (v, { hs }) => v === [...hs].sort((a, b) => a - b)[Math.floor(hs.length / 2)], hint: ({ hs }) => [note([(meanX(hs.length - 1) + 1.2) / 2, 8.9], 'level, not middle')] },
+    { test: (v, { hs }) => { const q = [...hs].sort((a, b) => a - b); return v === q[hs.length >> 1] || v === q[(hs.length - 1) >> 1]; }, hint: ({ hs }) => [note([(meanX(hs.length - 1) + 1.2) / 2, 8.9], 'level, not middle')] },
   ],
 });
 
-export const probes = [linePlace, absOrder, compareRegion, divHops, signPattern, fracName, decGrid, opsMachines, powGrowth, rootTiles, ratioSplit, meanLevel];
+export const probes = [linePlace, absOrder, compareRegion, divHops, signPattern, fracName, fracEqual, decGrid, opsMachines, powGrowth, rootTiles, ratioSplit, meanLevel];

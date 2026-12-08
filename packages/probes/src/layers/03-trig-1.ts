@@ -979,16 +979,16 @@ const smallHeight = defineProbe<{ th: number; fn: 'sin' | 'cos'; big: boolean },
   judge: (v, { th, fn, big }) => { const e = Math.abs(v - snapTo(fn === 'sin' ? Math.sin(th) : Math.cos(th), 0.01)); return { ok: e <= (big ? 0.02 : 0.015), err: e }; },
   reveal: ({ th, fn, big }) => {
     const p = P(th);
-    if (big) return [seg([p[0], 0], p, 'truth', 3), truthText([p[0] + 0.3, p[1] / 2], n(Math.sin(th), 2), 16), truthText([1.2, 0.2], `arc ${n(th)} > ${n(Math.sin(th), 2)}`, 15)];
+    if (big) return [seg([p[0], 0], p, 'truth', 3), truthText([p[0] - 0.14, p[1] / 2], n(Math.sin(th), 2), 16), truthText([1.4, 0.15], `arc ${n(th)} > ${n(Math.sin(th), 2)}`, 15)];
     return fn === 'sin' ? [seg([p[0], 0], p, 'truth', 3), truthText([p[0] - 0.09, p[1] / 2 + 0.01], n(Math.sin(th), 3), 16)] : [seg([0, -0.04], [p[0], -0.04], 'truth', 3), truthText([0.5, -0.12], n(Math.cos(th), 3), 16)];
   },
   hints: ({ th, fn, big }) => {
     const p = P(th), v = fn === 'sin' ? Math.sin(th) : Math.cos(th), lo = Math.floor(v * 20) / 20;
     if (big) return [
       [ring([p[0], p[1] / 2], 0.2)],
-      [nudge([p[0] + 0.12, p[1] * 0.95], [p[0] + 0.12, p[1] * 0.6], 'below the arc')],
-      [note([1.2, 0.55], `${n(lo, 2)} to ${n(lo + 0.05, 2)}`, 15)],
-      [hseg(p, [0, p[1]], true), note([1.2, 0.4], 'read across', 15)],
+      [nudge([p[0] - 0.1, p[1] * 0.95], [p[0] - 0.1, p[1] * 0.55], 'shorter than arc')],
+      [note([1.4, 0.7], `${n(lo, 2)} to ${n(lo + 0.05, 2)}`, 15)],
+      [hseg(p, [0, p[1]], true), note([1.4, 0.58], 'read across', 15)],
     ];
     return [
       fn === 'sin' ? [ring([p[0], p[1] / 2], Math.max(0.06, th * 0.6))] : [ring([0.85, -0.04], 0.07)],
@@ -998,10 +998,10 @@ const smallHeight = defineProbe<{ th: number; fn: 'sin' | 'cos'; big: boolean },
     ];
   },
   misconceptions: [
-    { test: (v, { th, big }) => big && Math.abs(v - th) < 0.03, hint: () => [note([1.2, 0.72], 'not small now', 15)] },
-    { test: (v, { fn }) => fn === 'sin' && v < 0.02, hint: ({ big }) => [note(big ? [1.2, 0.72] : [1.05, 0.3], 'small, not zero', 15)] },
+    { test: (v, { th, big }) => big && Math.abs(v - th) < 0.03, hint: () => [note([1.4, 0.84], 'not small now', 15)] },
+    { test: (v, { fn }) => fn === 'sin' && v < 0.02, hint: ({ big }) => [note(big ? [1.4, 0.84] : [1.05, 0.3], 'small, not zero', 15)] },
     { test: (v, { th, fn }) => fn === 'cos' && Math.abs(v - th) < 0.02, hint: () => [note([1.05, 0.3], 'that is sin θ', 15)] },
-    { test: (v, { th, fn, big }) => fn === 'sin' && Math.abs(v - Math.cos(th)) < 0.02 && Math.abs(Math.cos(th) - Math.sin(th)) > 0.05, hint: ({ big }) => [note(big ? [1.2, 0.72] : [1.05, 0.3], 'that is cos θ', 15)] },
+    { test: (v, { th, fn, big }) => fn === 'sin' && Math.abs(v - Math.cos(th)) < 0.02 && Math.abs(Math.cos(th) - Math.sin(th)) > 0.05, hint: ({ big }) => [note(big ? [1.4, 0.84] : [1.05, 0.3], 'that is cos θ', 15)] },
   ],
 });
 

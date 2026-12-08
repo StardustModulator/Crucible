@@ -700,49 +700,58 @@ const shiftTurn = defineProbe<{ p: V2; m1: PMove; m2: PMove }, V2>({
 // ═════════════ groups.actions ═════════════
 const PLANE = [R1, R2, R3, FH, FV, FD];
 /** How a move of the square acts on the whole plane: mirror line or turn arc at O. */
-function planeMoveEls(i: number, role: Role, label: string, rr: number): El2[] {
+function planeMoveEls(i: number, role: Role, label: string, rr: number, other = -1): El2[] {
   const m = D4[i]!;
   if (m.kind === 'flip') { const u = unit(m.deg * DEG); return [seg(sc2(u, -4.3), sc2(u, 4.3), role, 2.5, true), txt(add2(sc2(u, 3.7), sc2(unit((m.deg + 90) * DEG), 0.4)), label, role, 15)]; }
-  return [...turnArrow([0, 0], rr, 15 * DEG, (15 + m.deg) * DEG, role), txt(sc2(unit((15 - Math.sign(m.deg) * 22) * DEG), rr + 0.1), label, role, 14)];
+  const at = add2(sc2(unit((15 + m.deg / 2) * DEG), rr + 0.35), [0, other === FH ? 0.35 : 0]);
+  return [...turnArrow([0, 0], rr, 15 * DEG, (15 + m.deg) * DEG, role), txt(at, label, role, 15)];
 }
-const twoMoves = defineProbe<{ p: V2; g: number; h: number }, V2>({
-  id: 'groups.actions/two-moves', concept: 'groups.actions', pattern: 'place-point', prompt: 'Apply 1st, then 2nd: where is p?', difficulty: 2,
+/** (g h)·p means: h acts first, then g (the right-hand move touches p first). */
+const twoMoves = defineProbe<{ p: V2; g: number; h: number; v: number }, V2>({
+  id: 'groups.actions/two-moves', concept: 'groups.actions', pattern: 'place-point', prompt: 'Where does the combined move send p?', difficulty: 2,
+  promptFor: ({ v }) => (v ? 'Where is (g h)·p?' : 'Where is (h g)·p?'),
   generate: (r) => {
     for (;;) {
       const p: V2 = [r.int(-3, 3), r.int(-3, 3)];
       if (p[0] === 0 || p[1] === 0 || Math.abs(p[0]) === Math.abs(p[1])) continue;
-      const g = r.pick(PLANE), h = r.pick(PLANE);
-      if (g === h && D4[g]!.kind === 'flip') continue;
-      const t = ap(mul(D4[h]!.M, D4[g]!.M), p);
+      const g = r.pick(PLANE), h = r.pick(PLANE), v = r.int(0, 1);
+      if (g === h) continue;
+      const gh = ap(mul(D4[g]!.M, D4[h]!.M), p), hg = ap(mul(D4[h]!.M, D4[g]!.M), p), t = v ? gh : hg;
+      if (near(gh, hg) && r() < 0.8) continue;    // mostly pairs where the order shows
       if (near(t, p)) continue;
-      return { p, g, h };
+      return { p, g, h, v };
     }
   },
-  scene: ({ p, g, h }) => scene2([-4.5, -4.5, 8.6, 4.5], ...panelGrid(4),
-    ...planeMoveEls(g, 'accent', '1st', 0.8), ...planeMoveEls(h, 'given', '2nd', 1.6),
+  scene: ({ p, g, h, v }) => scene2([-4.5, -4.5, 8.6, 4.5], ...panelGrid(4),
+    ...planeMoveEls(g, 'accent', 'g', 0.8, h), ...planeMoveEls(h, 'given', 'h', 1.6, g),
     dot([0, 0], 'fixed', 'O', 5), dot(p, 'given', 'p', 9),
-    txt([6.4, 3.6], '1st', 'accent', 16), ...moveIcon(g, [6.4, 2.3], 0.8, 'accent', 14),
-    txt([6.4, 0.6], '2nd', 'given', 16), ...moveIcon(h, [6.4, -0.7], 0.8, 'given', 14)),
-  widget: () => ({ k: 'point', start: [0, 0], snap: 0.5 }),
-  truth: ({ p, g, h }) => ap(mul(D4[h]!.M, D4[g]!.M), p),
-  reveal: ({ p, g, h }) => { const q = ap(D4[g]!.M, p), t = ap(D4[h]!.M, q); return [arr(p, q, 'truth', undefined, 2), arr(q, t, 'truth', undefined, 2), truthPoint(t, '2nd(1st p)')]; },
-  hints: ({ p, g, h }) => {
-    const q = ap(D4[g]!.M, p), t = ap(D4[h]!.M, q), m = D4[g]!;
+    txt([5.6, 3.6], 'g', 'accent', 18), ...moveIcon(g, [5.6, 2.3], 0.8, 'accent', 14),
+    txt([7.5, 3.6], 'h', 'given', 18), ...moveIcon(h, [7.5, 2.3], 0.8, 'given', 14),
+    txt([6.55, 0.6], v ? '(g h)·p = ?' : '(h g)·p = ?', 'given', 20)),
+  widget: () => ({ k: 'point', start: [5.6, -3.6], snap: 0.5 }),
+  truth: ({ p, g, h, v }) => (v ? ap(mul(D4[g]!.M, D4[h]!.M), p) : ap(mul(D4[h]!.M, D4[g]!.M), p)),
+  reveal: ({ p, g, h, v }) => {
+    const [f, s2] = v ? [h, g] : [g, h], q = ap(D4[f]!.M, p), t = ap(D4[s2]!.M, q);
+    return [arr(p, q, 'truth', undefined, 2), arr(q, t, 'truth', undefined, 2), truthPoint(t, v ? 'g·(h·p)' : 'h·(g·p)'),
+      truthText([6.55, -0.3], v ? 'h first' : 'g first', 17)];
+  },
+  hints: ({ p, g, h, v }) => {
+    const [f, s2] = v ? [h, g] : [g, h], q = ap(D4[f]!.M, p), t = ap(D4[s2]!.M, q), m = D4[f]!;
     const dir: El2[] = m.kind === 'flip'
       ? [nudge(p, add2(p, sc2(sub2(q, p), 0.3)), 'across')]
       : turnArrow([0, 0], Math.hypot(p[0], p[1]), Math.atan2(p[1], p[0]), Math.atan2(p[1], p[0]) + Math.sign(m.deg) * 0.5, 'hint');
     const sx = Math.sign(t[0]), sy = Math.sign(t[1]);
     return [
       [ring(p, 0.45)],
-      dir,
+      [...dir, note([6.55, -0.3], 'right one first', 15)],
       [{ k: 'polyline', pts: [[0, 0], [4 * sx, 0], [4 * sx, 4 * sy], [0, 4 * sy]], closed: true, fill: true, role: 'hint', opacity: 0.35 }],
-      [mark(q, 'after 1st')],
+      [mark(q, v ? 'h·p' : 'g·p')],
     ];
   },
   misconceptions: [
-    { test: (x, { p, g }) => near(x, ap(D4[g]!.M, p)), hint: () => [note([6.4, -2.5], 'now the 2nd', 15)] },
-    { test: (x, { p, g, h }) => near(x, ap(mul(D4[g]!.M, D4[h]!.M), p)) && !near(x, ap(mul(D4[h]!.M, D4[g]!.M), p)), hint: () => [note([6.4, -2.5], '1st goes first', 15)] },
-    { test: (x, { p, h }) => near(x, ap(D4[h]!.M, p)), hint: () => [note([6.4, -2.5], 'do both moves', 15)] },
+    { test: (x, { p, g, h, v }) => near(x, ap(D4[v ? h : g]!.M, p)), hint: ({ v }) => [note([6.55, -1.2], v ? 'now apply g' : 'now apply h', 15)] },
+    { test: (x, { p, g, h, v }) => { const other = v ? ap(mul(D4[h]!.M, D4[g]!.M), p) : ap(mul(D4[g]!.M, D4[h]!.M), p); return near(x, other) && !near(other, v ? ap(mul(D4[g]!.M, D4[h]!.M), p) : ap(mul(D4[h]!.M, D4[g]!.M), p)); }, hint: () => [note([6.55, -1.2], 'right one acts first', 15)] },
+    { test: (x, { p, g, h, v }) => near(x, ap(D4[v ? g : h]!.M, p)), hint: () => [note([6.55, -1.2], 'do both moves', 15)] },
   ],
 });
 
@@ -783,38 +792,53 @@ function moveOnSquare(m: number, s: number, role: Role): El2[] {
   if (d.kind === 'flip') { const u = unit(d.deg * DEG), Lh = s * (d.deg % 90 === 0 ? 1.25 : 1.5); return [seg(sc2(u, -Lh), sc2(u, Lh), role, 2.5, true)]; }
   return turnArrow([0, 0], s * 0.4, 20 * DEG, (20 + d.deg) * DEG, role);
 }
-const fixedPoints = defineProbe<{ m: number; pts: V2[] }, number[]>({
+/** Pairs (a, b) whose combination "a then b" is a flip or a half turn: the learner must combine before finding what stays. */
+const FIX_PAIRS: [number, number][] = [];
+for (let a = 1; a < 8; a++) for (let b = 1; b < 8; b++) if (a !== b && [FD, FA, FH, FV, R2].includes(then(a, b)) && !(isTurn(a) && isTurn(b))) FIX_PAIRS.push([a, b]);
+const FXC: V2 = [-2.4, 0];
+const shiftEl = (e: El2, d: V2): El2 => (e.k === 'segment' ? { ...e, a: add2(e.a, d), b: add2(e.b, d) } : e.k === 'arc' ? { ...e, c: add2(e.c, d) } : e.k === 'arrow' ? { ...e, from: add2(e.from, d), to: add2(e.to, d) } : e);
+const fixedPoints = defineProbe<{ m: number; pair: number[]; pts: V2[] }, number[]>({
   id: 'groups.actions/fixed-points', concept: 'groups.actions', pattern: 'pick-picture', prompt: 'Pick every point this move leaves still', difficulty: 2,
   generate: (r) => {
-    const m = r.pick([FH, FV, FD, FA, FD, R1, R2, R3]);
+    const pair = r() < 0.4 ? [...r.pick(FIX_PAIRS)] : [];
+    const m = pair.length ? then(pair[0]!, pair[1]!) : r.pick([FH, FV, FD, FA, FD, R1, R2, R3]);
     const fix = FIXCANDS.filter((q) => fixedBy(m, q)), mov = FIXCANDS.filter((q) => !fixedBy(m, q));
     const nf = r.int(1, Math.min(3, fix.length));
-    return { m, pts: r.shuffle([...r.shuffle([...fix]).slice(0, nf), ...r.shuffle([...mov]).slice(0, 4 - nf)]) };
+    return { m, pair, pts: r.shuffle([...r.shuffle([...fix]).slice(0, nf), ...r.shuffle([...mov]).slice(0, 4 - nf)]) };
   },
-  scene: ({ m }) => scene2([-5.8, -2.8, 6.2, 2.8],
-    sqr([-2.4, 0], 2, 'given', false, 2.5, true),
-    fShape(D4[E]!.M, [-2.4, 0], 2, 'fixed', false, true), fShape(D4[m]!.M, [-2.4, 0], 2, 'given', true),
-    ...moveOnSquare(m, 2, 'accent').map((e) => (e.k === 'segment' ? { ...e, a: add2(e.a, [-2.4, 0]), b: add2(e.b, [-2.4, 0]) } : e.k === 'arc' ? { ...e, c: add2(e.c, [-2.4, 0]) } : e.k === 'arrow' ? { ...e, from: add2(e.from, [-2.4, 0]), to: add2(e.to, [-2.4, 0]) } : e)),
-    txt([3.0, 1.2], 'the move:', 'given', 16), txt([3.0, 0.2], moveName(m), 'accent', 28), txt([3.0, -1.1], 'dashed F: before', 'fixed', 14)),
-  widget: ({ m, pts }) => ({ k: 'pick', options: pts.map((q) => scene2([-2.7, -2.7, 2.7, 2.7], sqr([0, 0], 2, 'given', false, 2, true), ...(D4[m]!.kind === 'flip' ? moveOnSquare(m, 2, 'fixed') : [seg([-0.2, 0], [0.2, 0], 'fixed', 1.5), seg([0, -0.2], [0, 0.2], 'fixed', 1.5)]), dot(q, 'accent', undefined, 9))) }),
+  scene: ({ m, pair }) => scene2([-5.8, -2.8, 6.2, 2.8],
+    sqr(FXC, 2, 'given', false, 2.5, true),
+    fShape(I2, FXC, 2, 'fixed', false, true), fShape(D4[m]!.M, FXC, 2, 'given', true),
+    // one move: its mirror line or turn is drawn; two moves: only the result, the learner combines them
+    ...(pair.length ? [] : moveOnSquare(m, 2, 'accent').map((e) => shiftEl(e, FXC))),
+    txt([3.0, 1.55], 'the move:', 'given', 16),
+    ...(pair.length
+      ? [...moveIcon(pair[0]!, [1.9, 0.2], 0.6, 'accent', 12), txt([3.0, 0.2], 'then', 'fixed', 14), ...moveIcon(pair[1]!, [4.1, 0.2], 0.6, 'accent', 12)]
+      : [txt([3.0, 0.2], moveName(m), 'accent', 28)]),
+    txt([3.0, -1.1], 'dashed F: before', 'fixed', 14)),
+  widget: ({ pts }) => ({ k: 'pick', options: pts.map((q) => scene2([-2.7, -2.7, 2.7, 2.7], sqr([0, 0], 2, 'given', false, 2, true), dot(q, 'accent', undefined, 9))) }),
   truth: ({ m, pts }) => pts.map((q, i) => (fixedBy(m, q) ? i : -1)).filter((i) => i >= 0),
-  reveal: ({ m, pts }) => [truthText([3.0, -2.1], pts.map((q, i) => (fixedBy(m, q) ? L(i) : '')).filter(Boolean).join(' · '), 22)],
-  hints: ({ m, pts }) => {
-    const d = D4[m]!, C: V2 = [-2.4, 0];
-    const off = add2(C, d.kind === 'flip' ? sc2(unit((d.deg + 90) * DEG), 1.1) : [1.2, 0.6]);
-    const offImg = add2(C, ap(d.M, sub2(off, C)));
-    const onPt = d.kind === 'flip' ? add2(C, sc2(unit(d.deg * DEG), 1.3)) : C;
+  reveal: ({ m, pts }) => [
+    ...moveOnSquare(m, 2, 'truth').map((e) => shiftEl(e, FXC)),
+    ...pts.map((q, i) => ({ ...dot(add2(FXC, q), fixedBy(m, q) ? 'truth' : 'fixed', L(i), fixedBy(m, q) ? 8 : 5) })),
+    truthText([3.0, -2.1], pts.map((q, i) => (fixedBy(m, q) ? L(i) : '')).filter(Boolean).join(' · '), 22)],
+  hints: ({ m, pair, pts }) => {
+    const d = D4[m]!;
+    const off = add2(FXC, d.kind === 'flip' ? sc2(unit((d.deg + 90) * DEG), 1.1) : [1.2, 0.6]);
+    const offImg = add2(FXC, ap(d.M, sub2(off, FXC)));
+    const onPt = d.kind === 'flip' ? add2(FXC, sc2(unit(d.deg * DEG), 1.3)) : FXC;
     return [
-      [d.kind === 'flip' ? seg(add2(C, sc2(unit(d.deg * DEG), -2.6)), add2(C, sc2(unit(d.deg * DEG), 2.6)), 'hint', 5) : ring(C, 0.4)],
       [mark(off), arr(off, offImg, 'hint', 'moves', 2)],
-      [note([3.0, 2.2], plural(pts.filter((q) => fixedBy(m, q)).length, 'stays put', 'stay put'), 16)],
-      [mark(onPt, 'stays')],
+      [pair.length ? note([3.0, 2.3], d.kind === 'flip' ? 'one flip overall' : 'one turn overall', 15) : note([3.0, 2.3], d.kind === 'flip' ? 'the line?' : 'the centre?', 15)],
+      [d.kind === 'flip' ? seg(add2(FXC, sc2(unit(d.deg * DEG), -2.6)), add2(FXC, sc2(unit(d.deg * DEG), 2.6)), 'hint', 5) : ring(FXC, 0.4)],
+      [mark(onPt, 'stays'), note([3.0, -1.75], plural(pts.filter((q) => fixedBy(m, q)).length, 'stays put', 'stay put'), 16)],
     ];
   },
   misconceptions: [
-    { test: (p) => p.length === 4, hint: () => [note([3.0, -2.1], 'most points move', 15)] },
-    { test: (p, { m, pts }) => D4[m]!.kind === 'turn' && p.some((i) => !near(pts[i]!, [0, 0])), hint: () => [note([3.0, -2.1], 'only O stays', 15)] },
-    { test: (p, { m, pts }) => D4[m]!.kind === 'flip' && p.some((i) => !fixedBy(m, pts[i]!)), hint: () => [note([3.0, -2.1], 'off the line: moves', 15)] },
+    { test: (p) => p.length === 4, hint: () => [note([3.0, -2.6], 'most points move', 15)] },
+    { test: (p, { m, pts }) => D4[m]!.kind === 'turn' && p.some((i) => !near(pts[i]!, [0, 0])), hint: () => [note([3.0, -2.6], 'only the centre stays', 15)] },
+    { test: (p, { m, pts }) => D4[m]!.kind === 'flip' && p.some((i) => !fixedBy(m, pts[i]!)), hint: () => [note([3.0, -2.6], 'off the line: moves', 15)] },
+    { test: (p, { m, pts }) => D4[m]!.kind === 'flip' && pts.some((q, i) => fixedBy(m, q) && !p.includes(i)), hint: () => [note([3.0, -2.6], 'on the line: stays', 15)] },
   ],
 });
 
@@ -826,7 +850,14 @@ const SUBSETS: number[][] = [
 /** A card: the moves of a subset in a row. */
 const subsetCard = (S: readonly number[]) => scene2([-2.75, -1.1, 2.75, 1.1],
   ...S.flatMap((i, j) => moveIcon(i, [(j - (S.length - 1) / 2) * 1.3, 0], 0.52, 'accent', 11)));
-const whyNot = (S: readonly number[]): number => (S.includes(E) ? escape(S)![2] : E);
+/** Why a set of moves is not a group, drawn in one row: "X: a then b = c ∉" or "X: no stay". */
+function whyRow(S: readonly number[], letter: string, c: V2, role: Role): El2[] {
+  const t = (at: V2, s: string, size = 16): El2 => ({ k: 'text', at, text: s, role, size });
+  if (!S.includes(E)) return [t(add2(c, [-0.6, 0]), `${letter}:`, 17), t(add2(c, [0.5, 0]), 'no stay', 16)];
+  const [a, b, x] = escape(S)!;
+  return [t(add2(c, [-2.5, 0]), `${letter}:`, 17), ...moveIcon(a, add2(c, [-1.7, 0]), 0.36, role, 8), t(add2(c, [-0.85, 0]), 'then', 12),
+    ...moveIcon(b, add2(c, [0, 0]), 0.36, role, 8), t(add2(c, [0.7, 0]), '=', 18), ...moveIcon(x, add2(c, [1.4, 0]), 0.36, role, 8), t(add2(c, [2.1, 0]), '∉', 18)];
+}
 const pickSubgroups = defineProbe<{ ids: number[] }, number[]>({
   id: 'groups.subgroups/pick-subgroups', concept: 'groups.subgroups', pattern: 'pick-picture', prompt: 'Pick every set that is a group', difficulty: 2,
   generate: (r) => {
@@ -834,24 +865,28 @@ const pickSubgroups = defineProbe<{ ids: number[] }, number[]>({
     const m = r.int(2, 3);
     return { ids: r.shuffle([...r.shuffle([...g]).slice(0, m), ...r.shuffle([...ng]).slice(0, 6 - m)]) };
   },
-  scene: () => scene2([-6.8, -2.6, 6.8, 2.6],
+  scene: () => scene2([-11.3, -2.6, 11.3, 2.6],
     txt([0, 1.95], 'all 8 moves', 'given', 18),
     ...D4.flatMap((_, i) => moveIcon(i, [(i - 3.5) * 1.6, 0.4], 0.6, 'accent', 13)),
     txt([0, -1.3], 'stay + combos + undos', 'given', 18)),
   widget: ({ ids }) => ({ k: 'pick', options: ids.map((k) => subsetCard(SUBSETS[k]!)) }),
   truth: ({ ids }) => ids.map((k, i) => (isGroup(SUBSETS[k]!) ? i : -1)).filter((i) => i >= 0),
-  reveal: ({ ids }) => [truthText([0, -2.15], ids.map((k, i) => (isGroup(SUBSETS[k]!) ? L(i) : '')).filter(Boolean).join(' · '), 22)],
+  reveal: ({ ids }) => {
+    const bads = ids.map((k, i) => [k, i] as const).filter(([k]) => !isGroup(SUBSETS[k]!));
+    return [truthText([0, -2.15], ids.map((k, i) => (isGroup(SUBSETS[k]!) ? L(i) : '')).filter(Boolean).join(' · '), 22),
+      ...bads.flatMap(([k, i], j) => whyRow(SUBSETS[k]!, L(i), [j % 2 === 0 ? -8.6 : 9.0, j < 2 ? 0.9 : -0.9], 'truth'))];
+  },
   hints: ({ ids }) => {
     const bad = ids.findIndex((k) => !isGroup(SUBSETS[k]!));
     return [
       [ring([-5.6, 0.4], 0.85)],
       [note([-4.2, -2.1], 'combos stay inside', 15)],
       [note([4.6, -2.1], `${ids.filter((k) => isGroup(SUBSETS[k]!)).length} are groups`, 15)],
-      [note([3.9, 2.35], `${L(bad)} needs`, 15), ...moveIcon(whyNot(SUBSETS[ids[bad]!]!), [5.6, 2.0], 0.45, 'hint', 10)],
+      whyRow(SUBSETS[ids[bad]!]!, L(bad), [9.0, 0], 'hint'),
     ];
   },
   misconceptions: [
-    { test: (p, { ids }) => p.some((i) => !SUBSETS[ids[i]!]!.includes(E)), hint: ({ ids }) => [note([0, -2.15], `${L(ids.findIndex((k) => !SUBSETS[k]!.includes(E)))} has no stay`, 15)] },
+    { test: (p, { ids }) => p.some((i) => !SUBSETS[ids[i]!]!.includes(E)), hint: ({ ids }, p) => [note([0, -2.15], `${L(p!.find((x) => !SUBSETS[ids[x]!]!.includes(E))!)} has no stay`, 15)] },
     { test: (p, { ids }) => p.some((i) => !isGroup(SUBSETS[ids[i]!]!)), hint: () => [note([0, -2.15], 'combine two of them', 15)] },
   ],
 });
@@ -864,10 +899,19 @@ const ordOf = (s: number) => 12 / gcd(Math.abs(s), 12);
 const clockTurns = defineProbe<{ s1: number; s2: number }, number>({
   id: 'groups.subgroups/clock-turns', concept: 'groups.subgroups', pattern: 'count', prompt: 'How many turns does this group hold?', difficulty: 3,
   generate: (r) => {
+    // ~60%: neither turn alone makes the group, so the two must be combined (answers 12 or 6);
+    // the rest: one turn already makes it (answers 4, 3 or 6). No answer value above ~35%.
+    const sg = () => r.sign();
+    const pairs: [number, number][] = [
+      [sg() * 3, sg() * 4], [sg() * 3, sg() * 4], [sg() * 3, sg() * 4], [sg() * 2, sg() * 3], [sg() * 2, sg() * 3], // 12, combined
+      [4, 6], [-4, 6], [sg() * 4, 6], [sg() * 4, 6],                                                             // 6, combined
+      [3, 6], [-3, 6], [3, -3],                                                                                  // 4, one turn is enough
+      [4, -4], [-4, 4],                                                                                            // 3
+      [sg() * 2, r.pick([6, -4, 4, -2 * sg()])],                                                                 // 6, one turn is enough
+    ];
     for (;;) {
-      const s1 = r.pick([2, 3, 4, 6, -2, -3, -4]), s2 = r.pick([2, 3, 4, 6, -2, -3, -4, -s1]);
-      if (s1 === s2 || (Math.abs(s1) === 6 && Math.abs(s2) === 6)) continue;
-      if (turnsMade(s1, s2) === 12 && r() < 0.5) continue;
+      const [a, b] = r.pick(pairs), [s1, s2] = r() < 0.5 ? [a, b] : [b, a];
+      if (s1 === s2) continue;
       return { s1, s2 };
     }
   },
@@ -885,7 +929,7 @@ const clockTurns = defineProbe<{ s1: number; s2: number }, number>({
   hints: ({ s1, s2 }) => [
     [ring(tickAt(0), 0.45)],
     [...turnArrow([0, 0], DR + 0.4, (90 + 30 * s1) * DEG, (90 + 30 * (s1 + s2)) * DEG, 'hint'), note([5.0, -1.6], 'combine them', 15)],
-    [note([5.0, -2.3], `at least ${Math.max(ordOf(s1), ordOf(s2))}`, 16)],
+    [note([5.0, -2.3], turnsMade(s1, s2) > Math.max(ordOf(s1), ordOf(s2)) ? `at least ${Math.max(ordOf(s1), ordOf(s2))}` : 'one turn enough?', 16)],
     [s1, s2, s1 + s2, 2 * s1].map((s) => mark(tickAt(s, DR))),
   ],
   misconceptions: [
@@ -900,10 +944,17 @@ const FOURS: number[][] = [[E, R1, R2, R3], [E, FH, FV, R2], [E, FD, FA, R2]];
 const completeGroup = defineProbe<{ g: number; hid: number; opts: number[]; answer: number }, number>({
   id: 'groups.subgroups/complete-group', concept: 'groups.subgroups', pattern: 'pick-picture', prompt: 'Which move completes the group?', difficulty: 2,
   generate: (r) => {
-    const g = r.int(0, 2), hid = r.pick(FOURS[g]!.filter((x) => x !== E));
-    const wrong = r.shuffle([R1, R2, R3, FH, FV, FD, FA].filter((x) => !FOURS[g]!.includes(x))).slice(0, 3);
-    const { options, answer } = shuffled(r, hid, wrong);
-    return { g, hid, opts: options, answer };
+    for (;;) {
+      const g = r.int(0, 2), hid = r.pick(FOURS[g]!.filter((x) => x !== E));
+      // one wrong option is a move already shown, so the missing one must be found by combining
+      const shown = r.pick(FOURS[g]!.filter((x) => x !== E && x !== hid));
+      const others = r.shuffle([R1, R2, R3, FH, FV, FD, FA].filter((x) => !FOURS[g]!.includes(x)));
+      if (g > 0 && !others.slice(0, 2).some((x) => x === R1 || x === R3)) continue;
+      const wrong = [shown, ...others.slice(0, 2)];
+      if (!wrong.some((x) => isTurn(x) === isTurn(hid))) continue;   // the answer is never the odd one out
+      const { options, answer } = shuffled(r, hid, wrong);
+      return { g, hid, opts: options, answer };
+    }
   },
   scene: ({ g, hid }) => {
     const shown = FOURS[g]!.filter((x) => x !== hid);
@@ -928,6 +979,7 @@ const completeGroup = defineProbe<{ g: number; hid: number; opts: number[]; answ
     ];
   },
   misconceptions: [
+    { test: (p, { g, hid, opts }) => FOURS[g]!.includes(opts[p]!) && opts[p] !== hid, hint: () => [note([0, 1.4], 'already in it', 15)] },
     { test: (p, { g, opts }) => g > 0 && (opts[p] === R1 || opts[p] === R3), hint: () => [note([0, 1.4], '±90° breaks it', 15)] },
     { test: (p, { g, opts }) => g === 0 && D4[opts[p]!]!.kind === 'flip', hint: () => [note([0, 1.4], 'turns + turns = turns', 15)] },
   ],
@@ -963,6 +1015,10 @@ function mapCard(m: HMap): Scene2 {
   }
   return scene2([-2.4, -2.1, 2.4, 2.9], ...els);
 }
+/** Why a map breaks φ(a + b) = φ(a) + φ(b): φ(0) is not the do-nothing, or φ(1 + 1) ≠ φ(1) + φ(1). */
+const homWhy = (m: HMap, letter: string) => (m.f
+  ? (Math.abs(m.f(0)) > 1e-9 ? `${letter}: φ(0) = ${n(m.f(0))}` : `${letter}: φ(2) = ${n(m.f(2))}, not ${n(2 * m.f(1))}`)
+  : `${letter}: φ(0) turns`);
 const pickHoms = defineProbe<{ ids: number[] }, number[]>({
   id: 'groups.homomorphism/pick-homs', concept: 'groups.homomorphism', pattern: 'pick-picture', prompt: 'Pick every map that keeps the rule', difficulty: 3,
   generate: (r) => {
@@ -972,7 +1028,7 @@ const pickHoms = defineProbe<{ ids: number[] }, number[]>({
     const ids = [...r.shuffle([...okIds]).slice(0, nOk), ...(withRot ? [ROT_OK] : []), ...(withBadRot ? [ROT_BAD] : []), ...r.shuffle([...badIds]).slice(0, nBad)];
     return { ids: r.shuffle(ids) };
   },
-  scene: () => scene2([-7, -3.1, 7, 3.1],
+  scene: () => scene2([-7, -4.4, 7, 3.1],
     txt([0, 2.55], 'φ(a + b) = φ(a) + φ(b)', 'given', 24),
     { k: 'numberline', from: 0, to: 5, step: 1, y: 0.9, role: 'fixed', labels: false },
     { k: 'numberline', from: 0, to: 5, step: 1, y: -1.2, role: 'fixed', labels: false },
@@ -984,10 +1040,11 @@ const pickHoms = defineProbe<{ ids: number[] }, number[]>({
     txt([0, -2.55], 'φ(0) is the do-nothing', 'fixed', 14)),
   widget: ({ ids }) => ({ k: 'pick', options: ids.map((k) => mapCard(HMAPS[k]!)) }),
   truth: ({ ids }) => ids.map((k, i) => (HMAPS[k]!.ok ? i : -1)).filter((i) => i >= 0),
-  reveal: ({ ids }) => [truthText([4.6, -2.0], ids.map((k, i) => (HMAPS[k]!.ok ? L(i) : '')).filter(Boolean).join(' · '), 22)],
+  reveal: ({ ids }) => [truthText([4.6, -2.0], ids.map((k, i) => (HMAPS[k]!.ok ? L(i) : '')).filter(Boolean).join(' · '), 22),
+    // every card's verdict: ✓, or the test it fails
+    ...ids.map((k, i) => truthText([-4.6 + (i % 3) * 4.6, i < 3 ? -3.3 : -4.0], HMAPS[k]!.ok ? `${L(i)}: ✓` : homWhy(HMAPS[k]!, L(i)), 16))],
   hints: ({ ids }) => {
-    const bad = ids.findIndex((k) => !HMAPS[k]!.ok), m = HMAPS[ids[bad]!]!;
-    const why = m.f ? (Math.abs(m.f(0)) > 1e-9 ? `${L(bad)}: φ(0) = ${n(m.f(0))}` : `${L(bad)}: φ(2) = ${n(m.f(2))}, not ${n(2 * m.f(1))}`) : `${L(bad)}: φ(0) turns`;
+    const bad = ids.findIndex((k) => !HMAPS[k]!.ok), why = homWhy(HMAPS[ids[bad]!]!, L(bad));
     return [
       [seg([-2.6, 2.1], [2.6, 2.1], 'hint', 3), seg([-0.15, -1.75], [4.65, -1.75], 'hint', 3)],
       [note([-4.6, -1.3], 'test a = 0 first', 15)],
@@ -1062,7 +1119,7 @@ const plusToTimes = defineProbe<{ c: number; a: number; b: number }, number>({
       ...[0, 1, 2, 3, 4].flatMap((t) => [seg([XD * t, 2.15], [XD * t, 2.45], 'fixed', 2), txt([XD * t, 2.85], String(t), 'given', 16)]),
       txt([-1.0, 2.3], 'x', 'given', 18), txt([-1.0, 0.5], 'φ', 'given', 18),
       map(0, 1, 'fixed'), dot([0, 2.3], 'fixed', undefined, 6), txt([1.4, 0.55], 'φ(0) = 1', 'fixed', 13),
-      map(a, P, 'given'), dot([XD * a, 2.3], 'given', 'a', 7),
+      map(a, P, 'given'), dot([XD * a, 2.3], 'given', a === b ? 'a = b' : 'a', 7),
       ...(a !== b ? [map(b, Q, 'given'), dot([XD * b, 2.3], 'given', 'b', 7)] : []),
       dot([XD * (a + b), 2.3], 'accent', 'a + b', 8),
       txt([18, -1.4], 'φ(s + t) = φ(s) · φ(t)', 'given', 20),
