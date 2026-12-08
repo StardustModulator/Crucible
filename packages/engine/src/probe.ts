@@ -116,3 +116,23 @@ export function judge<I>(probe: ProbeDef<I, any>, i: I, p: Prediction): Judged {
 
 export const promptOf = (p: ProbeDef, i?: unknown) => (i !== undefined && p.promptFor ? p.promptFor(i) : p.prompt ?? PATTERNS[p.pattern]);
 export { maxAbsDiff };
+
+/** The value a widget shows before the learner touches it (null where there is none: choice, sketch, 3D point without a start). */
+export function startValue(w: Widget, sc: Scene): Prediction | null {
+  switch (w.k) {
+    case 'point': { if (w.start) return w.start; if (sc.dim !== 2) return null; const [a, b, c, d] = sc.view; return [(a + c) / 2, (b + d) / 2]; }
+    case 'vector': return w.start ?? [w.from[0] + 1, w.from[1] + 0.5];
+    case 'frame': return w.start;
+    case 'value': return w.start ?? (w.display === 'numberline' ? (w.min + w.max) / 2 : w.min);
+    case 'angle': return w.start ?? 0.6;
+    case 'count': return w.start ?? 0;
+    case 'choice': return null;
+    case 'pick': return [];
+    case 'order': return w.tiles.map((_, k) => k);
+    case 'interval': return [w.min + (w.max - w.min) * 0.3, w.min + (w.max - w.min) * 0.6];
+    case 'sketch': return null;
+    case 'point3': return w.start;
+    case 'frame3': return w.start;
+  }
+}
+

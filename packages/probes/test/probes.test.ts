@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 // (filter one layer: PROBES=arith npx vitest run packages/probes)
 import { describe, it, expect } from 'vitest';
 import { load } from '../../content/src/graph.ts';
-import { judge, promptOf, PATTERNS, type ProbeDef, type Widget, type Prediction, type Scene, type El } from '@crucible/engine';
+import { judge, promptOf, startValue, PATTERNS, type ProbeDef, type Widget, type Prediction, type Scene, type El } from '@crucible/engine';
 import { rng } from '@crucible/math';
 import { ALL } from '../src/index.ts';
 
@@ -47,23 +47,6 @@ function finite(x: unknown, path = ''): string | null {
 }
 
 /** The value a widget holds before the learner touches it (mirrors the app's widgets). */
-function startValue(w: Widget, sc: Scene): Prediction | null {
-  switch (w.k) {
-    case 'point': { if (w.start) return w.start; if (sc.dim !== 2) return null; const [a, b, c, d] = sc.view; return [(a + c) / 2, (b + d) / 2]; }
-    case 'vector': return w.start ?? [w.from[0] + 1, w.from[1] + 0.5];
-    case 'frame': return w.start;
-    case 'value': return w.start ?? (w.display === 'numberline' ? (w.min + w.max) / 2 : w.min);
-    case 'angle': return w.start ?? 0.6;
-    case 'count': return w.start ?? 0;
-    case 'choice': return null;
-    case 'pick': return [];
-    case 'order': return w.tiles.map((_, k) => k);
-    case 'interval': return [w.min + (w.max - w.min) * 0.3, w.min + (w.max - w.min) * 0.6];
-    case 'sketch': return null;
-    case 'point3': return w.start;
-    case 'frame3': return w.start;
-  }
-}
 
 /** A clearly wrong prediction for the widget. */
 function wrongValue(w: Widget, t: Prediction): Prediction {
@@ -155,7 +138,8 @@ function check(p: ProbeDef) {
     const rev = p.reveal(i);
     expect(rev.some((e: El) => e.role === 'truth'), `${tag}: reveal needs a role 'truth' element`).toBe(true);
     expect(finite(rev), `${tag}: non-finite in reveal`).toBe(null);
-    const liveEls = p.live ? [p.live(i, t as never), p.live(i, wrongValue(w, t) as never)] : [];
+    const st0 = startValue(w, sc);
+    const liveEls = p.live ? [p.live(i, t as never), p.live(i, wrongValue(w, t) as never), ...(st0 !== null ? [p.live(i, st0 as never)] : [])] : [];
     for (const le of liveEls) {
       expect(finite(le), `${tag}: non-finite in live`).toBe(null);
       expect(le.some((e: El) => e.role === 'truth'), `${tag}: live elements must not use role 'truth'`).toBe(false);

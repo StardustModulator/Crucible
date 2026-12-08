@@ -1,7 +1,7 @@
 // One prediction: see the setup → move the ? → Check → hints until right (or Show answer).
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { htmlRich } from '../stage/rich.tsx';
-import { AttemptRunner, promptOf, type Attempt, type El, type Prediction, type Task } from '@crucible/engine';
+import { AttemptRunner, promptOf, startValue, type Attempt, type El, type Prediction, type Task } from '@crucible/engine';
 import { byId as probeById } from '@crucible/probes';
 import { Stage } from '../stage/Stage.tsx';
 import { DomWidget, isInStage, hasTools } from '../stage/Widgets.tsx';
@@ -47,6 +47,10 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
   }, [probe]);
   useEffect(() => replay(), [replay]);
   const scene = useMemo(() => probe.scene(inst, t), [probe, inst, t]);
+  // live elements follow the learner's answer; before the first touch they follow the widget's start value
+  const settled = useMemo(() => probe.scene(inst, 1), [probe, inst]);
+  const liveVal = value ?? startValue(widget, settled);
+  const liveEls = probe.live && liveVal !== null ? probe.live(inst, liveVal as never) : null;
 
   const s = learner.settings;
   const budgetLeft = s.dailyRevealBudget === null ? Infinity : Math.max(0, s.dailyRevealBudget - revealsToday(learner));
@@ -100,7 +104,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
         <h1 className="prompt">{htmlRich(promptOf(probe, inst))}</h1>
       </header>
       <div className={`probe-stage ${shake ? 'shake' : ''}`} key={`stage-${shake}`}>
-        <Stage scene={scene} overlays={probe.live && value !== null ? [...probe.live(inst, value as never), ...overlays] : overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished} />
+        <Stage scene={scene} overlays={liveEls ? [...liveEls, ...overlays] : overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished} />
         {coach && phase === 'predict' && value === null && <div className="coach">Drag the <b>?</b> to your guess</div>}
         <Legend phase={phase} />
       </div>
