@@ -70,6 +70,8 @@ for (const id of ids) {
       await page.evaluate((h) => { location.hash = h; }, `#/probe/${id}/${seed}`);
       await page.waitForFunction(({ id }) => window.__probe?.id === id && window.__probe.phase === 'predict', { id }, { timeout: 15000 });
       const { truth, widget } = await page.evaluate(() => ({ truth: window.__probe.truth, widget: window.__probe.widget }));
+      // Check is enabled only once the intro animation has finished and a 3D stage has drawn
+      await page.waitForFunction(() => window.__probe?.ready === true, null, { timeout: 30000 });
       await page.waitForSelector('.probe-stage .stage2d, .probe-stage canvas', { timeout: 15000 });
       await settle();
       // stage drew something and nothing is NaN
