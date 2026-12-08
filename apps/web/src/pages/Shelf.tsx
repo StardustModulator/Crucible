@@ -49,6 +49,7 @@ export function Shelf() {
                 <footer>
                   {c.book[0] && <span className="muted">§{c.book[0].sec}</span>}
                   {L.states.get(c.id)?.status === 'mastered' && <span className="pill">mastered</span>}
+                  {L.states.get(c.id)?.slipping && <span className="pill warn">slipping</span>}
                   <span className="spacer" />
                   <a href={`#/map/${c.id}`}>Map</a>
                   <a href={`#/practice/${c.id}`}>Practice</a>

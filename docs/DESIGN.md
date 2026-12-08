@@ -180,7 +180,10 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
   - Also recorded: error magnitude and time.
 - **Two levels per concept** (`packages/engine/src/learner.ts`):
   - **Learned:** each of min(3, number of probes) probes solved unaided once, on a fresh instance.
+    A solve straight after a hinted, wrong or shown try at the same probe only counts after a cooldown (3 other tasks, or an hour).
   - **Mastered:** each of those solved unaided on 2 different days.
+  - **Slipping:** a probe once solved is failed or shown again. The concept drops back to learned until that probe is solved again.
+  - Until a concept is mastered, a probe short of its second day (or slipping) is due again the day after its last try, whatever its card says.
   - **Soon:** a concept whose probes are not written yet. It never blocks the path and is never served.
 - **Unlocking:** a concept opens (becomes *frontier*) when all its prerequisites are learned. Everyone starts at addition.
 - **Order of new material:** book order. A concept comes up at the earliest book page that needs it,
@@ -188,9 +191,12 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
 - **Retention:**
   - Each (concept × probe) is a card in **FSRS** (via `ts-fsrs`), the current best open spaced-repetition scheduler.
   - The rating depends on how you got it: unaided in under 8 s = Easy, unaided = Good, needed hints or a second try = Hard, revealed or wrong = Again.
-  - Each session opens with the reviews that are due, mixed in with new material.
-- **Decay propagation:** if a review fails, its dependents are scheduled for an early check. If a prerequisite slips, the system notices before you build on it.
-- **Session shape:** an endless queue you can stop at any time. Due reviews are interleaved (at most every 3rd task) with new learning in book order.
+  - Each session opens with the reviews that are due (`dueReviews`: due cards of learned or mastered concepts, the same count Home shows).
+  - A due card of a concept with a probe never tried brings that probe instead, so reviews rotate through every probe.
+- **Decay propagation:** if a review fails, one card of each direct dependent comes due at once, for an early check (unless that dependent was checked in the last day). If a prerequisite slips, the system notices before you build on it.
+- **Session shape:** an endless queue you can stop at any time. After the opening reviews, reviews are interleaved with new learning in book order: one every 3 new tasks while fewer than 5 are due, every 2 up to 9, every task up to 19, and from 20 due new material pauses until the backlog is down.
+  The probe just tried never comes straight back.
+- **Warm-up (H5):** the detour goes to the weakest prerequisite (slipping, then learned, then mastered), the first listed on a tie.
 
 ## 7. Screens
 

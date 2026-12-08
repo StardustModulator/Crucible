@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { unaided, type Task } from '@crucible/engine';
+import { solvedProbes, type Task } from '@crucible/engine';
 import { byId as probeById, ALL as ALL_PROBES } from '@crucible/probes';
 import { ConceptMap } from './ConceptMap.tsx';
 import { ConceptPanel } from './ConceptPanel.tsx';
@@ -35,7 +35,7 @@ function useRoute(): string[] {
 /** A practice task for one concept: an unsolved probe first. */
 function practiceTask(concept: string): Task | null {
   const ids = probesOf(concept); if (!ids.length) return null;
-  const solved = new Set(getLearner().attempts.filter(unaided).map((a) => a.probe));
+  const solved = solvedProbes(getLearner().attempts);   // the same count as the panel's checkmarks
   return { probe: ids.find((p) => !solved.has(p)) ?? ids[Math.floor(Math.random() * ids.length)]!, concept, kind: 'new' };
 }
 

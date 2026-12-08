@@ -52,6 +52,7 @@ export function ConceptMap({ selected, onSelect, states }: { selected: string | 
     const c = byId.get(id)!;
     const cls = ['node', `L-${c.layer}`, `st-${states?.get(id)?.status ?? 'locked'}`];
     if (states?.get(id)?.flagged) cls.push('flagged');
+    if (states?.get(id)?.slipping) cls.push('slipping');
     if (c.book.length) cls.push('book');
     if (id === selected) cls.push('selected');
     if (lit && focus) cls.push(id === focus ? 'focus' : lit.down.has(id) ? 'down' : lit.up.has(id) ? 'up' : 'dim');
@@ -64,6 +65,9 @@ export function ConceptMap({ selected, onSelect, states }: { selected: string | 
       onPointerMove={(e) => { const d = drag.current; if (d) setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y })); }}
       onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) onSelect(null); }}>
       <svg width="100%" height="100%">
+        <defs>{/* slipping: learned grey with a red band along the bottom */}
+          <linearGradient id="slip-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0.8" className="slip-a" /><stop offset="0.8" className="slip-b" /></linearGradient>
+        </defs>
         <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
           {layout.bands.map((b, i) => (
             <g key={b.layer} className="band">
@@ -93,7 +97,7 @@ export function ConceptMap({ selected, onSelect, states }: { selected: string | 
           })}
         </g>
       </svg>
-      <div className="map-hint eyebrow"><span className="key st-mastered" />mastered <span className="key st-learned" />learned <span className="key st-frontier" />ready <span className="key st-locked" />locked · scroll to zoom · drag to pan</div>
+      <div className="map-hint eyebrow"><span className="key st-mastered" />mastered <span className="key st-learned" />learned <span className="key slipping" />slipping <span className="key st-frontier" />ready <span className="key st-locked" />locked · scroll to zoom · drag to pan</div>
     </div>
   );
 }

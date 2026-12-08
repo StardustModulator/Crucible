@@ -119,16 +119,21 @@ a.chip { text-decoration: none; color: var(--ink); }
 .node.st-mastered rect:first-child { fill: var(--cardinal); stroke: var(--cardinal); }
 .node.st-mastered text { fill: #fff; }
 .node.flagged rect:first-child { stroke-dasharray: 4 3; stroke: var(--cardinal); }
+.node.slipping rect:first-child { stroke: var(--cardinal); stroke-width: 1.6; }
+.node.slipping:not(.selected) rect:first-child { fill: url(#slip-fill); }
+.slip-a { stop-color: #ececea; } .slip-b { stop-color: var(--cardinal); }
 .map-hint .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--faint); margin: 0 4px -1px 10px; }
 .map-hint .key.st-mastered { background: var(--cardinal); border-color: var(--cardinal); }
 .map-hint .key.st-learned { background: #ececea; }
 .map-hint .key.st-frontier { border: 1.6px solid var(--cardinal); }
 .map-hint .key.st-locked { background: #fafaf8; }
+.map-hint .key.slipping { background: linear-gradient(#ececea 60%, var(--cardinal) 60%); border-color: var(--cardinal); }
 .status-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .status-pill { font: 600 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); }
 .st-frontier .status-pill { color: var(--cardinal); border-color: var(--cardinal); }
 .st-mastered .status-pill { background: var(--cardinal); color: #fff; border-color: var(--cardinal); }
 .st-learned .status-pill { background: var(--ink); color: #fff; border-color: var(--ink); }
+.slipping .status-pill { background: none; color: var(--cardinal); border-color: var(--cardinal); }
 .status-row .primary { margin-left: auto; }
 .session.solo { grid-template-rows: minmax(0, 1fr); }
 .session { grid-template-rows: 34px minmax(0, 1fr); }

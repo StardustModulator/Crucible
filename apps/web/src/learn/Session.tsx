@@ -2,18 +2,18 @@
 // spaced reviews interleaved); a stuck learner can detour to a prerequisite and come back.
 import { useEffect, useState } from 'react';
 import type { Attempt, Task } from '@crucible/engine';
-import { unaided } from '@crucible/engine';
+import { solvedProbes, warmupOrder } from '@crucible/engine';
 import { ProbeView } from './ProbeView.tsx';
 import { useLearner, getLearner, record, plan, probesOf } from '../store/learner.ts';
 import { byId } from '../data.ts';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
-/** The nearest concept at or below `id` that has probes (a detour target). */
+/** The nearest concept at or below `id` that has probes (a detour target), going down through the weakest prerequisites first. */
 function detourTarget(id: string, seen = new Set<string>()): string | null {
   if (seen.has(id)) return null; seen.add(id);
   if (probesOf(id).length) return id;
-  for (const p of byId.get(id)?.prereqs ?? []) { const t = detourTarget(p, seen); if (t) return t; }
+  for (const p of warmupOrder(byId.get(id)?.prereqs ?? [], getLearner().states)) { const t = detourTarget(p, seen); if (t) return t; }
   return null;
 }
 
@@ -22,12 +22,13 @@ export function Session({ start }: { start?: Task | null }) {
   const [stack, setStack] = useState<Task[]>([]);
   const [cur, setCur] = useState<{ task: Task; seed: number } | null>(null);
   const [recentNew, setRecentNew] = useState(0);
+  const [sessionNew, setSessionNew] = useState(0);   // while 0, the session is still opening with due reviews
   const [done, setDone] = useState(0);
   const [empty, setEmpty] = useState(false);
   const coach = learner.attempts.length === 0;
 
   const advance = (rn = recentNew) => {
-    const t = plan(getLearner(), rn);
+    const t = plan(getLearner(), rn, sessionNew);
     if (!t) { setCur(null); setEmpty(true); return; }
     setCur({ task: t, seed: newSeed() });
   };
@@ -37,6 +38,7 @@ export function Session({ start }: { start?: Task | null }) {
     void record(a);
     setDone((d) => d + 1);
     setRecentNew((r) => (a.review ? 0 : r + 1));
+    if (!a.review) setSessionNew((n) => n + 1);
   };
   const onNext = () => {
     const parent = stack[stack.length - 1];
@@ -47,7 +49,7 @@ export function Session({ start }: { start?: Task | null }) {
     const target = detourTarget(concept);
     if (!target || !cur) return;
     void record(a);
-    const solved = new Set(getLearner().attempts.filter(unaided).map((x) => x.probe));
+    const solved = solvedProbes(getLearner().attempts);
     const probes = probesOf(target);
     const probe = probes.find((p) => !solved.has(p)) ?? probes[Math.floor(Math.random() * probes.length)]!;
     setStack([...stack, cur.task]);

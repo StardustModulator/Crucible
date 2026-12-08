@@ -3,7 +3,7 @@
 // probes must end up mastered, and nothing may ever be served before its prerequisites.
 import { describe, it, expect } from 'vitest';
 import { load } from '../../content/src/graph.ts';
-import { bookOrder, conceptStates, nextTask, newCard, review, passable, type Attempt, type ConceptInfo, type ReviewCard } from '@crucible/engine';
+import { bookOrder, conceptStates, nextTask, foldAttempt, passable, type Attempt, type ConceptInfo, type ReviewCard } from '@crucible/engine';
 import { rng } from '@crucible/math';
 import { probeIdsOf } from '../src/index.ts';
 
@@ -11,6 +11,9 @@ const g = load();
 const order = bookOrder(g.concepts);
 const curriculum: ConceptInfo[] = g.concepts.map((c) => ({ id: c.id, prereqs: c.prereqs, order: order.get(c.id) ?? 1e9 }));
 const byId = new Map(curriculum.map((c) => [c.id, c]));
+const dependents = new Map<string, string[]>();
+for (const c of curriculum) for (const p of c.prereqs) (dependents.get(p) ?? dependents.set(p, []).get(p)!).push(c.id);
+const dependentsOf = (c: string) => dependents.get(c) ?? [];
 const DAY = 86_400_000;
 
 interface Learner { name: string; tasksPerDay: number; outcome: (r: ReturnType<typeof rng>) => Pick<Attempt, 'tries' | 'hintsSeen' | 'revealed' | 'correct' | 'ms'> }
@@ -28,22 +31,24 @@ const struggling: Learner = {
 function simulate(L: Learner, maxDays: number) {
   const r = rng(7);
   const attempts: Attempt[] = [];
-  const cards = new Map<string, ReviewCard>();
+  let cards = new Map<string, ReviewCard>();
   const violations: string[] = [];
   let now = Date.UTC(2027, 0, 4, 9), day = 0, recentNew = 0;
   for (; day < maxDays; day++) {
-    let done = 0;
+    let done = 0, sessionNew = 0;   // one session a day, as in the app
+    recentNew = 0;
     for (; done < L.tasksPerDay; done++) {
-      const t = nextTask({ concepts: curriculum, probesOf: probeIdsOf, attempts, cards, now, recentNew });
+      const t = nextTask({ concepts: curriculum, probesOf: probeIdsOf, attempts, cards, now, recentNew, sessionNew });
       if (!t) break;
       if (t.kind === 'new') {
         const states = conceptStates(curriculum, probeIdsOf, attempts);
         for (const p of byId.get(t.concept)!.prereqs) if (byId.has(p) && !passable(states.get(p)?.status)) violations.push(`${t.concept} served before ${p}`);
       }
       const a: Attempt = { probe: t.probe, concept: t.concept, seed: r.int(1, 1e6), at: now, review: t.kind === 'review', ...L.outcome(r) };
+      cards = foldAttempt(cards, attempts, a, dependentsOf, probeIdsOf);   // the app's own rating and decay propagation
       attempts.push(a);
-      cards.set(a.probe, review(cards.get(a.probe) ?? newCard(now), a));
       recentNew = t.kind === 'review' ? 0 : recentNew + 1;
+      if (t.kind !== 'review') sessionNew++;
       now += 60_000;
     }
     const states = conceptStates(curriculum, probeIdsOf, attempts);

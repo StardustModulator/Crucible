@@ -1,9 +1,9 @@
 // The learner's progress: attempts + review cards + self-limits, mirrored in memory and
 // persisted to IndexedDB. Components read it with useLearner().
 import { useSyncExternalStore } from 'react';
-import { conceptStates, newCard, review, bookOrder, dayOf, nextTask, type Attempt, type ConceptInfo, type ConceptState, type ReviewCard, type Task } from '@crucible/engine';
+import { conceptStates, foldAttempt, dueReviews, bookOrder, dayOf, nextTask, type Attempt, type ConceptInfo, type ConceptState, type ReviewCard, type Task } from '@crucible/engine';
 import { probeIdsOf } from '@crucible/probes';
-import { concepts } from '../data.ts';
+import { concepts, dependents } from '../data.ts';
 import { db, DEFAULT_SETTINGS, type Settings } from './db.ts';
 
 // ───────────── curriculum ─────────────
@@ -39,15 +39,18 @@ export function useLearner(): LearnerState {
 }
 export const getLearner = () => state;
 
-/** Save one finished attempt and fold it into its probe's review card. */
+/**
+ * Save one finished attempt and fold it into the review cards. A lapse (a probe once solved, now
+ * failed or shown) also pulls one card of each direct dependent forward, so it is checked early.
+ */
 export async function record(a: Attempt) {
-  const prev = state.cards.get(a.probe) ?? newCard(a.at);
-  const card = review(prev, a);
-  const cards = new Map(state.cards); cards.set(a.probe, card);
+  const prev = state.cards;
+  const cards = foldAttempt(prev, state.attempts, a, (c) => dependents.get(c) ?? [], probesOf);
+  const changed = [...cards].filter(([p, c]) => prev.get(p) !== c).map(([probe, card]) => ({ probe, card }));
   set({ attempts: [...state.attempts, a], cards });
   await db.transaction('rw', db.attempts, db.cards, async () => {
     await db.attempts.add({ ...a });
-    await db.cards.put({ probe: a.probe, card });
+    await db.cards.bulkPut(changed);
   });
 }
 
@@ -60,9 +63,13 @@ export async function saveSettings(s: Settings) {
 export const today = () => dayOf(Date.now());
 export const revealsToday = (s: LearnerState) => s.attempts.filter((a) => a.revealed && dayOf(a.at) === today()).length;
 
-export function plan(s: LearnerState, recentNew: number): Task | null {
-  return nextTask({ concepts: curriculum, probesOf, attempts: s.attempts, cards: s.cards, now: Date.now(), recentNew });
+/** The next task. `sessionNew` = new tasks done this session: while 0, due reviews come first. */
+export function plan(s: LearnerState, recentNew: number, sessionNew = 0): Task | null {
+  return nextTask({ concepts: curriculum, probesOf, attempts: s.attempts, cards: s.cards, now: Date.now(), recentNew, sessionNew });
 }
+
+/** Reviews due now: the same list the planner serves. */
+export const dueNow = (s: LearnerState) => dueReviews(s.cards, s.attempts, s.states, Date.now());
 
 /** Reveals used on a probe since it was last solved without help. */
 export function revealsBeforeSolve(attempts: readonly Attempt[]) {

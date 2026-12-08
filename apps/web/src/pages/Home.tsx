@@ -1,6 +1,5 @@
 // Home: one big Start, what is next, and how far through the book you are.
-import { isDue } from '@crucible/engine';
-import { useLearner, plan, streak } from '../store/learner.ts';
+import { useLearner, plan, streak, dueNow } from '../store/learner.ts';
 import { concepts, byId, LAYER_TITLES } from '../data.ts';
 
 const CHAPTERS: { key: string; title: string }[] = [
@@ -16,7 +15,7 @@ export function Home() {
   const L = useLearner();
   if (!L.ready) return <div className="center-note eyebrow">Loading…</div>;
   const next = plan(L, 0);
-  const due = [...L.cards.values()].filter((c) => isDue(c, Date.now())).length;
+  const due = dueNow(L).length;   // the same reviews a session serves first
   const learned = [...L.states.values()].filter((s) => s.status === 'learned' || s.status === 'mastered').length;
   const mastered = [...L.states.values()].filter((s) => s.status === 'mastered').length;
   const flagged = [...L.states.entries()].filter(([, s]) => s.flagged);

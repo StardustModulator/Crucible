@@ -1,12 +1,12 @@
 // One prediction: see the setup → move the ? → Check → hints until right (or Show answer).
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { htmlRich } from '../stage/rich.tsx';
-import { AttemptRunner, promptOf, startValue, type Attempt, type El, type Prediction, type Task } from '@crucible/engine';
+import { AttemptRunner, promptOf, startValue, warmupOrder, type Attempt, type El, type Prediction, type Task } from '@crucible/engine';
 import { byId as probeById } from '@crucible/probes';
 import { Stage } from '../stage/Stage.tsx';
 import { DomWidget, isInStage, hasTools } from '../stage/Widgets.tsx';
 import { byId, LAYER_TITLES } from '../data.ts';
-import { useLearner, revealsToday } from '../store/learner.ts';
+import { useLearner, getLearner, revealsToday } from '../store/learner.ts';
 
 export interface ProbeViewProps {
   task: Task; seed: number;
@@ -22,7 +22,8 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
   const probe = probeById.get(task.probe)!;
   const concept = byId.get(task.concept)!;
   const learner = useLearner();
-  const runner = useMemo(() => new AttemptRunner(probe, seed, concept.prereqs), [probe, seed, concept]);
+  // the warm-up (H5) goes to the weakest prerequisite first
+  const runner = useMemo(() => new AttemptRunner(probe, seed, warmupOrder(concept.prereqs, getLearner().states)), [probe, seed, concept]);
   const inst = runner.instance;
   const widget = useMemo(() => probe.widget(inst), [probe, inst]);
   const [value, setValue] = useState<Prediction | null>(null);

@@ -1,7 +1,7 @@
 import { byId, dependents, ancestors, pathFromRoot, depth, LAYER_TITLES } from './data.ts';
 import { useLearner, probesOf } from './store/learner.ts';
 import { byId as probeById } from '@crucible/probes';
-import { promptOf, unaided } from '@crucible/engine';
+import { promptOf, solvedProbes } from '@crucible/engine';
 
 const STATUS: Record<string, string> = { locked: 'Locked', frontier: 'Ready to learn', learned: 'Learned', mastered: 'Mastered', soon: 'Coming soon' };
 
@@ -30,11 +30,11 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
   const unlocks = dependents.get(id) ?? [];
   const st = learner.states.get(id);
   const nProbes = probesOf(id).length;
-  const solved = new Set(learner.attempts.filter(unaided).map((a) => a.probe));
+  const solved = solvedProbes(learner.attempts);
   return (
     <aside className="panel">
-      <div className={`status-row st-${st?.status ?? 'locked'}`}>
-        <span className="status-pill">{STATUS[st?.status ?? 'locked']}</span>
+      <div className={`status-row st-${st?.status ?? 'locked'}${st?.slipping ? ' slipping' : ''}`}>
+        <span className="status-pill">{st?.slipping ? 'Slipping' : STATUS[st?.status ?? 'locked']}</span>
         {st && st.probesNeeded > 0 && <span className="eyebrow">{st.probesSolved}/{st.probesNeeded} solved{st.reveals ? ` · ${st.reveals} reveal${st.reveals > 1 ? 's' : ''}` : ''}{st.flagged ? ' · flagged' : ''}</span>}
         {nProbes > 0 && st?.status !== 'locked' && <a className="primary small as-link" href={`#/practice/${id}`}>Practise →</a>}
       </div>

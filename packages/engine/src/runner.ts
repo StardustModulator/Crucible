@@ -18,6 +18,7 @@ export class AttemptRunner<I = unknown> {
   private extraHints: El[] = [];
   private readonly started: number;
 
+  /** `prereqs`: the concept's prerequisites, weakest first (see `warmupOrder`); the H5 warm-up offers the first. */
   constructor(readonly probe: ProbeDef<I>, readonly seed: number, readonly prereqs: readonly string[] = [], now = Date.now()) {
     this.instance = probe.generate(rng(seed));
     this.started = now;
