@@ -1746,6 +1746,16 @@ const kpSettle = defineProbe<{ k: number }, number>({
 // Underdamped workspace step: e(t) = s(t)·e(0) keeps its direction, so the tool overshoots along the same line.
 type OvKind = 'over' | 'stop' | 'curved' | 'side';
 interface OvI extends JsI { kp: number; kv: number; kinds: OvKind[]; answer: number }
+/** A card view fitted around the points (with padding), widened to a card's aspect so small overshoots stay visible. */
+const fitBox = (pts: readonly V2[], pad = 0.35, asp = 1.85): Box => {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  let x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const w = x1 - x0, h = y1 - y0;
+  if (w / h < asp) { const d = (h * asp - w) / 2; x0 -= d; x1 += d; } else { const d = (w / asp - h) / 2; y0 -= d; y1 += d; }
+  return [cl(x0), cl(y0), cl(x1), cl(y1)];
+};
+/** The deepest overshoot point, its label pushed away from the goal. */
+const ovMark = (p: V2, goal: V2): El2[] => { const d = subP(p, goal), k = lenP(d) > 1e-6 ? mulP(unitP(d), 0.55) : [0, -0.4] as V2; return [truthPoint(p), truthText(addP(p, k), 'overshoot', 14)]; };
 const OV_GAINS: [number, number][] = [[4, 1.2], [9, 1.8], [4, 1.6], [9, 3], [4, 4], [9, 6], [1, 2]];
 const ovZ = (i: { kp: number; kv: number }) => i.kv / (2 * Math.sqrt(i.kp));
 const ovS = memo(({ kp, kv }: { kp: number; kv: number }) => so2(kv, kp, 1, 0, 12 / Math.sqrt(kp) + 0.5));
@@ -1774,15 +1784,15 @@ const overshootPath = defineProbe<OvI, number>({
   },
   scene: (i) => scene2(JS_V, grid(1, 1), armE(fk(JS_L, i.q0).pts), pt(jsTip(i.q0), 'given', 'start', 7), pt(jsTip(i.q1), 'accent', 'goal', 8),
     txt([1.4, 3.85], 'ë + K_v ė + K_p e = 0', 'given', 17), txt([1.4, 3.3], `K_p = ${n(i.kp)}, K_v = ${n(i.kv)}`, 'accent', 15), txt([-2.0, 3.85], 'tool: equal gains', 'given', 13)),
-  widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => scene2(JS_V, grid(1), circ(jsTip(i.q1), 0.18, 'fixed'), pt(jsTip(i.q0), 'given', undefined, 6), poly(ovPath(i, k), 'accent', 3), pt(jsTip(i.q1), 'given', undefined, 5))) }),
+  widget: (i) => { const v = fitBox([...i.kinds.flatMap((k) => ovPath(i, k)), jsTip(i.q0), jsTip(i.q1)]); return { k: 'choice', options: i.kinds.map((k) => scene2(v, grid(1), circ(jsTip(i.q1), 0.12, 'fixed'), pt(jsTip(i.q0), 'given', undefined, 6), poly(ovPath(i, k), 'accent', 3), pt(jsTip(i.q1), 'given', undefined, 5))) }; },
   truth: (i) => i.answer,
   reveal: (i) => { const a = jsTip(i.q0), b = jsTip(i.q1), m = ovMin(i), under = ovZ(i) < 1; return [poly(ovPath(i, under ? 'over' : 'stop'), 'truth', 3),
-    under ? truthPoint(clP(addP(b, mulP(subP(a, b), m))), 'overshoot') : truthText([1.4, -0.75], 'stops on goal', 15)]; },
+    ...(under ? ovMark(clP(addP(b, mulP(subP(a, b), m))), b) : [truthText([1.4, -0.5], 'stops on goal', 15)])]; },
   hints: (i) => { const a = jsTip(i.q0), b = jsTip(i.q1), d = unitP(subP(b, a)); return [
     [ring(b, 0.35), box([1.4, 3.3], 4.2, 0.6)],
     [nudge(a, addP(a, mulP(d, 0.9)), 'e shrinks along itself')],
     [seg(addP(a, mulP(d, -0.3)), addP(b, mulP(d, 1.6)), 'hint', 1.5, true)],
-    [note([1.4, -0.75], ovZ(i) < 1 ? `ζ = ${n(ovZ(i))}: overshoots` : `ζ = ${n(ovZ(i))}: no overshoot`, 15)],
+    [note([1.4, -0.85], ovZ(i) < 1 ? `ζ = ${n(ovZ(i))}: overshoots` : `ζ = ${n(ovZ(i))}: no overshoot`, 15)],
   ]; },
   misconceptions: [
     { test: (p, i) => i.kinds[p] === 'curved', hint: () => [note([1.4, 2.7], 'error stays along e(0)')] },
@@ -1853,15 +1863,15 @@ const jointOvershoot = defineProbe<JoI, number>({
   },
   scene: (i) => scene2(JS_V, grid(1, 1), armE(fk(JS_L, i.q0).pts), armE(fk(JS_L, i.q1).pts, 'accent', { opacity: 0.45, dash: true }), pt(jsTip(i.q0), 'given', 'start', 7), pt(jsTip(i.q1), 'accent', 'goal', 8),
     txt([1.4, 3.85], 'joint error: ë + K_v ė + K_p e = 0', 'given', 15), txt([1.4, 3.3], `K_p = ${n(i.kp)}, K_v = ${n(i.kv)}`, 'accent', 15), txt([-2.0, 3.3], 'joints: equal gains', 'given', 13)),
-  widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => scene2(JS_V, grid(1), circ(jsTip(i.q1), 0.18, 'fixed'), pt(jsTip(i.q0), 'given', undefined, 6), poly(joPath(i, k), 'accent', 3), pt(jsTip(i.q1), 'given', undefined, 5))) }),
+  widget: (i) => { const v = fitBox([...i.kinds.flatMap((k) => joPath(i, k)), jsTip(i.q0), jsTip(i.q1)]); return { k: 'choice', options: i.kinds.map((k) => scene2(v, grid(1), circ(jsTip(i.q1), 0.12, 'fixed'), pt(jsTip(i.q0), 'given', undefined, 6), poly(joPath(i, k), 'accent', 3), pt(jsTip(i.q1), 'given', undefined, 5))) }; },
   truth: (i) => i.answer,
   reveal: (i) => { const m = joMin(i), under = ovZ(i) < 1; return [poly(joPath(i, under ? 'arc' : 'stop'), 'truth', 3),
-    under ? truthPoint(jsTip(joQ(i, m)), 'overshoot') : truthText([1.4, -0.75], 'stops on goal', 15)]; },
+    ...(under ? ovMark(jsTip(joQ(i, m)), jsTip(i.q1)) : [truthText([1.4, -0.5], 'stops on goal', 15)])]; },
   hints: (i) => [
     [ring(jsTip(i.q1), 0.35), box([1.4, 3.3], 4.2, 0.6)],
     [note([-2.0, 2.75], `ζ = ${n(ovZ(i))}`, 15)],
     [poly(Array.from({ length: 31 }, (_, j) => jsTip(joQ(i, 1.1 - (1.6 * j) / 30))), 'hint', 1.5, true), note([-2.0, 2.25], 'θ moves on a line', 14)],
-    [note([1.4, -0.25], ovZ(i) < 1 ? 'overshoots along arc' : 'no overshoot', 14)],
+    [note([1.4, -0.85], ovZ(i) < 1 ? 'overshoots along arc' : 'no overshoot', 14)],
   ],
   misconceptions: [
     { test: (p, i) => i.kinds[p] === 'line', hint: () => [note([1.4, 2.7], 'joints step evenly: arc')] },
@@ -2067,7 +2077,7 @@ const wallCurve = defineProbe<WcI, number[]>({
       [ring(p.P(tc, f(tc)), 0.4), note(wcM(i, -42, -30), 'each point = a pose', 14)],
       [wcArm(i, t1, 'hint', { opacity: 0.6 }), note(i.w === 'x' ? [b[0], b[1] - i.br * 1.6] : [b[0], b[1] - 0.7], 'raise θ₁ …', 14)],
       [nudge(p.P(tc + 5, f(tc)), p.P(tc + 30, f(tc + 30))), note(p.P(tc + 25, i.br > 0 ? 140 : -50), 'θ₂ must drop', 14)],
-      [mark(p.P(t1, f(t1)), `θ₁ = ${t1}°`), mark(p.P(tc - 40, f(tc - 40)), `θ₁ = ${n(tc - 40)}°`)],
+      [t1, tc - 40].flatMap((t): El2[] => i.br > 0 ? [mark(p.P(t, f(t)), `θ₁ = ${n(t)}°`)] : [mark(p.P(t, f(t))), note(addP(p.P(t, f(t)), [0, -0.45]), `θ₁ = ${n(t)}°`, 14)]),
     ];
   },
   misconceptions: [

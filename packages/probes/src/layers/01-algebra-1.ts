@@ -2217,21 +2217,23 @@ const psMax = defineProbe<{ k: number }, number>({
 // ═════════════ algebra.half-plane ═════════════
 type HPKind = 'right' | 'wrongSide' | 'flipA' | 'flipB';
 const HV: View = [-4, -4, 4, 4];
-/** Rough world box of a centred note in the 9 × 9 half-plane view: [x0, y0, x1, y1]. */
+/** Rough world box of a centred note: [x0, y0, x1, y1]. `k` is world units per 54 px of stage (1 for a 9-unit-tall choice stage). */
 type Bx = [number, number, number, number];
-const noteBox = (at: V2, text: string, size = 16): Bx => { const w = [...text].length * 0.08 * (size / 16), h = 0.17 * (size / 16); return [at[0] - w, at[1] - h, at[0] + w, at[1] + h]; };
+type Ln = [number, number, number];
+const noteBox = (at: V2, text: string, size = 16, k = 1): Bx => { const w = [...text].length * 0.08 * k * (size / 16), h = 0.17 * k * (size / 16); return [at[0] - w, at[1] - h, at[0] + w, at[1] + h]; };
 const boxesMeet = (p: Bx, q: Bx) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
-const lineMisses = (a: number, b: number, c: number, q: Bx) => { const s = ([[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]] as V2[]).map((p) => a * p[0] + b * p[1] - c); return s.every((v) => v > 0.12) || s.every((v) => v < -0.12); };
-const tickLabelHit = (q: Bx) => [-4, -3, -2, -1, 1, 2, 3, 4].some((k) => boxesMeet(q, [k - 0.2, -0.55, k + 0.2, -0.15]) || boxesMeet(q, [0.05, k + 0.05, 0.55, k + 0.45]));
+const lineMisses = ([a, b, c]: Ln, q: Bx, m = 0.12) => { const s = ([[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]] as V2[]).map((p) => (a * p[0] + b * p[1] - c) / Math.hypot(a, b)); return s.every((v) => v > m) || s.every((v) => v < -m); };
+const tickLabelHit = (q: Bx, k = 1) => [-4, -3, -2, -1, 1, 2, 3, 4].some((t) => boxesMeet(q, [t - 0.2 * k, -0.55 * k, t + 0.2 * k, -0.15 * k]) || boxesMeet(q, [0.05 * k, t + 0.05 * k, 0.55 * k, t + 0.45 * k]));
 const segHitsBox = (A: V2, B: V2, q: Bx) => Array.from({ length: 21 }, (_, t) => t / 20).some((t) => { const x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; return x > q[0] && x < q[2] && y > q[1] && y < q[3]; });
-/** The first spot whose note clears the line a·x + b·y = c, the tick labels, the view edge, the boxes in use and the segment `avoid`. */
-function clearSpot(cands: V2[], text: string, a: number, b: number, c: number, used: Bx[], avoid?: [V2, V2], size = 16): V2 {
-  const ok = (p: V2) => { const q = noteBox(p, text, size); return q[0] > -4.4 && q[2] < 4.4 && q[1] > -4.4 && q[3] < 4.4 && lineMisses(a, b, c, q) && !tickLabelHit(q) && !used.some((u) => boxesMeet(u, q)) && !(avoid && segHitsBox(avoid[0], avoid[1], q)); };
+/** The first spot whose note clears the lines, the tick labels, the view (|y| < lim), the boxes in use and the segments `avoid`. */
+function clearSpot(cands: V2[], text: string, lines: Ln[], used: Bx[], o: { avoid?: [V2, V2][]; size?: number; k?: number; lim?: number } = {}): V2 {
+  const { avoid = [], size = 16, k = 1, lim = 4.4 } = o;
+  const ok = (p: V2) => { const q = noteBox(p, text, size, k); return q[1] > -lim && q[3] < lim && Math.abs(p[0]) < lim + 1 && lines.every((L) => lineMisses(L, q)) && !tickLabelHit(q, k) && !used.some((u) => boxesMeet(u, q)) && !avoid.some(([A, B]) => segHitsBox(A, B, q)); };
   return cands.find(ok) ?? cands[0]!;
 }
 /** Where pick-side talks: [misconception note, H3 check], in the first bottom corner the boundary leaves clear. */
 const hpTalk = (a: number, b: number, c: number): [V2, V2] => {
-  const side = ([2.4, -2.4, 0] as number[]).find((x) => lineMisses(a, b, c, noteBox([x, -3.2], 'check the line’s tilt')) && lineMisses(a, b, c, noteBox([x, -3.9], '−10 > −10? yes'))) ?? 2.4;
+  const side = ([2.4, -2.4, 0] as number[]).find((x) => lineMisses([a, b, c], noteBox([x, -3.2], 'check the line’s tilt')) && lineMisses([a, b, c], noteBox([x, -3.9], '−10 > −10? yes'))) ?? 2.4;
   return [[side, -3.2], [side, -3.9]];
 };
 const hpPick = defineProbe<{ a: number; b: number; c: number; op: '>' | '<'; order: HPKind[] }, number>({
@@ -2260,12 +2262,12 @@ const hpPick = defineProbe<{ a: number; b: number; c: number; op: '>' | '<'; ord
     const scene: Bx = noteBox([-1.8, 3.9], 'x x x x x x x', 18), talk = hpTalk(a, b, c);
     const used: Bx[] = [scene, noteBox(talk[0], 'check the line’s tilt'), noteBox(talk[1], '−10 > −10? yes')];
     const Lx = (c + 2.2 * b) / a; // where the boundary crosses y = −2.2: its label sits beside it there
-    const bAt = clearSpot([[Lx + (Lx > 2 ? -1.05 : 1.05), -2.2], [Lx + (Lx > 2 ? 1.05 : -1.05), -2.2], [(c - 1.6 * b) / a + 1.05, 1.6], [(c - 1.6 * b) / a - 1.05, 1.6]], 'boundary', a, b, c, used);
+    const bAt = clearSpot([[Lx + (Lx > 2 ? -1.05 : 1.05), -2.2], [Lx + (Lx > 2 ? 1.05 : -1.05), -2.2], [(c - 1.6 * b) / a + 1.05, 1.6], [(c - 1.6 * b) / a - 1.05, 1.6]], 'boundary', [[a, b, c]], used);
     used.push(noteBox(bAt, 'boundary'));
     const tText = `test (${tp[0]}, ${tp[1]})`;
-    const tAt = clearSpot([[tp[0] + 0.85, tp[1] + 0.32], [tp[0] - 0.85, tp[1] + 0.32], [tp[0] - 0.85, tp[1] - 0.75], [tp[0] + 0.85, tp[1] - 0.75], [tp[0] + 1.45, tp[1] - 0.75], [tp[0] + 1.45, tp[1] + 0.32], [tp[0] - 1.45, tp[1] + 0.32]], tText, a, b, c, used, [tp, T], 14);
+    const tAt = clearSpot([[tp[0] + 0.85, tp[1] + 0.32], [tp[0] - 0.85, tp[1] + 0.32], [tp[0] - 0.85, tp[1] - 0.75], [tp[0] + 0.85, tp[1] - 0.75], [tp[0] + 1.45, tp[1] - 0.75], [tp[0] + 1.45, tp[1] + 0.32], [tp[0] - 1.45, tp[1] + 0.32]], tText, [[a, b, c]], used, { avoid: [[tp, T]], size: 14 });
     used.push(noteBox(tAt, tText, 14));
-    const sAt = clearSpot([0, 0.45, -0.45, 0.9, -0.9].flatMap((dy) => [0.75, 1.3].map((g): V2 => [clamp(T[0] + u[0] * g, -3.2, 3.2), clamp(T[1] + u[1] * g + dy, -4.0, 4.0)])), 'shade this side', a, b, c, used, [tp, T]);
+    const sAt = clearSpot([0, 0.45, -0.45, 0.9, -0.9].flatMap((dy) => [0.75, 1.3].map((g): V2 => [clamp(T[0] + u[0] * g, -3.2, 3.2), clamp(T[1] + u[1] * g + dy, -4.0, 4.0)])), 'shade this side', [[a, b, c]], used, { avoid: [[tp, T]] });
     return [
       [seg(P, Q, 'hint', true), note(bAt, 'boundary')],
       [mark(tp), note(tAt, tText, 14)],
@@ -2298,6 +2300,11 @@ const consLines = (cons: Cons[], role: El2['role'] = 'given', labels = true): El
   const [P, Q] = lineIn(k.a, k.b, k.c, HP5), Pm: V2 = [P[0] * 0.92 + Q[0] * 0.08, P[1] * 0.92 + Q[1] * 0.08];
   return [seg(P, Q, role, false, 2.2), ...(labels ? [lbl(Pm, k.t, role)] : [])];
 });
+/** Boxes of the line labels consLines draws (left-anchored at Pm), at `k` world units per 54 px. */
+const consLabelBoxes = (cons: Cons[], k: number): Bx[] => cons.map((c) => {
+  const [P, Q] = lineIn(c.a, c.b, c.c, HP5), Pm: V2 = [P[0] * 0.92 + Q[0] * 0.08, P[1] * 0.92 + Q[1] * 0.08];
+  return [Pm[0] + 0.1 * k, Pm[1] - 0.05 * k, Pm[0] + (0.15 + [...c.t].length * 0.11) * k, Pm[1] + 0.4 * k];
+});
 const hpRegion = defineProbe<{ cons: Cons[]; verts: V2[] }, V2>({
   id: 'algebra.half-plane/feasible-region', concept: 'algebra.half-plane', pattern: 'place-point', prompt: 'Drop the point where all three hold.', difficulty: 2,
   generate: (r) => triangle(r),
@@ -2314,37 +2321,59 @@ const hpRegion = defineProbe<{ cons: Cons[]; verts: V2[] }, V2>({
   ],
   misconceptions: [0, 1, 2].map((j) => ({
     test: (p: V2, { cons }: { cons: Cons[] }) => !holds(cons[j]!, p) && cons.every((k, i) => i === j || holds(k, p)),
-    hint: ({ cons }: { cons: Cons[] }) => { const [P, Q] = lineIn(cons[j]!.a, cons[j]!.b, cons[j]!.c, HP5); return [seg(P, Q, 'hint', false, 4), note([0, -4.4], `check ${cons[j]!.t}`)]; },
+    hint: ({ cons }: { cons: Cons[] }) => {
+      const [P, Q] = lineIn(cons[j]!.a, cons[j]!.b, cons[j]!.c, HP5), t = `check ${cons[j]!.t}`;
+      const at = clearSpot([[0, -4.4], [0, 4.4], [-2.6, -4.4], [2.6, -4.4], [-2.6, 4.4], [2.6, 4.4]], t, cons.map((k): Ln => [k.a, k.b, k.c]), consLabelBoxes(cons, 0.79), { k: 0.79, lim: 4.9 });
+      return [seg(P, Q, 'hint', false, 4), note(at, t)];
+    },
   })),
 });
 
-/** Keeps a short centred note off the upright axis and its tick labels. */
-const offYAxis = (p: V2): V2 => (p[0] > -0.9 && p[0] < 1.3 ? [p[0] >= 0.2 ? 1.3 : -0.9, p[1]] : p);
+/** Flip layout: P inside the triangle (off the axes and their tick labels), the arrow end P2 just past line j, X where it crosses. */
+const FK = 1.11; // world units per 54 px on the flip stage (10 units over a short choice stage)
+function flipLay(cons: Cons[], verts: V2[], j: number) {
+  const C = centroid(verts), k = cons[j]!, nn = Math.hypot(k.a, k.b), nu: V2 = [k.a / nn, k.b / nn];
+  const inside = (p: V2) => cons.every((q) => (q.a * p[0] + q.b * p[1] - q.c) / Math.hypot(q.a, q.b) > 0.4);
+  const P0 = ([[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]] as V2[])
+    .map((d): V2 => [C[0] + d[0], C[1] + d[1]]).find((p) => inside(p) && Math.abs(p[0]) > 0.25 && Math.abs(p[1]) > 0.25) ?? C;
+  const d = (k.a * P0[0] + k.b * P0[1] - k.c) / nn, X: V2 = [P0[0] - nu[0] * d, P0[1] - nu[1] * d], P2: V2 = [X[0] - nu[0] * 0.9, X[1] - nu[1] * 0.9];
+  const lines = cons.map((q): Ln => [q.a, q.b, q.c]);
+  const pBox: Bx = [P0[0] - 0.25, P0[1] - 0.25, P0[0] + 0.25, P0[1] + 0.25], xBox: Bx = [X[0] - 0.45, X[1] - 0.45, X[0] + 0.45, X[1] + 0.45];
+  const corners: V2[] = [[2.5, 4.5], [-2.5, 4.5], [2.5, -4.5], [-2.5, -4.5], [2.5, 3.75], [-2.5, 3.75], [2.5, -3.75], [-2.5, -3.75]];
+  const o = { k: FK, lim: 4.95, avoid: [[P0, P2]] as [V2, V2][] };
+  const pAt = clearSpot(([[-0.38, 0.32], [0.38, 0.32], [-0.38, -0.32], [0.38, -0.32], [0, 0.42], [0, -0.42]] as V2[]).map((d): V2 => [P0[0] + d[0], P0[1] + d[1]]), 'P', lines, [], { ...o, size: 17 });
+  const used: Bx[] = [pBox, xBox, noteBox(pAt, 'P', 17, FK)];
+  const askAt = clearSpot(corners, 'which line crossed?', lines, used, o); used.push(noteBox(askAt, 'which line crossed?', 16, FK));
+  const missAt = clearSpot(corners, 'one line crossed', lines, used, o); used.push(noteBox(missAt, 'one line crossed', 16, FK));
+  const pr: V2 = [-nu[1], nu[0]];
+  const failAt = clearSpot([1.7, 2.3, 2.9, 1.2, 3.5].flatMap((g) => [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4].map((t): V2 => [X[0] - nu[0] * g + pr[0] * t, X[1] - nu[1] * g + pr[1] * t])), 'fails here', lines, used, o);
+  used.push(noteBox(failAt, 'fails here', 16, FK));
+  const [A, B] = lineIn(k.a, k.b, k.c, HP5);
+  const nb = noteBox([0, 0], k.t, 15, FK), off = nb[2] * Math.abs(nu[0]) + nb[3] * Math.abs(nu[1]) + 0.25;
+  const nameAt = clearSpot([0.7, 0.3, 0.85, 0.15, 0.5, 0.6, 0.4].flatMap((t) => [off, -off].map((g): V2 => [A[0] + (B[0] - A[0]) * t + nu[0] * g, A[1] + (B[1] - A[1]) * t + nu[1] * g])), k.t, lines, used, { ...o, size: 15 });
+  return { P0, P2, X, pAt, askAt, missAt, failAt, nameAt };
+}
 const hpFlip = defineProbe<{ cons: Cons[]; verts: V2[]; j: number; order: number[] }, number>({
   id: 'algebra.half-plane/flip', concept: 'algebra.half-plane', pattern: 'pick-picture', prompt: 'Which inequality turns false?', difficulty: 3,
   generate: (r) => { const T = triangle(r); return { ...T, j: r.int(0, 2), order: r.shuffle([0, 1, 2]) }; },
   scene: ({ cons, verts, j }) => {
-    const C = centroid(verts), k = cons[j]!, nn = Math.hypot(k.a, k.b), d = (k.a * C[0] + k.b * C[1] - k.c) / nn + 0.9;
-    const P2: V2 = [C[0] - (k.a / nn) * d, C[1] - (k.b / nn) * d];
-    return plot(HP5, ...consLines(cons, 'given', false), { k: 'point', at: C, role: 'accent', size: 7, label: 'P' }, { k: 'arrow', from: C, to: P2, role: 'accent', width: 2.5 });
+    const { P0, P2, pAt } = flipLay(cons, verts, j);
+    return plot(HP5, ...consLines(cons, 'given', false), { k: 'point', at: P0, role: 'accent', size: 7 }, { k: 'text', at: pAt, text: 'P', role: 'accent', size: 17 }, { k: 'arrow', from: P0, to: P2, role: 'accent', width: 2.5 });
   },
   widget: ({ cons, order }) => ({ k: 'choice', options: order.map((i) => scene2([-3, -1.2, 3, 1.2], { k: 'text', at: [0, 0], text: cons[i]!.t })) }),
   truth: ({ j, order }) => order.indexOf(j),
-  reveal: ({ cons, j }) => { const [P, Q] = lineIn(cons[j]!.a, cons[j]!.b, cons[j]!.c, HP5); return [seg(P, Q, 'truth', false, 4), lbl([(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], cons[j]!.t, 'truth')]; },
+  reveal: ({ cons, verts, j }) => { const [P, Q] = lineIn(cons[j]!.a, cons[j]!.b, cons[j]!.c, HP5); return [seg(P, Q, 'truth', false, 4), truthText(flipLay(cons, verts, j).nameAt, cons[j]!.t, 16)]; },
   hints: ({ cons, verts, j }) => {
-    const C = centroid(verts), k = cons[j]!, nn = Math.hypot(k.a, k.b), d = (k.a * C[0] + k.b * C[1] - k.c) / nn;
-    const X: V2 = [C[0] - (k.a / nn) * d, C[1] - (k.b / nn) * d];
     // H3 shades (unnamed) the side of the crossed line where its inequality fails; H4 names the line.
-    const [P, Q] = lineIn(k.a, k.b, k.c, HP5);
+    const k = cons[j]!, L = flipLay(cons, verts, j), [P, Q] = lineIn(k.a, k.b, k.c, HP5);
     return [
-      [ring(C)],
-      [ring(X, 0.4), note([2.4, 4.55], 'which line crossed?')],
-      [{ k: 'polyline', pts: halfBox(-k.a, -k.b, -k.c, HP5), closed: true, fill: true, role: 'hint', opacity: 0.35 },
-        note(offYAxis([clamp(X[0] - (k.a / nn) * 2.3, -4.2, 4.2), clamp(X[1] - (k.b / nn) * 2.3, -4.5, 4.5)]), 'fails here')],
-      [seg(P, Q, 'hint', true), lbl([(P[0] * 0.3 + Q[0] * 0.7), (P[1] * 0.3 + Q[1] * 0.7)], k.t, 'hint')],
+      [ring(L.P0)],
+      [ring(L.X, 0.4), note(L.askAt, 'which line crossed?')],
+      [{ k: 'polyline', pts: halfBox(-k.a, -k.b, -k.c, HP5), closed: true, fill: true, role: 'hint', opacity: 0.35 }, note(L.failAt, 'fails here')],
+      [seg(P, Q, 'hint', true), note(L.nameAt, k.t, 15)],
     ];
   },
-  misconceptions: [{ test: (p, { j, order }) => order[p] !== j, hint: () => [note([2.4, 3.8], 'one line crossed')] }],
+  misconceptions: [{ test: (p, { j, order }) => order[p] !== j, hint: ({ cons, verts, j }) => [note(flipLay(cons, verts, j).missAt, 'one line crossed')] }],
 });
 
 // ═════════════ algebra.logarithm ═════════════

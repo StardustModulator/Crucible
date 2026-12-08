@@ -2055,7 +2055,7 @@ const hatSquared = defineProbe<HatI, number>({
     { k: 'path3', pts: [[i.r[0], 0, 0], [i.r[0], i.r[1], 0], [0, i.r[1], 0]], role: 'fixed', width: 1.5 },
     { k: 'arrow3', from: [0, 0, 0], to: i.r, role: 'accent', label: 'r' },
     { k: 'text3', at: [i.r[0], i.r[1], i.r[2] + 0.45], text: `${i.m} kg at (${i.r.map(n).join(', ')})`, size: 14 },
-  ], { distance: 9, target: [0, 0, 0.6] }),
+  ], { distance: 7, target: [0, 0, 0.6] }),
   widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => hatCard(hatRows(k, i))) }),
   truth: (i) => i.answer,
   reveal: (i) => [{ k: 'text3', at: hatAt(0), text: 'I = −m r̂²', role: 'truth', size: 16 },

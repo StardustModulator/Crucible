@@ -355,7 +355,8 @@ const tauInC = defineProbe<TcI, V3>({
     return [
       [ring3([0, 0, 0], 0.3), ring3(p, 0.3)],
       [A3(p, [0, 0, 0], 'hint', 'r = −p_bc', 2.5), note3(add3(p, [0, 0, 0.7]), 'τ_b + r × f')],
-      [A3(p, add3(p, atC), 'hint', 'moment at C', 3), note3(add3(TC_Q, [0, 0, 2.5]), `r × f = ${vstr(lever)}`)],
+      // Labelled at its middle: in hint 4, C's axis arrows end where this arrow's tip may be.
+      [A3(p, add3(p, atC), 'hint', undefined, 3), note3(add3(add3(p, sc3(atC, 0.5)), [0, 0, 0.3]), 'moment at C'), note3(add3(TC_Q, [0, 0, 2.5]), `r × f = ${vstr(lever)}`)],
       [note3(add3(TC_Q, [0, 0, -1.6]), `B’s axes: ${vstr(atC)}`), ...(['x', 'y', 'z'] as const).map((a, j) => A3(p, add3(p, sc3([R[0]![j]!, R[1]![j]!, R[2]![j]!], 1.2)), 'hint', `${a}_C`, 2))],
     ];
   },
@@ -1617,14 +1618,14 @@ const concurrentDim = defineProbe<{ kind: CcKind; P: V3 }, number>({
   { distance: 6, target: P, yaw: -0.95, pitch: 0.42 }),
   widget: () => ({ k: 'count', max: 6, start: 0 }),
   truth: ({ kind, P }) => rank(CC_DIRS[kind].map((d) => twistOf(d, P, 0)), 1e-6),
-  reveal: ({ kind, P }) => [T3([P[0], P[1], P[2] + 1.6], `span = ${rank(CC_DIRS[kind].map((d) => twistOf(d, P, 0)), 1e-6)}`, 'truth')],
+  reveal: ({ kind, P }) => [T3([-1, 3, 2.4], `span = ${rank(CC_DIRS[kind].map((d) => twistOf(d, P, 0)), 1e-6)}`, 'truth')],
   hints: ({ P }) => [
     [ring3(P, 0.3)],
     [note3([P[0], P[1], P[2] - 0.5], 'seen from P: ξ = (0, ω)')],
     [note3([P[0], P[1], P[2] - 1.3], 'count independent ω')],
     [note3([P[0], P[1], P[2] - 0.9], 'one plane?')],
   ],
-  misconceptions: [{ test: (p, { kind }) => p === CC_DIRS[kind].length && kind !== 'three' && kind !== 'two', hint: ({ P }) => [note3([P[0], P[1], P[2] + 1.2], 'some are dependent')] }],
+  misconceptions: [{ test: (p, { kind }) => p === CC_DIRS[kind].length && kind !== 'three' && kind !== 'two', hint: () => [note3([-1, 3, 2.4], 'some are dependent')] }],
 });
 probes.push(comboPole, stillRecip, concurrentDim);
 
@@ -2774,7 +2775,10 @@ const chain = defineProbe<ChI, V2>({
       const { C, v, lever, Ru } = chParts(i), tip = add2(C, v);
       // The three parts drawn from C in the hints must not lie on top of each other.
       if ([sub2(pd, lever), sub2(pd, Ru), sub2(lever, Ru)].some((d) => len2(d) < 0.6)) continue;
-      if (len2(v) < 1 || [C, tip, add2(pab, pd)].some((q) => Math.abs(q[0]) > 4.5 || Math.abs(q[1]) > 3.2) || len2(sub2(C, [-4.2, -3])) < 1.5) continue;
+      // Every corner of the revealed chain stays in view and clear of the given text at the top right.
+      const a = add2(C, pd), b = add2(a, lever);
+      if ([C, a, b, tip].some((q) => Math.abs(q[1]) > 3 || (q[0] > 1.6 && q[1] > 2.2))) continue;
+      if (len2(v) < 1 || [C, tip, add2(pab, pd)].some((q) => Math.abs(q[0]) > 4.5 || Math.abs(q[1]) > 3.2) || C[1] < -2.4 || len2(sub2(C, [-4.2, -3])) < 1.5) continue;
       return i;
     }
   },
@@ -2786,7 +2790,7 @@ const chain = defineProbe<ChI, V2>({
       { k: 'point', at: C, role: 'given', size: 5, label: 'C' },
       T([3.3, 3.25], `ṗ_bc = (${n(u[0])}, ${n(u[1])})`, 16, 'accent'), T([3.3, 2.65], 'in B’s axes', 14));
   },
-  widget: (i) => { const { C } = chParts(i); return { k: 'vector', from: C, start: add2(C, [-0.5, -1]), snap: 0.5 }; },
+  widget: (i) => { const { C } = chParts(i); return { k: 'vector', from: C, start: add2(C, [-0.5, C[1] < 0 ? 1 : -1]), snap: 0.5 }; },
   truth: (i) => { const { C, v } = chParts(i); return c2(add2(C, v)); },
   reveal: (i) => {
     const { pd } = i, { C, lever, Ru, v } = chParts(i), a = add2(C, pd), b = add2(a, lever);
@@ -2796,7 +2800,7 @@ const chain = defineProbe<ChI, V2>({
     const { pab, pd, w } = i, { C, lever, Ru } = chParts(i);
     return [
       [ring(C, 0.5)],
-      [A(C, add2(C, pd), 'hint', 'ṗ_ab copied'), note([0, -3.35], 'add three parts')],
+      [A(C, add2(C, pd), 'hint', 'ṗ_ab copied'), note([-3.3, 3.25], 'add three parts')],
       [seg(pab, C, 'hint', true, 2, 'r'), A(C, add2(C, lever), 'hint', w > 0 ? 'ω × r ↺' : 'ω × r ↻')],
       [A(C, add2(C, Ru), 'hint', 'u turned')],
     ];
