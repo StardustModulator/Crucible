@@ -34,6 +34,7 @@ const clP = (p: V2): V2 => [cl(p[0]), cl(p[1])];
 const sgn = (x: number) => (x > 0 ? '+' : x < 0 ? '−' : '');
 const dg = (d: number) => `${n(d)}°`;
 const vt = (p: V2) => `(${n(p[0])}, ${n(p[1])})`;
+const sq = (x: number) => (x < 0 ? `(${n(x)})²` : `${n(x)}²`);
 
 // ── 2D element builders ──
 const seg = (a: V2, b: V2, role: Role = 'given', width = 2, dash = false): El2 => ({ k: 'segment', a, b, role, width, ...(dash ? { dash } : {}) });
@@ -519,14 +520,14 @@ const flPick = defineProbe<{ a: number; kinds: number[] }, number[]>({
 
 const PULL_OUT = ['finger lifts off', 'block follows', 'block pushed away', 'block slides'];
 const pullPic = (side: number, kind: number | null): El2[] => {
-  const nn = u(side), tg = perpP(nn), body = rectPts(2, 1.6, mulP(nn, 1.0));
+  const nn = u(side), tg0 = perpP(nn), tg: V2 = tg0[1] < -1e-9 ? mulP(tg0, -1) : tg0, body = rectPts(2, 1.6, mulP(nn, 1.0));
   const shift = kind === 1 ? mulP(nn, -0.7) : kind === 2 ? mulP(nn, 0.7) : kind === 3 ? mulP(tg, 0.7) : [0, 0] as V2;
   const fShift = kind === 0 ? mulP(nn, -0.7) : kind === 1 ? mulP(nn, -0.7) : kind === 2 ? mulP(nn, 0.7) : kind === 3 ? mulP(tg, 0.7) : [0, 0] as V2;
   return [
     ...(kind !== null && kind !== 0 ? [poly(body, 'fixed', false, 1.5)] : []),
     poly(body.map((q) => addP(q, shift)), 'given', true, 2.5),
     ...finger(fShift, nn, 'fixed', 0.17, 1.0),
-    ...(kind === null ? [arr(mulP(nn, -0.5), mulP(nn, -1.7), 'accent', 'pull', 3)] : []),
+    ...(kind === null ? [arr(addP(mulP(nn, -1.05), mulP(tg, 0.3)), addP(mulP(nn, -2.2), mulP(tg, 0.3)), 'accent', 'pull', 3)] : []),
   ];
 };
 const flPull = defineProbe<{ side: number; order: number[] }, number>({
@@ -603,9 +604,9 @@ const coneAngle = defineProbe<{ a: number; mu: number }, number>({
     return [
       [ring(p, 0.45)],
       [note([3.8, 2.1], 'tan(half) = μ', 18)],
-      [arcE(p, 1.6, a - 45, a + 45, 'hint', mu < 1 ? 'under 45°' : '45°')],
-      [seg(p, addP(p, mulP(nn, 2)), 'hint', 2.5), seg(addP(p, mulP(nn, 2)), addP(addP(p, mulP(nn, 2)), mulP(tg, -2 * mu)), 'hint', 2.5),
-        note(addP(addP(p, mulP(nn, 1)), mulP(tg, 0.35)), '2', 15), note(addP(addP(p, mulP(nn, 2.3)), mulP(tg, -mu)), `2μ = ${n(2 * mu)}`, 15)],
+      [arcE(p, 1.1, a - 45, a + 45, 'hint', mu < 1 ? 'under 45°' : '45°')],
+      [seg(p, addP(p, mulP(nn, 2.6)), 'hint', 2.5), seg(addP(p, mulP(nn, 2.6)), addP(addP(p, mulP(nn, 2.6)), mulP(tg, -2.6 * mu)), 'hint', 2.5),
+        note(addP(addP(p, mulP(nn, 1.9)), mulP(tg, 0.35)), '2', 15), note(addP(addP(p, mulP(nn, 2.95)), mulP(tg, -1.3 * mu)), `2μ = ${n(2 * mu)}`, 15)],
     ];
   },
   misconceptions: [
@@ -650,7 +651,9 @@ const conePic = (mu: number, role: Role = 'accent'): Scene2 => card([-2.2, -0.5,
 const coneMatch = defineProbe<{ k: number; order: number[] }, number>({
   id: 'grasp.friction-cone/which-cone', concept: 'grasp.friction-cone', pattern: 'pick-picture', prompt: 'Which cone belongs to this μ?', difficulty: 1,
   generate: (r) => ({ k: r.int(0, 3), order: r.shuffle([0, 1, 2, 3]) }),
-  scene: ({ k }) => scene2([-4, -1.2, 4, 1.6], txt([0, 0.6], `μ = ${n(CONE_MU[k]!)}`, 'accent', 34), txt([0, -0.5], '|f_t| ≤ μ f_n', 'given', 20)),
+  scene: ({ k }) => scene2([-4, -1.2, 4, 1.6], txt([0, 0.6], `μ = ${n(CONE_MU[k]!)}`, 'accent', 34), txt([0, -0.5], '|f_t| ≤ μ f_n', 'given', 20),
+    poly([[-3.6, -0.6], [-1.8, -0.6], [-1.8, 0.6], [-3.6, 0.6]], 'given', true, 2), ...finger([-2.7, -0.6], [0, 1], 'fixed', 0.14, 0.5),
+    { k: 'arc', c: [-2.7, -0.6], r: 0.9, a0: 0.35 * PI, a1: 0.65 * PI, role: 'fixed', dash: true, label: '?' }),
   widget: ({ order }) => ({ k: 'choice', options: order.map((j) => conePic(CONE_MU[j]!)) }),
   truth: ({ k, order }) => order.indexOf(k),
   reveal: ({ k }) => [truthText([0, -1.0], `half-angle ${n(Math.atan(CONE_MU[k]!) / D, 0)}°`, 20)],
@@ -666,3 +669,461 @@ const coneMatch = defineProbe<{ k: number; order: number[] }, number>({
   ],
 });
 P.push(coneAngle, coneHold, coneMatch);
+
+// ═════════════ 6. point contact with friction ═════════════
+const PC_OPTS = ['inside', 'on the edge', 'outside'];
+const pcIcon = (k: number): Scene2 => card([-2, -1.3, 2, 1.3], circ([0, 0.1], 0.85, 'fixed', true),
+  pt(k === 0 ? [0.3, 0.3] : k === 1 ? [0.6, 0.7] : [1.2, 0.95], 'accent', undefined, 7), txt([0, -1.05], PC_OPTS[k]!, 'given', 16));
+const pcInside = defineProbe<{ mu: number; f3: number; k: number; f12: V2 }, number>({
+  id: 'grasp.point-contact-with-friction/inside-cone', concept: 'grasp.point-contact-with-friction', pattern: 'pick-picture', prompt: 'Is this contact force inside the cone?', difficulty: 2,
+  generate: (r) => {
+    const [mu, f3] = r.pick([[0.5, 1], [0.25, 2], [0.5, 2], [0.4, 2.5]] as [number, number][]), k = r.int(0, 2);
+    const T = mu * f3 * [0.6, 1, 1.5][k]!, sw = r() < 0.5;
+    const a = cl(T * 0.6 * r.sign()), b = cl(T * 0.8 * r.sign());
+    return { mu, f3, k, f12: sw ? [b, a] : [a, b] };
+  },
+  scene: ({ mu, f3, f12 }) => {
+    const c: V2 = [-3.4, -1.9];
+    return scene2([-5.6, -2.4, 5.6, 2.6],
+      seg([-5.2, -1.9], [-1.6, -1.9], 'given', 3), coneEl(c, [0, 1], mu, 2.9), arr(c, [c[0], c[1] + 0.9 * f3], 'fixed', 'f_3', 2),
+      { k: 'segment', a: [1.0, 0], b: [5.0, 0], role: 'fixed', width: 1.2 }, { k: 'segment', a: [3, -2], b: [3, 2], role: 'fixed', width: 1.2 },
+      txt([5.0, -0.3], 'f_1', 'fixed', 14), txt([3.3, 2.1], 'f_2', 'fixed', 14), txt([3, -1.95], 'top view', 'given', 14),
+      txt([-3.4, 2.2], `μ = ${n(mu)}`, 'accent', 22), txt([-3.4, 1.6], `f = (${n(f12[0])}, ${n(f12[1])}, ${n(f3)})`, 'accent', 20));
+  },
+  widget: () => ({ k: 'choice', options: [0, 1, 2].map(pcIcon) }),
+  truth: ({ k }) => k,
+  reveal: ({ mu, f3, f12 }) => [circ([3, 0], mu * f3 * 1.5, 'truth'), truthPoint([3 + f12[0] * 1.5, f12[1] * 1.5]), truthText([3, 2.1], `|f_t| = ${n(Math.hypot(f12[0], f12[1]))}`, 16)],
+  hints: ({ mu, f3, f12 }) => [
+    [box([-3.4, 1.6], 3.6, 0.6)],
+    [note([-0.4, 0.9], '|f_t| vs μ f_3', 16)],
+    [circ([3, 0], mu * f3 * 1.5, 'hint', false, true), note([3 + mu * f3 * 1.1, -mu * f3 * 1.25], `μ f_3 = ${n(mu * f3)}`, 14)],
+    [mark([3 + f12[0] * 1.5, f12[1] * 1.5]), note([-0.4, 0.3], `√(${sq(f12[0])} + ${sq(f12[1])})`, 15)],
+  ],
+  misconceptions: [
+    { test: (p, { k }) => p !== k, hint: () => [note([-0.4, -0.3], 'tangent size vs μ f_3', 15)] },
+  ],
+});
+
+const pcDisk = defineProbe<{ fn: number; mu: number; al: number }, V2>({
+  id: 'grasp.point-contact-with-friction/sideways-limit', concept: 'grasp.point-contact-with-friction', pattern: 'place-point', prompt: 'Drag to the largest sideways force this way.', difficulty: 2,
+  generate: (r) => { const [fn, mu] = r.pick([[2, 0.25], [2, 0.5], [2, 0.75], [3, 0.5], [4, 0.25], [4, 0.5], [3, 0.25]] as [number, number][]); return { fn, mu, al: r.pick([0, 45, 90, 135, 180, 225, 270, 315]) }; },
+  scene: ({ fn, mu, al }) => scene2([-4.6, -2.4, 4.6, 2.4], { k: 'grid', step: 0.5, role: 'fixed', labels: 2 },
+    arr([0, 0], mulP(u(al), 2.3), 'fixed', 'this way', 1.5), pt([0, 0], 'given', undefined, 7),
+    txt([-3.6, 2.0], 'top view', 'given', 16), txt([3.6, 2.0], `f_n = ${fn} N`, 'accent', 20), txt([3.6, 1.4], `μ = ${n(mu)}`, 'accent', 20)),
+  widget: () => ({ k: 'point', start: [0, 0], snap: 0.05 }),
+  truth: ({ fn, mu, al }) => clP(mulP(u(al), fn * mu)),
+  reveal: ({ fn, mu, al }) => [circ([0, 0], fn * mu, 'truth'), truthPoint(mulP(u(al), fn * mu), `${n(fn * mu)} N`)],
+  hints: ({ fn, mu, al }) => [
+    [ring([0, 0], 0.35)],
+    [nudge(mulP(u(al), 0.3), mulP(u(al), 1.1), 'out this way')],
+    [note([3.6, 0.6], '|f_t| ≤ μ f_n', 17)],
+    [circ([0, 0], fn * mu, 'hint', false, true), note([3.6, 0.0], 'the disk edge', 15)],
+  ],
+  misconceptions: [
+    { test: (q, { fn, mu }) => Math.abs(lenP(q) - fn) < 0.2 && Math.abs(fn - fn * mu) > 0.3, hint: () => [note([-3.4, -1.9], 'multiply f_n by μ', 15)] },
+    { test: (q, { fn, mu }) => Math.abs(lenP(q) - mu) < 0.15 && Math.abs(mu - fn * mu) > 0.3, hint: () => [note([-3.4, -1.9], 'scale μ by f_n', 15)] },
+  ],
+});
+
+// what a hard fingertip can do: oblique pictures (x toward viewer, y right, z = normal up)
+const HF_KINDS = [
+  { cap: 'push', ok: true }, { cap: 'slanted push', ok: true }, { cap: 'twist', ok: false },
+  { cap: 'pull', ok: false }, { cap: 'tip over', ok: false }, { cap: 'scrape', ok: false },
+];
+const hfPic = (k: number | null, c: V2 = [0, 0], s = 1): El2[] => {
+  const surf: V2[] = [ob(-1.1, -1.7, 0, c), ob(-1.1, 1.7, 0, c), ob(1.1, 1.7, 0, c), ob(1.1, -1.7, 0, c)].map((q) => addP(c, mulP(subP(q, c), s)));
+  const cone: V2[] = [c, addP(c, mulP([-0.55, 1.4], s)), addP(c, mulP([0.55, 1.4], s))];
+  const up = (q: V2): V2 => addP(q, [0, 1.75 * s]);
+  const els: El2[] = [poly(surf, 'given', true, 1.5), poly(surf.map(up), 'given', false, 1.2), ...surf.map((q) => seg(q, up(q), 'given', 1.2)),
+    poly(cone, 'fixed', true, 1), seg(addP(c, [0, -0.2 * s]), addP(c, [0, -1.0 * s]), 'fixed', 8), circ(addP(c, [0, -0.14 * s]), 0.14 * s, 'fixed', true), pt(c, 'given', undefined, 5)];
+  const A = (to: V2, from: V2 = [0, 0]) => arr(addP(c, mulP(from, s)), addP(c, mulP(to, s)), 'accent', undefined, 3.5);
+  const ring2 = (cc: V2, rx: number, ry: number, rot = 0): El2[] => {
+    const pts: V2[] = Array.from({ length: 15 }, (_, i) => { const th = (i / 14) * 1.6 * PI; return addP(c, mulP(addP(cc, rotP([rx * Math.cos(th), ry * Math.sin(th)], rot)), s)); });
+    return [{ k: 'polyline', pts: pts.slice(0, -1), role: 'accent', width: 3 }, { k: 'arrow', from: pts[pts.length - 2]!, to: pts[pts.length - 1]!, role: 'accent', width: 3 }];
+  };
+  if (k === 0) els.push(A([0, 1.5]));
+  if (k === 1) els.push(A([0.35, 1.3]));
+  if (k === 2) els.push(seg(c, addP(c, mulP([0, 1.3], s)), 'fixed', 1.5, true), ...ring2([0, 0.9], 0.45, 0.15));
+  if (k === 3) els.push(A([0, -1.2]));
+  if (k === 4) els.push(seg(addP(c, mulP([-1, 0], s)), addP(c, mulP([1, 0], s)), 'fixed', 1.5, true), ...ring2([0.85, 0], 0.15, 0.45));
+  if (k === 5) els.push(A([1.6, 0.1]));
+  return els;
+};
+const hfPick = defineProbe<{ kinds: number[] }, number[]>({
+  id: 'grasp.point-contact-with-friction/what-it-gives', concept: 'grasp.point-contact-with-friction', pattern: 'pick-picture', prompt: 'Pick everything a hard fingertip can give.', difficulty: 2,
+  generate: (r) => { const first = r.pick([0, 1]); return { kinds: r.shuffle([first, ...r.shuffle([0, 1, 2, 3, 4, 5].filter((k) => k !== first)).slice(0, 3)]) }; },
+  scene: () => scene2([-4.4, -1.6, 4.4, 2.3], ...hfPic(null, [0, -0.5], 1.0),
+    txt([-3.2, 1.8], 'hard fingertip', 'given', 17), txt([-3.2, 1.25], 'friction cone', 'fixed', 15)),
+  widget: ({ kinds }) => ({ k: 'pick', options: kinds.map((k) => card([-2.2, -2.0, 2.2, 2.0], ...hfPic(k, [0, -0.6], 0.8), txt([0, -1.75], HF_KINDS[k]!.cap, 'given', 15))) }),
+  truth: ({ kinds }) => kinds.map((k, i) => (HF_KINDS[k]!.ok ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([3.2, 1.8], 'forces in cone', 18), truthText([3.2, 1.25], 'no moments', 18)],
+  hints: () => [
+    [ring([0, -0.5], 0.4)],
+    [note([3.2, 1.8], 'a single point', 16)],
+    [note([3.2, 1.25], 'force: 3 numbers', 16)],
+    [note([3.2, 0.7], 'moment: needs area', 16)],
+  ],
+  misconceptions: [
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 2 || kinds[i] === 4), hint: () => [note([3.2, 0.1], 'a point gives no moment', 15)] },
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 3 || kinds[i] === 5), hint: () => [note([3.2, 0.1], 'stay inside the cone', 15)] },
+  ],
+});
+P.push(pcInside, pcDisk, hfPick);
+
+// ═════════════ 7. soft-finger contact ═════════════
+const softPic = (c: V2, s = 1, role: Role = 'fixed'): El2[] => [
+  seg(addP(c, [0, 0.45 * s]), addP(c, [0, 1.6 * s]), role, 12),
+  poly(Array.from({ length: 17 }, (_, i): V2 => { const th = PI + (i / 16) * PI; return addP(c, [0.45 * s * Math.cos(th), Math.max(0.03 * s, 0.5 * s + 0.5 * s * Math.sin(th))]); }), role, true, 2),
+  { k: 'polyline', pts: Array.from({ length: 25 }, (_, i): V2 => addP(c, [0.32 * s * Math.cos((i / 24) * 2 * PI), 0.08 * s * Math.sin((i / 24) * 2 * PI)])), closed: true, fill: true, role: 'accent', width: 1.5 },
+];
+/** A spin about a vertical axis: a flat ellipse arc with an arrowhead, centred at c. */
+const spinEl = (c: V2, rx: number, ry: number, role: Role = 'accent', label?: string): El2[] => {
+  const pts: V2[] = Array.from({ length: 22 }, (_, i): V2 => { const th = -0.35 * PI + (i / 21) * 1.6 * PI; return addP(c, [rx * Math.cos(th), ry * Math.sin(th)]); });
+  return [{ k: 'polyline', pts: pts.slice(0, -1), role, width: 2.5 }, { k: 'arrow', from: pts[pts.length - 2]!, to: pts[pts.length - 1]!, role, width: 2.5, ...(label ? { label } : {}) }];
+};
+const softTwist = defineProbe<{ fn: number; g: number }, number>({
+  id: 'grasp.soft-finger-contact/twist-limit', concept: 'grasp.soft-finger-contact', pattern: 'set-value', prompt: 'Largest twist before the pad spins?', difficulty: 2,
+  generate: (r) => ({ fn: r.int(2, 6), g: r.pick([0.05, 0.1, 0.2]) }),
+  scene: ({ fn, g }) => scene2([-5, -2.3, 5, 2.7],
+    poly([[-3.5, -2.0], [3.5, -2.0], [3.5, -0.4], [-3.5, -0.4]], 'given', true, 2), ...softPic([0, -0.4], 1.3),
+    arr([0.9, 1.8], [0.9, 0.2], 'accent', `${fn} N`, 3),
+    seg([0, -0.4], [0, 2.4], 'fixed', 1.5, true), ...spinEl([0, 1.45], 0.75, 0.22, 'accent', 'τ ?'),
+    txt([-3.6, 2.2], `γ = ${n(g)}`, 'accent', 24), txt([-3.6, 1.6], 'soft pad', 'given', 16)),
+  widget: () => ({ k: 'value', min: 0, max: 1.5, step: 0.05, start: 1.5, display: 'slider' }),
+  truth: ({ fn, g }) => cl(fn * g),
+  tolerance: 0.026,
+  reveal: ({ fn, g }) => [truthText([3.6, 2.2], `${n(g)} × ${fn} = ${n(fn * g)}`, 20)],
+  hints: ({ fn }) => [
+    [ring([0, -0.4], 0.6)],
+    [note([3.6, 2.2], 'press ↑, twist ↑', 15)],
+    [note([3.6, 1.6], '|τ| ≤ γ f_n', 18)],
+    [note([3.6, 1.0], `f_n = ${fn}`, 16)],
+  ],
+  misconceptions: [
+    { test: (v, { g }) => Math.abs(v - g) < 0.03, hint: () => [note([3.6, 0.4], 'scale γ by the press', 15)] },
+    { test: (v) => v < 0.03, hint: () => [note([3.6, 0.4], 'a soft pad can twist', 15)] },
+  ],
+});
+
+const SF_KINDS = ['hard point', 'soft pad', 'no friction'];
+const sfCard = (k: number): Scene2 => card([-2, -1.4, 2, 1.9],
+  poly([[-1.8, -1.0], [1.8, -1.0], [1.8, -0.2], [-1.8, -0.2]], 'given', true, 2),
+  ...(k === 1 ? softPic([0, -0.2], 1) : [seg([0, 0.15], [0, 1.6], 'fixed', 12), poly(k === 0 ? [[-0.3, 0.25], [0.3, 0.25], [0, -0.2]] : [[-0.3, 0.25], [0.3, 0.25], [0.12, -0.12], [0, -0.2], [-0.12, -0.12]], 'fixed', true, 2)]),
+  ...(k === 2 ? [txt([1.1, 0.7], 'smooth', 'fixed', 13)] : []),
+  txt([0, -1.25], SF_KINDS[k]!, 'given', 15));
+const softCoin = defineProbe<{ order: number[] }, number>({
+  id: 'grasp.soft-finger-contact/stop-spin', concept: 'grasp.soft-finger-contact', pattern: 'pick-picture', prompt: 'Which fingertip stops the coin spinning?', difficulty: 1,
+  generate: (r) => ({ order: r.shuffle([0, 1, 2]) }),
+  scene: () => scene2([-4.5, -1.6, 4.5, 2.2],
+    { k: 'polyline', pts: Array.from({ length: 33 }, (_, i): V2 => [2.2 * Math.cos((i / 32) * 2 * PI), -0.4 + 0.7 * Math.sin((i / 32) * 2 * PI)]), closed: true, fill: true, role: 'given', width: 2.5 },
+    seg([0, -0.4], [0, 2.0], 'fixed', 1.5, true), ...spinEl([0, 1.2], 1.1, 0.3, 'accent', 'spin'), txt([-3.2, 1.7], 'press from above', 'given', 15)),
+  widget: ({ order }) => ({ k: 'choice', options: order.map(sfCard) }),
+  truth: ({ order }) => order.indexOf(1),
+  reveal: () => [truthText([3.1, 1.7], 'patch resists twist', 17)],
+  hints: () => [
+    [ring([0, 1.2], 0.8)],
+    [note([3.1, 1.7], 'twist about normal', 16)],
+    [note([3.1, 1.1], 'a point: no lever', 16)],
+    [note([3.1, 0.5], 'needs a contact area', 16)],
+  ],
+  misconceptions: [
+    { test: (p, { order }) => order[p] === 0, hint: () => [note([3.1, -0.2], 'a point cannot resist twist', 15)] },
+    { test: (p, { order }) => order[p] === 2, hint: () => [note([3.1, -0.2], 'no friction: nothing sideways', 15)] },
+  ],
+});
+
+const softSketch = defineProbe<{ g: number }, number[]>({
+  id: 'grasp.soft-finger-contact/limit-vs-press', concept: 'grasp.soft-finger-contact', pattern: 'sketch-curve', prompt: 'Sketch the twist limit as pressing grows.', difficulty: 2,
+  generate: (r) => ({ g: r.pick([0.1, 0.2, 0.3, 0.4]) }),
+  scene: ({ g }) => scene2([-1.0, -0.7, 6.8, 2.5], ...axes2(0, 5.6, 0, 2.3, 'f_n (N)', 'τ max'),
+    ...ticks([[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']]), ...yticks([[0.5, '0.5'], [1, '1'], [1.5, '1.5'], [2, '2']]),
+    txt([4.6, 2.2], `γ = ${n(g)}`, 'accent', 22)),
+  widget: () => ({ k: 'sketch', from: 0, to: 5, samples: 26, yMin: 0, yMax: 2.2 }),
+  truth: ({ g }) => samples((x) => g * x, 0, 5, 26),
+  reveal: ({ g }) => [{ k: 'curve', f: (x) => g * x, from: 0, to: 5, role: 'truth', width: 3 }, truthText([4.6, 1.6], `τ = ${n(g)} f_n`, 18)],
+  hints: ({ g }) => [
+    [ring([0, 0], 0.25), note([0.6, -0.58], 'no press: 0', 13)],
+    [note([4.6, 1.6], 'grows steadily', 15)],
+    [note([2.5, 2.1], 'τ max = γ f_n', 16)],
+    [mark([1, g], `(1, ${n(g)})`)],
+  ],
+  misconceptions: [
+    { test: (p) => p[0]! > 0.3, hint: () => [note([2.5, 1.5], 'zero press, zero twist', 15)] },
+    { test: (p) => Math.abs(p[p.length - 1]! - p[0]!) < 0.15, hint: () => [note([2.5, 1.5], 'harder press, bigger limit', 15)] },
+  ],
+});
+P.push(softTwist, softCoin, softSketch);
+
+// ═════════════ 8. contact model ═════════════
+const FC_KINDS = [
+  { ok: true }, { ok: false }, { ok: false }, { ok: false }, { ok: true }, { ok: false },
+];
+const fcCard = (k: number): Scene2 => {
+  const V: [number, number, number, number] = [-2, -0.6, 2, 2.2];
+  const ax: El2[] = [{ k: 'arrow', from: [-1.8, 0], to: [1.8, 0], role: 'fixed', width: 1.2 }, { k: 'arrow', from: [0, -0.5], to: [0, 2.0], role: 'fixed', width: 1.2 }, pt([0, 0], 'given', undefined, 4)];
+  const R: El2 = k === 0 ? poly([[0, 0], [-1.0, 2.0], [1.0, 2.0]], 'accent', true, 2)
+    : k === 1 ? seg([0, 0], [0.7, 2.0], 'accent', 3.5)
+      : k === 2 ? circ([0.6, 1.3], 0.45, 'accent', true)
+        : k === 3 ? poly([[0.2, 0.7], [-0.6, 2.0], [1.0, 2.0]], 'accent', true, 2)
+          : k === 4 ? poly([[0, 0], [1.8, 0], [1.8, 2.0], [0, 2.0]], 'accent', true, 2)
+            : seg([-1.8, -0.5], [1.4, 2.0], 'accent', 3.5);
+  return card(V, ...ax, R);
+};
+const fcPick = defineProbe<{ kinds: number[] }, number[]>({
+  id: 'grasp.contact-model/valid-fc', concept: 'grasp.contact-model', pattern: 'pick-picture', prompt: 'Pick every set that can be an FC.', difficulty: 3,
+  generate: (r) => {
+    const good = r.shuffle([0, 4]).slice(0, r.int(1, 2)), bad = r.shuffle([1, 2, 3, 5]).slice(0, 4 - good.length);
+    return { kinds: r.shuffle([...good, ...bad]) };
+  },
+  scene: () => scene2([-4.6, -0.6, 4.6, 2.4], { k: 'arrow', from: [-1.6, 0], to: [1.6, 0], role: 'fixed', width: 1.5 }, { k: 'arrow', from: [0, -0.4], to: [0, 2.1], role: 'fixed', width: 1.5 },
+    txt([1.75, -0.3], 'f_1', 'fixed', 14), txt([0.35, 2.1], 'f_2', 'fixed', 14), pt([0, 0], 'given', '0', 5),
+    txt([-3.2, 1.9], 'FC must be:', 'given', 16), txt([-3.2, 1.35], 'closed', 'given', 15), txt([-3.2, 0.9], 'with interior', 'given', 15), txt([-3.2, 0.45], 'a cone at 0', 'given', 15)),
+  widget: ({ kinds }) => ({ k: 'pick', options: kinds.map(fcCard) }),
+  truth: ({ kinds }) => kinds.map((k, i) => (FC_KINDS[k]!.ok ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([3.2, 1.9], 'wedges at 0', 18)],
+  hints: () => [
+    [ring([0, 0], 0.3)],
+    [note([3.2, 1.9], 'f ∈ FC ⇒ 2f ∈ FC', 15)],
+    [note([3.2, 1.35], 'line: no interior', 15)],
+    [note([3.2, 0.8], 'f + g stays in', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 2 || kinds[i] === 3), hint: () => [note([3.2, 0.2], 'scale it: does it leave?', 15)] },
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 1 || kinds[i] === 5), hint: () => [note([3.2, 0.2], 'a line has no interior', 15)] },
+  ],
+});
+
+const CT_TILES = ['no friction', 'hard finger', 'soft finger', 'face contact'];
+const ctOrder = defineProbe<{ shown: number[] }, number[]>({
+  id: 'grasp.contact-model/column-order', concept: 'grasp.contact-model', pattern: 'order-steps', prompt: 'Order by basis columns, fewest first.', difficulty: 2,
+  generate: (r) => ({ shown: scramble(r, 4) }),
+  scene: () => {
+    const xs = [-4.5, -1.5, 1.5, 4.5];
+    const pics: El2[][] = [
+      [seg([xs[0]!, -0.3], [xs[0]!, 1.3], 'fixed', 10), circ([xs[0]!, -0.1], 0.2, 'fixed', true), txt([xs[0]! + 0.8, 0.9], 'smooth', 'fixed', 13)],
+      [seg([xs[1]!, -0.3], [xs[1]!, 1.3], 'fixed', 10), poly([[xs[1]! - 0.22, -0.05], [xs[1]! + 0.22, -0.05], [xs[1]!, -0.3]], 'fixed', true, 2)],
+      softPic([xs[2]!, -0.3], 0.8),
+      [poly([[xs[3]! - 0.9, -0.3], [xs[3]! + 0.9, -0.3], [xs[3]! + 0.9, 0.6], [xs[3]! - 0.9, 0.6]], 'fixed', true, 2)],
+    ];
+    return scene2([-6.2, -1.6, 6.2, 1.9], poly([[-6, -1.2], [6, -1.2], [6, -0.3], [-6, -0.3]], 'given', true, 2),
+      ...pics.flat(), ...xs.map((x, i) => txt([x, 1.65], CT_TILES[i]!, 'given', 15)));
+  },
+  widget: ({ shown }) => ({ k: 'order', tiles: shown.map((k) => CT_TILES[k]!) }),
+  truth: ({ shown }) => shown.map((_, j) => j).sort((a, b) => shown[a]! - shown[b]!),
+  reveal: () => [-4.5, -1.5, 1.5, 4.5].map((x, i) => truthText([x, -0.8], ['1', '3', '4', '6'][i]!, 22)),
+  hints: () => [
+    [ring([-4.5, -0.2], 0.5)],
+    [note([-4.5, -0.8], 'push: 1', 16)],
+    [note([-1.5, -0.8], 'f_x f_y f_z', 15)],
+    [note([1.5, -0.8], '+ twist', 16)],
+  ],
+  misconceptions: [
+    { test: (p, { shown }) => shown[p[p.length - 1]!] === 2, hint: () => [note([0, -1.45], 'a face resists everything', 15)] },
+  ],
+});
+
+const fcCombo = defineProbe<{ f1: V2; f2: V2; c: [number, number] }, V2>({
+  id: 'grasp.contact-model/positive-combo', concept: 'grasp.contact-model', pattern: 'place-point', prompt: 'Where does the combination land?', difficulty: 2,
+  generate: (r) => {
+    const f1: V2 = [r.pick([-0.5, 0]), r.pick([0.5, 1])], f2: V2 = [r.pick([0, 0.5]), r.pick([0.5, 1])];
+    const c = r.pick([[2, 2], [2, 3], [3, 2]] as [number, number][]);
+    return { f1, f2, c: c[0] * f1[1] + c[1] * f2[1] > 4.6 ? [2, 2] : c };
+  },
+  scene: ({ f1, f2, c }) => scene2([-6.4, -0.6, 6.4, 5.0], { k: 'grid', step: 0.5, role: 'fixed', labels: 2 },
+    poly([[0, 0], [-4.8 * 0.8, 4.8], [4.8 * 0.8, 4.8]], 'fixed', true, 1.5), txt([4.4, 4.6], 'FC', 'fixed', 16),
+    arr([0, 0], f1, 'accent', 'f_1', 3), arr([0, 0], f2, 'accent', 'f_2', 3),
+    txt([-4.4, 3.9], `${c[0]} f_1 + ${c[1]} f_2`, 'accent', 22)),
+  widget: () => ({ k: 'point', start: [-4.4, 1.0], snap: 0.05 }),
+  truth: ({ f1, f2, c }) => clP(addP(mulP(f1, c[0]), mulP(f2, c[1]))),
+  reveal: ({ f1, f2, c }) => { const q = addP(mulP(f1, c[0]), mulP(f2, c[1])); return [truthPoint(q), truthText([4.4, 1.0], 'still in FC', 18)]; },
+  hints: ({ f1, f2, c }) => [
+    [ring(f1, 0.3), ring(f2, 0.3)],
+    [nudge([0, 0], mulP(f1, Math.min(c[0], 2)), `${c[0]} × f_1`)],
+    [arr([0, 0], mulP(f1, c[0]), 'hint', undefined, 2.5), mark(mulP(f1, c[0]))],
+    [arr(mulP(f1, c[0]), addP(mulP(f1, c[0]), f2), 'hint', `then ${c[1]} × f_2`, 2.5)],
+  ],
+  misconceptions: [
+    { test: (q, { f1, f2 }) => dst(q, addP(f1, f2)) < 0.15, hint: () => [note([4.4, 0.4], 'use the weights', 15)] },
+    { test: (q, { f1, f2, c }) => dst(q, addP(mulP(f1, c[1]), mulP(f2, c[0]))) < 0.15, hint: () => [note([4.4, 0.4], 'weights swapped', 15)] },
+  ],
+});
+P.push(fcPick, ctOrder, fcCombo);
+
+// ═════════════ 9. line and face contacts ═════════════
+// Face-on view of the contact patch: a line contact is a thick segment; an axis is a dashed line with a spin.
+const axisSpin = (horiz: boolean, c: V2 = [0, 0], L = 1.7, role: Role = 'accent'): El2[] => {
+  const d: V2 = horiz ? [1, 0] : [0, 1];
+  const pts: V2[] = Array.from({ length: 18 }, (_, i): V2 => { const th = -0.3 * PI + (i / 17) * 1.6 * PI; const a = 0.16 * Math.cos(th), b = 0.5 * Math.sin(th); return addP(addP(c, mulP(d, L * 0.75)), horiz ? [a, b] : [b, a]); });
+  return [seg(addP(c, mulP(d, -L)), addP(c, mulP(d, L)), role, 1.8, true), { k: 'polyline', pts: pts.slice(0, -1), role, width: 2.5 }, { k: 'arrow', from: pts[pts.length - 2]!, to: pts[pts.length - 1]!, role, width: 2.5 }];
+};
+const patchEl = (kind: 'point' | 'lineH' | 'lineV' | 'face', c: V2 = [0, 0], s = 1): El2 =>
+  kind === 'point' ? pt(c, 'given', undefined, 7)
+    : kind === 'lineH' ? seg(addP(c, [-1.1 * s, 0]), addP(c, [1.1 * s, 0]), 'given', 6)
+      : kind === 'lineV' ? seg(addP(c, [0, -1.1 * s]), addP(c, [0, 1.1 * s]), 'given', 6)
+        : poly(rectPts(2 * s, 2 * s, c), 'given', true, 2.5);
+const LP_CAP = ['across the line', 'along the line', 'neither'];
+const lineAxes = defineProbe<{ horiz: boolean; order: number[] }, number>({
+  id: 'grasp.line-plane-contact/which-tip', concept: 'grasp.line-plane-contact', pattern: 'pick-picture', prompt: 'Which tipping does the line contact resist?', difficulty: 2,
+  generate: (r) => ({ horiz: r() < 0.5, order: r.shuffle([0, 1, 2]) }),
+  scene: ({ horiz }) => scene2([-4.6, -1.9, 4.6, 1.9], poly(rectPts(3.4, 3.4), 'fixed', true, 1.5), patchEl(horiz ? 'lineH' : 'lineV', [0, 0], 1.2),
+    txt([-3.3, 1.5], 'wall, face-on', 'given', 15), txt([3.2, 1.5], 'edge pressed', 'given', 15), txt([3.2, 1.0], 'along a line', 'given', 15)),
+  widget: ({ horiz, order }) => ({ k: 'choice', options: order.map((k) => card([-2.2, -1.75, 2.2, 1.75], poly(rectPts(2.8, 2.8), 'fixed', true, 1.2), patchEl(horiz ? 'lineH' : 'lineV', [0, 0], 0.95),
+    ...(k === 2 ? [] : axisSpin(k === 0 ? !horiz : horiz, [0, 0], 1.6)), txt([0, -1.6], LP_CAP[k]!, 'given', 14))) }),
+  truth: ({ order }) => order.indexOf(0),
+  reveal: ({ horiz }) => [...axisSpin(!horiz, [0, 0], 1.6, 'truth'), truthText([-3.2, -1.3], 'an end lifts', 15)],
+  hints: ({ horiz }) => [
+    [ring(horiz ? [1.3, 0] : [0, 1.3], 0.35), ring(horiz ? [-1.3, 0] : [0, -1.3], 0.35)],
+    [note([-3.2, 1.0], 'an end lifts?', 15)],
+    [...axisSpin(horiz, [0, 0], 1.9, 'hint'), note([-3.2, 0.4], 'along: it rolls', 15)],
+    [note([-3.2, -0.2], 'across: ends press', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { order }) => order[p] === 1, hint: () => [note([3.2, -0.6], 'it rolls on the line', 15)] },
+    { test: (p, { order }) => order[p] === 2, hint: () => [note([3.2, -0.6], 'a line has length', 15)] },
+  ],
+});
+
+const faceTip = defineProbe<{ w: number; N: number }, number>({
+  id: 'grasp.line-plane-contact/face-tipping', concept: 'grasp.line-plane-contact', pattern: 'set-value', prompt: 'Largest tipping moment before an edge lifts?', difficulty: 2,
+  generate: (r) => ({ w: r.pick([1, 2, 3]), N: r.pick([2, 4, 6]) }),
+  scene: ({ w, N }) => {
+    const h = 1.4, x0 = -w / 2;
+    return scene2([-5, -1.3, 5, 3.6], seg([-4.5, 0], [4.5, 0], 'given', 3),
+      poly([[x0, 0], [x0 + w, 0], [x0 + w, h], [x0, h]], 'given', true, 2.5), arr([0, h + 1.5], [0, h + 0.05], 'accent', `${N} N`, 3),
+      ...curl([0, h / 2], 0.45, 200, -20, 'accent', 'τ ?'),
+      seg([x0, -0.5], [x0 + w, -0.5], 'fixed', 1.5), txt([0, -0.85], `width ${w}`, 'fixed', 15), txt([-3.6, 3.1], 'face on face', 'given', 16));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.5, start: 10, display: 'slider' }),
+  truth: ({ w, N }) => (N * w) / 2,
+  tolerance: 0.26,
+  reveal: ({ w, N }) => [truthText([3.4, 3.1], `${N} × ${n(w / 2)} = ${n((N * w) / 2)}`, 20), truthPoint([w / 2, 0])],
+  hints: ({ w, N }) => [
+    [ring([w / 2, 0], 0.3)],
+    [note([3.4, 3.1], 'pivots on edge', 15)],
+    [seg([0, 0.15], [w / 2, 0.15], 'hint', 3), note([3.4, 2.5], 'lever: half width', 15)],
+    [note([3.4, 2.0], 'τ = force × lever', 16)],
+  ],
+  misconceptions: [
+    { test: (v, { w, N }) => Math.abs(v - N * w) < 0.26 && w > 0, hint: () => [note([3.4, 1.4], 'lever is half the width', 15)] },
+    { test: (v, { w, N }) => Math.abs(v - N) < 0.26 && w !== 2, hint: () => [note([3.4, 1.4], 'times the lever arm', 15)] },
+  ],
+});
+
+const PATCHES: ('point' | 'lineH' | 'lineV' | 'face')[] = ['point', 'lineH', 'lineV', 'face'];
+const PATCH_CAP = ['point', 'line', 'line', 'face'];
+const patchPick = defineProbe<{ horiz: boolean; order: number[] }, number[]>({
+  id: 'grasp.line-plane-contact/resist-tipping', concept: 'grasp.line-plane-contact', pattern: 'pick-picture', prompt: 'Pick every contact that resists this tipping.', difficulty: 2,
+  generate: (r) => ({ horiz: r() < 0.5, order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ horiz }) => scene2([-4.6, -1.9, 4.6, 1.9], poly(rectPts(3.4, 3.4), 'fixed', true, 1.5), ...axisSpin(horiz, [0, 0], 1.9),
+    txt([-3.3, 1.5], 'contact patch', 'given', 15), txt([3.3, 1.5], 'tipping axis', 'accent', 15)),
+  widget: ({ order }) => ({ k: 'pick', options: order.map((k) => card([-2, -1.7, 2, 1.6], poly(rectPts(2.4, 2.4, [0, 0.2]), 'fixed', true, 1.2), patchEl(PATCHES[k]!, [0, 0.2], 0.7), txt([0, -1.45], PATCH_CAP[k]!, 'given', 14))) }),
+  truth: ({ horiz, order }) => order.map((k, i) => (k === 3 || (horiz ? k === 2 : k === 1) ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([3.3, -1.3], 'extent across axis', 16)],
+  hints: ({ horiz }) => [
+    [ring([0, 0], 0.4)],
+    [note([3.3, 1.0], 'one side lifts?', 15)],
+    [note([3.3, 0.5], 'needs width across', 15)],
+    [...(horiz ? [seg([0, -1.5], [0, 1.5], 'hint', 3)] : [seg([-1.5, 0], [1.5, 0], 'hint', 3)]), note([3.3, 0.0], 'like this', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { order }) => p.some((i) => order[i] === 0), hint: () => [note([-3.3, -1.3], 'a point gives no moment', 15)] },
+    { test: (p, { horiz, order }) => p.some((i) => order[i] === (horiz ? 1 : 2)), hint: () => [note([-3.3, -1.3], 'that line is the axis', 15)] },
+  ],
+});
+P.push(lineAxes, faceTip, patchPick);
+
+// ═════════════ 10. contact map ═════════════
+const BOXW = 4, BOXH = 2.4;
+/** Contact on a face of the W×H box (centre at the origin): face 0 top, 1 right, 2 bottom, 3 left, position s along it. */
+const facePt = (f: number, s: number, W = BOXW, H = BOXH): { p: V2; nn: V2 } =>
+  f === 0 ? { p: [s, H / 2], nn: [0, -1] } : f === 1 ? { p: [W / 2, s], nn: [-1, 0] } : f === 2 ? { p: [s, -H / 2], nn: [0, 1] } : { p: [-W / 2, s], nn: [1, 0] };
+const VCM: [number, number, number, number] = [-5.6, -2.6, 5.6, 2.6];
+const pushMoment = defineProbe<{ o: V2; f: number; s: number; F: number }, number>({
+  id: 'grasp.contact-map/push-moment', concept: 'grasp.contact-map', pattern: 'set-value', prompt: 'Set the moment this push makes about O.', difficulty: 2,
+  generate: (r) => {
+    const o: V2 = [r.pick([-0.5, 0, 0.5]), r.pick([-0.5, 0])], f = r.int(0, 3);
+    let s = 0; do s = r.pick(f % 2 === 0 ? [-1.5, -1, -0.5, 0.5, 1, 1.5] : [-1, -0.5, 0.5, 1]); while (Math.abs(tauOf(facePt(f, s).p, facePt(f, s).nn, o)) < 0.4);
+    return { o, f, s, F: r.pick([1, 2]) };
+  },
+  scene: ({ o, f, s, F }) => { const { p, nn } = facePt(f, s); return scene2(VCM, grid(0.5), poly(rectPts(BOXW, BOXH), 'given', true, 2.5), oFrame(o), ...finger(p, nn, 'fixed'), arr(p, addP(p, mulP(nn, F * 0.9)), 'accent', `${F} N`, 3.5), txt([-4.6, 2.2], 'grid: 0.5', 'fixed', 14)); },
+  widget: () => ({ k: 'value', min: -4, max: 4, step: 0.25, start: 0, display: 'slider' }),
+  truth: ({ o, f, s, F }) => { const { p, nn } = facePt(f, s); return cl(tauOf(p, mulP(nn, F), o)); },
+  tolerance: 0.13,
+  reveal: ({ o, f, s, F }) => { const { p, nn } = facePt(f, s), t = tauOf(p, mulP(nn, F), o); return [...moment(o, t, 'truth', undefined, 0.6), truthText([4.4, 2.1], `τ = ${n(t)}`, 22)]; },
+  hints: ({ o, f, s, F }) => {
+    const { p, nn } = facePt(f, s), t = tauOf(p, mulP(nn, F), o), foot = addP(p, mulP(nn, dotP(subP(o, p), nn)));
+    return [
+      [ring(o, 0.4)],
+      [seg(addP(p, mulP(nn, -1)), addP(p, mulP(nn, BOXW)), 'hint', 1.5, true), ...moment(o, t, 'hint', t > 0 ? '+' : '−', 0.6)],
+      [seg(o, foot, 'hint', 3), note(lerpP(o, foot, 0.5), `lever ${n(dst(o, foot))}`, 14)],
+      [note([4.4, 2.1], `${n(dst(o, foot))} × ${F}`, 18)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, { o, f, s, F }) => { const { p, nn } = facePt(f, s); return Math.abs(v + tauOf(p, mulP(nn, F), o)) < 0.13; }, hint: () => [note([4.4, 1.5], 'counter-clockwise is +', 15)] },
+    { test: (v, { o, f, s, F }) => { const { p } = facePt(f, s); return Math.abs(Math.abs(v) - F * dst(p, o)) < 0.13 && Math.abs(F * dst(p, o) - Math.abs(tauOf(p, mulP(facePt(f, s).nn, F), o))) > 0.2; }, hint: () => [note([4.4, 1.5], 'perpendicular distance only', 15)] },
+  ],
+});
+
+/** Box picture for the slide sketch, drawn at offset c and scale k. */
+const slideBox = (c: V2, k: number, f: number, F: number, s: number | null): El2[] => {
+  const { p, nn } = facePt(f, s ?? 0), P2 = (q: V2): V2 => addP(c, mulP(q, k));
+  const face: [V2, V2] = f % 2 === 0 ? [[-BOXW / 2, p[1]], [BOXW / 2, p[1]]] : [[p[0], -BOXH / 2], [p[0], BOXH / 2]];
+  return [poly(rectPts(BOXW, BOXH).map(P2), 'given', true, 2), { k: 'frame', pose: { t: 0, x: c[0], y: c[1] }, len: 0.4, role: 'given', label: 'O' }, seg(P2(face[0]), P2(face[1]), 'accent', 4),
+    ...(s === null ? [] : [arr(P2(subP(p, mulP(nn, F * 0.7))), P2(p), 'accent', undefined, 3)]),
+    { k: 'arrow', from: P2(addP(lerpP(face[0], face[1], 0.5), mulP(nn, -0.45))), to: P2(addP(face[1], mulP(nn, -0.45))), role: 'fixed', width: 1.5 },
+    txt(P2(addP(face[1], mulP(nn, -0.85))), '+s', 'fixed', 14)];
+};
+const slideSketch = defineProbe<{ f: number; F: number }, number[]>({
+  id: 'grasp.contact-map/moment-vs-offset', concept: 'grasp.contact-map', pattern: 'sketch-curve', prompt: 'Sketch the moment as the push slides.', difficulty: 3,
+  generate: (r) => ({ f: r.int(0, 3), F: r.pick([1, 1.5]) }),
+  scene: ({ f, F }) => scene2([-9.6, -3.4, 3.2, 3.4], ...slideBox([-6.6, 0], 0.85, f, F, 0.6 * (f % 2 === 0 ? 1.5 : 1)),
+    ...axes2(-2.3, 2.5, -3.2, 3.2, 's', 'τ'), ...ticks([[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']]), ...yticks([[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']]),
+    txt([-6.6, 2.7], `push ${F} N`, 'accent', 16)),
+  widget: () => ({ k: 'sketch', from: -2, to: 2, samples: 25, yMin: -3.2, yMax: 3.2 }),
+  truth: ({ f, F }) => samples((x) => tauOf(facePt(f, x).p, mulP(facePt(f, x).nn, F)), -2, 2, 25),
+  reveal: ({ f, F }) => [{ k: 'curve', f: (x) => tauOf(facePt(f, x).p, mulP(facePt(f, x).nn, F)), from: -2, to: 2, role: 'truth', width: 3 }],
+  hints: ({ f, F }) => {
+    const t1 = tauOf(facePt(f, 1).p, mulP(facePt(f, 1).nn, F));
+    return [
+      [ring([0, 0], 0.3), note([0.9, -0.45], 'through O: 0', 13)],
+      [note([-6.6, -2.7], 'straight line', 15)],
+      [note([1.3, t1 > 0 ? -2.6 : 2.6], t1 > 0 ? 's > 0: CCW (+)' : 's > 0: CW (−)', 14)],
+      [mark([1, t1], `(1, ${n(t1)})`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { f, F }) => { const t = tauOf(facePt(f, 2).p, mulP(facePt(f, 2).nn, F)); return Math.sign(p[p.length - 1]!) === -Math.sign(t) && Math.abs(p[p.length - 1]!) > 0.5; }, hint: () => [note([-6.6, -2.2], 'check the turning sense', 15)] },
+  ],
+});
+
+const zeroPush = defineProbe<{ o: V2; pushes: { f: number; s: number }[]; answer: number }, number>({
+  id: 'grasp.contact-map/zero-moment-push', concept: 'grasp.contact-map', pattern: 'pick-picture', prompt: 'Which push makes no moment about O?', difficulty: 2,
+  generate: (r) => {
+    const o: V2 = [r.pick([-0.5, 0.5, 1]), r.pick([-0.4, 0.4])];
+    const goodF = r.int(0, 3), good = { f: goodF, s: goodF % 2 === 0 ? o[0] : o[1] };
+    const bad: { f: number; s: number }[] = [];
+    for (const f of r.shuffle([0, 1, 2, 3, 0, 1, 2, 3])) {
+      if (bad.length === 3) break;
+      const s = f % 2 === 0 ? r.pick([-1.5, -0.5, 0, 0.5, 1.5]) : r.pick([-0.8, 0, 0.8]);
+      if (Math.abs(tauOf(facePt(f, s).p, facePt(f, s).nn, o)) < 0.35 || bad.some((b) => b.f === f && b.s === s)) continue;
+      bad.push({ f, s });
+    }
+    const sh = shuffled(r, good, bad);
+    return { o, pushes: sh.options, answer: sh.answer };
+  },
+  scene: ({ o }) => scene2([-5, -1.8, 5, 1.8], poly(rectPts(BOXW, BOXH * 0.0 + 2.4), 'given', true, 2.5), oFrame(o, 'O'), pt(o, 'accent', undefined, 6), txt([3.9, 1.4], 'O: mass centre', 'given', 14)),
+  widget: ({ o, pushes }) => ({ k: 'choice', options: pushes.map(({ f, s }) => { const { p, nn } = facePt(f, s); return card([-3, -1.9, 3, 1.9], poly(rectPts(BOXW, BOXH), 'given', true, 2), pt(o, 'given', 'O', 5), ...finger(p, nn, 'fixed', 0.14, 0.6), arr(p, addP(p, mulP(nn, 1.1)), 'accent', undefined, 3)); }) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ o, pushes, answer }) => { const { p, nn } = facePt(pushes[answer]!.f, pushes[answer]!.s); return [seg(p, addP(p, mulP(nn, dotP(subP(o, p), nn) + 0.6)), 'truth', 3), truthArrow(p, addP(p, mulP(nn, 0.8)))]; },
+  hints: ({ o }) => [
+    [ring(o, 0.35)],
+    [note([-3.9, 1.4], 'extend each push', 15)],
+    [note([-3.9, 0.9], 'line through O?', 15)],
+    [seg([o[0], -1.2], [o[0], 1.2], 'hint', 1.5, true), seg([-2, o[1]], [2, o[1]], 'hint', 1.5, true)],
+  ],
+  misconceptions: [
+    { test: (p, { pushes }) => Math.abs(pushes[p]!.s) < 1e-9, hint: () => [note([-3.9, -1.3], 'O is off-centre', 15)] },
+  ],
+});
+P.push(pushMoment, slideSketch, zeroPush);
