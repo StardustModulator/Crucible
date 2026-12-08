@@ -39,9 +39,10 @@ export function svgRich(s: string | undefined): string | JSX.Element[] | undefin
   const out: JSX.Element[] = [];
   const WB = 0.54, WD = 0.33, UP = -0.18; // est. letter width, dot glyph width, dot lift (em)
   let cur = 0, dxNext = 0, k = 0;           // pen's vertical offset from the baseline; pending x correction (em)
+  // y and cur are in full-size em; a tspan's own em is 0.72 of that when small, so convert before emitting
   const push = (t: string, y: number, small: boolean, dx = 0) => {
-    const dy = y - cur, x = dx + dxNext; cur = y; dxNext = 0;
-    out.push(<tspan key={k++} dx={x ? `${x}em` : undefined} dy={dy ? `${dy}em` : undefined} fontSize={small ? '72%' : undefined}>{t}</tspan>);
+    const f = small ? 0.72 : 1, dy = (y - cur) / f, x = dx + dxNext; cur = y; dxNext = 0;
+    out.push(<tspan key={k++} dx={x ? `${x}em` : undefined} dy={dy ? `${+dy.toFixed(4)}em` : undefined} fontSize={small ? '72%' : undefined}>{t}</tspan>);
   };
   for (const p of parts(s)) {
     const y = p.k === 'sub' ? 0.3 : p.k === 'sup' ? -0.45 : 0, small = p.k !== 'n';
