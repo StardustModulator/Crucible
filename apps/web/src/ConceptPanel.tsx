@@ -20,7 +20,7 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
         <li>Each box is one idea.</li>
         <li>Addition is at the bottom. The book is at the top.</li>
         <li>Red edge: straight from the book.</li>
-        <li>Click a box to practise it.</li>
+        <li>Click a box to see it.</li>
       </ol>
     </aside>
   );
@@ -31,13 +31,15 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
   const st = learner.states.get(id);
   const nProbes = probesOf(id).length;
   const solved = solvedProbes(learner.attempts);
+  const open = !!st && st.status !== 'locked';   // nothing is practisable until the learner has loaded and the concept is open
   return (
     <aside className="panel">
+      {!learner.ready ? <div className="status-row"><span className="eyebrow">Loading…</span></div> :
       <div className={`status-row st-${st?.status ?? 'locked'}${st?.slipping ? ' slipping' : ''}`}>
         <span className="status-pill">{st?.slipping ? 'Slipping' : STATUS[st?.status ?? 'locked']}</span>
         {st && st.probesNeeded > 0 && <span className="eyebrow">{st.probesSolved}/{st.probesNeeded} solved{st.reveals ? ` · ${st.reveals} reveal${st.reveals > 1 ? 's' : ''}` : ''}{st.flagged ? ' · flagged' : ''}</span>}
-        {nProbes > 0 && st?.status !== 'locked' && <a className="primary small as-link" href={`#/practice/${id}`}>Practise →</a>}
-      </div>
+        {nProbes > 0 && open && <a className="primary small as-link" href={`#/practice/${id}`}>Practise →</a>}
+      </div>}
       <div className="eyebrow">{LAYER_TITLES[c.layer]} · depth {depth.get(id)} · {below} concepts beneath</div>
       <h2>{c.title}</h2>
       <p className="gist">{c.gist}</p>
@@ -46,7 +48,7 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
         <div className="eyebrow">Prediction tasks ({nProbes})</div>
         {nProbes === 0 ? <span className="root">Coming soon.</span> :
           <ol className="probes">{probesOf(id).map((pid) => {
-            const p = probeById.get(pid)!, done = solved.has(pid), open = st?.status !== 'locked';
+            const p = probeById.get(pid)!, done = solved.has(pid);
             return <li key={pid} className={done ? 'done' : ''}>
               {open ? <a href={`#/practice/${pid}`}>{promptOf(p)}</a> : <span>{promptOf(p)}</span>}{done && <span className="tick"> ✓</span>}
             </li>;

@@ -6,19 +6,20 @@ import { byId as probeById } from '@crucible/probes';
 import { Stage } from '../stage/Stage.tsx';
 import { DomWidget, isInStage, hasTools } from '../stage/Widgets.tsx';
 import { byId, LAYER_TITLES } from '../data.ts';
-import { useLearner, getLearner, revealsToday } from '../store/learner.ts';
+import { useLearner, getLearner, revealsToday, markSeen } from '../store/learner.ts';
+import { COACH, coachKind, toCommit, untouchedNote } from './coach.ts';
+import { CursorIcon } from '../stage/Ghost.tsx';
 
 export interface ProbeViewProps {
   task: Task; seed: number;
   onFinish: (a: Attempt) => void;      // correct or revealed: the attempt is complete
   onNext: () => void;
   onDetour?: (concept: string, a: Attempt) => void;
-  coach?: boolean;                     // first-run coaching marks
 }
 
 type Phase = 'predict' | 'wrong' | 'correct' | 'revealed';
 
-export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: ProbeViewProps) {
+export function ProbeView({ task, seed, onFinish, onNext, onDetour }: ProbeViewProps) {
   const probe = probeById.get(task.probe)!;
   const concept = byId.get(task.concept)!;
   const learner = useLearner();
@@ -34,7 +35,10 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
   const [detour, setDetour] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
+  const [touched, setTouched] = useState(false);       // the learner has changed the widget at least once
+  const [drawn3D, setDrawn3D] = useState(false);       // a 3D stage has drawn its first frame
   const finished = phase === 'correct' || phase === 'revealed';
+  const kind = coachKind(widget);
 
   // cause animation: t runs 0 → 1, then the learner predicts
   const [t, setT] = useState(probe.cause ? 0 : 1);
@@ -63,8 +67,10 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
 
   const check = () => {
     if (finished) { onNext(); return; }
-    const value = valueRef.current;
-    if (value === null) { setFlash(widget.k === 'choice' ? 'Pick a card first' : widget.k === 'pick' ? 'Pick every card that fits' : widget.k === 'count' ? 'Set a number first' : 'Move the ? first'); setShake((k) => k + 1); return; }
+    if (!canCheck) return;
+    const value = toCommit(widget, valueRef.current, settled);
+    if (value === null) { setFlash(untouchedNote(widget)); setShake((k) => k + 1); return; }
+    if (valueRef.current === null) { valueRef.current = value; setValue(value); } // an untouched order commits the order shown
     const v = runner.commit(value);
     if (v.kind === 'correct') {
       setPhase('correct'); setOverlays(probe.reveal(inst));
@@ -92,11 +98,25 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   });
 
-  const onChange = (p: Prediction) => { if (!finished) { valueRef.current = p; setValue(p); setFlash(null); } };
-  // Test hook (dev builds only): lets the end-to-end suite read the truth and set a prediction.
-  if (import.meta.env.DEV) (window as unknown as { __probe?: unknown }).__probe = { id: probe.id, truth: probe.truth(inst), widget, set: onChange, phase };
+  const onChange = (p: Prediction) => {
+    if (finished) return;
+    valueRef.current = p; setValue(p); setFlash(null);
+    if (!touched) { setTouched(true); void markSeen(kind); }      // the first change retires this kind's coach for good
+  };
   const inStage = isInStage(widget);
   const ready = t >= 1;
+  const stageReady = scene.dim === 2 || drawn3D;               // Check waits for a 3D canvas to draw
+  const canCheck = ready && stageReady;
+  // first encounter with this widget kind: a tiny cue + a one-shot ghost hand, gone after the first change
+  const coach = canCheck && phase === 'predict' && !touched && learner.ready && !learner.seen.has(kind);
+  // Test hook (dev builds only): lets the end-to-end suite read the truth and set a prediction.
+  if (import.meta.env.DEV) (window as unknown as { __probe?: unknown }).__probe = { id: probe.id, truth: probe.truth(inst), widget, set: onChange, phase, ready: canCheck };
+  // restart the shake without remounting the stage (a remount would rebuild a 3D canvas)
+  const stageEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stageEl.current; if (!el || !shake) return;
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  }, [shake]);
 
   return (
     <div className={`probe phase-${phase}`}>
@@ -105,12 +125,13 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
         <h1 className="prompt">{htmlRich(promptOf(probe, inst))}</h1>
         {finished && concept.gist && <Idea gist={concept.gist} />}
       </header>
-      <div className={`probe-stage ${shake ? 'shake' : ''}`} key={`stage-${shake}`}>
-        <Stage scene={scene} overlays={liveEls ? [...liveEls, ...overlays] : overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished} />
-        {coach && phase === 'predict' && value === null && <div className="coach">Drag the <b>?</b> to your guess</div>}
+      <div className="probe-stage" ref={stageEl}>
+        <Stage scene={scene} overlays={liveEls ? [...liveEls, ...overlays] : overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished}
+          coach={coach && inStage} onReady={() => setDrawn3D(true)} />
+        {coach && <Coach text={COACH[kind].text} below={COACH[kind].below} />}
         <Legend phase={phase} />
       </div>
-      {(!inStage || hasTools(widget)) && ready && <div className="probe-widget"><DomWidget widget={widget} value={value} onChange={onChange} locked={finished} truth={finished ? (probe.truth(inst) as Prediction) : null} /></div>}
+      {(!inStage || hasTools(widget)) && ready && <div className="probe-widget"><DomWidget widget={widget} value={value} onChange={onChange} locked={finished} truth={finished ? (probe.truth(inst) as Prediction) : null} coach={coach} /></div>}
       <footer className="probe-bar">
         <div className="bar-left">
           {probe.cause ? <button className="ghost-btn" onClick={replay} title="Replay (R)">⟲ Replay</button> : null}
@@ -119,7 +140,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
         </div>
         <div className="bar-mid">
           {detour && !finished && onDetour && <button className="detour" onClick={takeDetour}>↓ Warm up: {byId.get(detour)?.title ?? detour}</button>}
-          <button className="primary" onClick={check} disabled={!ready}>{finished ? 'Next →' : phase === 'wrong' ? 'Check again' : 'Check'}</button>
+          <button className="primary" onClick={check} disabled={!canCheck && !finished}>{finished ? 'Next →' : phase === 'wrong' ? 'Check again' : 'Check'}</button>
         </div>
         <div className="bar-right">
           {!finished && <RevealButton blocked={revealBlocked} hold={s.holdToReveal} onReveal={reveal} left={budgetLeft} />}
@@ -127,6 +148,15 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
       </footer>
     </div>
   );
+}
+
+/** The first-encounter cue: ≤ 3 words with a cursor icon; at the bottom edge (pointing down) when the widget sits below the stage. */
+function Coach({ text, below }: { text: string; below: boolean }) {
+  return <div className={`coach ${below ? 'below' : ''}`} role="note">
+    <CursorIcon />
+    <span>{text.split('?').flatMap((part, i) => (i ? [<b key={i}>?</b>, part] : [part]))}</span>
+    {below && !text.includes('↓') && <span aria-hidden>↓</span>}
+  </div>;
 }
 
 /** After the answer: the concept's idea in words, so the picture has a name. Click to expand a long one. */

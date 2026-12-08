@@ -155,7 +155,7 @@ const signPattern = defineProbe<{ m: number; kt: number }, number>({
       ]),
       { k: 'text', at: [-Math.sign(m) * 5, 2.1], text: `${n(kt)} × ${paren(m)} = ?`, size: 24, role: 'accent' });
   },
-  widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: 0, display: 'numberline' }),
+  widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: -10, display: 'numberline' }), // not on the given 0×m dot at 0
   truth: ({ m, kt }) => kt * m,
   reveal: ({ m, kt }) => [...hops(0, -m, -kt, 'truth'), truthPoint([kt * m, 0], n(kt * m))],
   hints: ({ m, kt }) => [

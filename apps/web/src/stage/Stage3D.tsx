@@ -4,7 +4,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { htmlRich } from './rich.tsx';
 import { OrbitControls, Line, PivotControls, Grid } from '@react-three/drei';
 import { Matrix4, Vector3, Quaternion } from 'three';
-import { useMemo, useRef, type RefObject } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
+import { Loading3D } from './Loading3D.tsx';
+import { GhostCursor } from './Ghost.tsx';
 import type { El3, Scene3, Widget, Prediction } from '@crucible/engine';
 import { add, scale, normalize, sub, norm } from '@crucible/math';
 
@@ -18,16 +20,19 @@ const col = (role?: string) => ROLE_COLOR[role ?? 'given'] ?? ROLE_COLOR.given!;
 export interface Stage3DProps {
   scene: Scene3; overlays?: readonly El3[]; widget?: Widget | null; value?: Prediction | null;
   onChange?: (v: Prediction) => void; locked?: boolean; compact?: boolean;
+  coach?: boolean;                 // first encounter: a ghost hand over the point's handle
+  onReady?: () => void;            // the canvas has drawn its first frame
 }
 
-export function Stage3D({ scene, overlays = [], widget, value, onChange, locked, compact }: Stage3DProps) {
+export function Stage3D({ scene, overlays = [], widget, value, onChange, locked, compact, coach, onReady }: Stage3DProps) {
+  const [drawn, setDrawn] = useState(false);
   const vw = scene.view ?? {};
   const target = (vw.target ?? [0, 0, 0.5]) as V3, d = vw.distance ?? 6, yaw = vw.yaw ?? -0.9, pitch = vw.pitch ?? 0.45;
   const cam: [number, number, number] = [target[0] + d * Math.cos(pitch) * Math.cos(yaw), target[1] + d * Math.cos(pitch) * Math.sin(yaw), target[2] + d * Math.sin(pitch)];
   const labels = useMemo(() => collectLabels([...scene.els, ...overlays]), [scene, overlays]);
   const q = widget && onChange && value === null && (widget.k === 'point3' || widget.k === 'frame3')
     ? (widget.k === 'point3' ? widget.start : ([widget.start[0]![3]!, widget.start[1]![3]!, widget.start[2]![3]!] as V3)) : null;
-  const all = q ? [...labels, { at: q, text: '?', cls: 'q3' }] : labels;
+  const all = q ? [...labels, { at: q, text: '?', cls: 'q3' }, ...(coach && widget?.k === 'point3' ? [{ at: q, text: '', cls: 'hand3' }] : [])] : labels;
   const spans = useRef<(HTMLSpanElement | null)[]>([]);
   return (
     <div className={`stage3d ${compact ? 'compact' : ''}`}>
@@ -40,8 +45,10 @@ export function Stage3D({ scene, overlays = [], widget, value, onChange, locked,
         {widget && onChange && <Widget3 widget={widget} value={value ?? null} onChange={onChange} locked={!!locked} />}
         <OrbitControls target={target as unknown as [number, number, number]} makeDefault enablePan={false} enabled={!compact} />
         <Projector items={all} spans={spans} />
+        {!drawn && <FirstFrame onDrawn={() => { setDrawn(true); onReady?.(); }} />}
       </Canvas>
-      <div className="labels3" aria-hidden>{all.map((l, i) => <span key={`${i}:${l.text}`} ref={(el) => { spans.current[i] = el; }} className={l.cls} style={l.size ? { fontSize: l.size } : undefined}>{htmlRich(l.text)}</span>)}</div>
+      <div className="labels3" aria-hidden>{all.map((l, i) => <span key={`${i}:${l.cls}:${l.text}`} ref={(el) => { spans.current[i] = el; }} className={l.cls} style={l.size ? { fontSize: l.size } : undefined}>{l.cls === 'hand3' ? <GhostCursor /> : htmlRich(l.text)}</span>)}</div>
+      {!drawn && !compact && <Loading3D />}
     </div>
   );
 }
@@ -58,6 +65,13 @@ function collectLabels(els: readonly El3[]): Label3[] {
     }
   }
   return out;
+}
+
+/** Calls back once two frames have been rendered (the first frame is on screen). */
+function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
+  const n = useRef(0);
+  useFrame(() => { if (++n.current === 2) onDrawn(); });
+  return null;
 }
 
 /** Projects 3D label anchors to screen space every frame (no React re-render). */

@@ -3,28 +3,37 @@ import { computeLayout, NODE_W, NODE_H } from './layout.ts';
 import { concepts, ancestors, descendants, byId, LAYER_TITLES } from './data.ts';
 import type { Layer } from '@crucible/content/schema';
 import type { ConceptState } from '@crucible/engine';
+import { centreView, fitView, type View } from './mapView.ts';
 
-interface View { x: number; y: number; k: number }
-
-export function ConceptMap({ selected, onSelect, states }: { selected: string | null; onSelect: (id: string | null) => void; states?: ReadonlyMap<string, ConceptState> }) {
+/**
+ * The concept graph. `home` is the concept to open on (the learner's next one): undefined while
+ * the learner is still loading, so the map never paints at a spot it then jumps away from.
+ */
+export function ConceptMap({ selected, onSelect, states, home }: { selected: string | null; onSelect: (id: string | null) => void; states?: ReadonlyMap<string, ConceptState>; home?: string | null }) {
   const layout = useMemo(computeLayout, []);
   const wrap = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 });
+  const [placed, setPlaced] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
-  // Fit to the bottom of the map (arithmetic) on first paint.
-  useEffect(() => {
-    const el = wrap.current; if (!el) return;
-    const k = Math.min(0.8, el.clientWidth / layout.width);
-    setView({ k, x: el.clientWidth / 2, y: el.clientHeight - layout.height * k - 20 });
-  }, [layout]);
+  const size = () => ({ w: wrap.current?.clientWidth ?? 0, h: wrap.current?.clientHeight ?? 0 });
+  const fit = () => { const { w, h } = size(); setView(fitView(layout, w, h)); };
+  const goHome = () => { const { w, h } = size(); if (home) setView(centreView(layout, home, w, h)); };
 
-  // Center the selected concept.
+  // First paint: readable, centred on the selected concept or the learner's next one (the overview if neither).
+  useEffect(() => {
+    if (placed || home === undefined || !wrap.current) return;
+    const { w, h } = size(), id = selected ?? home;
+    setView(id ? centreView(layout, id, w, h) : fitView(layout, w, h));
+    setPlaced(true);
+  }, [layout, home]);
+
+  // Center the selected concept (at the current zoom).
   useEffect(() => {
     const el = wrap.current, n = selected ? layout.nodes.get(selected) : null;
-    if (!el || !n) return;
-    setView((v) => ({ ...v, x: el.clientWidth / 2 - (n.x) * v.k, y: el.clientHeight / 2 - n.y * v.k }));
+    if (!el || !n || !placed) return;
+    setView((v) => centreView(layout, n.id, el.clientWidth, el.clientHeight, v.k));
   }, [selected, layout]);
 
   const focus = hover ?? selected;
@@ -61,14 +70,14 @@ export function ConceptMap({ selected, onSelect, states }: { selected: string | 
 
   return (
     <div className="map" ref={wrap} onWheel={onWheel}
-      onPointerDown={(e) => { if ((e.target as Element).closest('.node')) return; drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }}
+      onPointerDown={(e) => { if ((e.target as Element).closest('.node, .map-tools')) return; drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; (e.currentTarget as Element).setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const d = drag.current; if (d) setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y })); }}
       onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) onSelect(null); }}>
       <svg width="100%" height="100%">
         <defs>{/* slipping: learned grey with a red band along the bottom */}
           <linearGradient id="slip-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0.8" className="slip-a" /><stop offset="0.8" className="slip-b" /></linearGradient>
         </defs>
-        <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
+        <g transform={`translate(${view.x},${view.y}) scale(${view.k})`} visibility={placed ? 'visible' : 'hidden'}>
           {layout.bands.map((b, i) => (
             <g key={b.layer} className="band">
               <rect x={layout.minX} y={b.top - 18} width={layout.width} height={b.bottom - b.top + 36} className={i % 2 ? 'odd' : ''} />
@@ -97,6 +106,10 @@ export function ConceptMap({ selected, onSelect, states }: { selected: string | 
           })}
         </g>
       </svg>
+      {placed && <div className="map-tools">
+        {home && <button className="ghost-btn" onClick={goHome} title="Centre on your next concept">Next up</button>}
+        <button className="ghost-btn" onClick={fit} title="See the whole map">Fit all</button>
+      </div>}
       <div className="map-hint eyebrow"><span className="key st-mastered" />mastered <span className="key st-learned" />learned <span className="key slipping" />slipping <span className="key st-frontier" />ready <span className="key st-locked" />locked · scroll to zoom · drag to pan</div>
     </div>
   );

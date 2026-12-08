@@ -24,6 +24,8 @@ export function Settings() {
     await resetAll(); await loadLearner(); setMsg('All progress erased.');
   };
 
+  // never show defaults or "0 predictions stored" while the store loads: it looks like lost progress
+  if (!L.ready) return <div className="center-note eyebrow">Loading…</div>;
   return (
     <div className="settings-page">
       <section>

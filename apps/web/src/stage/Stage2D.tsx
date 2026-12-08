@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent as RPE, type JSX }
 import { svgRich } from './rich.tsx';
 import type { El2, Scene2, Widget, Pose2, Prediction } from '@crucible/engine';
 import { clamp, round } from '@crucible/math';
+import { Ghost2D } from './Ghost.tsx';
 
 type V2 = readonly [number, number];
 const ROLES = ['given', 'fixed', 'ghost', 'pred', 'truth', 'hint', 'accent', 'x', 'y', 'z'] as const;
@@ -16,9 +17,10 @@ export interface Stage2DProps {
   onChange?: (v: Prediction) => void;
   locked?: boolean;                      // after correct / reveal
   compact?: boolean;                     // picture-choice thumbnails
+  coach?: boolean;                       // first encounter with this widget: play the ghost hand once
 }
 
-export function Stage2D({ scene, overlays = [], widget, value, onChange, locked, compact }: Stage2DProps) {
+export function Stage2D({ scene, overlays = [], widget, value, onChange, locked, compact, coach }: Stage2DProps) {
   const svg = useRef<SVGSVGElement>(null);
   const [px, setPx] = useState({ w: 600, h: 400 });
   useLayoutEffect(() => {
@@ -51,7 +53,7 @@ export function Stage2D({ scene, overlays = [], widget, value, onChange, locked,
       </defs>
       <g>{scene.els.map((e, i) => <Element key={i} e={e} v={view} />)}</g>
       <g className="overlays">{overlays.map((e, i) => <Element key={`o${i}`} e={e} v={view} />)}</g>
-      {widget && onChange && <InStageWidget widget={widget} value={value ?? null} onChange={onChange} v={view} svg={svg} locked={!!locked} />}
+      {widget && onChange && <InStageWidget widget={widget} value={value ?? null} onChange={onChange} v={view} svg={svg} locked={!!locked} coach={!!coach} given={scene.els} />}
     </svg>
   );
 }
@@ -182,7 +184,18 @@ function Frame2({ pose, len, role, label, v, op = 1, dash }: { pose: Pose2; len:
 }
 
 // ───────────── in-stage widgets ─────────────
-function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Widget; value: Prediction | null; onChange: (p: Prediction) => void; v: View; svg: React.RefObject<SVGSVGElement | null>; locked: boolean }) {
+/** Screen-space path for the ghost hand: glide in to `at` from below right, then drag along `drag` (points after `at`). */
+function ghostPath(at: V2, drag: readonly V2[]): { path: string; approach: number } {
+  const from: V2 = [at[0] + 36, at[1] + 44], all = [from, at, ...drag];
+  let total = 0; const seg: number[] = [];
+  for (let i = 1; i < all.length; i++) { const d = Math.hypot(all[i]![0] - all[i - 1]![0], all[i]![1] - all[i - 1]![1]); seg.push(d); total += d; }
+  return { path: all.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '), approach: total ? seg[0]! / total : 0.5 };
+}
+/** Points along a circle (screen space) from angle a0 to a1 (world radians, counter-clockwise on screen when a1 > a0). */
+const arcPts = (c: V2, r: number, a0: number, a1: number, n = 10): V2[] =>
+  Array.from({ length: n }, (_, i) => { const a = a0 + ((a1 - a0) * (i + 1)) / n; return [c[0] + r * Math.cos(a), c[1] - r * Math.sin(a)] as V2; });
+
+function InStageWidget({ widget, value, onChange, v, svg, locked, coach, given }: { widget: Widget; value: Prediction | null; onChange: (p: Prediction) => void; v: View; svg: React.RefObject<SVGSVGElement | null>; locked: boolean; coach: boolean; given: readonly El2[] }) {
   const drag = useRef<((w: [number, number]) => void) | null>(null);
   const latest = useRef<number[]>([]), lastI = useRef<number | null>(null);
   const toWorld = (e: { clientX: number; clientY: number }): [number, number] => {
@@ -200,9 +213,12 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
   };
   const untouched = value === null;
   const snap = (x: number, s?: number) => (s ? round(x, s) : x);
+  const handles: V2[] = [];                                   // where the handles sit (world), for the given-point guard below
   const Handle = ({ at, onDrag, ring }: { at: V2; onDrag: (w: [number, number]) => void; ring?: boolean }): JSX.Element => {
     const [x, y] = v.S(at);
+    handles.push(at);
     return <g className={`handle ${untouched ? 'pulse' : ''} ${locked ? 'locked' : ''}`} onPointerDown={start(onDrag)}>
+      <title>{ring ? 'Turn' : 'Drag'}</title>
       <circle cx={x} cy={y} r={20} className="hit" />
       <circle cx={x} cy={y} r={ring ? 9 : 8} className={ring ? 'ring' : 'knob'} />
     </g>;
@@ -210,6 +226,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
   const Q = ({ at }: { at: V2 }): JSX.Element | null => { if (!untouched) return null; const [x, y] = v.S(at); return <g className="qmark"><circle cx={x + 18} cy={y - 18} r={11} /><text x={x + 18} y={y - 14} textAnchor="middle">?</text></g>; };
   const role = untouched ? 'ghost' : 'pred';
   let body: JSX.Element | null = null;
+  let ghost: { path: string; approach: number } | null = null;   // the ghost hand's demo stroke (screen space)
   switch (widget.k) {
     case 'point': {
       const p = (value as V2 | null) ?? widget.start ?? [(v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2];
@@ -222,6 +239,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
         <circle cx={v.S(p)[0]} cy={v.S(p)[1]} r={7} className={`dot r-${role}`} />
         {Handle({ at: p, onDrag: (w) => onChange([snap(w[0], widget.snap), snap(w[1], widget.snap)]) })}{Q({ at: p })}
       </>;
+      { const s0 = v.S(p); ghost = ghostPath(s0, [[s0[0] + 54, s0[1] - 30]]); }
       break;
     }
     case 'vector': {
@@ -231,18 +249,24 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={3} className={`stroke r-${role} ${untouched ? 'dash' : ''}`} markerEnd={`url(#ah-${role})`} />
         {Handle({ at: tip, onDrag: (w) => onChange([snap(w[0], widget.snap), snap(w[1], widget.snap)]) })}{Q({ at: tip })}
       </>;
+      { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0]!, d[1]!) || 1; ghost = ghostPath(b, [[b[0] + (d[0]! / L) * 40 - (d[1]! / L) * 24, b[1] + (d[1]! / L) * 40 + (d[0]! / L) * 24]]); }
       break;
     }
     case 'frame': {
       const p = (value as Pose2 | null) ?? widget.start, L = 1;
       const tipX: V2 = [p.x + Math.cos(p.t) * L, p.y + Math.sin(p.t) * L];
       const sp = widget.snap;
+      // until the frame has been turned, a two-headed arc through the ring says "this turns"
+      const turned = Math.abs(p.t - widget.start.t) > 1e-9, o = v.S([p.x, p.y]), rp = L * v.k;
+      const cue = !turned && !locked ? arcPts(o, rp, p.t - 0.42, p.t + 0.42, 16) : null;
       body = <>
         <Frame2 pose={p} len={L} role={role} v={v} dash={untouched} />
+        {cue && <polyline points={[[o[0] + rp * Math.cos(p.t - 0.42), o[1] - rp * Math.sin(p.t - 0.42)], ...cue].map((q) => q.join(',')).join(' ')} className={`stroke r-${role} turn-cue`} fill="none" strokeWidth={1.6} markerStart={`url(#ah-${role})`} markerEnd={`url(#ah-${role})`} />}
         {Handle({ at: [p.x, p.y], onDrag: (w) => onChange({ t: p.t, x: snap(w[0], sp?.pos), y: snap(w[1], sp?.pos) }) })}
         {Handle({ at: tipX, ring: true, onDrag: (w) => onChange({ ...p, t: snap(Math.atan2(w[1] - p.y, w[0] - p.x), sp?.ang) }) })}
         {Q({ at: [p.x, p.y] })}
       </>;
+      ghost = ghostPath(v.S(tipX), arcPts(o, rp, p.t, p.t + 0.9, 12));   // the hidden part: turning by the ring
       break;
     }
     case 'angle': {
@@ -253,6 +277,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={3} className={`stroke r-${role} ${untouched ? 'dash' : ''}`} />
         {Handle({ at: tip, onDrag: (w) => onChange(snap(Math.atan2(w[1] - widget.center[1], w[0] - widget.center[0]), widget.snap)) })}{Q({ at: tip })}
       </>;
+      ghost = ghostPath(b, arcPts(a, R * v.k, t, t + 0.7, 10));
       break;
     }
     case 'value': {
@@ -262,6 +287,7 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
         <line x1={v.S([x, 0])[0]} x2={v.S([x, 0])[0]} y1={v.S([x, 0])[1] - 26} y2={v.S([x, 0])[1]} className={`stroke r-${role}`} strokeWidth={2.5} />
         {Handle({ at: [x, 0], onDrag: (w) => onChange(clamp(snap(w[0], widget.step), widget.min, widget.max)) })}{Q({ at: [x, 0] })}
       </>;
+      { const s0 = v.S([x, 0]), dir = x > (widget.min + widget.max) / 2 ? -1 : 1; ghost = ghostPath(s0, [[s0[0] + dir * 70, s0[1]]]); }
       break;
     }
     case 'interval': {
@@ -270,8 +296,9 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
       const [pa, pb] = [v.S([a, 0]), v.S([b, 0])];
       body = <>
         <line x1={pa[0]} y1={pa[1]} x2={pb[0]} y2={pb[1]} className={`stroke r-${role}`} strokeWidth={8} />
-        {Handle({ at: [a, 0], onDrag: (w) => set(w[0], b) })}{Handle({ at: [b, 0], onDrag: (w) => set(a, w[0]) })}{Q({ at: [b, 0] })}
+        {Handle({ at: [a, 0], onDrag: (w) => set(w[0], b) })}{Handle({ at: [b, 0], onDrag: (w) => set(a, w[0]) })}{Q({ at: [a, 0] })}{Q({ at: [b, 0] })}
       </>;
+      ghost = ghostPath(pa, [[pa[0] - 50, pa[1]], [pa[0] - 50, pa[1] - 34], [pb[0], pb[1] - 34], [pb[0], pb[1]], [pb[0] + 50, pb[1]]]);
       break;
     }
     case 'sketch': {
@@ -294,9 +321,24 @@ function InStageWidget({ widget, value, onChange, v, svg, locked }: { widget: Wi
         <rect x={a} y={0} width={b - a} height="100%" className="sketchpad" onPointerDown={start(paint)} />
         <polyline points={pts(v, xs.map((x, i) => [x, ys[i]!] as V2))} className={`stroke r-${role} ${untouched ? 'dash' : ''}`} fill="none" strokeWidth={3} pointerEvents="none" />
       </>;
+      { // a wave drawn across the pad
+        const [, ym] = v.S([0, (widget.yMin + widget.yMax) / 2]), amp = Math.abs(v.S([0, widget.yMax])[1] - ym) * 0.5, w = b - a;
+        ghost = ghostPath([a + w * 0.08, ym], Array.from({ length: 16 }, (_, i) => [a + w * (0.08 + (0.84 * (i + 1)) / 16), ym - amp * Math.sin(((i + 1) / 16) * Math.PI * 2)] as V2));
+      }
       break;
     }
     default: return null;
   }
-  return <g className="widget">{body}</g>;
+  // a given point under an untouched handle stays visible: draw it again above the ghost, its label below
+  const covered = untouched && !locked ? given.filter((e): e is Extract<El2, { k: 'point' }> => e.k === 'point' && e.role !== 'fixed' &&
+    handles.some((h) => Math.hypot(v.S(h)[0] - v.S(e.at)[0], v.S(h)[1] - v.S(e.at)[1]) < 14)) : [];
+  return <g className="widget">
+    {body}
+    {covered.length > 0 && <g className="covered" pointerEvents="none">{covered.map((e, i) => <g key={i}>
+      <Element e={{ ...e, label: undefined }} v={v} />
+      {/* its usual label spot (up right) is under the ?, so name it below instead */}
+      <Label at={e.at} text={e.label} v={v} role={e.role} dx={-4} dy={30} />
+    </g>)}</g>}
+    {coach && untouched && !locked && ghost && <Ghost2D path={ghost.path} approach={ghost.approach} />}
+  </g>;
 }

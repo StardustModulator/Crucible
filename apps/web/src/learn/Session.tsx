@@ -1,11 +1,17 @@
 // A learning session: the planner picks the next task (new learning in book order,
 // spaced reviews interleaved); a stuck learner can detour to a prerequisite and come back.
-import { useEffect, useState } from 'react';
-import type { Attempt, Task } from '@crucible/engine';
+// Practice on one concept opens with a short focused run on its probes, then the planner takes over.
+// At a soft goal (and on "End session") a recap shows what the session did.
+import { useEffect, useRef, useState } from 'react';
+import type { Attempt, ConceptState, Task } from '@crucible/engine';
 import { solvedProbes, warmupOrder } from '@crucible/engine';
 import { ProbeView } from './ProbeView.tsx';
-import { useLearner, getLearner, record, plan, probesOf } from '../store/learner.ts';
+import { focusLength, focusTask } from './practice.ts';
+import { SESSION_GOAL, sessionRecap, sessionScreen } from './recap.ts';
+import { useLearner, getLearner, record, plan, probesOf, orderOf } from '../store/learner.ts';
 import { byId } from '../data.ts';
+import { htmlRich } from '../stage/rich.tsx';
+import { preload3D } from '../stage/Stage.tsx';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
@@ -17,34 +23,66 @@ function detourTarget(id: string, seen = new Set<string>()): string | null {
   return null;
 }
 
-export function Session({ start }: { start?: Task | null }) {
+/** A practice run on one concept: `n` tasks, the probes served so far in order. */
+interface Focus { concept: string; n: number; served: string[] }
+
+export function Session({ focus: practise }: { focus?: { concept: string; probe?: string } }) {
   const learner = useLearner();
   const [stack, setStack] = useState<Task[]>([]);
-  const [cur, setCur] = useState<{ task: Task; seed: number } | null>(null);
+  const [cur, setCur] = useState<{ task: Task; seed: number; finished?: boolean } | null>(null);
   const [recentNew, setRecentNew] = useState(0);
   const [sessionNew, setSessionNew] = useState(0);   // while 0, the session is still opening with due reviews
   const [done, setDone] = useState(0);
   const [empty, setEmpty] = useState(false);
-  const coach = learner.attempts.length === 0;
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [goal, setGoal] = useState(SESSION_GOAL);
+  const [recap, setRecap] = useState(false);
+  const started = useRef<{ states: ReadonlyMap<string, ConceptState>; n: number } | null>(null);
 
   const advance = (rn = recentNew) => {
     const t = plan(getLearner(), rn, sessionNew);
     if (!t) { setCur(null); setEmpty(true); return; }
     setCur({ task: t, seed: newSeed() });
   };
-  useEffect(() => { if (learner.ready && !cur && !empty) start ? setCur({ task: start, seed: newSeed() }) : advance(); }, [learner.ready]);
+  const focusNext = (f: Focus) => focusTask(f.concept, probesOf(f.concept), solvedProbes(getLearner().attempts), f.served);
+  const serveFocus = (f: Focus, task: Task) => { setFocus({ ...f, served: [...f.served, task.probe] }); setCur({ task, seed: newSeed() }); };
+  /** Practice is over (done or left): the planner takes over, and a reload no longer restarts it. */
+  const leaveFocus = () => { setFocus(null); if (location.hash.startsWith('#/practice')) history.replaceState(null, '', '#/learn'); };
+
+  useEffect(() => {
+    if (!learner.ready || cur || empty) return;
+    started.current = { states: learner.states, n: learner.attempts.length };
+    if (practise) {
+      const probes = probesOf(practise.concept);
+      const f: Focus = { concept: practise.concept, n: focusLength(probes.length), served: [] };
+      const t = practise.probe && probes.includes(practise.probe) ? { probe: practise.probe, concept: practise.concept, kind: 'new' as const } : focusNext(f);
+      if (t) { serveFocus(f, t); return; }
+    }
+    advance();
+  }, [learner.ready]);
+  // fetch the 3D stage (three.js) while the first tasks run, so a 3D probe never opens on an empty box
+  useEffect(() => { const id = setTimeout(() => preload3D().catch(() => {}), 1500); return () => clearTimeout(id); }, []);
 
   const onFinish = (a: Attempt) => {
     void record(a);
+    setCur((c) => (c ? { ...c, finished: true } : c));
     setDone((d) => d + 1);
     setRecentNew((r) => (a.review ? 0 : r + 1));
     if (!a.review) setSessionNew((n) => n + 1);
   };
-  const onNext = () => {
+  /** On to the next task. `pastGoal`: the recap was just seen, so the goal does not stop this step. */
+  const proceed = (pastGoal = false) => {
     const parent = stack[stack.length - 1];
     if (parent) { setStack(stack.slice(0, -1)); setCur({ task: parent, seed: newSeed() }); return; }
+    if (focus) {
+      const t = focus.served.length < focus.n ? focusNext(focus) : null;
+      if (t) { serveFocus(focus, t); return; }
+      leaveFocus();
+    }
+    if (!pastGoal && done >= goal) { setRecap(true); return; }   // the soft goal: a recap first, then the planner on "Keep going"
     advance();
   };
+  const onNext = () => proceed();
   const onDetour = (concept: string, a: Attempt) => {
     const target = detourTarget(concept);
     if (!target || !cur) return;
@@ -55,9 +93,32 @@ export function Session({ start }: { start?: Task | null }) {
     setStack([...stack, cur.task]);
     setCur({ task: { probe, concept: target, kind: 'detour' }, seed: newSeed() });
   };
+  const exitFocus = () => { leaveFocus(); setStack([]); advance(); };
+  const endSession = () => { if (done === 0) location.hash = '#/'; else setRecap(true); };
+  const keepGoing = () => {
+    setRecap(false);
+    setGoal(done + SESSION_GOAL);
+    if (empty) return;
+    if (!cur || cur.finished) proceed(true);     // the task on screen is done: on to the next one
+  };
+
+  const screen = sessionScreen(recap, empty, !!cur, done);
+  const showRecap = screen === 'recap' || screen === 'recap-over-task';
+  // The recap covers the open task without unmounting it (an unfinished task keeps its tries and hints
+  // for "Keep going"), so its keys (Enter = Check / Next, R = replay) must not reach it meanwhile.
+  useEffect(() => {
+    if (!showRecap) return;
+    const block = (e: KeyboardEvent) => e.stopPropagation();
+    addEventListener('keydown', block, true);
+    return () => removeEventListener('keydown', block, true);
+  }, [showRecap]);
 
   if (!learner.ready) return <div className="center-note eyebrow">Loading…</div>;
-  if (empty || !cur) return (
+  const recapCard = showRecap && <RecapCard
+    recap={sessionRecap(started.current?.states ?? new Map(), started.current?.n ?? learner.attempts.length, learner, Date.now(), orderOf)}
+    caughtUp={screen === 'recap'} onKeep={keepGoing} />;
+  if (screen === 'recap') return recapCard;
+  if (screen === 'caught-up' || !cur) return (
     <div className="caught-up">
       <div className="big-check">✓</div>
       <h1>All caught up.</h1>
@@ -65,14 +126,48 @@ export function Session({ start }: { start?: Task | null }) {
       <a className="primary as-link" href="#/">Home</a>
     </div>
   );
-  return (
-    <div className="session">
+  const focusTitle = focus ? byId.get(focus.concept)?.title : undefined;
+  return (<>
+    {recapCard}
+    <div className="session" style={showRecap ? { display: 'none' } : undefined}>
       <div className="session-meta eyebrow">
-        <span>{done} done this session</span>
+        <span className="goal" title="Session goal"><span className="goal-bar"><i style={{ width: `${Math.min(100, (100 * done) / goal)}%` }} /></span>{done} / {goal}</span>
+        {focus && stack.length === 0 && <span className="focus-tag">Practising: {htmlRich(focusTitle)} · {focus.served.length}/{focus.n}</span>}
+        {focus && <button className="link-btn" onClick={exitFocus}>Exit practice</button>}
         {stack.length > 0 && <span className="detour-tag">↓ warm-up · returns to {byId.get(stack[stack.length - 1]!.concept)?.title}</span>}
-        <a href="#/" className="end">End session</a>
+        <button className="end link-btn" onClick={endSession}>End session</button>
       </div>
-      <ProbeView key={`${cur.task.probe}:${cur.seed}`} task={cur.task} seed={cur.seed} onFinish={onFinish} onNext={onNext} onDetour={onDetour} coach={coach} />
+      <ProbeView key={`${cur.task.probe}:${cur.seed}`} task={cur.task} seed={cur.seed} onFinish={onFinish} onNext={onNext} onDetour={onDetour} />
+    </div>
+  </>);
+}
+
+/** What this session did: new ideas (with their gists), reviews, answers shown, tomorrow's reviews. */
+function RecapCard({ recap: r, caughtUp, onKeep }: { recap: ReturnType<typeof sessionRecap>; caughtUp: boolean; onKeep: () => void }) {
+  return (
+    <div className="recap">
+      <div className="recap-head">
+        <div className="eyebrow">{caughtUp ? 'All caught up' : 'Session recap'}</div>
+        <h1>{r.learned.length ? `${r.learned.length} new idea${r.learned.length > 1 ? 's' : ''}.` : 'Good work.'}</h1>
+      </div>
+      <div className="today-stats recap-stats">
+        <div><b>{r.tasks}</b><span>tasks</span></div>
+        <div><b>{r.reviews}</b><span>reviews</span></div>
+        <div className={r.shown ? 'warn' : ''}><b>{r.shown}</b><span>answers shown</span></div>
+        <div><b>{r.dueTomorrow}</b><span>due tomorrow</span></div>
+      </div>
+      <div className="btn-row">
+        {!caughtUp && <button className="primary" onClick={onKeep}>Keep going</button>}
+        <a className={`${caughtUp ? 'primary' : 'secondary'} as-link`} href="#/">Done for today</a>
+      </div>
+      {r.learned.length > 0 && (
+        <div className="recap-ideas">
+          {r.learned.map((id) => {
+            const c = byId.get(id);
+            return c && <article key={id} className="idea-card"><h3>{htmlRich(c.title)}</h3><p>{htmlRich(c.gist)}</p></article>;
+          })}
+        </div>
+      )}
     </div>
   );
 }

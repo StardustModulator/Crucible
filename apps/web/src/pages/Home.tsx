@@ -1,15 +1,10 @@
 // Home: one big Start, what is next, and how far through the book you are.
 import { useLearner, plan, streak, dueNow } from '../store/learner.ts';
-import { concepts, byId, LAYER_TITLES } from '../data.ts';
+import { concepts, pages, byId, LAYER_TITLES } from '../data.ts';
+import { CHAPTERS, chapterSets } from '../chapters.ts';
 
-const CHAPTERS: { key: string; title: string }[] = [
-  { key: 'F', title: 'Foundations' },
-  { key: '1', title: '1 · Introduction' }, { key: '2', title: '2 · Rigid motion' }, { key: '3', title: '3 · Kinematics' },
-  { key: '4', title: '4 · Dynamics & control' }, { key: '5', title: '5 · Hand kinematics' }, { key: '6', title: '6 · Hand dynamics' },
-  { key: '7', title: '7 · Nonholonomic systems' }, { key: '8', title: '8 · Nonholonomic planning' }, { key: '9', title: '9 · Future' },
-  { key: 'A', title: 'A · Lie groups' }, { key: 'B', title: 'B · Screw theory' },
-];
-const chapterOf = (id: string) => { const b = byId.get(id)?.book ?? []; return b.length ? String(b[0]!.ch) : 'F'; };
+/** Each chapter's true concept set, from the page map (every chapter 1–9 and both appendices). */
+const SETS = chapterSets(pages, concepts);
 
 export function Home() {
   const L = useLearner();
@@ -55,7 +50,7 @@ export function Home() {
         <div className="eyebrow">Through the book</div>
         <ul className="chapters">
           {CHAPTERS.map((ch) => {
-            const ids = concepts.filter((c) => chapterOf(c.id) === ch.key).map((c) => c.id);
+            const ids = SETS.get(ch.key) ?? [];
             if (!ids.length) return null;
             const l = ids.filter((id) => ['learned', 'mastered'].includes(L.states.get(id)?.status ?? '')).length;
             const m = ids.filter((id) => L.states.get(id)?.status === 'mastered').length;

@@ -2,7 +2,9 @@
 // persisted to IndexedDB. Components read it with useLearner().
 import { useSyncExternalStore } from 'react';
 import { conceptStates, foldAttempt, dueReviews, bookOrder, dayOf, nextTask, type Attempt, type ConceptInfo, type ConceptState, type ReviewCard, type Task } from '@crucible/engine';
-import { probeIdsOf } from '@crucible/probes';
+import { probeIdsOf, byId as probeById } from '@crucible/probes';
+import { rng } from '@crucible/math';
+import { coachKind, type CoachKind } from '../learn/coach.ts';
 import { concepts, dependents } from '../data.ts';
 import { db, DEFAULT_SETTINGS, type Settings } from './db.ts';
 
@@ -19,8 +21,10 @@ export interface LearnerState {
   cards: ReadonlyMap<string, ReviewCard>;
   settings: Settings;
   states: ReadonlyMap<string, ConceptState>;
+  /** Widget kinds the learner has already used (their first-encounter coach is not shown again). */
+  seen: ReadonlySet<CoachKind>;
 }
-let state: LearnerState = { ready: false, attempts: [], cards: new Map(), settings: DEFAULT_SETTINGS, states: new Map() };
+let state: LearnerState = { ready: false, attempts: [], cards: new Map(), settings: DEFAULT_SETTINGS, states: new Map(), seen: new Set() };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 const set = (patch: Partial<LearnerState>) => {
@@ -30,8 +34,34 @@ const set = (patch: Partial<LearnerState>) => {
 };
 
 export async function loadLearner() {
-  const [attempts, cards, s] = await Promise.all([db.attempts.orderBy('at').toArray(), db.cards.toArray(), db.meta.get('settings')]);
-  set({ ready: true, attempts, cards: new Map(cards.map((c) => [c.probe, c.card])), settings: { ...DEFAULT_SETTINGS, ...((s?.value as Partial<Settings>) ?? {}) } });
+  const [attempts, cards, s, seen] = await Promise.all([db.attempts.orderBy('at').toArray(), db.cards.toArray(), db.meta.get('settings'), db.meta.get(SEEN_KEY)]);
+  set({
+    ready: true, attempts, cards: new Map(cards.map((c) => [c.probe, c.card])), settings: { ...DEFAULT_SETTINGS, ...((s?.value as Partial<Settings>) ?? {}) },
+    seen: new Set([...(Array.isArray(seen?.value) ? (seen.value as CoachKind[]) : []), ...kindsTried(attempts)]),
+  });
+}
+
+/** The meta key of the seen widget kinds (part of every backup, like all of `meta`). */
+export const SEEN_KEY = 'seenWidgets';
+
+/** Widget kinds behind the probes already attempted, so progress from before the seen record (or an older backup) is not coached again. */
+export function kindsTried(attempts: readonly Attempt[]): Set<CoachKind> {
+  const out = new Set<CoachKind>(), done = new Set<string>();
+  for (const a of attempts) {
+    if (done.has(a.probe)) continue;
+    done.add(a.probe);
+    const p = probeById.get(a.probe);
+    try { if (p) out.add(coachKind(p.widget(p.generate(rng(a.seed))))); } catch { /* a probe rewritten since: just coach it again */ }
+  }
+  return out;
+}
+
+/** The learner has used a widget kind once: never coach it again (persisted). */
+export async function markSeen(kind: CoachKind) {
+  if (state.seen.has(kind)) return;
+  const seen = new Set(state.seen).add(kind);
+  set({ seen });
+  await db.meta.put({ key: SEEN_KEY, value: [...seen].sort() });
 }
 
 export function useLearner(): LearnerState {
@@ -47,7 +77,10 @@ export async function record(a: Attempt) {
   const prev = state.cards;
   const cards = foldAttempt(prev, state.attempts, a, (c) => dependents.get(c) ?? [], probesOf);
   const changed = [...cards].filter(([p, c]) => prev.get(p) !== c).map(([probe, card]) => ({ probe, card }));
-  set({ attempts: [...state.attempts, a], cards });
+  // an attempt also retires its widget kind's coach (an untouched order can be committed as shown);
+  // a reload derives the same from the attempts, so this needs no write of its own
+  const fresh = [...kindsTried([a])].filter((k) => !state.seen.has(k));
+  set({ attempts: [...state.attempts, a], cards, ...(fresh.length ? { seen: new Set([...state.seen, ...fresh]) } : {}) });
   await db.transaction('rw', db.attempts, db.cards, async () => {
     await db.attempts.add({ ...a });
     await db.cards.bulkPut(changed);

@@ -14,7 +14,8 @@ const hopProbe = (id: string, concept: string, gen: (r: import('../kit.ts').Rng)
       { k: 'point', at: [a, 0], role: 'given', size: 8 },
       { k: 'arrow', from: [a, 0.9], to: [a + Math.sign(b) * 1.2, 0.9], role: 'given', width: 3 },
       { k: 'text', at: [a + Math.sign(b) * 0.6, 1.6], text: b > 0 ? `+${b}` : `−${-b}`, role: 'given', size: 22 }),
-    widget: ({ a, lo, hi }) => ({ k: 'value', min: lo, max: hi, step: 1, start: a, display: 'numberline' }),
+    // the ? waits at the left end, never on the given start dot (so "where you start" and "your guess" never share a spot)
+    widget: ({ lo, hi }) => ({ k: 'value', min: lo, max: hi, step: 1, start: lo, display: 'numberline' }),
     truth: ({ a, b }) => a + b,
     reveal: ({ a, b }) => [...hop(a, a + b, 'truth'), truthPoint([a + b, 0], n(a + b))],
     hints: ({ a, b }) => [
@@ -105,7 +106,7 @@ const mirror = defineProbe<{ x: number }, number>({
   id: 'arith.negative/mirror', concept: 'arith.negative', pattern: 'place-point', prompt: 'Place its opposite.', difficulty: 1,
   generate: (r) => ({ x: r.sign() * r.int(2, 9) }),
   scene: ({ x }) => lineScene(-10, 10, { k: 'point', at: [x, 0], role: 'given', size: 8, label: n(x) }, { k: 'text', at: [0, 1.7], text: `−(${n(x)})`, size: 22 }),
-  widget: ({ x }) => ({ k: 'value', min: -10, max: 10, step: 1, display: 'numberline', start: x }),
+  widget: () => ({ k: 'value', min: -10, max: 10, step: 1, display: 'numberline', start: 0 }), // not on the given dot (|x| ≥ 2)
   truth: ({ x }) => -x,
   reveal: ({ x }) => [truthPoint([-x, 0], n(-x)), { k: 'interval', a: Math.min(x, -x), b: Math.max(x, -x), y: 0.8, role: 'truth' }],
   hints: ({ x }) => [

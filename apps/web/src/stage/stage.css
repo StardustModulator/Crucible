@@ -7,7 +7,11 @@
 .stage2d.compact { pointer-events: none; }
 .stage3d { width: 100%; height: 100%; background: #fff; }
 .stage3d.compact { pointer-events: none; }
-.stage3d.loading { background: var(--bg-2); }
+.stage3d.loading { background: var(--bg-2); position: relative; }
+/* 3D loading: until three.js is in and the first frame is drawn (Check waits too) */
+.loading3d { position: absolute; inset: 0; display: flex; gap: 10px; align-items: center; justify-content: center; background: var(--bg-2); font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); z-index: 1; }
+.loading3d .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--silver-2); border-top-color: var(--cardinal); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .stage2d .gridline { stroke: #eeeeea; stroke-width: 1; }
 .stage2d .axis { stroke: var(--silver-2); stroke-width: 1.4; }
@@ -58,6 +62,31 @@
 .stage2d .qmark circle { fill: var(--cardinal); }
 .stage2d .qmark text { fill: #fff; font: 700 14px var(--display); }
 .stage2d .sketchpad { fill: transparent; cursor: crosshair; }
+.stage2d .turn-cue { opacity: .75; }
+
+/* ghost hand: a one-shot cursor showing the move the first time a widget kind appears */
+.stage2d .ghost2d .ghost-arrow { fill: #fff; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+.stage2d .ghost2d .ghost-knob { fill: none; stroke: var(--cardinal); stroke-width: 2.5; stroke-dasharray: 4 3; }
+.ghost-cursor { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 3; opacity: 0; overflow: visible;
+  animation: ghostTap 1.5s ease-in-out .3s 2 both; }
+.ghost-cursor path { fill: #fff; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+.ghost-cursor.drag { top: 60%; animation-name: ghostDrag; animation-duration: 2.4s; }
+.w-pick .ghost-cursor { animation-name: ghostTapHalf; animation-duration: 2.6s; }
+@keyframes ghostTap {
+  0% { opacity: 0; transform: translate(26px, 26px); } 25% { opacity: 1; }
+  45% { transform: translate(0, 0) scale(1); } 55% { transform: translate(0, 0) scale(.78); } 65% { transform: translate(0, 0) scale(1); }
+  85% { opacity: 1; } 100% { opacity: 0; transform: translate(0, 0); } }
+@keyframes ghostTapHalf {
+  0% { opacity: 0; transform: translate(26px, 26px); } 12% { opacity: 1; }
+  24% { transform: translate(0, 0) scale(1); } 30% { transform: translate(0, 0) scale(.78); } 36% { transform: translate(0, 0) scale(1); }
+  44% { opacity: 1; } 50%, 100% { opacity: 0; transform: translate(0, 0); } }
+@keyframes ghostDrag {
+  0% { opacity: 0; transform: translate(20px, 26px); } 15% { opacity: 1; }
+  30% { transform: translate(0, 0) scale(1); } 38% { transform: translate(0, 0) scale(.85); }
+  80% { opacity: 1; transform: translate(90px, 0) scale(.85); } 100% { opacity: 0; transform: translate(90px, 0); } }
+@media (prefers-reduced-motion: reduce) { .ghost-cursor { animation: none; opacity: .9; } }
+.hand3 { margin: 4px 0 0 4px; display: inline-block; }
+.hand3 .ghost-cursor { position: static; }
 
 /* 3D labels */
 .lbl3 { font: 600 13px var(--sans); color: var(--r-given); background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 3px; white-space: pre; margin: -24px 0 0 8px; display: inline-block; }
@@ -66,7 +95,8 @@
 
 /* DOM widgets */
 .w-slider { display: grid; grid-template-columns: auto 1fr auto 88px; gap: 14px; align-items: center; }
-.w-slider input[type=range] { width: 100%; accent-color: var(--cardinal); height: 28px; cursor: pointer; }
+.w-track { position: relative; display: block; }
+.w-slider input[type=range] { width: 100%; accent-color: var(--cardinal); height: 28px; cursor: pointer; display: block; }
 .w-end { font: 500 12px var(--mono); color: var(--muted); }
 .w-readout { font: 700 24px var(--display); letter-spacing: -0.02em; text-align: center; color: var(--cardinal); }
 .w-readout.big { font-size: 40px; min-width: 90px; }
@@ -84,6 +114,10 @@
 .w-key { position: absolute; left: 8px; top: 6px; font: 600 12px var(--mono); color: var(--muted); z-index: 1; }
 .w-card.on .w-key { color: var(--cardinal); }
 .w-mini { position: absolute; inset: 0; }
+.w-pick { display: grid; gap: 6px; }
+.w-multi { color: var(--cardinal); }
+.w-box { display: inline-grid; place-items: center; width: 13px; height: 13px; margin-right: 6px; vertical-align: -2px; border: 1.5px solid var(--silver); border-radius: 2px; font-size: 10px; line-height: 1; background: #fff; }
+.w-box.on { background: var(--cardinal); border-color: var(--cardinal); color: #fff; }
 .w-choice.tall .w-card { height: 260px; }
 .w-order { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 8px; max-width: 460px; }
 .w-tile { display: grid; grid-template-columns: 28px 1fr 36px 36px; gap: 8px; align-items: center; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
@@ -98,6 +132,8 @@
 .w-turn.ax-x b { color: var(--r-x); } .w-turn.ax-y b { color: var(--r-y); } .w-turn.ax-z b { color: var(--r-z); }
 .w-turn button { width: 34px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 17px; cursor: pointer; }
 .w-turn button:hover:not(:disabled) { border-color: var(--ink); }
+.w-turn button, .w-step, .w-tile button { position: relative; }
+.w-turns.untouched .w-turn { border-color: var(--cardinal); }
 
 .stage3d { position: relative; }
 .labels3 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

@@ -194,7 +194,9 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
   - Each session opens with the reviews that are due (`dueReviews`: due cards of learned or mastered concepts, the same count Home shows).
   - A due card of a concept with a probe never tried brings that probe instead, so reviews rotate through every probe.
 - **Decay propagation:** if a review fails, one card of each direct dependent comes due at once, for an early check (unless that dependent was checked in the last day). If a prerequisite slips, the system notices before you build on it.
-- **Session shape:** an endless queue you can stop at any time. After the opening reviews, reviews are interleaved with new learning in book order: one every 3 new tasks while fewer than 5 are due, every 2 up to 9, every task up to 19, and from 20 due new material pauses until the backlog is down.
+- **Session shape:** a queue you can stop at any time, with a soft goal of 20 tasks. At the goal (or on *End session*) a recap shows the ideas learned this session, reviews done, answers shown and tomorrow's reviews; *Keep going* sets the next goal 20 tasks on, back on the task left open (its tries and hints kept).
+  *Practise* on one concept (from the Map or the Shelf) opens with a short run on its probes (each twice, 2–8 tasks: unsolved first, then in rotation), then the planner takes over. A locked concept is never practised by URL: it shows what it needs and where to start.
+  After the opening reviews, reviews are interleaved with new learning in book order: one every 3 new tasks while fewer than 5 are due, every 2 up to 9, every task up to 19, and from 20 due new material pauses until the backlog is down.
   The probe just tried never comes straight back.
 - **Warm-up (H5):** the detour goes to the weakest prerequisite (slipping, then learned, then mastered), the first listed on a tie.
 
@@ -206,7 +208,7 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
 2. **Map.** The concept graph as the home screen.
    - **Layout:** layered top-down, from Arithmetic up to Nonholonomic.
    - **Node states:** locked (faint), frontier (cardinal outline), learned, mastered (solid black), soon (dashed), revealed ≥ 3 times (flag).
-   - **Navigation:** zoom by layer. Clicking a node opens its probes, and hovering it highlights its full prerequisite chain.
+   - **Navigation:** opens readable (labels about 10 px), centred on the learner's next concept; *Next up* returns there and *Fit all* shows the whole map. Scroll zooms. Clicking a node opens its probes, and hovering it highlights its full prerequisite chain.
    - **Today:** one primary button, "Today's session".
 3. **Probe stage**, the main screen.
    - **Top:** the prompt (≤ 8 words) and a progress strip.

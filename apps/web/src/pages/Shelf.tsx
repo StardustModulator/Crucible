@@ -43,7 +43,7 @@ export function Shelf() {
           <div className="eyebrow">{groupTitle(g)} · {groups.get(g)!.length}</div>
           <div className="cards">
             {groups.get(g)!.map((c) => (
-              <article key={c.id} className={`idea-card ${L.states.get(c.id)?.status}`}>
+              <article key={c.id} className={`idea-card ${L.states.get(c.id)?.status}${L.states.get(c.id)?.slipping ? ' slipping' : ''}`}>
                 <h3>{htmlRich(c.title)}</h3>
                 <p>{htmlRich(c.gist)}</p>
                 <footer>

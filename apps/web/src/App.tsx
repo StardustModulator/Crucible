@@ -1,5 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { solvedProbes, type Task } from '@crucible/engine';
 import { byId as probeById, ALL as ALL_PROBES } from '@crucible/probes';
 import { ConceptMap } from './ConceptMap.tsx';
 import { ConceptPanel } from './ConceptPanel.tsx';
@@ -10,7 +9,9 @@ import { Home } from './pages/Home.tsx';
 import { Progress } from './pages/Progress.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { Shelf } from './pages/Shelf.tsx';
-import { useLearner, loadLearner, probesOf, getLearner, streak } from './store/learner.ts';
+import { Locked } from './learn/Locked.tsx';
+import { homeConcept } from './mapView.ts';
+import { useLearner, loadLearner, probesOf, streak, orderOf } from './store/learner.ts';
 
 // Dev-only: the list of probe ids, for the browser play-through (scripts/playthrough.mjs).
 if (import.meta.env.DEV) (window as unknown as { __probeIds?: string[] }).__probeIds = ALL_PROBES.map((p) => p.id);
@@ -30,13 +31,6 @@ function useRoute(): string[] {
   const [r, setR] = useState(read);
   useEffect(() => { const f = () => setR(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   return r;
-}
-
-/** A practice task for one concept: an unsolved probe first. */
-function practiceTask(concept: string): Task | null {
-  const ids = probesOf(concept); if (!ids.length) return null;
-  const solved = solvedProbes(getLearner().attempts);   // the same count as the panel's checkmarks
-  return { probe: ids.find((p) => !solved.has(p)) ?? ids[Math.floor(Math.random() * ids.length)]!, concept, kind: 'new' };
 }
 
 export function App() {
@@ -59,10 +53,14 @@ export function App() {
   let body: React.ReactNode;
   switch (page) {
     case 'learn': body = <Session key="learn" />; break;
-    case 'practice': { // #/practice/<concept>[/<probe-name>]
-      const one = arg && route[2] ? `${arg}/${route[2]}` : null;
-      const t = arg && byId.has(arg) ? (one && probeById.has(one) ? { probe: one, concept: arg, kind: 'new' as const } : practiceTask(arg)) : null;
-      body = t ? <Session key={`p-${arg}-${route[2] ?? ''}`} start={t} /> : <Missing />; break;
+    case 'practice': { // #/practice/<concept>[/<probe-name>]: a short run on that concept, then the planner
+      const c = arg && byId.has(arg) && probesOf(arg).length ? arg : null;
+      const one = c && route[2] && probeById.has(`${c}/${route[2]}`) ? `${c}/${route[2]}` : undefined;
+      body = !c ? <Missing />
+        : !L.ready ? <div className="center-note eyebrow">Loading…</div>
+        : L.states.get(c)?.status === 'locked' ? <Locked id={c} />   // prerequisites first: never practised by URL
+        : <Session key={`p-${c}-${route[2] ?? ''}`} focus={{ concept: c, probe: one }} />;
+      break;
     }
     case 'probe': { // preview one probe with a fixed seed (no progress is saved)
       const pid = `${arg}/${route[2] ?? ''}`, p = probeById.get(pid), seed = Number(route[3] ?? 1);
@@ -71,7 +69,7 @@ export function App() {
     }
     case 'map': case 'c': {
       const sel = arg && byId.has(arg) ? arg : null;
-      body = <div className="body"><ConceptMap selected={sel} states={L.states} onSelect={(id) => { location.hash = id ? `#/map/${id}` : '#/map'; }} /><ConceptPanel id={sel} onSelect={(id) => { location.hash = `#/map/${id}`; }} /></div>;
+      body = <div className="body"><ConceptMap selected={sel} states={L.states} home={L.ready ? homeConcept(L.states, L.attempts, orderOf, (id) => probesOf(id).length > 0) : undefined} onSelect={(id) => { location.hash = id ? `#/map/${id}` : '#/map'; }} /><ConceptPanel id={sel} onSelect={(id) => { location.hash = `#/map/${id}`; }} /></div>;
       break;
     }
     case 'progress': body = <Progress />; break;
@@ -100,8 +98,8 @@ export function App() {
             if (hit) location.hash = `#/map/${hit.id}`;
           }} />}
         <div className="stats">
-          <span title="Days in a row"><b>{streak(L.attempts)}</b>day streak</span>
-          <span><b>{learned}</b>/ {concepts.length} learned</span>
+          <span title="Days in a row"><b>{L.ready ? streak(L.attempts) : '—'}</b>day streak</span>
+          <span><b>{L.ready ? learned : '—'}</b>/ {concepts.length} learned</span>
         </div>
       </header>
       <main className={`main page-${page || 'home'}`}>{body}</main>
