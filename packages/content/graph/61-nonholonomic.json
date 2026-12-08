@@ -1704,7 +1704,7 @@
      ]
     }
    ],
-   "gist": "With (x, y) the rear-axle middle, θ the heading, φ the steering angle and l the axle gap, neither axle may slide sideways: sin θ ẋ − cos θ ẏ = 0 at the rear, and sin(θ + φ)ẋ − cos(θ + φ)ẏ − l cos φ θ̇ = 0 at the front.",
+   "gist": "With (x, y) the middle of the rear axle, θ the car's angle from the x-axis, φ the front wheel's steering angle from the body and l the distance between axles, neither axle may slide sideways: sin θ ẋ − cos θ ẏ = 0 at the rear, and sin(θ + φ)ẋ − cos(θ + φ)ẏ − l cos φ θ̇ = 0 at the front.",
    "probes": [
     "The car moves straight ahead with steering 30°; predict whether the front wheel is slipping.",
     "Drag a velocity for the rear axle; predict whether it breaks the rear no-slip rule."
@@ -1789,7 +1789,7 @@
      ]
     }
    ],
-   "gist": "For a unit ball on a flat plane, with q₁, q₂ the contact's latitude and longitude on the ball, (q₃, q₄) its spot on the plane and q₅ = ψ, the rolling rates give q̇ = (0, sec q₁, −sin q₅, −cos q₅, −tan q₁)u₁ + (−1, 0, −cos q₅, sin q₅, 0)u₂.",
+   "gist": "For a unit ball on a flat plane, with q₁, q₂ the contact's latitude and longitude on the ball, (q₃, q₄) its spot on the plane, q₅ = ψ the contact angle and the rolling rates u₁ = ω_x, u₂ = ω_y as inputs, q̇ = (0, sec q₁, −sin q₅, −cos q₅, −tan q₁)u₁ + (−1, 0, −cos q₅, sin q₅, 0)u₂.",
    "probes": [
     "Roll the ball along a square on the plate; predict whether it returns with the same face on top.",
     "Predict the speed of the contact over the ball's surface for u₁ = 1 near its equator."
@@ -2232,7 +2232,7 @@
      ]
     }
    ],
-   "gist": "The length of a Lie product counts the generators in it: l(gᵢ) = 1 and l([A, B]) = l(A) + l(B); a product of length i always lies in the filtration level Δⁱ.",
+   "gist": "The length of a Lie product counts the input fields gᵢ (its generators) in it, repeats included: l(gᵢ) = 1 and l([A, B]) = l(A) + l(B), so [g₁, [g₁, g₂]] has length 3.",
    "probes": [
     "Predict the length of [g₁, [g₂, [g₁, g₂]]].",
     "Pick all products of length 3 from a list."
@@ -2384,7 +2384,7 @@
      ]
     }
    ],
-   "gist": "Each of N trailers, hitched at distance dᵢ to the middle of the rear axle ahead, adds its heading θᵢ (θ₀ is the car's): N + 4 states, still two inputs, and θ̇ᵢ = (1/dᵢ) cos(θ₀ − θ₁)⋯cos(θ_{i−2} − θ_{i−1}) sin(θ_{i−1} − θᵢ) u₁.",
+   "gist": "Each of N trailers hooks onto the middle of the rear axle ahead, has its own axle dᵢ behind that hitch and adds its heading θᵢ (θ₀ is the car's): N + 4 states, still two inputs, and θ̇ᵢ = (1/dᵢ) cos(θ₀ − θ₁)⋯cos(θ_{i−2} − θ_{i−1}) sin(θ_{i−1} − θᵢ) u₁, with no cosines when i = 1.",
    "probes": [
     "Drive straight with the trailers bent; predict how the angles evolve.",
     "Predict the state dimension for a car with 3 trailers."

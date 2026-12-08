@@ -3043,7 +3043,7 @@
      ]
     }
    ],
-   "gist": "Two wrenches are equivalent if they do the same work in every motion. The wrench F_b at B's origin equals F_c = Adᵀ_(g_bc) F_b at C's origin (g_bc is C's pose relative to B): both parts are rotated into C's axes and a lever torque −p_bc × f_b is added.",
+   "gist": "Two wrenches are equivalent if they do the same work in every motion. The wrench F_b at B's origin equals F_c = Adᵀ_(g_bc) F_b at C's origin (g_bc is C's pose relative to B): a lever torque −p_bc × f_b is added to τ_b, then both parts are rotated into C's axes.",
    "probes": [
     "A force acts at contact frame B; draw the equivalent force and moment at object frame C.",
     "Pick the picture of F written at A's origin: the same arrows slid to A, or the arrows plus an extra moment.",
@@ -3333,7 +3333,7 @@
      ]
     }
    ],
-   "gist": "For screws with magnitudes M_1, M_2, pitches h_1, h_2, axes a shortest distance d apart and at angle α (measured about their common perpendicular), S_1 ⊙ S_2 = M_1M_2((h_1 + h_2)cos α − d sin α); it is zero exactly when they are reciprocal.",
+   "gist": "For screws with magnitudes M_1, M_2, pitches h_1, h_2, axes d apart at their closest, and α the angle from axis 1's direction to axis 2's about the common perpendicular from axis 1 to axis 2: S_1 ⊙ S_2 = M_1M_2((h_1 + h_2)cos α − d sin α), zero exactly when they are reciprocal.",
    "probes": [
     "Two skew screw axes are shown; set d and α.",
     "Slide α; sketch the reciprocal product for fixed d and pitches.",
@@ -3729,7 +3729,7 @@
      ]
     }
    ],
-   "gist": "Hybrid velocity ignores the fixed frame's position but not its turn, and the body frame's turn but not its position; it chains as V^h_ac = Ad_(−R_ab p_bc) V^h_ab + Ad_(R_ab) V^h_bc. A hybrid wrench is the force and moment about the body origin in fixed axes.",
+   "gist": "Hybrid velocity ignores the fixed frame's position but not its turn, and the body frame's turn but not its position; it chains as V^h_ac = Ad_(−R_ab p_bc) V^h_ab + Ad_(R_ab) V^h_bc (pure-shift and pure-turn adjoints). A hybrid wrench is the force and moment about the body origin in fixed axes.",
    "probes": [
     "Slide the fixed frame; pick whether V^h changes. Then turn it.",
     "Move the body frame's origin; draw the new V^h.",

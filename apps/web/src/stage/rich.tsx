@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 
 type Part = { t: string; k: 'n' | 'sub' | 'sup' };
 // _ takes a run of digits (q_1u → q₁u) or a letter-led run (g_ab → g with ab below); ^ takes one symbol (x^2y → x², then y).
-const RE = /_(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|\*|\p{Nd}+′*|[\p{Lu}\p{Ll}\p{Lt}\p{Lo}][\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd}\p{M}′]*)|\^(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|[^\s_^{}()]\p{M}*)/gu;
+const RE = /_(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|\*|\p{Nd}+′*|[\p{Lu}\p{Ll}\p{Lt}\p{Lo}][\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd}\p{M}′]*)|\^(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|[^\s_^{}(),.;:!?]\p{M}*)/gu;
 // Inside a group, a nested _x or ^x becomes Unicode sub/superscript characters (one level of real offset is enough).
 const SUB: Record<string, string> = Object.fromEntries([...'0123456789+−-=()aehijklmnoprstuvxβγρφχ'].map((c, i) => [c, [...'₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵦᵧᵨᵩᵪ'][i]!]));
 const SUP: Record<string, string> = Object.fromEntries([...'0123456789+−-=()niTk'].map((c, i) => [c, [...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ⁿⁱᵀᵏ'][i]!]));

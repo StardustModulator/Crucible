@@ -15,4 +15,5 @@ test('sub/superscript markup', () => {
   expect(h('e^(ε(A+B))')).toBe('e<sup>ε(A+B)</sup>');
   expect(h('Ad_((g1 g2)⁻¹)')).toBe('Ad<sub>(g1 g2)⁻¹</sub>');
   expect(h('g_{ab}^{-1}')).toBe('g<sub>ab</sub><sup>-1</sup>');
+  expect(h('(Rw)^, then')).toBe('(Rw)^, then');
 });
