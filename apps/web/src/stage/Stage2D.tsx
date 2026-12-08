@@ -41,6 +41,12 @@ export function Stage2D({ scene, overlays = [], widget, value, onChange, locked,
             <path d="M0,0 L10,5 L0,10 z" className={`fill-${r}`} />
           </marker>
         ))}
+        {/* heads for thick arrows: half the relative size, so a heavy shaft doesn't get a huge head */}
+        {ROLES.map((r) => (
+          <marker key={`s${r}`} id={`ahs-${r}`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" className={`fill-${r}`} />
+          </marker>
+        ))}
       </defs>
       <g>{scene.els.map((e, i) => <Element key={i} e={e} v={view} />)}</g>
       <g className="overlays">{overlays.map((e, i) => <Element key={`o${i}`} e={e} v={view} />)}</g>
@@ -87,7 +93,7 @@ function Element({ e, v }: { e: El2; v: View }) {
     case 'point': { const [x, y] = v.S(e.at); return <g opacity={op}><circle cx={x} cy={y} r={e.size ?? 6} className={cls(e, 'dot')} /><Label at={e.at} text={e.label} v={v} role={e.role} /></g>; }
     case 'dots': { const r = e.size ?? Math.min(18, Math.max(7, 0.15 * v.k)); /* size (px) wins; otherwise dots fill a 0.3-unit cell */ return <g opacity={op}>{e.pts.map((p, i) => { const [x, y] = v.S(p); return <circle key={i} cx={x} cy={y} r={r} className={cls(e, 'dot')} />; })}</g>; }
     case 'segment': { const [a, b] = [v.S(e.a), v.S(e.b)]; return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={e.width ?? 2} className={cls(e, 'stroke')} /><Label at={[(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]} text={e.label} v={v} role={e.role} /></g>; }
-    case 'arrow': { const [a, b] = [v.S(e.from), v.S(e.to)]; return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={e.width ?? 2.5} className={cls(e, 'stroke')} markerEnd={`url(#ah-${e.role ?? 'given'})`} /><Label at={e.to} text={e.label} v={v} role={e.role} /></g>; }
+    case 'arrow': { const [a, b] = [v.S(e.from), v.S(e.to)]; return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={e.width ?? 2.5} className={cls(e, 'stroke')} markerEnd={`url(#${(e.width ?? 2.5) > 4 ? 'ahs' : 'ah'}-${e.role ?? 'given'})`} /><Label at={e.to} text={e.label} v={v} role={e.role} /></g>; }
     case 'polyline': {
       const Tag = e.closed ? 'polygon' : 'polyline';
       return <g opacity={op}><Tag points={pts(v, e.pts)} className={cls(e, e.fill ? 'fillsoft stroke' : 'stroke')} fill={e.fill ? undefined : 'none'} strokeWidth={e.width ?? 2} /><Label at={e.pts[e.pts.length - 1] ?? [0, 0]} text={e.label} v={v} role={e.role} /></g>;
