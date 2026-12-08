@@ -104,8 +104,7 @@
    "layer": "physics",
    "prereqs": [
     "physics.torque",
-    "arith.ratio",
-    "calculus.chain-rule"
+    "arith.ratio"
    ],
    "book": [
     {
