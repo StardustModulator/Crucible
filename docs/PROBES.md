@@ -91,7 +91,7 @@ spins — then use `set-value` for the number once the picture is understood.
   body (shape in its own pose), arm (planar robot), curve `f(x)`, param `f(s)`, field, bar, interval,
   text, matrix. See `packages/engine/src/scene.ts`.
 - 3D: `scene3([...els], { distance, target, yaw, pitch })`, z up. floor, point3, segment3, arrow3,
-  path3, frame3 (4×4), box3, axis3, plane3, sphere3, arm3, text3 (`size` px, default 13; spaces are kept, so you can lay out a row of matrix entries).
+  path3, frame3 (4×4), box3, axis3, plane3, sphere3, arm3, text3 (`size` px, default 13; spaces are kept, so you can lay out a row of matrix entries). `arm3` honours `opacity` (ghost arms); `path3`/`axis3` take `width` (px); `axis3` is dashed unless `solid: true`; `sphere3` defaults to opacity 0.2, so pass `opacity: 1` for a solid ball.
 - Roles carry meaning everywhere: `given` black · `fixed` silver · `accent` violet (highlighted given things — forces, rates; never the learner's red) · `hint` amber ·
   `truth` blue · `x`/`y`/`z` axis colours. Never use `truth` before the reveal.
 - Math helpers: `@crucible/math` (vectors, matrices, `expSO3`, `expTwist`, `adjoint`, `poe`,

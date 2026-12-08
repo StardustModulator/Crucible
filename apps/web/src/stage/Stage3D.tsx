@@ -107,9 +107,9 @@ function Element3({ e }: { e: El3 }) {
     case 'point3': return <mesh position={V(e.at)}><sphereGeometry args={[e.size ?? 0.07, 20, 20]} /><meshStandardMaterial color={c} transparent={transparent} opacity={op} /></mesh>;
     case 'segment3': return <Line points={[V(e.a), V(e.b)]} color={c} lineWidth={e.width ?? 2.5} dashed={e.dash} dashSize={0.08} gapSize={0.06} transparent={transparent} opacity={op} />;
     case 'arrow3': return <Arrow3 from={e.from} to={e.to} color={c} width={e.width} dashed={e.dash} />;
-    case 'path3': return <Line points={[...e.pts, ...(e.closed && e.pts.length ? [e.pts[0]!] : [])].map(V)} color={c} lineWidth={2.5} dashed={e.dash} transparent={transparent} opacity={op} />;
+    case 'path3': return <Line points={[...e.pts, ...(e.closed && e.pts.length ? [e.pts[0]!] : [])].map(V)} color={c} lineWidth={e.width ?? 2.5} dashed={e.dash} transparent={transparent} opacity={op} />;
     case 'frame3': return <Frame3 g={e.g} len={e.len} role={e.role} label={e.label} dashed={e.dash} />;
-    case 'axis3': { const L = e.length ?? 4, u = normalize(e.dir); return <Line points={[V(add(e.point, scale(u, -L / 2)) as unknown as V3), V(add(e.point, scale(u, L / 2)) as unknown as V3)]} color={c} lineWidth={1.5} dashed dashSize={0.12} gapSize={0.08} />; }
+    case 'axis3': { const L = e.length ?? 4, u = normalize(e.dir); return <Line points={[V(add(e.point, scale(u, -L / 2)) as unknown as V3), V(add(e.point, scale(u, L / 2)) as unknown as V3)]} color={c} lineWidth={e.width ?? 1.5} dashed={!e.solid} dashSize={0.12} gapSize={0.08} transparent={transparent} opacity={op} />; }
     case 'box3': {
       const m = new Matrix4().set(e.g[0]![0]!, e.g[0]![1]!, e.g[0]![2]!, e.g[0]![3]!, e.g[1]![0]!, e.g[1]![1]!, e.g[1]![2]!, e.g[1]![3]!, e.g[2]![0]!, e.g[2]![1]!, e.g[2]![2]!, e.g[2]![3]!, 0, 0, 0, 1);
       return <mesh matrixAutoUpdate={false} matrix={m}><boxGeometry args={[e.half[0] * 2, e.half[1] * 2, e.half[2] * 2]} /><meshStandardMaterial color={c} transparent opacity={e.opacity ?? 0.35} /></mesh>;
@@ -119,16 +119,16 @@ function Element3({ e }: { e: El3 }) {
       return <mesh position={V(e.point)} quaternion={q}><planeGeometry args={[e.size ?? 3, e.size ?? 3]} /><meshStandardMaterial color={c} transparent opacity={e.opacity ?? 0.18} side={2} /></mesh>;
     }
     case 'sphere3': return <mesh position={V(e.c)}><sphereGeometry args={[e.r, 32, 32]} /><meshStandardMaterial color={c} transparent opacity={e.opacity ?? 0.2} /></mesh>;
-    case 'arm3': return <group>{e.joints.slice(1).map((p, i) => <Link3 key={i} a={e.joints[i]!} b={p} r={(e.width ?? 0.08)} color={c} />)}{e.joints.map((p, i) => <mesh key={`j${i}`} position={V(p)}><sphereGeometry args={[(e.width ?? 0.08) * 1.25, 20, 20]} /><meshStandardMaterial color={i === e.joints.length - 1 ? col('accent') : '#dd7a1f'} /></mesh>)}</group>;
+    case 'arm3': return <group>{e.joints.slice(1).map((p, i) => <Link3 key={i} a={e.joints[i]!} b={p} r={(e.width ?? 0.08)} color={c} op={op} />)}{e.joints.map((p, i) => <mesh key={`j${i}`} position={V(p)}><sphereGeometry args={[(e.width ?? 0.08) * 1.25, 20, 20]} /><meshStandardMaterial color={i === e.joints.length - 1 ? col('accent') : '#dd7a1f'} transparent={op < 1} opacity={op} /></mesh>)}</group>;
     case 'text3': return null;
   }
 }
 
-function Link3({ a, b, r, color }: { a: V3; b: V3; r: number; color: string }) {
+function Link3({ a, b, r, color, op = 1 }: { a: V3; b: V3; r: number; color: string; op?: number }) {
   const d = sub(b, a), L = norm(d);
   if (L < 1e-9) return null;
   const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), V(normalize(d) as unknown as V3));
-  return <mesh position={V(add(a, scale(d, 0.5)) as unknown as V3)} quaternion={q}><cylinderGeometry args={[r, r, L, 16]} /><meshStandardMaterial color={color} /></mesh>;
+  return <mesh position={V(add(a, scale(d, 0.5)) as unknown as V3)} quaternion={q}><cylinderGeometry args={[r, r, L, 16]} /><meshStandardMaterial color={color} transparent={op < 1} opacity={op} /></mesh>;
 }
 
 /** 3D prediction widgets driven by an on-screen gizmo. */

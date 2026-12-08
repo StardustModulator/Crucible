@@ -41,10 +41,10 @@ export type El3 =
   | ({ k: 'point3'; at: V3; size?: number } & Base)
   | ({ k: 'segment3'; a: V3; b: V3; width?: number } & Base)
   | ({ k: 'arrow3'; from: V3; to: V3; width?: number } & Base)
-  | ({ k: 'path3'; pts: readonly V3[]; closed?: boolean } & Base)
+  | ({ k: 'path3'; pts: readonly V3[]; closed?: boolean; width?: number } & Base) // width in px (default 2.5)
   | ({ k: 'frame3'; g: Mat; len?: number } & Base)                    // 4×4 homogeneous pose
   | ({ k: 'box3'; g: Mat; half: V3 } & Base)
-  | ({ k: 'axis3'; point: V3; dir: V3; length?: number } & Base)      // an infinite-looking line (joint/screw axis)
+  | ({ k: 'axis3'; point: V3; dir: V3; length?: number; width?: number; solid?: boolean } & Base)      // an infinite-looking line (joint/screw axis); dashed unless solid
   | ({ k: 'plane3'; point: V3; normal: V3; size?: number } & Base)
   | ({ k: 'sphere3'; c: V3; r: number } & Base)
   | ({ k: 'arm3'; joints: readonly V3[]; width?: number } & Base)
