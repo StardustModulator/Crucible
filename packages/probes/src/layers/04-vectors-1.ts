@@ -65,6 +65,17 @@ const lattice = (u: V2, v: V2, k = 4, role: Role = 'hint'): El2[] => {
 };
 const angOf = (v: readonly number[]) => Math.atan2(v[1]!, v[0]!);
 /** A spot 0.65 off the point m, square to d, on the side farther from `avoid` (another label's centre). */
+/** Where a short word next to point c sits clearest of the given segments, inside |x| ≤ xm, |y| ≤ ym
+ *  (two rings of 8 spots round c; text is wide, so horizontal gaps count for half). */
+const freeSpot = (c: V2, segs: readonly (readonly [V2, V2])[], xm: number, ym: number): V2 => {
+  const gap = (q: V2, a: V2, b: V2) => {
+    const d = [b[0] - a[0], b[1] - a[1]], L = d[0]! * d[0]! + d[1]! * d[1]!, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * d[0]! + (q[1] - a[1]) * d[1]!) / L)) : 0;
+    return Math.hypot(0.5 * (q[0] - a[0] - t * d[0]!), q[1] - a[1] - t * d[1]!);
+  };
+  const spots = [1, 0.6].flatMap((r) => Array.from({ length: 8 }, (_, k): V2 => [c[0] + r * Math.cos(k * PI / 4), c[1] + 0.68 * r * Math.sin(k * PI / 4)]))
+    .filter((q) => Math.abs(q[0]) <= xm && Math.abs(q[1]) <= ym);
+  return spots.reduce((best, q) => (Math.min(...segs.map(([a, b]) => gap(q, a, b))) > Math.min(...segs.map(([a, b]) => gap(best, a, b))) ? q : best), spots[0] ?? c);
+};
 const awayFrom = (m: V2, d: readonly number[], avoid: V2): V2 => {
   const nn = perp2(normalize(d)), p: V2 = [m[0] + 0.65 * nn[0], m[1] + 0.65 * nn[1]], q: V2 = [m[0] - 0.65 * nn[0], m[1] - 0.65 * nn[1]];
   return dist(p, avoid) >= dist(q, avoid) ? p : q;
@@ -446,11 +457,12 @@ const compStep = defineProbe<CompI, number>({
   },
   hints: ({ v, Tl, ax }) => {
     const e: V2 = ax ? [Tl[0], Tl[1] + v[1]] : [Tl[0] + v[0], Tl[1]];
-    const d = Math.sign(v[ax]), word = ax ? (d > 0 ? 'up: +' : 'down: −') : (d > 0 ? 'right: +' : 'left: −');
+    const d = Math.sign(v[ax]), word = ax ? (d > 0 ? 'up: +' : 'down: −') : (d > 0 ? 'right: +' : 'left: −'), nt = P2(add(Tl, ax ? [0, d * 0.5] : [d * 0.5, 0]));
     const lo = v[ax] - 1 - (Math.abs(v[ax]) % 2);
     return [
       [ring(Tl), ring(P2(add(Tl, v)))],
-      [nudge(Tl, P2(add(Tl, ax ? [0, d * 0.5] : [d * 0.5, 0])), word)],
+      // the word goes in the clearest spot round the tail, off v's line and off the nudge
+      [nudge(Tl, nt), note(freeSpot(Tl, [[Tl, P2(add(Tl, v))], [Tl, nt]], 5.5, 4.3), word, 13)],
       [note([0, -4.0], `${n(lo)} to ${n(lo + 3)}`, 15)],
       [seg(Tl, e, 'hint', true, 2.5)],
     ];
@@ -799,12 +811,12 @@ const dotSketch = defineProbe<DsI, number[]>({
   // each matched to its point on the curve; at 0° v lies along u and the curve tops out at ‖u‖‖v‖
   reveal: ({ L1, L2 }) => {
     const m = YS * L1 * L2, l = 0.6 * L2, D = DS_D, c55 = Math.cos(55 * DEG), tip = P2(add(D, scale(dir(55), l)));
-    const sh = (s: number): El2 => seg([D[0], D[1] - 0.13], [D[0] + s, D[1] - 0.13], 'truth', false, 5);
+    const sh = (s: number, y = 0.13): El2 => seg([D[0], D[1] - y], [D[0] + s, D[1] - y], 'truth', false, 5);
     return [
       { k: 'curve', f: (x) => m * Math.cos(x * 45 * DEG), from: 0, to: 8, role: 'truth', width: 3 },
       seg(tip, [tip[0], D[1]], 'truth', true, 1.5), sh(l * c55), truthText([D[0] + (l * c55) / 2, D[1] - 0.42], 'shadow', 12),
       arr(D, [D[0], D[1] + l], 'truth', '90°', 2), dot2(D, 'truth', undefined, 5),
-      arr(D, [D[0] - l, D[1]], 'truth', '180°', 2), sh(-l),
+      arr(D, [D[0] - l, D[1]], 'truth', '180°', 2), sh(-l, 0.3),
       truthPoint([0, m], `${n(L1)}·${n(L2)}`), truthPoint([55 / 45, m * c55], '55°'), truthPoint([2, 0], '0'), truthPoint([4, -m], `−${n(L1)}·${n(L2)}`),
     ];
   },

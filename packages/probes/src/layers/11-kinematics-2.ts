@@ -640,33 +640,44 @@ P.push(defineProbe<{ a: number; b: number; d: number }, Mat>({
 
 // ═════════════ kinematics.elbow-ik ═════════════
 const EIK = { l1: 3, l2: 2.5 };
+/** The two-link arm bent by `bend` (degrees, 0 = straight) with its tip on the ray S → angle `beta`, elbow on the left. */
+const eikArm = (bend: number, beta: number): V2[] => {
+  const d = Math.hypot(EIK.l1 + EIK.l2 * Math.cos(bend * DEG), EIK.l2 * Math.sin(bend * DEG));
+  const al = Math.acos(Math.max(-1, Math.min(1, (EIK.l1 ** 2 + d * d - EIK.l2 ** 2) / (2 * EIK.l1 * Math.max(d, 1e-6)))));
+  return [[0, 0], pol(EIK.l1, beta + al), pol(d, beta)];
+};
+const eikReach = (bend: number) => Math.hypot(EIK.l1 + EIK.l2 * Math.cos(bend * DEG), EIK.l2 * Math.sin(bend * DEG));
 P.push(defineProbe<{ th: number; beta: number }, number>({
   id: 'kinematics.elbow-ik/elbow-bend', concept: 'kinematics.elbow-ik', pattern: 'set-value', prompt: 'How far must the elbow bend?', difficulty: 3,
   generate: (r) => ({ th: r.pick([30, 45, 60, 75, 90, 105, 120, 135, 150]), beta: r.pick([10, 20, 30, 40]) * DEG }),
   scene: ({ th, beta }) => {
-    const rr = Math.hypot(EIK.l1 + EIK.l2 * Math.cos(th * DEG), EIK.l2 * Math.sin(th * DEG)), W = pol(rr, beta);
+    const rr = eikReach(th), W = pol(rr, beta);
     return scene2([-6.5, -2.2, 8.5, 5.6], grid(1, 1), ...groundPivot([0, 0]), dot([0, 0], 'given', 7), txt([-0.5, 0.4], 'S', 18),
-      dot(W, 'accent', 9), txt(ad(W, [0.55, 0.3]), 'W', 18, 'accent'), seg([0, 0], W, 'accent', 2, true), txt(ad(mid([0, 0], W), pol(0.6, beta + PI / 2)), `‖SW‖ = ${n(rr)}`, 16, 'accent'),
+      dot(W, 'accent', 9), txt(ad(W, [0.55, 0.3]), 'W', 18, 'accent'), seg([0, 0], W, 'accent', 2, true), txt(ad(mid([0, 0], W), pol(0.6, beta - PI / 2)), `‖SW‖ = ${n(rr)}`, 16, 'accent'),
       ...lenBar([-6, 4.6], EIK.l1, `upper ${EIK.l1}`, 'given', 15), ...lenBar([-6, 3.5], EIK.l2, `fore ${EIK.l2}`, 'given', 15),
       txt([-4.3, 2.3], 'bend 0° = straight', 14, 'fixed'));
   },
   widget: () => ({ k: 'value', min: 0, max: 180, step: 5, display: 'slider' }),
   truth: ({ th }) => th,
   tolerance: 5,
+  // the arm bent by the slider value, tip kept on the line S → W: it reaches W only at the right bend
+  live: ({ beta }, v) => { const A = eikArm(v, beta); return [armEl(A, 'pred', 7, 0.8), txt([6.3, -1.3], `your reach ${n(eikReach(v), 1)}`, 15, 'pred')]; },
   reveal: ({ th, beta }) => {
-    const rr = Math.hypot(EIK.l1 + EIK.l2 * Math.cos(th * DEG), EIK.l2 * Math.sin(th * DEG)), W = pol(rr, beta), E = elbowOf([0, 0], EIK.l1, EIK.l2, W, 1)!;
-    return [armEl([[0, 0], E, W], 'truth', 11), truthText(ad(E, [0, 0.7]), `bend ${th}°`, 18)];
+    const W = pol(eikReach(th), beta), E = elbowOf([0, 0], EIK.l1, EIK.l2, W, 1)!, aE = ang(E), aF = ang(df(W, E)), dA = wrap(aF - aE);
+    return [armEl([[0, 0], E, W], 'truth', 11), seg(E, ad(E, pol(1.4, aE)), 'truth', 1.5, true), arcEl(E, 0.8, aE, aE + dA, 'truth'), truthText(ad(E, pol(1.3, aE + dA / 2 + (dA < 0 ? 0.2 : -0.2))), `bend ${th}°`, 16)];
   },
   hints: ({ th, beta }) => {
-    const rr = Math.hypot(EIK.l1 + EIK.l2 * Math.cos(th * DEG), EIK.l2 * Math.sin(th * DEG)), W = pol(rr, beta);
+    // an off-centre bracket, so its middle is not the answer
+    const a = [10, 15, 25, 30][(th / 5 + Math.round(beta / DEG / 10)) % 4]!;
+    const W = pol(eikReach(th), beta), lo = Math.max(0, th - a), hi = Math.min(180, th + 40 - a);
     return [
-      [box(ad(mid([0, 0], W), pol(0.6, beta + PI / 2)), 2.6, 0.6)],
+      [box(ad(mid([0, 0], W), pol(0.6, beta - PI / 2)), 2.6, 0.6)],
       [note([4.5, 4.8], 'closer W: more bend', 15)],
-      [note([4.5, 4.1], `${n(EIK.l1 - EIK.l2)} → 180° · ${n(EIK.l1 + EIK.l2)} → 0°`, 15)],
-      [circ([0, 0], EIK.l1, 'hint', true), circ(W, EIK.l2, 'hint', true), note([4.5, 3.4], 'elbow on both', 15)],
+      [armEl(eikArm(lo, beta), 'hint', 4, 0.7), txt(ad(eikArm(lo, beta)[1]!, [0, 0.45]), `${lo}°`, 14, 'hint'), armEl(eikArm(hi, beta), 'hint', 4, 0.7), txt(ad(eikArm(hi, beta)[1]!, [0, 0.45]), `${hi}°`, 14, 'hint')],
+      [circ([0, 0], EIK.l1, 'hint', true), circ(W, EIK.l2, 'hint', true), note([4.5, 4.1], 'elbow on both', 15)],
     ];
   },
-  misconceptions: [{ test: (v, { th }) => Math.abs(v - (180 - th)) <= 5 && th !== 90, hint: () => [note([4.5, 2.7], 'measure from straight', 15)] }],
+  misconceptions: [{ test: (v, { th }) => Math.abs(v - (180 - th)) <= 5 && th !== 90, hint: () => [note([4.5, 3.4], 'measure from straight', 15)] }],
 }));
 
 P.push(defineProbe<{ W: V2; side: 1 | -1 }, V2>({
@@ -692,24 +703,60 @@ P.push(defineProbe<{ W: V2; side: 1 | -1 }, V2>({
   misconceptions: [{ test: (p, { W, side }) => d2(p, circX([0, 0], EIK.l1, W, EIK.l2)[side === 1 ? 0 : 1]!) < 0.3, hint: () => [note([5, -2.0], 'already drawn', 15)] }],
 }));
 
-P.push(defineProbe<{ pose: boolean }, number>({
-  id: 'kinematics.elbow-ik/count-solutions', concept: 'kinematics.elbow-ik', pattern: 'count', prompt: 'At most how many joint solutions?', difficulty: 3,
-  generate: (r) => ({ pose: r() < 0.6 }),
-  scene: ({ pose }) => scene2([-4.6, -0.9, 10, 6.4], ...sixArm(), seg([0, -0.3], [0, 4.6], 'accent', 1.5, true),
-    pose ? { k: 'frame', pose: { t: -0.65, x: SIX[6]![0], y: SIX[6]![1] }, role: 'accent', len: 0.9 } : dot(SIX[4]!, 'accent', 9),
-    txt([-2.3, 5.6], pose ? 'reach: full pose' : 'reach: wrist point', 20), txt([-2.3, 4.8], 'elbow arm, 6 joints', 14, 'fixed')),
+// The elbow arm in its own vertical plane: base axis at x = 0, shoulder S on it, spherical wrist at W.
+const CS = { S: [0, 1.8] as V2, l1: 2.6, l2: 2.2 };
+interface CSol { pose: boolean; edge: boolean; psi: number; d: number; phi: number }
+const csW = ({ psi, d }: CSol): V2 => ad(CS.S, pol(d, psi));
+/** Elbow positions for wrist W: two when W is strictly inside the reach, one when the arm is stretched. */
+const csElbows = (c: CSol): V2[] => (c.edge ? [ad(CS.S, pol(CS.l1, c.psi))] : circX(CS.S, CS.l1, csW(c), CS.l2));
+/** Of eight compass directions, the one farthest (in angle) from every direction in `taken`. */
+const freeDir = (taken: number[]): number => {
+  let best = 0, bestGap = -1;
+  for (let k = 0; k < 8; k++) { const a = k * PI / 4, gap = Math.min(...taken.map((t) => Math.abs(wrap(a - t)))); if (gap > bestGap) { bestGap = gap; best = a; } }
+  return best;
+};
+const csTruth = (c: CSol) => csElbows(c).length * 2 * (c.pose ? 2 : 1);
+P.push(defineProbe<CSol, number>({
+  id: 'kinematics.elbow-ik/count-solutions', concept: 'kinematics.elbow-ik', pattern: 'count', prompt: 'How many joint solutions reach this?', difficulty: 3,
+  promptFor: ({ pose }) => (pose ? 'How many joint solutions reach this?' : 'How many θ₁θ₂θ₃ solutions reach W?'),
+  generate: (r) => {
+    const edge = r() < 0.4;
+    return { pose: r() < 0.5, edge, psi: r.pick([-25, -15, -5, 5, 15]) * DEG, d: edge ? CS.l1 + CS.l2 : r.pick([3.2, 3.6, 4.0]), phi: r.pick([-50, -30, 30, 50]) * DEG };
+  },
+  scene: (c) => {
+    const W = csW(c), E = csElbows(c)[0]!, T = ad(W, pol(0.9, c.psi + c.phi)), R = CS.l1 + CS.l2;
+    const wristRole: R2 = c.pose ? 'given' : 'fixed';
+    return scene2([-4.6, -0.9, 10, 6.6],
+      seg([0, -0.3], [0, 6.2], 'fixed', 1.5, true), txt([-0.9, 5.8], 'θ₁ axis', 14, 'fixed'),
+      arcEl(CS.S, R, -55 * DEG, 52 * DEG, 'fixed'), txt(ad(CS.S, pol(R + 0.5, 50 * DEG)), 'reach limit', 14, 'fixed'),
+      ...groundPivot([0, 0]), armEl([[0, 0], CS.S, E, W], 'given', 12),
+      circ(W, 0.24, wristRole), seg(W, T, wristRole, 5),
+      ...(c.pose ? [{ k: 'frame', pose: { t: c.psi + c.phi, x: T[0], y: T[1] }, role: 'accent', len: 0.8 } as El2, txt(ad(T, pol(0.75, c.psi + c.phi - 1.6)), 'target', 14, 'accent')]
+        : [dot(W, 'accent', 9), txt(ad(W, pol(0.65, freeDir([ang(df(E, W)), c.psi + c.phi]))), 'W', 18, 'accent'), txt(ad(T, pol(0.9, c.psi + c.phi)), 'wrist free', 13, 'fixed')]),
+      txt([-2.6, 4.6], c.pose ? 'reach: full pose' : 'reach: wrist point', 17), txt([-2.6, 3.9], 'elbow arm, 6 joints', 13, 'fixed'));
+  },
   widget: () => ({ k: 'count', max: 16, start: 0 }),
-  truth: ({ pose }) => (pose ? 8 : 4),
-  reveal: ({ pose }) => [truthText([6.8, 5.6], pose ? '2 × 2 × 2 = 8' : '2 × 2 = 4', 22)],
-  hints: ({ pose }) => [
-    [ring(SIX[2]!, 0.5), note([6.8, 5.6], 'elbow: up/down', 15)],
-    [note([6.8, 4.9], 'shoulder: front/back', 15)],
-    [note([6.8, 4.2], pose ? 'wrist: flip/no flip' : 'wrist not needed', 15)],
-    [note([6.8, 3.5], pose ? 'each choice doubles' : 'only θ₁ θ₂ θ₃', 15)],
-  ],
+  truth: (c) => csTruth(c),
+  reveal: (c) => {
+    const W = csW(c), es = csElbows(c), e = es.length;
+    return [...es.map((E) => armEl([CS.S, E, W], 'truth', 6, 0.8)), truthText([8.0, 5.8], c.pose ? `${e} × 2 × 2 = ${csTruth(c)}` : `${e} × 2 = ${csTruth(c)}`, 20),
+      truthText([8.0, 5.1], 'elbow × waist' + (c.pose ? ' × wrist' : ''), 14)];
+  },
+  hints: (c) => {
+    const W = csW(c), es = csElbows(c), e = es.length;
+    return [
+      [circ(CS.S, CS.l1, 'hint', true), circ(W, CS.l2, 'hint', true), ...es.map((E) => ring(E, 0.35)), ...es.slice(1).map((E) => armEl([CS.S, E, W], 'hint', 5, 0.7)), note([8.0, 5.8], 'elbow spots', 15)],
+      [...turnArrow([0, 5.0], 0.55, -PI * 0.9, PI * 0.6, 'hint'), note([8.0, 5.1], 'waist +180°: same W', 15)],
+      c.pose ? [...turnArrow(W, 0.6, c.psi - 2.2, c.psi + 1.8, 'hint'), note([8.0, 4.4], 'wrist can flip', 15)]
+        : [box(ad(W, pol(0.45, c.psi + c.phi)), 1.6, 1.1), note([8.0, 4.4], 'wrist not counted', 15)],
+      [note([8.0, 3.7], c.pose ? `elbow ${e} × waist 2 × wrist ?` : `elbow ${e} × waist ?`, 15)],
+    ];
+  },
   misconceptions: [
-    { test: (v) => v === 16, hint: () => [note([6.8, 2.8], 'spherical wrist: fewer', 14)] },
-    { test: (v) => v === 2, hint: () => [note([6.8, 2.8], 'shoulder flips too', 14)] },
+    { test: (v) => v === 16, hint: () => [note([8.0, 3.0], 'wrist axes meet', 14)] },
+    { test: (v, c) => c.edge && v === 2 * csTruth(c), hint: () => [note([8.0, 3.0], 'stretched: one elbow', 14)] },
+    { test: (v, c) => !c.pose && v === 2 * csTruth(c), hint: () => [note([8.0, 3.0], 'wrist joints free', 14)] },
+    { test: (v, c) => v * 2 === csTruth(c), hint: () => [note([8.0, 3.0], 'waist turns back too', 14)] },
   ],
 }));
 
@@ -1790,21 +1837,22 @@ P.push(defineProbe<{ v: FV }, number>({
   scene: ({ v }) => {
     const p = fvPts(v);
     const base = v === 'extra' ? mechEls('fivebar', FVO, FVS)
-      : v === 'cut' ? [...groundPivot(p[0]!, FVS), ...groundPivot(p[3]!, FVS), barEl(p[0]!, p[1]!), barEl(p[1]!, lerp2(p[1]!, p[2]!, 0.86)), barEl(p[2]!, p[3]!), ...[0, 1, 2, 3].map((i) => hingeEl(p[i]!)), dot(lerp2(p[1]!, p[2]!, 0.86), 'accent', 5)]
-      : v === 'weld' ? [...mechEls('fourbar', FVO, FVS), poly([p[1]!, lerp2(p[1]!, p[0]!, 0.3), lerp2(p[1]!, p[2]!, 0.3)], 'accent', true, true, 2)]
+      : v === 'cut' ? [...groundPivot(p[0]!, FVS), ...groundPivot(p[3]!, FVS), barEl(p[0]!, p[1]!), barEl(p[1]!, lerp2(p[1]!, p[2]!, 0.86)), barEl(p[2]!, p[3]!), ...[0, 1, 3].map((i) => hingeEl(p[i]!))]
+      : v === 'weld' ? [...groundPivot(p[0]!, FVS), ...groundPivot(p[3]!, FVS), barEl(p[0]!, p[1]!), barEl(p[1]!, p[2]!), barEl(p[2]!, p[3]!), ...[0, 2, 3].map((i) => hingeEl(p[i]!)),
+        poly([p[1]!, lerp2(p[1]!, p[0]!, 0.3), lerp2(p[1]!, p[2]!, 0.3)], 'accent', true, true, 2)]
       : mechEls('fourbar', FVO, FVS);
     return scene2([-1.4, -1.3, 12.6, 6.0], ...base, txt([9.4, 4.4], FV_L[v], 24), txt([9.4, 3.5], 'planar hinges', 14, 'fixed'));
   },
   widget: () => ({ k: 'count', max: 6, start: 5 }),
   truth: ({ v }) => FV_F[v],
-  reveal: ({ v }) => [truthText([9.4, 1.2], `3·${FV_N[v]} − 2·${FV_H[v]} = ${FV_F[v]}`, 22)],
+  reveal: ({ v }) => [truthText([9.4, 0.2], `3·${FV_N[v]} − 2·${FV_H[v]} = ${FV_F[v]}`, 22)],
   hints: ({ v }) => { const p = fvPts(v); return [
     [ring(v === 'cut' ? lerp2(p[1]!, p[2]!, 0.93) : v === 'weld' ? p[1]! : v === 'extra' ? p[2]! : mid(p[1]!, p[2]!), 0.6)],
     [note([9.4, 2.8], 'moving links × 3', 15)],
     [note([9.4, 2.2], 'each hinge −2', 15)],
-    [note([9.4, 1.6], `moving links: ${FV_N[v]}`, 15)],
+    [note([9.4, 1.6], `moving links: ${FV_N[v]}`, 15), note([9.4, 1.0], `hinges: ${FV_H[v]}`, 15)],
   ]; },
-  misconceptions: [{ test: (n, { v }) => v !== 'plain' && n === 1, hint: () => [note([9.4, 0.4], 'change shifts count', 14)] }],
+  misconceptions: [{ test: (n, { v }) => v !== 'plain' && n === 1, hint: () => [note([9.4, -0.5], 'change shifts count', 14)] }],
 }));
 
 // Rocker angle against crank angle. Variety: link lengths, which pivot carries the crank, a tilted ground line.
@@ -1924,42 +1972,40 @@ P.push(defineProbe<CcS, number[]>({
     return Math.sqrt(p.reduce((s, v, i) => s + (v - rev[i]!) ** 2, 0) / p.length) < 0.72; }, hint: (c) => [note([-7.0, 5.4], c.dir > 0 ? 'turns counter-clockwise' : 'turns clockwise', 14)] }],
 }));
 
-// Every card's path passes through M's current spot, so only the shape tells them apart:
-// the true path, it flipped left–right about M, it turned half a turn about M, and another coupler point's path moved onto M.
-type CP = 'true' | 'flip' | 'turn' | 'other';
-interface Cpp { lam: number; beta: number; lam2: number; beta2: number; opts: CP[] }
+// Every card's path passes through M's current spot, so only the shape tells them apart: the true path, it flipped
+// left–right about M, it turned half a turn about M, or the crank's circle / the rocker's arc moved onto M.
+type CP = 'true' | 'flip' | 'turn' | 'crank' | 'rocker';
+interface Cpp { lam: number; beta: number; opts: CP[] }
 const CP_TH = 70 * DEG;
-const cpPath = (c: Cpp, k: CP): V2[] => {
+const cpPath = (c: Pick<Cpp, 'lam' | 'beta'>, k: CP): V2[] => {
   const M0 = ccPose(CP_TH, c.lam, c.beta).M;
-  const pts = Array.from({ length: 48 }, (_, i) => ccPose(CP_TH + i * 7.5 * DEG, k === 'other' ? c.lam2 : c.lam, k === 'other' ? c.beta2 : c.beta).M);
+  const pts = Array.from({ length: 48 }, (_, i) => { const q = ccPose(CP_TH + i * 7.5 * DEG, c.lam, c.beta); return k === 'crank' ? q.C : k === 'rocker' ? q.E : q.M; });
   if (k === 'flip') return pts.map((p) => [2 * M0[0] - p[0], p[1]] as V2);
   if (k === 'turn') return pts.map((p) => [2 * M0[0] - p[0], 2 * M0[1] - p[1]] as V2);
-  if (k === 'other') { const d = df(M0, pts[0]!); return pts.map((p) => ad(p, d)); }
+  if (k === 'crank' || k === 'rocker') { const d = df(M0, pts[0]!); return pts.map((p) => ad(p, d)); }
   return pts;
 };
-/** How far apart two closed paths look: mean distance from each point of a to the nearest point of b (both ways). */
-const pathGap = (a: V2[], b: V2[]) => { const one = (u: V2[], w: V2[]) => u.reduce((s, p) => s + Math.min(...w.map((q) => d2(p, q))), 0) / u.length; return (one(a, b) + one(b, a)) / 2; };
-const cpCardView = (c: Cpp): View => fitView([CC.A, CC.D, ...(['true', 'flip', 'turn', 'other'] as CP[]).flatMap((k) => cpPath(c, k))], 0.5, 1.5);
+const cpCardView = (c: Cpp): View => fitView([CC.A, CC.D, ...c.opts.flatMap((k) => cpPath(c, k))], 0.5, 1.5);
 P.push(defineProbe<Cpp, number>({
   id: 'kinematics.coupler-curve/which-path', concept: 'kinematics.coupler-curve', pattern: 'pick-picture', prompt: 'Which path does the marked point trace?', difficulty: 3,
-  generate: (r) => until(r, (r) => {
+  generate: (r) => {
     const lam = r.pick([0.4, 0.5, 0.6]), beta = cl(r.sign() * r.pick([25, 35, 45]) * DEG);
-    const other = r.pick([0, 1]), lam2 = other ? cl(lam + r.pick([-0.3, 0.3])) : lam, beta2 = other ? beta : cl(-beta);
-    return { lam, beta, lam2, beta2, opts: r.shuffle(['true', 'flip', 'turn', 'other'] as CP[]) };
-  }, (c) => { const T = cpPath(c, 'true'); return (['flip', 'turn', 'other'] as CP[]).every((k) => pathGap(T, cpPath(c, k)) > 0.3); }),
+    return { lam, beta, opts: r.shuffle(['true', ...r.shuffle(['flip', 'turn', 'crank', 'rocker'] as CP[]).slice(0, 3)] as CP[]) };
+  },
   scene: (c) => { const p = ccPose(CP_TH, c.lam, c.beta); return scene2([-3.6, -1.6, 7.8, 4.4], ...ccEls(CP_TH, c.lam, c.beta), dot(p.M, 'accent', 9), txt(ad(p.M, [0.1, 0.55]), 'M', 18, 'accent'), ...turnArrow(CC.A, 0.75, 20 * DEG, 160 * DEG, 'accent'), txt([-2.4, 3.6], 'crank turns round', 15, 'accent')); },
   widget: (c) => { const v = cpCardView(c), M0 = ccPose(CP_TH, c.lam, c.beta).M; return { k: 'choice', options: c.opts.map((k) => scene2(v, ...groundPivot(CC.A), ...groundPivot(CC.D), poly(cpPath(c, k), 'given', true, false, 2.5), dot(M0, 'accent', 6))) }; },
   truth: ({ opts }) => opts.indexOf('true'),
   reveal: (c) => [poly(cpPath(c, 'true'), 'truth', true, false, 3), ...[0, 1, 2, 3].map((k) => truthPoint(ccPose(CP_TH + k * 90 * DEG, c.lam, c.beta).M, `${k + 1}`))],
-  hints: (c) => { const p = ccPose(CP_TH, c.lam, c.beta), gh = [1, 2, 3].map((k) => ccPose(CP_TH + k * 90 * DEG, c.lam, c.beta)); return [
-    [ring(p.M, 0.45)],
-    [note([5.8, 3.8], 'all pass through M', 14)],
-    [...gh.flatMap((g, k) => [seg(CC.A, g.C, 'hint', 2), poly([g.C, g.E, g.M], 'hint', true, false, 1.5), seg(g.E, CC.D, 'hint', 2), mark(g.M, `${k + 2}`)]), mark(p.M, '1')],
-    [poly([p.M, ...gh.map((g) => g.M)], 'hint', true, false, 2)],
+  hints: (c) => { const p = ccPose(CP_TH, c.lam, c.beta), gh = [1, 2, 3].map((k) => ccPose(CP_TH + k * 90 * DEG, c.lam, c.beta)), q = ccPose(CP_TH + 10 * DEG, c.lam, c.beta).M, u = df(q, p.M); return [
+    [ring(p.M, 0.45), note([5.8, 3.8], 'all pass through M', 14)],
+    [nudge(p.M, ad(p.M, sc(u, 1.0 / (len(u) || 1))), 'M heads')],
+    [seg(CC.A, gh[0]!.C, 'hint', 2), poly([gh[0]!.C, gh[0]!.E, gh[0]!.M], 'hint', true, false, 1.5), seg(gh[0]!.E, CC.D, 'hint', 2), mark(gh[0]!.M, '+90°')],
+    [mark(gh[1]!.M, '+180°'), mark(gh[2]!.M, '+270°'), { k: 'polyline', pts: [p.M, ...gh.map((g) => g.M)], closed: true, role: 'hint', width: 1.5, dash: true }],
   ]; },
   misconceptions: [
     { test: (k, { opts }) => opts[k] === 'flip' || opts[k] === 'turn', hint: () => [note([5.8, 3.2], 'flipped: follow the turn', 14)] },
-    { test: (k, { opts }) => opts[k] === 'other', hint: () => [note([5.8, 3.2], 'that is another point', 14)] },
+    { test: (k, { opts }) => opts[k] === 'crank', hint: () => [note([5.8, 3.2], 'M is not on the crank', 14)] },
+    { test: (k, { opts }) => opts[k] === 'rocker', hint: () => [note([5.8, 3.2], 'the rocker only swings', 14)] },
   ],
 }));
 
@@ -1981,9 +2027,45 @@ P.push(defineProbe<{ lam: number; beta: number; th0: number; th1: number }, V2>(
     [ring(p.C, 0.4)],
     [note([6.6, 4.6], 'triangle stays rigid', 15)],
     [circ(p.C, CC.b, 'hint', true), circ(CC.D, CC.c, 'hint', true)],
-    [mark(p.E, 'new E')],
+    [mark(p.E), note(ad(p.E, [0.5, 0.45]), 'new E', 14), seg(p.C, p.E, 'hint', 2, true), seg(p.C, ad(p.C, sc(rot(beta, df(p.E, p.C)), lam * 1.7)), 'hint', 1.5, true), arcEl(p.C, 0.7, ang(df(p.E, p.C)), ang(df(p.E, p.C)) + beta)],
   ]; },
   misconceptions: [{ test: (q, { lam, beta, th0, th1 }) => { const a = ccPose(th0, lam, beta), c = ccPose(th1, lam, beta).C; return d2(q, ad(a.M, df(c, a.C))) < 0.3; }, hint: () => [note([6.6, -1.0], 'coupler also turns', 14)] }],
+}));
+
+// Synthesis in miniature: choose where M sits on the coupler so that its path passes a wanted point at a later crank angle.
+interface Aim { lam: number; beta: number; th0: number; th1: number }
+const aimGeo = ({ lam, beta, th0, th1 }: Aim) => {
+  const a = ccPose(th0, lam, beta), b = ccPose(th1, lam, beta);
+  return { a, b, v: fitView([CC.A, CC.D, a.C, a.E, a.M, b.C, b.E, b.M, [CC.A[0], CC.A[1] - 0.6]], 1.1) };
+};
+/** A label beside segment p→q, on the side away from point `away`. */
+const sideLabel = (p: V2, q: V2, away: V2, d = 0.45): V2 => { const m = mid(p, q), u = df(q, p), w: V2 = [-u[1] / len(u), u[0] / len(u)]; const s = (away[0] - m[0]) * w[0] + (away[1] - m[1]) * w[1] > 0 ? -1 : 1; return ad(m, sc(w, s * d)); };
+P.push(defineProbe<Aim, V2>({
+  id: 'kinematics.coupler-curve/aim-point', concept: 'kinematics.coupler-curve', pattern: 'place-point', prompt: 'Place M on the coupler to hit the dot.', difficulty: 4,
+  generate: (r) => until(r, (r) => { const lam = r.pick([0.3, 0.5, 0.7]), beta = cl(r.sign() * r.pick([20, 35, 50]) * DEG), th0 = cl(r.int(0, 11) * 30 * DEG); return { lam, beta, th0, th1: cl(th0 + r.int(3, 9) * 30 * DEG) }; },
+    (i) => { const { a, b } = aimGeo(i); return d2(a.M, b.M) > 1.3 && d2(b.M, a.C) > 0.8 && d2(b.M, a.E) > 0.8 && d2(a.M, b.C) > 0.6 && d2(a.C, b.C) > 0.8; }),
+  scene: (i) => {
+    const { a, b, v } = aimGeo(i);
+    return scene2(v, grid(1, 0), ...groundPivot(CC.A), ...groundPivot(CC.D), barEl(CC.A, a.C), barEl(a.C, a.E, 'given', 8), barEl(a.E, CC.D), hingeEl(a.C), hingeEl(a.E),
+      txt(sideLabel(a.C, a.E, b.C), 'coupler', 14), seg(CC.A, b.C, 'accent', 4, true), hingeEl(b.C, 'accent'),
+      dot(b.M, 'accent', 9), txt(ad(b.M, sc(df(b.M, mid(a.C, CC.D)), 0.6 / (d2(b.M, mid(a.C, CC.D)) || 1))), 'target', 14, 'accent'), txt(at(v, 0.14, 0.92), 'dashed: crank later', 14, 'accent'));
+  },
+  widget: (i) => { const { a, v } = aimGeo(i); return { k: 'point', start: at(v, 0.1, 0.12), snap: 0.05 }; },
+  truth: (i) => c2(aimGeo(i).a.M),
+  tolerance: 0.3,
+  live: (i, q) => { const { a } = aimGeo(i); return [poly([a.C, a.E, q], 'pred', true, false, 2)]; },
+  reveal: (i) => { const { a, b } = aimGeo(i); return [poly([a.C, a.E, a.M], 'truth', true, false, 3), truthPoint(a.M, 'M'),
+    poly([b.C, b.E, b.M], 'truth', true, false, 2), poly(Array.from({ length: 48 }, (_, k) => ccPose(k * 7.5 * DEG, i.lam, i.beta).M), 'truth', true, false, 1.5)]; },
+  hints: (i) => { const { b, v } = aimGeo(i); return [
+    [ring(b.M, 0.45), ring(b.C, 0.35)],
+    [note(at(v, 0.86, 0.92), 'rigid triangle C E M', 14)],
+    [seg(b.C, b.E, 'hint', 3, true), seg(b.E, CC.D, 'hint', 2, true), mark(b.E, 'E later')],
+    [poly([b.C, b.E, b.M], 'hint', true, false, 2), note(at(v, 0.86, 0.84), 'copy onto now', 14)],
+  ]; },
+  misconceptions: [
+    { test: (q, i) => d2(q, aimGeo(i).b.M) < 0.3, hint: (i) => [note(at(aimGeo(i).v, 0.86, 0.76), 'M moves with coupler', 14)] },
+    { test: (q, i) => { const { a, b } = aimGeo(i); return d2(q, ad(b.M, df(a.C, b.C))) < 0.3; }, hint: (i) => [note(at(aimGeo(i).v, 0.86, 0.76), 'the coupler turns too', 14)] },
+  ],
 }));
 
 // ═════════════ kinematics.passive-spherical-joint ═════════════

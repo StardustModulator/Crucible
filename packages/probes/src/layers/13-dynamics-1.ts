@@ -112,47 +112,110 @@ const LET = ['A', 'B', 'C', 'D'];
 export const probes: ProbeDef[] = [];
 
 // ═════════════════════════ dynamics.cyclic-coordinate ═════════════════════════
-// L has no θ (only θ̇): its momentum p_θ = ∂L/∂θ̇ stays flat while ψ is wiggled.
-interface CycI { a: 1 | 2; b: 1 | 2; p0: number; w: number; A: number }
-const CYC_V: Box4 = [-1.8, -4.1, 14.2, 8.4];
-const cycTruth = ({ p0 }: CycI) => xsOf(0, 12, 25).map(() => p0);
-const cycL = ({ a, b }: CycI) => `L = ${a === 1 ? '½' : ''}θ̇² + ${b === 2 ? '2' : ''}θ̇ ψ̇ + ½ψ̇² − ψ²`;
+// L = ½Aθ̇² + Bθ̇ψ̇ + ½ψ̇² − ψ² has no bare θ: p_θ = Aθ̇ + Bψ̇ stays put while the arm ψ is wiggled,
+// unless a torque τ_θ drives θ (then ṗ_θ = τ_θ). M = [[A, B], [B, 1]] is positive definite (A > B²).
+const CYC_AB: readonly (readonly [1 | 2, 0.5 | 1])[] = [[1, 0.5], [2, 0.5], [2, 1]];
+const half = (x: number) => (x === 0.5 ? '½' : x === 1 ? '' : n(x));
+interface CycI { A: 1 | 2; B: 0.5 | 1; td0: number; pd0: number; tau: number; w: number }
+const CYC_V: Box4 = [-1.8, -4.4, 14.2, 8.6];
+const cycP0 = ({ A, B, td0, pd0 }: CycI) => A * td0 + B * pd0;
+const cycP = (i: CycI, X: number) => cycP0(i) + i.tau * (X / 3);
+const cycTruth = (i: CycI) => xsOf(0, 12, 25).map((X) => cycP(i, X));
+const cycL = ({ A, B }: { A: number; B: number }) => `L = ${A === 1 ? '½' : ''}θ̇² + ${half(B)}θ̇ψ̇ + ½ψ̇² − ψ²`;
+const cycPsi = (i: CycI, X: number) => 5.3 + 1.8 * (i.pd0 / i.w) * Math.sin(i.w * X / 3);
 const cycSketch = defineProbe<CycI, number[]>({
   id: 'dynamics.cyclic-coordinate/sketch-momentum', concept: 'dynamics.cyclic-coordinate', pattern: 'sketch-curve', prompt: 'Sketch p_θ = ∂L/∂θ̇ over time.', difficulty: 3,
-  generate: (r) => ({ a: r.pick([1, 2] as const), b: r.pick([1, 2] as const), p0: r.pick([-2, -1.5, -1, 1, 1.5, 2, 2.5]), w: r.pick([PI, 1.5 * PI]), A: r.pick([0.6, 1]) }),
+  generate: (r) => {
+    for (;;) {
+      const [A, B] = r.pick(CYC_AB), i: CycI = { A, B, td0: r.pick([-1, -0.5, 0.5, 1]), pd0: r.pick([-2, -1, 1, 2]), tau: r.pick([0, 0, 0, 0.5, -0.5]), w: r.pick([PI, 1.5 * PI]) };
+      const p0 = cycP0(i), p4 = p0 + 4 * i.tau;
+      if (near(p0, 0) && r() < 0.65) continue;
+      if (Math.abs(p0) <= 2.5 && Math.abs(p4) <= 2.8 && !near(p0, i.td0) && !near(p0, A * i.td0)) return i;
+    }
+  },
   scene: (i) => scene2(CYC_V,
-    txt([6.2, 7.7], cycL(i), 24),
-    arr([0, 5.2], [12.5, 5.2], 'fixed', 1.4), txt([-0.9, 5.2], 'ψ', 18, 'accent'),
-    curve((X) => 5.2 + 1.2 * i.A * Math.sin(i.w * X / 3), 0, 12, 'accent', 2.5, {}, 120),
-    txt([13.2, 6.2], 'ψ wiggled', 14, 'accent'),
-    ...axes(12, 0, -3.4, 3.4, 't (s)', 'p_θ', [1, 2, 3, 4].map((t) => ({ at: 3 * t, label: String(t) })), [-3, -2, -1, 1, 2, 3].map((y) => ({ at: y, label: n(y) }))),
-    pt([0, i.p0], 'accent', 8, 'p_θ(0)')),
+    txt([6.2, 8.0], cycL(i), 24),
+    txt([1.4, 7.05], `θ̇(0) = ${n(i.td0)}`, 16), txt([4.9, 7.05], `ψ̇(0) = ${n(i.pd0)}`, 16, 'accent'),
+    ...(i.tau ? [...spin([11.3, 7.05], 0.45, i.tau > 0 ? -2.4 : 1.6, i.tau > 0 ? 1.6 : -2.4, 'accent', undefined, 2.2), txt([12.9, 7.05], `τ_θ = ${n(i.tau)}`, 16, 'accent')] : [txt([12.4, 7.05], 'τ_θ = 0', 16, 'accent')]),
+    arr([0, 5.3], [12.5, 5.3], 'fixed', 1.4), txt([-0.9, 5.3], 'ψ', 18, 'accent'),
+    curve((X) => cycPsi(i, X), 0, 12, 'accent', 2.5, {}, 120),
+    txt([13.2, 6.1], 'arm wiggled', 14, 'accent'),
+    ...axes(12, 0, -3.4, 3.4, 't (s)', 'p_θ', [1, 2, 3, 4].map((t) => ({ at: 3 * t, label: String(t) })), [-3, -2, -1, 1, 2, 3].map((y) => ({ at: y, label: n(y) })))),
   widget: () => ({ k: 'sketch', from: 0, to: 12, samples: 25, yMin: -3.2, yMax: 3.2 }),
   truth: cycTruth,
   judge: sketchJudge(cycTruth, 0.45),
-  reveal: (i) => [seg([0, i.p0], [12, i.p0], 'truth', 3.5), truthText([8, i.p0 + (i.p0 > 0 ? -0.6 : 0.6)], 'p_θ never changes', 16)],
+  reveal: (i) => {
+    const pk = [0.5, 1.5].map((k) => (3 * k * PI) / i.w);
+    return [
+      poly(cycTruth(i).map((y, k): V2 => [k / 2, y]), 'truth', 12, { opacity: 0.35 }),
+      truthText([6.2, 6.3], i.tau ? `ṗ_θ = τ_θ = ${n(i.tau)}` : 'ṗ_θ = ∂L/∂θ = 0', 16),
+      ...pk.flatMap((X): El2[] => (i.tau ? [] : [seg([X, cycPsi(i, X) - 0.15], [X, cycP(i, X)], 'truth', 1.5, { dash: true })])),
+      truthText([9.4, cycP(i, 9.4) + (cycP(i, 9.4) > 0 ? -0.6 : 0.6)], i.tau ? 'τ ramps p_θ' : 'p_θ stays put', 15),
+    ];
+  },
   hints: (i) => [
-    [box([6.2, 7.7], 7.6, 0.95), note([12.4, 7.7], 'any θ?', 15)],
-    [note([6.2, 6.85], '∂L/∂θ = 0', 16)],
-    [note([9, -3.6], 'ṗ_θ = ∂L/∂θ', 16)],
-    [seg([0, i.p0], [3, i.p0], 'hint', 3, { dash: true }), note([1.6, i.p0 + (i.p0 > 0 ? 0.55 : -0.55)], 'first second', 14)],
+    [box([6.2, 8.0], 7.8, 0.95), note([11.6, 8.0], 'any bare θ?', 15)],
+    [note([9.4, -3.9], 'ṗ_θ = ∂L/∂θ + τ_θ', 16)],
+    [note([3.4, -3.9], `p_θ = ${i.A === 1 ? '' : i.A}θ̇ + ${half(i.B)}ψ̇`, 16)],
+    [seg([0, cycP(i, 0)], [3, cycP(i, 3)], 'hint', 3, { dash: true }), note([1.6, cycP0(i) + (cycP0(i) > 0 ? -0.55 : 0.55)], `p_θ(0) = ${n(cycP0(i))}`, 14)],
   ],
   misconceptions: [
-    { test: (p) => std(p) > 0.5, hint: () => [note([6, -3.6], 'ψ wiggles, p_θ does not')] },
-    { test: (p, i) => std(p) <= 0.5 && Math.abs(mean(p) - i.p0) > 0.8, hint: () => [note([6, -3.6], 'it keeps its start value')] },
+    { test: (p, i) => i.tau !== 0 && Math.abs(last(p) - p[0]! - 4 * i.tau) > 1.2, hint: (i) => [note([6, -3.9], `τ_θ drives it: ṗ_θ = ${n(i.tau)}`)] },
+    { test: (p, i) => i.tau === 0 && std(p) > 0.5, hint: () => [note([6, -3.9], 'ψ wiggles, p_θ does not')] },
+    { test: (p, i) => Math.abs(p[0]! - i.A * i.td0) < 0.3, hint: () => [note([6, -3.9], 'ψ̇ counts in p_θ too')] },
+    { test: (p, i) => Math.abs(p[0]! - i.td0) < 0.3, hint: () => [note([6, -3.9], 'p_θ = ∂L/∂θ̇, not θ̇')] },
+    { test: (p, i) => Math.abs(p[0]! - cycP0(i)) > 0.6, hint: () => [note([6, -3.9], 'start at p_θ(0) = ∂L/∂θ̇')] },
   ],
 });
 
-// Which coordinates of a free-floating robot are ignorable (absent from L)?
+// The same L, seen through the body's rate: p_θ = Aθ̇ + Bψ̇ is fixed, so θ̇ = (p_θ − Bψ̇)/A moves against the arm.
+interface RateI { A: 1 | 2; p0: number; amp: number; w: number; ph: number }
+const rateB = ({ A }: RateI) => A / 2;
+const ratePd = (i: RateI, X: number) => i.amp * Math.cos(i.w * X / 3 + i.ph);
+const rateTd = (i: RateI, X: number) => (i.p0 - rateB(i) * ratePd(i, X)) / i.A;
+const rateTruth = (i: RateI) => xsOf(0, 12, 25).map((X) => rateTd(i, X));
+const cycRate = defineProbe<RateI, number[]>({
+  id: 'dynamics.cyclic-coordinate/sketch-rate', concept: 'dynamics.cyclic-coordinate', pattern: 'sketch-curve', prompt: 'Sketch the body’s rate θ̇ over time.', difficulty: 3,
+  generate: (r) => {
+    const A = r.pick([1, 2] as const);
+    return { A, p0: A * r.pick([-1, -0.5, 0, 0.5, 1]), amp: r.pick([2, 2.5, 3]), w: r.pick([PI / 2, PI]), ph: r.pick([0, PI / 2, PI, 1.5 * PI]) };
+  },
+  scene: (i) => scene2([-1.8, -4.4, 14.2, 6.0],
+    txt([6.2, 5.3], cycL({ A: i.A, B: rateB(i) }), 24),
+    txt([3.2, 4.3], `p_θ(0) = ${n(i.p0)}`, 16), txt([9.6, 4.3], 'τ_θ = 0', 16, 'accent'),
+    ...axes(12, 0, -3.4, 3.4, 't (s)', 'rad/s', [1, 2, 3, 4].map((t) => ({ at: 3 * t, label: String(t) })), [-3, -2, -1, 1, 2, 3].map((y) => ({ at: y, label: n(y) }))),
+    curve((X) => ratePd(i, X), 0, 12, 'accent', 2.2, { dash: true }, 120), txt([12.6, 3.3], 'ψ̇ - - -', 16, 'accent')),
+  widget: () => ({ k: 'sketch', from: 0, to: 12, samples: 25, yMin: -3.2, yMax: 3.2 }),
+  truth: rateTruth,
+  judge: sketchJudge(rateTruth, 0.4),
+  reveal: (i) => [curve((X) => rateTd(i, X), 0, 12, 'truth', 9, { opacity: 0.4 }), truthText([12.6, 2.6], 'θ̇ ——', 16), truthText([6.2, -3.9], 'turns against arm', 16)],
+  hints: (i) => [
+    [box([6.2, 5.3], 7.8, 0.95)],
+    [note([9.6, 3.5], 'p_θ stays put', 15)],
+    [note([3.2, 3.5], i.A === 1 ? `θ̇ = ${n(i.p0)} − ½ψ̇` : `θ̇ = (${n(i.p0)} − ψ̇)/2`, 15)],
+    [curve((X) => rateTd(i, X), 0, 3, 'hint', 3, { dash: true }), note([1.5, rateTd(i, 1.5) + (rateTd(i, 1.5) > ratePd(i, 1.5) ? 0.55 : -0.55)], 'first second', 14)],
+  ],
+  misconceptions: [
+    { test: (p) => std(p) < 0.35, hint: () => [note([6.2, -3.9], 'p_θ is flat, θ̇ is not')] },
+    { test: (p, i) => rms(p, xsOf(0, 12, 25).map((X) => (i.p0 + rateB(i) * ratePd(i, X)) / i.A)) < 0.45, hint: () => [note([6.2, -3.9], 'body turns against the arm')] },
+    { test: (p, i) => Math.abs(mean(p) - i.p0 / i.A) > 0.5, hint: (i) => [note([6.2, -3.9], `average θ̇ = p_θ/${i.A}`)] },
+  ],
+});
+
+// Which coordinates of a free-floating robot are ignorable (absent from L)? θ is the heading, ψ the arm joint.
 type Pot = 'none' | 'grav' | 'tether';
-interface IgnI { pot: Pot; jTheta: boolean; spring: boolean }
-const IGN_Q = ['x', 'y', 'φ', 'θ'];
-const ignTruth = ({ pot, jTheta, spring }: IgnI) => [pot !== 'tether', pot === 'none', true, !jTheta && !spring].flatMap((b, k) => (b ? [k] : []));
+interface IgnI { pot: Pot; jPsi: boolean; spring: boolean }
+const IGN_Q = ['x', 'y', 'θ', 'ψ'];
+const IGN_DOT = ['ẋ', 'ẏ', 'θ̇', 'ψ̇'];
+/** Does the bare coordinate k appear in L? */
+const ignIn = ({ pot, jPsi, spring }: IgnI) => [pot === 'tether', pot === 'grav', false, jPsi || spring];
+const ignTruth = (i: IgnI) => ignIn(i).flatMap((b, k) => (b ? [] : [k]));
 const ignV = ({ pot, spring }: IgnI) => {
-  const t = [pot === 'grav' ? 'm g y' : pot === 'tether' ? '½κ x²' : '', spring ? '½c θ²' : ''].filter(Boolean);
+  const t = [pot === 'grav' ? 'm g y' : pot === 'tether' ? '½κ x²' : '', spring ? '½c ψ²' : ''].filter(Boolean);
   return `V = ${t.length ? t.join(' + ') : '0'}`;
 };
 const IGN_LY = [2.5, 1.4, 0.3, -1.0];
+const IGN_C: V2 = [-4.0, -0.4];
 function miniRobot(c: V2, s: number, hi: number): El2[] {
   const phi = 20 * DEG, base: El2 = { k: 'body', pose: { t: phi, x: c[0], y: c[1] }, shape: [[-0.5 * s, -0.5 * s], [0.5 * s, -0.5 * s], [0.5 * s, 0.5 * s], [-0.5 * s, 0.5 * s]], role: 'given' };
   const j = polar(c, 0.55 * s, phi + 0.5), tip = polar(j, 1.2 * s, phi + 0.5 + 0.7);
@@ -163,36 +226,65 @@ function miniRobot(c: V2, s: number, hi: number): El2[] {
   if (hi === 3) out.push(...spin(j, 0.75 * s, phi - 0.2, phi + 1.0, 'accent', undefined, 3));
   return out;
 }
+/** A zig-zag spring from a to b. */
+function zig(a: V2, b: V2, k = 7, amp = 0.18, role: Role = 'fixed'): El2 {
+  const d: V2 = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]), u: V2 = [d[0] / L, d[1] / L], v: V2 = [-u[1], u[0]];
+  const pts: V2[] = [a, lerp2(a, b, 0.12)];
+  for (let j = 1; j < 2 * k; j++) { const q = lerp2(a, b, 0.12 + (0.76 * j) / (2 * k)), s = j % 2 ? amp : -amp; pts.push([q[0] + v[0] * s, q[1] + v[1] * s]); }
+  pts.push(lerp2(a, b, 0.88), b);
+  return poly(pts, role, 1.8);
+}
 const ignPick = defineProbe<IgnI, number[]>({
   id: 'dynamics.cyclic-coordinate/pick-ignorable', concept: 'dynamics.cyclic-coordinate', pattern: 'pick-picture', prompt: 'Pick every coordinate missing from L.', difficulty: 3,
-  generate: (r) => ({ pot: r.pick(['none', 'grav', 'tether'] as const), jTheta: r() < 0.6, spring: r() < 0.35 }),
-  scene: (i) => scene2([-7.2, -4, 7.2, 4],
-    ...miniRobot([-4.2, -0.6], 1.6, -1),
-    txt([-4.2, 2.6], 'free-floating', 16, 'fixed'),
-    txt([-5.6, -2.4], 'x, y: centre', 13, 'fixed'), txt(polar(polar([-4.2, -0.6], 0.88, 20 * DEG + 0.5), 0.75, 20 * DEG + 0.45), 'θ', 18), txt([-3.2, -2.4], 'φ: heading', 13, 'fixed'),
-    txt([3.0, IGN_LY[0]!], 'T = ½m(ẋ² + ẏ²)', 19),
-    txt([3.0, IGN_LY[1]!], i.jTheta ? '+ ½J(θ) φ̇² + K(θ) φ̇θ̇' : '+ ½J φ̇² + K φ̇θ̇', 19),
-    txt([3.0, IGN_LY[2]!], '+ ½k θ̇²', 19),
-    txt([3.0, IGN_LY[3]!], ignV(i), 19, 'accent'),
-    txt([3.0, -2.4], 'L = T − V', 17, 'fixed')),
+  generate: (r) => ({ pot: r.pick(['none', 'grav', 'tether'] as const), jPsi: r() < 0.55, spring: r() < 0.35 }),
+  scene: (i) => {
+    const c = IGN_C;
+    return scene2([-7.2, -4.2, 7.2, 4],
+      ...miniRobot(c, 1.6, -1),
+      txt([-4.0, 3.2], i.pot === 'none' ? 'free-floating' : i.pot === 'grav' ? 'falls under gravity' : 'spring along x', 16, 'fixed'),
+      ...(i.pot === 'grav' ? [arr([-1.6, 1.8], [-1.6, 0.6], 'fixed', 2.2, 'g')] : []),
+      ...(i.pot === 'tether' ? [seg([-6.9, -2.2], [-6.9, 1.4], 'fixed', 3), circ([-6.75, c[1]], 0.13, 'fixed'), zig([-6.62, c[1]], [c[0] - 0.85, c[1]])] : []),
+      txt([-5.5, -2.5], 'x, y: centre', 13, 'fixed'), txt([-2.8, -2.5], 'θ: heading', 13, 'fixed'),
+      txt(polar(polar(c, 0.88, 20 * DEG + 0.5), 0.75, 20 * DEG + 0.45), 'ψ', 18),
+      txt([3.2, IGN_LY[0]!], 'T = ½m(ẋ² + ẏ²)', 19),
+      txt([3.2, IGN_LY[1]!], i.jPsi ? '+ ½J(ψ) θ̇² + K(ψ) θ̇ψ̇' : '+ ½J θ̇² + K θ̇ψ̇', 19),
+      txt([3.2, IGN_LY[2]!], '+ ½k ψ̇²', 19),
+      txt([3.2, IGN_LY[3]!], ignV(i), 19, 'accent'),
+      txt([3.2, -2.3], 'L = T − V', 17, 'fixed'));
+  },
   widget: () => ({ k: 'pick', options: IGN_Q.map((q, k) => scene2([-1.9, -1.9, 1.9, 1.9], ...miniRobot([-0.2, -0.1], 0.9, k), txt([1.2, 1.3], q, 26, 'accent'))) }),
   truth: ignTruth,
-  reveal: (i) => [truthText([3.0, -3.3], `ignorable: ${ignTruth(i).map((k) => IGN_Q[k]).join(', ')}`, 18)],
-  hints: (i) => [
-    [box([3.0, 0.75], 6.6, 4.4)],
-    [note([3.0, 3.4], 'bare q, not q̇', 16)],
-    [...(i.jTheta ? [box([3.0, IGN_LY[1]!], 6.4, 0.75)] : []), box([3.0, IGN_LY[3]!], 4.6, 0.75), note([6.4, -1.75], 'positions here', 13)],
-    [note([-4.2, -3.4], `x: ${i.pot === 'tether' ? 'in V ✗' : 'absent ✓'}`, 16)],
-  ],
+  reveal: (i) => {
+    const inV = [i.pot === 'tether' ? 'x' : '', i.pot === 'grav' ? 'y' : '', i.spring ? 'ψ' : ''].filter(Boolean);
+    const wV = ignV(i).length * 0.19 + 0.5;
+    const cons: Record<string, string> = { x: 'p_x const', y: 'p_y const', θ: 'p_θ: spin const', ψ: 'p_ψ const' };
+    return [
+      ...(i.jPsi ? [poly([[0.0, 1.0], [6.4, 1.0], [6.4, 1.8], [0.0, 1.8]], 'truth', 2, { closed: true }), truthText([6.85, IGN_LY[1]!], '✗ ψ', 15)] : []),
+      ...(inV.length ? [poly([[3.2 - wV / 2, -1.4], [3.2 + wV / 2, -1.4], [3.2 + wV / 2, -0.6], [3.2 - wV / 2, -0.6]], 'truth', 2, { closed: true }), truthText([3.2 + wV / 2 + 0.6, IGN_LY[3]!], `✗ ${inV.join(', ')}`, 15)] : []),
+      ...ignTruth(i).map((k, j) => truthText([(j % 2 ? -2.6 : -5.4), -3.2 - 0.6 * Math.floor(j / 2)], cons[IGN_Q[k]!]!, 15)),
+    ];
+  },
+  hints: (i) => {
+    const ok = (k: number) => (ignIn(i)[k] ? '✗' : '✓');
+    return [
+      [box([3.2, 0.75], 6.8, 4.4)],
+      [note([3.2, 3.4], 'bare q, not q̇', 16)],
+      [...(i.jPsi ? [box([3.2, IGN_LY[1]!], 6.4, 0.75)] : []), box([3.2, IGN_LY[3]!], 4.6, 0.75), note([3.2, -1.75], 'positions here', 13)],
+      [note([-4.0, -3.4], `x ${ok(0)}  y ${ok(1)}  ψ ${ok(3)}`, 16), note([-4.0, -3.95], '✓ = absent', 13)],
+    ];
+  },
   misconceptions: [
-    { test: (p, i) => p.includes(3) && i.jTheta, hint: () => [note([3.0, -3.3], 'J(θ) contains θ')] },
-    { test: (p, i) => p.includes(3) && !i.jTheta && i.spring, hint: () => [note([3.0, -3.3], '½cθ² contains θ')] },
-    { test: (p) => !p.includes(2), hint: () => [note([3.0, -3.3], 'only φ̇ appears, never φ')] },
-    { test: (p, i) => p.includes(1) && i.pot === 'grav', hint: () => [note([3.0, -3.3], 'm g y contains y')] },
-    { test: (p, i) => p.includes(0) && i.pot === 'tether', hint: () => [note([3.0, -3.3], '½κx² contains x')] },
+    { test: (p, i) => p.includes(3) && i.jPsi, hint: () => [note([3.2, -3.3], 'J(ψ) contains ψ')] },
+    { test: (p, i) => p.includes(3) && !i.jPsi && i.spring, hint: () => [note([3.2, -3.3], '½cψ² contains ψ')] },
+    { test: (p, i) => p.includes(1) && i.pot === 'grav', hint: () => [note([3.2, -3.3], 'm g y contains y')] },
+    { test: (p, i) => p.includes(0) && i.pot === 'tether', hint: () => [note([3.2, -3.3], '½κx² contains x')] },
+    {
+      test: (p, i) => ignTruth(i).some((k) => !p.includes(k)),
+      hint: (i, p) => { const k = ignTruth(i).find((q) => !(p as number[] | undefined)?.includes(q)) ?? 2; return [note([3.2, -3.3], `only ${IGN_DOT[k]} appears, never ${IGN_Q[k]}`)]; },
+    },
   ],
 });
-probes.push(cycSketch, ignPick);
+probes.push(cycSketch, cycRate, ignPick);
 
 // ═════════════════════════ dynamics.torque-to-motion ═════════════════════════
 // A torque pulse spins a one-joint arm (horizontal, no friction): parabola while pushed, then a straight coast.
@@ -289,7 +381,57 @@ const restChoice = defineProbe<RestI, number>({
     half: () => [note([0, -3.1], 'half push: half as far')],
   }),
 });
-probes.push(pulseSketch, restChoice);
+// Same shoulder torque from rest, elbow locked; 1 kg at the elbow and at the tip of 1 m links (top view).
+// The arm turns as one body: θ̈ = τ / I with I = Σ m d², and folding brings the tip nearer the shoulder.
+type StK = 'A' | 'B' | 'same';
+interface StI { q2: [number, number]; q1: [number, number]; kinds: StK[]; answer: number }
+const stI = (q2: number) => 1 + 2 + 2 * Math.cos(q2 * DEG);
+const stKind = ({ q2 }: { q2: [number, number] }): StK => (Math.abs(stI(q2[0]) - stI(q2[1])) < 1e-9 ? 'same' : stI(q2[0]) < stI(q2[1]) ? 'A' : 'B');
+const ST_B: V2[] = [[-3.6, -0.2], [3.6, -0.2]], ST_S = 1.5, ST_TAU = 3;
+const ST_TXT: Record<StK, string> = { A: 'A starts faster', B: 'B starts faster', same: 'both the same' };
+const stPts = (k: number, q1: number, q2: number) => arm2(ST_B[k]!, ST_S, ST_S, q1 * DEG, q2 * DEG);
+const stArm = (k: number, q1: number, q2: number, role: Role, op = 1): El2[] => {
+  const pts = stPts(k, q1, q2);
+  return [{ k: 'arm', pts, role, width: role === 'truth' ? 6 : 10, opacity: op }, circ(pts[1]!, 0.22, role, { fill: true, opacity: op }), circ(pts[2]!, 0.22, role, { fill: true, opacity: op })];
+};
+const stProbe = defineProbe<StI, number>({
+  id: 'dynamics.torque-to-motion/same-torque-two-poses', concept: 'dynamics.torque-to-motion', pattern: 'pick-picture', prompt: 'Same torque on both arms. Which starts faster?', difficulty: 2,
+  generate: (r) => {
+    const same = r() < 0.3;
+    for (;;) {
+      const a = r.pick([0, 30, 60, 90, 120, 150]) * r.sign(), b = same ? r.pick([a, -a]) : r.pick([0, 30, 60, 90, 120, 150]) * r.sign();
+      const q1: [number, number] = [r.pick([-60, -20, 20, 60, 100]), r.pick([-60, -20, 20, 60, 100])];
+      if (!same && Math.abs(stI(a) - stI(b)) < 0.4) continue;
+      if (same && q1[0] === q1[1] && a === b) continue;
+      const k = stKind({ q2: [a, b] }), { options, answer } = shuffled<StK>(r, k, (['A', 'B', 'same'] as StK[]).filter((x) => x !== k));
+      return { q2: [a, b], q1, kinds: options, answer };
+    }
+  },
+  scene: (i) => scene2([-7.2, -3.7, 7.2, 3.8],
+    ...[0, 1].flatMap((k) => [...stArm(k, i.q1[k]!, i.q2[k]!, 'given'), ...spin(ST_B[k]!, 0.55, -0.6, 2.4, 'accent', 'τ', 2.5)]),
+    txt([-6.6, 3.3], 'A', 22), txt([6.6, 3.3], 'B', 22),
+    txt([0, 3.35], 'same τ, from rest', 14, 'accent'), txt([0, 2.75], 'elbow locked', 13, 'fixed'), txt([0, 2.15], 'top view', 13, 'fixed'),
+    txt([0, -3.35], '1 kg masses', 13, 'fixed')),
+  widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => scene2([-2, -1, 2, 1], txt([0, 0], ST_TXT[k], 20))) }),
+  truth: (i) => i.answer,
+  reveal: (i) => [...[0, 1].flatMap((k) => [...stArm(k, i.q1[k]! + (0.5 * ST_TAU / stI(i.q2[k]!)) / DEG, i.q2[k]!, 'truth', 0.75),
+    truthText([ST_B[k]![0], -3.35], `I = ${n(stI(i.q2[k]!))}, θ̈ = ${n(ST_TAU / stI(i.q2[k]!))}`, 14)]), truthText([0, -2.75], 'blue: after 1 s', 13)],
+  hints: (i) => [
+    [0, 1].flatMap((k) => { const p = stPts(k, i.q1[k]!, i.q2[k]!); return [ring(p[1]!, 0.4), ring(p[2]!, 0.4)]; }),
+    [...[0, 1].flatMap((k) => { const p = stPts(k, i.q1[k]!, i.q2[k]!); return [seg(p[0]!, p[2]!, 'hint', 2, { dash: true })]; }), note([0, 1.4], 'I = Σ m d²', 15)],
+    [note([0, 0.8], 'tip nearer: easier', 14)],
+    [0, 1].map((k) => note([ST_B[k]![0], -2.75], `I = 1 + ${n(2 + 2 * Math.cos(i.q2[k]! * DEG))}`, 14)),
+  ],
+  misconceptions: optMis<StI>(3, (i, k) => {
+    const t = i.kinds[i.answer]!, c = i.kinds[k]!;
+    return t === 'same' ? 'diff' : c === 'same' ? 'eq' : 'slow';
+  }, {
+    slow: () => [note([0, -2.2], 'folded: mass nearer the shoulder')],
+    eq: () => [note([0, -2.2], 'the tip distances differ')],
+    diff: () => [note([0, -2.2], 'same bend, same I')],
+  }),
+});
+probes.push(pulseSketch, restChoice, stProbe);
 
 // ═════════════════════════ dynamics.holonomic-constraint ═════════════════════════
 // A rod of length 5 pins B to A: B can only sit at distance exactly 5.
@@ -400,14 +542,14 @@ const wireForce = defineProbe<WireI, number>({
   live: (i, p) => [seg(polar(wireP(i), 2.6, p + PI), polar(wireP(i), 2.6, p), 'pred', 1.5, { dash: true })],
   truth: wireN,
   judge: (p, i) => { const e = lineErr(p, wireN(i)); return { ok: e <= 8 * DEG, err: e }; },
-  reveal: (i) => { const P = wireP(i), a = wireN(i); return [seg(polar(P, 1.8, a + PI), polar(P, 1.8, a), 'truth', 3), truthArrow(P, polar(P, 1.5, a), '∇g')]; },
+  reveal: (i) => { const P = wireP(i), a = wireN(i); return [seg(polar(P, 2.4, a + PI), polar(P, 2.4, a), 'truth', 3), truthArrow(P, polar(P, 2.4, a)), truthText(polar(P, 2.8, a), '∇g', 18)]; },
   hints: (i) => {
-    const P = wireP(i), a = wireN(i), t = a - PI / 2, u = polar([0, 0], 0.4, t), v = polar([0, 0], 0.4, a);
+    const P = wireP(i), a = wireN(i), t = a - PI / 2, u = polar([0, 0], 0.8, t), v = polar([0, 0], 0.8, a);
     return [
       [ring(P, 0.55)],
       [note([P[0], P[1] - 1.0 * Math.sign(Math.sin(a)) - 0.2], '⊥ to the wire', 15)],
       [seg(polar(P, 2.2, t + PI), polar(P, 2.2, t), 'hint', 3, { dash: true }), note(polar(P, 2.6, t), 'tangent', 14)],
-      [poly([[P[0] + u[0]!, P[1] + u[1]!], [P[0] + u[0]! + v[0]!, P[1] + u[1]! + v[1]!], [P[0] + v[0]!, P[1] + v[1]!]], 'hint', 2.5)],
+      [poly([[P[0] + u[0]!, P[1] + u[1]!], [P[0] + u[0]! + v[0]!, P[1] + u[1]! + v[1]!], [P[0] + v[0]!, P[1] + v[1]!]], 'hint', 3)],
     ];
   },
   misconceptions: [
@@ -416,40 +558,170 @@ const wireForce = defineProbe<WireI, number>({
   ],
 });
 
-// A mass on a circle speeds up steadily: the rod's (constraint) pull is m v²/R, a parabola in t.
-interface CircI { m: 1 | 2; R: 1 | 2; a: 1 | 2 }
-const circFmax = ({ m, R, a }: CircI) => (m * a * a * 9) / R;
-const circTruth = (i: CircI) => xsOf(0, 9, 25).map((X) => ((i.m * i.a * i.a * (X / 3) ** 2) / i.R) * (6 / circFmax(i)));
+// A mass on a circle is pushed along it so v = a t: the rod (the constraint) pulls inward with m v²/R, a parabola in t.
+interface CircI { m: 1 | 2; R: 1 | 2; a: 1 | 2; T: 2 | 3 }
+const CIRC_K = 6 / 40;   // plot units per newton (axis 0 … 40 N)
+const circF = ({ m, R, a }: CircI, t: number) => (m * a * a * t * t) / R;
+const circTruth = (i: CircI) => xsOf(0, 3 * i.T, 25).map((X) => CIRC_K * circF(i, X / 3));
+const CIRC_C: V2 = [-5, 3.3];
 const circSketch = defineProbe<CircI, number[]>({
-  id: 'dynamics.constraint-forces/sketch-rod-pull', concept: 'dynamics.constraint-forces', pattern: 'sketch-curve', prompt: 'Sketch the rod’s pull over 3 s.', difficulty: 3,
+  id: 'dynamics.constraint-forces/sketch-rod-pull', concept: 'dynamics.constraint-forces', pattern: 'sketch-curve', prompt: 'Sketch the rod’s pull over time.', difficulty: 3,
+  promptFor: (i) => `Sketch the rod’s pull over ${i.T} s.`,
   generate: (r) => {
-    for (;;) { const i = { m: r.pick([1, 2] as const), R: r.pick([1, 2] as const), a: r.pick([1, 2] as const) }; if (circFmax(i) <= 36) return i; }
+    for (;;) {
+      const i: CircI = { m: r.pick([1, 2] as const), R: r.pick([1, 2] as const), a: r.pick([1, 2] as const), T: r.pick([2, 3] as const) };
+      const F = circF(i, i.T);
+      if (F >= 8 && F <= 40) return i;
+    }
   },
   scene: (i) => {
-    const C: V2 = [-5, 3.3], P = polar(C, 2, 0.5), F = circFmax(i);
+    const P = polar(CIRC_C, 2, 0.5), back = 0.5 - PI / 2;
     return scene2([-8.6, -1.4, 12.4, 8.3],
-      circ(C, 2, 'fixed', { dash: true }), seg(C, P, 'given', 3), circ(C, 0.12, 'given', { fill: true }), circ(P, 0.28, 'given', { fill: true }),
-      arr(P, polar(P, 1.5, 0.5 + PI / 2), 'accent', 2.5, i.a === 1 ? 'v = t' : `v = ${i.a}t`), txt([-5, 6.4], 'top view', 14, 'fixed'),
-      txt([-5, 0.4], `m = ${i.m} kg, R = ${i.R} m`, 15),
-      ...axes(9, 0, 0, 6.8, 't (s)', 'pull (N)', [1, 2, 3].map((t) => ({ at: 3 * t, label: String(t) })), [{ at: 3, label: n(F / 2) }, { at: 6, label: n(F) }]),
-      seg([0, 6], [9, 6], 'fixed', 1, { dash: true, opacity: 0.5 }));
+      circ(CIRC_C, 2, 'fixed', { dash: true }), seg(CIRC_C, P, 'given', 3), circ(CIRC_C, 0.12, 'given', { fill: true }), circ(P, 0.28, 'given', { fill: true }),
+      arr(P, polar(P, 1.5, 0.5 + PI / 2), 'given', 2.2, i.a === 1 ? 'v = t' : `v = ${i.a}t`),
+      arr(polar(P, 1.55, back), polar(P, 0.35, back), 'accent', 3), txt(polar(P, 1.6, back - 0.45), 'push', 14, 'accent'),
+      txt([-5, 6.4], 'top view', 14, 'fixed'), txt([-5, 0.4], `m = ${i.m} kg, R = ${i.R} m`, 15),
+      ...axes(3 * i.T, 0, 0, 6.8, 't (s)', 'pull (N)', Array.from({ length: i.T }, (_, k) => ({ at: 3 * (k + 1), label: String(k + 1) })), [10, 20, 30, 40].map((F) => ({ at: CIRC_K * F, label: String(F) }))));
   },
-  widget: () => ({ k: 'sketch', from: 0, to: 9, samples: 25, yMin: -0.2, yMax: 6.6 }),
+  widget: (i) => ({ k: 'sketch', from: 0, to: 3 * i.T, samples: 25, yMin: -0.2, yMax: 6.6 }),
   truth: circTruth,
-  judge: sketchJudge(circTruth, 0.6),
-  reveal: (i) => [poly(xsOf(0, 9, 25).map((X, k): V2 => [X, circTruth(i)[k]!]), 'truth', 3.5), truthText([4.2, 4.6], 'm v²/R', 18)],
-  hints: (i) => [
-    [ring(lerp2([-5, 3.3], polar([-5, 3.3], 2, 0.5), 0.5), 0.6), note([-5, -0.4], 'rod pulls inward', 14)],
-    [note([-5, 7.3], 'pull = m v²/R', 16)],
-    [mark([0, 0], '0 at start')],
-    [mark([4.5, circTruth(i)[12]!], `t = 1.5: ${n(circFmax(i) / 4)} N`)],
-  ],
+  judge: (p, i) => {
+    const t = circTruth(i), e = rms(p, t);
+    return { ok: e <= Math.max(0.25, 0.12 * last(t)) && p[12]! <= 0.4 * p[24]! + 0.05, err: e };
+  },
+  reveal: (i) => {
+    const P = polar(CIRC_C, 2, 0.5), t = circTruth(i);
+    return [poly(t.map((y, k): V2 => [(3 * i.T * k) / 24, y]), 'truth', 3.5), truthArrow(P, lerp2(P, CIRC_C, 0.62)), truthText(lerp2(P, CIRC_C, 0.3), 'rod', 14),
+      truthText([1.5 * i.T, Math.min(6.3, t[12]! + 1.6)], 'm v²/R', 18)];
+  },
+  hints: (i) => {
+    const P = polar(CIRC_C, 2, 0.5);
+    return [
+      [ring(P, 0.55), nudge(P, lerp2(P, CIRC_C, 0.55)), note([-5, -0.4], 'rod pulls inward', 14)],
+      [note([-5, 7.3], 'pull = m v²/R', 16)],
+      [mark([0, 0], '0 at start')],
+      [mark([1.5 * i.T, circTruth(i)[12]!], `t = ${n(i.T / 2)}: ${n(circF(i, i.T / 2))} N`)],
+    ];
+  },
   misconceptions: [
-    { test: (p, i) => rms(p, xsOf(0, 9, 25).map((X) => (X / 9) * 6)) < 0.6, hint: () => [note([4.5, 7.6], 'v² grows faster than v')] },
-    { test: (p) => std(p) < 0.6, hint: () => [note([4.5, 7.6], 'faster needs more pull')] },
+    { test: (p, i) => rms(p, xsOf(0, 1, 25).map((s) => s * last(circTruth(i)))) < Math.max(0.3, 0.12 * last(circTruth(i))), hint: () => [note([1.5 * 3, 7.6], 'v² grows faster than v')] },
+    { test: (p) => std(p) < 0.3, hint: () => [note([4.5, 7.6], 'faster needs more pull')] },
+    { test: (p, i) => i.a === 2 && rms(p, circTruth(i).map((y) => y / 2)) < 0.4, hint: () => [note([4.5, 7.6], 'v = a t: square both')] },
   ],
 });
-probes.push(wireForce, circSketch);
+
+// Two pucks joined by a rigid rod on ice; F pushes puck 1. The rod carries part of F on to puck 2.
+interface RtI { m1: 1 | 2 | 3; m2: 1 | 2 | 3; a: 1 | 2; dir: 1 | -1 }
+const rtF = ({ m1, m2, a }: RtI) => (m1 + m2) * a;
+const rtTruth = ({ m2, a }: RtI) => m2 * a;
+const RT_X = 2.2, RT_S = 0.35;
+const rtR = (m: number) => 0.3 + 0.12 * m;
+const rtProbe = defineProbe<RtI, number>({
+  id: 'dynamics.constraint-forces/rod-transmits', concept: 'dynamics.constraint-forces', pattern: 'set-value', prompt: 'How hard does the rod push puck 2?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const i: RtI = { m1: r.pick([1, 2, 3] as const), m2: r.pick([1, 2, 3] as const), a: r.pick([1, 2] as const), dir: r.sign() };
+      if (rtF(i) <= 10 && (i.m1 !== i.m2 || r() < 0.3)) return i;
+    }
+  },
+  scene: (i) => {
+    const p1: V2 = [-RT_X * i.dir, 0], p2: V2 = [RT_X * i.dir, 0], r1 = rtR(i.m1), r2 = rtR(i.m2), F = rtF(i);
+    const tail: V2 = [p1[0] - i.dir * (r1 + 0.2 + RT_S * F), 0];
+    return scene2([-6.4, -3.0, 6.4, 3.0],
+      seg([p1[0] + i.dir * r1, 0], [p2[0] - i.dir * r2, 0], 'given', 5),
+      circ(p1, r1, 'given', { fill: true }), circ(p2, r2, 'given', { fill: true }),
+      txt([p1[0], -r1 - 0.45], `puck 1: ${i.m1} kg`, 14), txt([p2[0], -r2 - 0.45], `puck 2: ${i.m2} kg`, 14),
+      arr(tail, [p1[0] - i.dir * (r1 + 0.1), 0], 'accent', 3.5), txt([tail[0] + i.dir * 0.6, 0.45], `F = ${F} N`, 15, 'accent'),
+      txt([0, 0.45], 'rigid rod', 13, 'fixed'), txt([0, 2.5], 'top view, ice', 14, 'fixed'));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.5, start: 0.5, display: 'slider' }),
+  live: (i, p) => {
+    const p2: V2 = [RT_X * i.dir, 0], r2 = rtR(i.m2);
+    return p > 0 ? [arr([p2[0] + i.dir * (r2 + 0.1), 0], [p2[0] + i.dir * (r2 + 0.1 + RT_S * p), 0], 'pred', 3), txt([p2[0] + i.dir * (r2 + 0.4 + 0.5 * RT_S * p), 0.45], `${n(p)} N`, 13, 'pred')] : [];
+  },
+  truth: rtTruth,
+  reveal: (i) => {
+    const p1: V2 = [-RT_X * i.dir, 0], p2: V2 = [RT_X * i.dir, 0], f = rtTruth(i);
+    return [
+      truthArrow([p2[0], 1.0], [p2[0] + i.dir * RT_S * 2 * i.a, 1.0]), truthArrow([p1[0], 1.0], [p1[0] + i.dir * RT_S * 2 * i.a, 1.0]),
+      truthText([p1[0], 1.45], `a = ${i.a}`, 14), truthText([p2[0], 1.45], `a = ${i.a}`, 14),
+      truthText([0, -2.2], `rod: m₂a = ${n(f)} N`, 16),
+    ];
+  },
+  hints: (i) => [
+    [ring([RT_X * i.dir, 0], rtR(i.m2) + 0.25)],
+    [note([0, 1.6], 'same a for both', 15)],
+    [note([0, -1.7], 'a = F/(m₁ + m₂)', 15)],
+    [note([0, -2.3], `a = ${n(rtF(i))}/${i.m1 + i.m2} = ${i.a}`, 15)],
+  ],
+  misconceptions: [
+    { test: (p, i) => near(p, rtF(i), 0.01), hint: () => [note([0, -2.7], 'puck 1 needs some of it')] },
+    { test: (p) => near(p, 0, 0.01), hint: () => [note([0, -2.7], 'only the rod moves puck 2')] },
+    { test: (p, i) => i.m1 !== i.m2 && near(p, i.m1 * i.a, 0.01), hint: () => [note([0, -2.7], 'puck 2’s mass sets it')] },
+    { test: (p, i) => i.m1 !== i.m2 && near(p, rtF(i) / 2, 0.01), hint: () => [note([0, -2.7], 'split by mass, not half')] },
+  ],
+});
+// Two constraints at once: a pin held where two straight slots cross (g₁ = 0 and g₂ = 0), pulled by a string with F.
+// Each slot pushes only across itself, along ∇gⱼ; the two multipliers are found together from λ₁∇g₁ + λ₂∇g₂ = −F.
+interface TsI { a1: number; a2: number; fa: number; F: number }
+const tsN = (a: number): V2 => [-Math.sin(a * DEG), Math.cos(a * DEG)];   // unit normal of a slot at angle a
+const tsU = (a: number): V2 => [Math.cos(a * DEG), Math.sin(a * DEG)];
+const tsMinusF = ({ fa, F }: TsI): V2 => [-F * Math.cos(fa * DEG), -F * Math.sin(fa * DEG)];
+const tsSplit = (i: TsI): [V2, V2] => {
+  const n1 = tsN(i.a1), n2 = tsN(i.a2), f = tsMinusF(i), det = n1[0] * n2[1] - n1[1] * n2[0];
+  const l1 = (f[0] * n2[1] - f[1] * n2[0]) / det, l2 = (n1[0] * f[1] - n1[1] * f[0]) / det;
+  return [[l1 * n1[0], l1 * n1[1]], [l2 * n2[0], l2 * n2[1]]];
+};
+const tsProj = (i: TsI): V2 => { const n1 = tsN(i.a1), f = tsMinusF(i), d = f[0] * n1[0] + f[1] * n1[1]; return [d * n1[0], d * n1[1]]; };
+const tsSlot = (a: number, label: string): El2[] => {
+  const u = tsU(a), w = tsN(a), o = 0.16;
+  return [seg([-3.2 * u[0] + o * w[0], -3.2 * u[1] + o * w[1]], [3.2 * u[0] + o * w[0], 3.2 * u[1] + o * w[1]], 'given', 2),
+    seg([-3.2 * u[0] - o * w[0], -3.2 * u[1] - o * w[1]], [3.2 * u[0] - o * w[0], 3.2 * u[1] - o * w[1]], 'given', 2), txt([3.6 * u[0], 3.6 * u[1]], label, 13)];
+};
+const TS_NOTE: V2 = [0, -3.65];
+const tsProbe = defineProbe<TsI, V2>({
+  id: 'dynamics.constraint-forces/two-slots', concept: 'dynamics.constraint-forces', pattern: 'place-vector', prompt: 'Draw slot 1’s push on the pin.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const a1 = r.pick([-20, 0, 20, 30]), a2 = a1 + r.pick([50, 60, 70, 110, 120, 130]), i: TsI = { a1, a2, fa: r.int(0, 23) * 15, F: 2.5 };
+      const [p1, p2] = tsSplit(i), m1 = Math.hypot(...p1), m2 = Math.hypot(...p2), q = tsProj(i), f = tsMinusF(i);
+      if (m1 < 1.2 || m1 > 3.2 || m2 < 0.8 || m2 > 3.4) continue;
+      if (Math.hypot(p1[0] - q[0], p1[1] - q[1]) < 0.7 || Math.hypot(p1[0] - f[0], p1[1] - f[1]) < 0.7) continue;
+      if (Math.hypot(p1[0] + 2.6, p1[1] + 2.6) < 1.2) continue;
+      if ([a1, a2].some((a) => { const d = (((i.fa - a) % 180) + 180) % 180; return Math.min(d, 180 - d) < 20; })) continue;
+      return i;
+    }
+  },
+  scene: (i) => scene2([-5.6, -4.0, 5.6, 4.0], ...tsSlot(i.a1, 'slot 1'), ...tsSlot(i.a2, 'slot 2'),
+    circ([0, 0], 0.18, 'given', { fill: true }), arr([0, 0], polar([0, 0], i.F, i.fa * DEG), 'accent', 3.5), txt(polar([0, 0], i.F + 0.75, i.fa * DEG), `F = ${i.F} N`, 15, 'accent'),
+    txt([-4.2, 3.6], 'frictionless slots', 13, 'fixed'), txt([-4.2, 3.0], 'pin stays put', 13, 'fixed')),
+  widget: () => ({ k: 'vector', from: [0, 0], start: [-2.6, -2.6], snap: 0.1 }),
+  truth: (i) => tsSplit(i)[0],
+  tolerance: 0.3,
+  reveal: (i) => {
+    const [p1, p2] = tsSplit(i), f = tsMinusF(i);
+    return [truthArrow([0, 0], p1, 'λ₁∇g₁'), truthArrow([0, 0], p2, 'λ₂∇g₂'), arr([0, 0], f, 'truth', 2, '−F', { dash: true }),
+      seg(p1, f, 'truth', 1.5, { dash: true }), seg(p2, f, 'truth', 1.5, { dash: true }),
+      truthText([3.8, -3.0], 'λ₁∇g₁ + λ₂∇g₂ = −F', 15), truthText([3.8, -3.6], 'g₁ → 2g₁: λ₁ halves', 13)];
+  },
+  hints: (i) => {
+    const n1 = tsN(i.a1), n2 = tsN(i.a2), f = tsMinusF(i), [p1] = tsSplit(i);
+    return [
+      [ring([0, 0], 0.4)],
+      [seg([-3 * n1[0], -3 * n1[1]], [3 * n1[0], 3 * n1[1]], 'hint', 2, { dash: true }), note([3.3 * n1[0], 3.3 * n1[1]], '∇g₁', 15),
+        seg([-3 * n2[0], -3 * n2[1]], [3 * n2[0], 3 * n2[1]], 'hint', 2, { dash: true }), note([3.3 * n2[0], 3.3 * n2[1]], '∇g₂', 15)],
+      [arr([0, 0], f, 'hint', 2.5, '−F'), note([-4.2, 2.3], 'pushes sum to −F', 14)],
+      [seg([f[0] - 3 * n2[0], f[1] - 3 * n2[1]], [f[0] + 3 * n2[0], f[1] + 3 * n2[1]], 'hint', 1.5, { dash: true }), mark(p1)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => { const u = tsU(i.a1), m = Math.hypot(p[0], p[1]); return m > 0.4 && Math.abs(p[0] * u[0] + p[1] * u[1]) > 0.8 * m; }, hint: () => [note(TS_NOTE, 'slots push across, not along')] },
+    { test: (p, i) => { const f = tsMinusF(i); return Math.hypot(p[0] - f[0], p[1] - f[1]) < 0.4; }, hint: () => [note(TS_NOTE, 'slot 2 shares the load')] },
+    { test: (p, i) => { const q = tsProj(i); return Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.4; }, hint: () => [note(TS_NOTE, 'split along both normals')] },
+    { test: (p, i) => { const t = tsSplit(i)[0]; return Math.hypot(p[0] + t[0], p[1] + t[1]) < 0.4; }, hint: () => [note(TS_NOTE, 'it holds against F')] },
+  ],
+});
+probes.push(wireForce, circSketch, rtProbe, tsProbe);
 
 // ═════════════════════════ dynamics.generalized-coordinates ═════════════════════════
 // How many numbers fix every point? 2 per planar mass, minus one per rod / rail / hoop.
@@ -1054,7 +1326,112 @@ const turnAngle = defineProbe<TurnI, number>({
     { test: (p, i) => i.f !== 0.5 && Math.abs(angleDiff(p, -PI / 2) - (PI / 2 - turnTh(i))) < 7 * DEG, hint: () => [note([0, -3.0], 'tilt is from the vertical')] },
   ],
 });
-probes.push(sphChoice, coneAngle, turnAngle);
+// Where is the bob? r = l(sinθ cosφ, sinθ sinφ, −cosθ) from the pivot, θ from the downward vertical, φ from x.
+interface PbI { th: number; ph: number }
+const PB_L = 2, PB_P: V3 = [0, 0, 2.6];
+const pbBob = ({ th, ph }: PbI): V3 => [PB_P[0] + PB_L * Math.sin(th * DEG) * Math.cos(ph * DEG), PB_P[1] + PB_L * Math.sin(th * DEG) * Math.sin(ph * DEG), PB_P[2] - PB_L * Math.cos(th * DEG)];
+const pbRing = (z: number, rad: number, role: Role, a1 = 2 * PI, dash = true): El3 =>
+  ({ k: 'path3', pts: xsOf(0, a1, 49).map((a): V3 => [PB_P[0] + rad * Math.cos(a), PB_P[1] + rad * Math.sin(a), z]), role, width: 2, dash });
+const d3 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+const PB_T: V3 = [-2.2, -2.2, 4.4];
+const pbAt = (k: number): V3 => [PB_T[0], PB_T[1], PB_T[2] - 0.42 * k];
+const placeBob = defineProbe<PbI, V3>({
+  id: 'dynamics.spherical-pendulum/place-bob', concept: 'dynamics.spherical-pendulum', pattern: 'place-point', prompt: 'Place the bob for these two angles.', difficulty: 2,
+  generate: (r) => ({ th: r.pick([30, 45, 60, 120]), ph: r.pick([0, 60, 135, 210]) }),
+  scene: (i) => scene3([
+    { k: 'floor', size: 6, step: 0.5 },
+    { k: 'segment3', a: [PB_P[0], PB_P[1], PB_P[2] + 0.5], b: PB_P, role: 'fixed', width: 5 },
+    { k: 'point3', at: PB_P, role: 'given', size: 0.08, label: 'pivot' },
+    { k: 'arrow3', from: PB_P, to: [PB_P[0] + 1.3, PB_P[1], PB_P[2]], role: 'fixed', label: 'x' },
+    { k: 'arrow3', from: PB_P, to: [PB_P[0], PB_P[1] + 1.3, PB_P[2]], role: 'fixed', label: 'y' },
+    { k: 'segment3', a: PB_P, b: [PB_P[0], PB_P[1], PB_P[2] - PB_L], role: 'fixed', dash: true },
+    { k: 'text3', at: [PB_P[0] + 0.25, PB_P[1], PB_P[2] - PB_L - 0.25], text: 'θ = 0', size: 13 },
+    { k: 'text3', at: pbAt(0), text: `θ = ${i.th}°, φ = ${i.ph}°`, size: 16, role: 'accent' },
+    { k: 'text3', at: pbAt(1), text: `rod l = ${PB_L} m`, size: 14 },
+  ], { distance: 10, target: [0, 0, 2.0] }),
+  widget: () => ({ k: 'point3', start: [-1.6, -1.6, 0.4], snap: 0.05 }),
+  truth: pbBob,
+  tolerance: 0.3,
+  live: (_i, p) => [{ k: 'segment3', a: PB_P, b: p, role: 'pred', width: 3 }, { k: 'segment3', a: p, b: [p[0], p[1], 0], role: 'pred', dash: true },
+    pbRing(p[2], Math.hypot(p[0] - PB_P[0], p[1] - PB_P[1]), 'pred')],
+  reveal: (i) => {
+    const b = pbBob(i), rad = PB_L * Math.sin(i.th * DEG);
+    return [{ k: 'segment3', a: PB_P, b, role: 'truth', width: 4 }, { k: 'point3', at: b, role: 'truth', size: 0.12, label: 'bob' }, pbRing(b[2], rad, 'truth'),
+      { k: 'text3', at: pbAt(2), text: `r = l(sinθ cosφ, sinθ sinφ, −cosθ)`, role: 'truth', size: 14 }];
+  },
+  hints: (i) => {
+    const b = pbBob(i), rad = PB_L * Math.sin(i.th * DEG), z = b[2];
+    return [
+      [ring3([PB_P[0], PB_P[1], PB_P[2] - PB_L], 0.25), note3(pbAt(2), 'θ: from straight down')],
+      [pbRing(z, rad, 'hint'), note3(pbAt(3), `radius l sinθ = ${n(rad)}`)],
+      [{ k: 'arrow3', from: [PB_P[0], PB_P[1], z], to: [PB_P[0] + rad, PB_P[1], z], role: 'hint', label: 'x' }, pbRing(z, rad * 0.5, 'hint', i.ph * DEG || 0.01, false), note3(pbAt(4), 'φ: from x')],
+      [{ k: 'point3', at: [b[0], b[1], 0], role: 'hint', size: 0.09 }, { k: 'axis3', point: [b[0], b[1], 2], dir: [0, 0, 1], length: 6, role: 'hint' }],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => i.th !== 45 && d3(p, pbBob({ th: 90 - i.th, ph: i.ph })) < 0.35, hint: () => [note3(pbAt(-1), 'θ is from straight down')] },
+    { test: (p, i) => d3(p, pbBob({ th: i.th, ph: 90 - i.ph })) < 0.35, hint: () => [note3(pbAt(-1), 'φ starts at x')] },
+    { test: (p, i) => { const b = pbBob(i); return d3(p, [PB_P[0] + PB_L * Math.cos(i.ph * DEG), PB_P[1] + PB_L * Math.sin(i.ph * DEG), b[2]]) < 0.35; }, hint: () => [note3(pbAt(-1), 'circle radius is l sinθ')] },
+    { test: (p) => Math.abs(d3(p, PB_P) - PB_L) > 0.4, hint: () => [note3(pbAt(-1), 'rod length stays l')] },
+  ],
+});
+
+// Speed of the bob: a swing part lθ̇ along the meridian and a circling part l sinθ φ̇ at right angles,
+// so T = ½ m l² (θ̇² + sin²θ φ̇²).
+interface BsI { m: 1 | 2; l: 1 | 2; th: number; td: number; pd: number }
+const bsS2 = (th: number) => Math.sin(th * DEG) ** 2;
+const bsT = ({ m, l, th, td, pd }: BsI) => 0.5 * m * l * l * (td * td + bsS2(th) * pd * pd);
+const bsAlts = (i: BsI) => {
+  const k = 0.5 * i.m * i.l * i.l;
+  return { radius: k * (i.td ** 2 + i.pd ** 2), sq: k * (i.td ** 2 + Math.sin(i.th * DEG) * i.pd ** 2),
+    swing: i.td ? k * bsS2(i.th) * i.pd ** 2 : NaN, circ: i.td ? k * i.td ** 2 : NaN };
+};
+const BS_P: V2 = [-3.2, 0.2], BS_R = 2.6, BS_C: V2 = [3.2, 0.2], BS_NOTE: V2 = [0, -3.2];
+const bsBob = (th: number): V2 => polar(BS_P, BS_R, -PI / 2 + th * DEG);
+const bsTop = (th: number): V2 => [BS_C[0] + 2.4 * Math.sin(th * DEG), BS_C[1]];
+const bobSpeed = defineProbe<BsI, number>({
+  id: 'dynamics.spherical-pendulum/bob-speed', concept: 'dynamics.spherical-pendulum', pattern: 'set-value', prompt: 'Set the bob’s kinetic energy right now.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const i: BsI = { m: r.pick([1, 2] as const), l: r.pick([1, 2] as const), th: r.pick([30, 60, 120, 150]), td: r.pick([0, 1, -1, 2]), pd: r.pick([2, -2, 4]) };
+      const T = bsT(i), a = bsAlts(i);
+      if (T >= 1 && T <= 20 && Math.abs(a.radius - T) > 0.6 && Math.abs(a.sq - T) > 0.6) return i;
+    }
+  },
+  scene: (i) => {
+    const b = bsBob(i.th), tb = bsTop(i.th), rad = 2.4 * Math.sin(i.th * DEG), tg: V2 = [Math.cos(i.th * DEG), Math.sin(i.th * DEG)];
+    return scene2([-6.6, -3.6, 6.6, 3.6],
+      ...mount(BS_P, 0.8), seg(BS_P, [BS_P[0], BS_P[1] - BS_R], 'fixed', 1.5, { dash: true }), seg(BS_P, b, 'given', 3), circ(b, 0.24, 'given', { fill: true }),
+      { k: 'arc', c: BS_P, r: 0.8, a0: -PI / 2, a1: -PI / 2 + i.th * DEG, role: 'accent' }, txt(polar(BS_P, 1.25, -PI / 2 + i.th * DEG / 2), `θ = ${i.th}°`, 14, 'accent'),
+      ...(i.td ? [arr(b, [b[0] + 0.7 * Math.sign(i.td) * tg[0], b[1] + 0.7 * Math.sign(i.td) * tg[1]], 'accent', 3, `θ̇ = ${i.td}`)] : [txt([b[0] + 0.9, b[1]], 'θ̇ = 0', 13, 'accent')]),
+      txt([BS_P[0], 3.2], 'side view', 13, 'fixed'),
+      { k: 'circle', c: BS_C, r: rad, role: 'fixed', dash: true }, pt(BS_C, 'given', 5), circ(tb, 0.24, 'given', { fill: true }),
+      arr(tb, [tb[0], tb[1] + 0.8 * Math.sign(i.pd)], 'accent', 3, `φ̇ = ${i.pd}`), txt([BS_C[0], 3.2], 'top view', 13, 'fixed'),
+      txt([0, 2.5], `m = ${i.m} kg`, 14), txt([0, 1.9], `l = ${i.l} m`, 14));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 20, step: 0.5, start: 0, display: 'slider' }),
+  truth: bsT,
+  reveal: (i) => {
+    const b = bsBob(i.th), tb = bsTop(i.th), tg: V2 = [Math.cos(i.th * DEG), Math.sin(i.th * DEG)], sw = i.l * i.td, ci = i.l * Math.sin(i.th * DEG) * i.pd;
+    return [...(sw ? [arr(b, [b[0] + 0.45 * sw * tg[0], b[1] + 0.45 * sw * tg[1]], 'truth', 4)] : []), arr(tb, [tb[0], tb[1] + 0.45 * ci], 'truth', 4),
+      truthText([BS_P[0] - 1.2, -3.2], `swing: ${n(Math.abs(sw))} m/s`, 14), truthText([BS_C[0] + 1.2, -3.2], `circling: ${n(Math.abs(ci))} m/s`, 14),
+      truthText(BS_NOTE, `T = ½·${i.m}·(${n(Math.abs(sw))}² + ${n(Math.abs(ci))}²) = ${n(bsT(i))}`, 16)];
+  },
+  hints: (i) => [
+    [ring(bsBob(i.th), 0.45), ring(bsTop(i.th), 0.45)],
+    [note([0, 1.1], 'speeds at 90°', 14)],
+    [note([BS_P[0], 2.6], 'swing: l θ̇', 14), note([BS_C[0], 2.6], 'circle: l sinθ φ̇', 14)],
+    [note([0, -2.5], `v² = ${n((i.l * i.td) ** 2)} + ${n(i.l * i.l * bsS2(i.th) * i.pd ** 2)}`, 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => near(p, bsAlts(i).radius, 0.26), hint: () => [note(BS_NOTE, 'circle radius is l sinθ')] },
+    { test: (p, i) => near(p, 2 * bsT(i), 0.26), hint: () => [note(BS_NOTE, 'keep the ½')] },
+    { test: (p, i) => near(p, bsAlts(i).sq, 0.26), hint: () => [note(BS_NOTE, 'square the whole speed')] },
+    { test: (p, i) => near(p, bsAlts(i).swing, 0.26), hint: () => [note(BS_NOTE, 'add the swing part')] },
+    { test: (p, i) => near(p, bsAlts(i).circ, 0.26), hint: () => [note(BS_NOTE, 'add the circling part')] },
+  ],
+});
+probes.push(sphChoice, coneAngle, turnAngle, placeBob, bobSpeed);
 
 // ═════════════════════════ dynamics.sliding-pivot-pendulum ═════════════════════════
 // Slider (mass M) on a frictionless wire, bob m = 1 kg on a 1 m rod. Horizontal momentum stays 0.
@@ -1145,88 +1522,127 @@ const perChoice = defineProbe<PerI, number>({
 probes.push(spSketch, perChoice);
 
 // ═════════════════════════ dynamics.double-pendulum ═════════════════════════
-// Equal bobs (1 kg) and links (1 m); φ₁, φ₂ are angles from the vertical.
+// Equal bobs (1 kg) and links (1 m); θ₁, θ₂ are angles from the vertical, + = counterclockwise (bob to the right).
 const dpF = (_t: number, [p1, p2, w1, w2]: number[]) => {
   const d = p1! - p2!, den = 3 - Math.cos(2 * d);
   const a1 = (-G * 3 * Math.sin(p1!) - G * Math.sin(p1! - 2 * p2!) - 2 * Math.sin(d) * (w2! * w2! + w1! * w1! * Math.cos(d))) / den;
   const a2 = (2 * Math.sin(d) * (w1! * w1! * 2 + G * 2 * Math.cos(p1!) + w2! * w2! * Math.cos(d))) / den;
   return [w1!, w2!, a1, a2];
 };
+/** Small-swing mode rates: in step (slow) and opposed (fast). */
+const DP_WS = Math.sqrt((2 - Math.SQRT2) * G), DP_WF = Math.sqrt((2 + Math.SQRT2) * G);
 const dpRun = (phi2: number) => { const s = simulate(dpF, [0, phi2 * DEG, 0, 0], 3, 0.005); return xsOf(0, 600, 61).map((j) => s[Math.round(j)]!.x[0]!); };
-type Dpc = 'true' | 'flat' | 'mirror' | 'cos';
+type Dpc = 'true' | 'flat' | 'mirror' | 'single';
 interface DpI { phi2: number; kinds: Dpc[]; answer: number }
-function dpCard(k: Dpc, i: DpI): Scene2 {
+/** θ₁(t) samples (61 over 3 s) for a card, scaled so the true curve peaks at ±1. */
+function dpYs(k: Dpc, i: DpI): number[] {
   const th = dpRun(i.phi2), A = Math.max(...th.map(Math.abs)), sg = Math.sign(i.phi2);
-  const ys = th.map((v, j) => (k === 'true' ? v : k === 'mirror' ? -v : k === 'flat' ? 0 : sg * A * Math.cos(Math.sqrt(G) * j * 0.05)) / A);
-  return scene2([-0.4, -1.5, 6.4, 1.5], arr([0, 0], [6.2, 0], 'fixed', 1.2), seg([0, -1.3], [0, 1.3], 'fixed', 1.2), txt([6.1, -0.35], 't', 12, 'fixed'), txt([0.35, 1.3], 'θ₁', 12, 'fixed'),
-    poly(ys.map((y, j): V2 => [j * 0.1, 1.15 * y]), 'given', 2.5));
+  return th.map((v, j) => (k === 'true' ? v / A : k === 'mirror' ? -v / A : k === 'flat' ? 0 : (sg * (1 - Math.cos(DP_WF * j * 0.05))) / 2));
 }
-const DP_P: V2 = [0, 3.2];
+/** Linear mode parts of θ₁ (slow, fast) on the same scale as dpYs. */
+function dpParts(i: DpI): [number[], number[]] {
+  const th = dpRun(i.phi2), A = Math.max(...th.map(Math.abs)), c = (i.phi2 * DEG) / (2 * Math.SQRT2) / A;
+  return [xsOf(0, 3, 61).map((t) => c * Math.cos(DP_WS * t)), xsOf(0, 3, 61).map((t) => -c * Math.cos(DP_WF * t))];
+}
+function dpCard(k: Dpc, i: DpI): Scene2 {
+  return scene2([-0.4, -1.5, 6.4, 1.5], arr([0, 0], [6.2, 0], 'fixed', 1.2), seg([0, -1.3], [0, 1.3], 'fixed', 1.2), txt([6.1, -0.35], 't', 12, 'fixed'), txt([0.35, 1.3], 'θ₁', 12, 'fixed'),
+    txt([1.5, 1.3], '+ = right', 11, 'fixed'), poly(dpYs(k, i).map((y, j): V2 => [j * 0.1, 1.15 * y]), 'given', 2.5));
+}
+const DP_P: V2 = [-3.6, 3.2], DP_U: V2 = [-3.6, 1.0], DP_O: V2 = [0.6, 0.9], DP_SX = 5.2 / 3, DP_SY = 1.2;
+/** A θ₁(t) curve (61 samples over 3 s) on the scene's plot. */
+const dpPlot = (ys: readonly number[], role: Role, width: number, ex: Ex = {}): El2 => poly(ys.map((y, j): V2 => [DP_O[0] + j * 0.05 * DP_SX, DP_O[1] + DP_SY * y]), role, width, ex);
 const dpChoice = defineProbe<DpI, number>({
   id: 'dynamics.double-pendulum/upper-angle', concept: 'dynamics.double-pendulum', pattern: 'pick-picture', prompt: 'Which curve is the upper angle θ₁(t)?', difficulty: 3,
   generate: (r) => {
-    const { options, answer } = shuffled<Dpc>(r, 'true', ['flat', 'mirror', 'cos']);
-    return { phi2: r.sign() * r.pick([20, 30]), kinds: options, answer };
+    const { options, answer } = shuffled<Dpc>(r, 'true', ['flat', 'mirror', 'single']);
+    return { phi2: r.sign() * r.pick([15, 25, 35, 45]), kinds: options, answer };
   },
   scene: (i) => {
-    const U: V2 = [0, 1.0], B = polar(U, 2.2, -PI / 2 + i.phi2 * DEG);
-    return scene2([-6, -1.9, 6, 3.6], ...mount(DP_P, 1.0), seg(DP_P, U, 'given', 3), seg(U, B, 'given', 3), circ(U, 0.25, 'given', { fill: true }), circ(B, 0.25, 'given', { fill: true }),
-      seg(U, [0, -1.4], 'fixed', 1, { dash: true }), txt([-0.9, 2.1], 'θ₁ = 0', 15), txt([B[0] + 1.0 * Math.sign(i.phi2), B[1] + 0.3], `θ₂ = ${Math.abs(i.phi2)}°`, 15, 'accent'),
-      txt([-4, 2.8], 'released at rest', 15), txt([-4, 2.1], 'equal bobs, links', 13, 'fixed'), txt([4, 2.8], 'θ₁ over 3 s?', 18));
+    const B = polar(DP_U, 2.2, -PI / 2 + i.phi2 * DEG), sg = Math.sign(i.phi2), a = i.phi2 * DEG;
+    return scene2([-6.2, -2.1, 6.4, 3.9], ...mount(DP_P, 1.0), seg(DP_P, DP_U, 'given', 3), seg(DP_U, B, 'given', 3), circ(DP_U, 0.25, 'given', { fill: true }), circ(B, 0.25, 'given', { fill: true }),
+      ...spin(DP_P, 0.75, -PI / 2 - 0.1, -PI / 2 + 0.75, 'fixed', undefined, 1.8), txt([DP_P[0] + 0.95, DP_P[1] - 0.95], '+θ', 14, 'fixed'),
+      seg(DP_U, [DP_U[0], -1.5], 'fixed', 1, { dash: true }),
+      { k: 'arc', c: DP_U, r: 0.85, a0: Math.min(-PI / 2, -PI / 2 + a), a1: Math.max(-PI / 2, -PI / 2 + a), role: 'accent', width: 2.2 },
+      txt([DP_U[0] + 1.35 * sg, DP_U[1] - 0.75], `θ₂ = ${n(i.phi2)}°`, 15, 'accent'), txt([DP_U[0] - 1.0 * sg, DP_U[1] + 0.2], 'θ₁ = 0', 14),
+      arr(DP_O, [6.0, DP_O[1]], 'fixed', 1.4), seg([DP_O[0], DP_O[1] - 1.45], [DP_O[0], DP_O[1] + 1.45], 'fixed', 1.4),
+      txt([DP_O[0] + 0.35, DP_O[1] + 1.65], 'θ₁', 14, 'fixed'), txt([DP_O[0] + 1.5, DP_O[1] + 1.65], '+ = right', 12, 'fixed'), txt([6.0, DP_O[1] + 0.35], 't (s)', 12, 'fixed'),
+      ...[1, 2, 3].flatMap((t): El2[] => [seg([DP_O[0] + t * DP_SX, DP_O[1] - 0.1], [DP_O[0] + t * DP_SX, DP_O[1] + 0.1], 'fixed', 1.2), txt([DP_O[0] + t * DP_SX, DP_O[1] - 0.4], String(t), 12, 'fixed')]),
+      txt([3.6, 3.5], 'θ₁ over 3 s?', 18), txt([3.6, -1.3], 'released at rest', 14), txt([3.6, -1.8], 'equal bobs, links', 13, 'fixed'));
   },
   widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => dpCard(k, i)) }),
   truth: (i) => i.answer,
-  reveal: (i) => [truthText([4, 1.6], `${LET[i.answer]}: tugged, then wobbles`, 15)],
-  hints: (i) => [
-    [ring([0, 1.0], 0.5), note([-4, 1.3], 'at rest, at 0', 14)],
-    [nudge([0.3 * Math.sign(i.phi2), 1.0], [1.4 * Math.sign(i.phi2), 1.0], 'tugged this way')],
-    [note([4, 0.6], 'starts flat at 0', 14)],
-    [note([4, -0.1], 'two rhythms mix', 14)],
-  ],
+  reveal: (i) => {
+    const [sl, fa] = dpParts(i);
+    return [dpPlot(sl, 'truth', 1.6, { dash: true, opacity: 0.5 }), dpPlot(fa, 'truth', 1.6, { dash: true, opacity: 0.5 }), dpPlot(dpYs('true', i), 'truth', 3.2),
+      truthText([3.6, 2.9], `${LET[i.answer]}: slow + fast`, 15)];
+  },
+  hints: (i) => {
+    const sg = Math.sign(i.phi2), [sl, fa] = dpParts(i);
+    return [
+      [ring(DP_U, 0.5), note([DP_U[0] - 1.3 * sg, DP_U[1] - 0.55], 'at rest, at 0', 13)],
+      [nudge([DP_U[0] + 0.35 * sg, DP_U[1] + 0.45], [DP_U[0] + 1.5 * sg, DP_U[1] + 0.45], 'tugged this way')],
+      [mark(DP_O), note([DP_O[0] + 1.4, DP_O[1] - 0.95 * sg], 'starts flat at 0', 13)],
+      [dpPlot(sl, 'hint', 2, { dash: true }), dpPlot(fa, 'hint', 1.6, { dash: true }), note([3.6, 2.9], 'θ₁ = slow + fast', 14)],
+    ];
+  },
   misconceptions: optMis<DpI>(4, (i, k) => i.kinds[k]!, {
-    flat: () => [note([0, -1.6], 'the lower bob tugs it')],
-    mirror: () => [note([0, -1.6], 'pulled toward the lower bob')],
-    cos: () => [note([0, -1.6], 'θ₁ starts at 0, at rest')],
+    flat: () => [note([3.6, -0.8], 'the lower bob tugs it')],
+    mirror: () => [note([3.6, -0.8], 'pulled toward the lower bob')],
+    single: () => [note([3.6, -0.8], 'two rhythms mix: it reverses')],
   }),
 });
 
-// Normal modes: in step (slow, ω² ≈ 0.59 g/l) vs opposed (fast, ω² ≈ 3.41 g/l).
-type Mode = 'inStep' | 'opposed' | 'single' | 'half';
-const MODE_W2: Record<Mode, number> = { inStep: 2 - Math.SQRT2, opposed: 2 + Math.SQRT2, single: 1, half: 2 };
-const MODE_TXT: Record<Mode, string> = { inStep: 'in step', opposed: 'opposed', single: 'single, l', half: 'single, l/2' };
-function modeCard(k: Mode): Scene2 {
-  const P: V2 = [0, 0.3], a = 14 * DEG, els: El2[] = [...mount(P, 0.6)];
+// Normal modes vs simple pendulums: in step acts like length l/(2 − √2) ≈ 1.7 l, opposed like l/(2 + √2) ≈ 0.3 l.
+type Mode = 'inStep' | 'opposed' | 's02' | 's05' | 's1' | 's25';
+const MODE_W2: Record<Mode, number> = { inStep: 2 - Math.SQRT2, opposed: 2 + Math.SQRT2, s02: 5, s05: 2, s1: 1, s25: 0.4 };
+const MODE_TXT: Record<Mode, string> = { inStep: 'in step', opposed: 'opposed', s02: 'single, 0.2 l', s05: 'single, l/2', s1: 'single, l', s25: 'single, 2.5 l' };
+const MODE_X = [-4.6, -1.55, 1.55, 4.6], MODE_LU = 1.1, MODE_Y = 3.2, MODE_A = 14 * DEG;
+function modeEls(k: Mode, x: number, role: Role = 'given'): El2[] {
+  const P: V2 = [x, MODE_Y], els: El2[] = [...mount(P, 0.6), seg(P, [x, MODE_Y - 3.0], 'fixed', 1, { dash: true, opacity: 0.6 })];
   if (k === 'inStep' || k === 'opposed') {
-    const U = polar(P, 1, -PI / 2 + a), B = polar(U, 1, -PI / 2 + (k === 'inStep' ? 1 : -1) * Math.SQRT2 * a);
-    els.push(seg(P, U, 'given', 2.5), seg(U, B, 'given', 2.5), circ(U, 0.11, 'given', { fill: true }), circ(B, 0.11, 'given', { fill: true }));
-  } else { const B = polar(P, k === 'single' ? 1 : 0.5, -PI / 2 + a); els.push(seg(P, B, 'given', 2.5), circ(B, 0.11, 'given', { fill: true })); }
-  return scene2([-1.6, -2.2, 1.6, 0.7], ...els, seg(P, [0, -2.0], 'fixed', 1, { dash: true }), txt([1.0, -1.9], MODE_TXT[k], 13, 'accent'));
+    const U = polar(P, MODE_LU, -PI / 2 + MODE_A), B = polar(U, MODE_LU, -PI / 2 + (k === 'inStep' ? 1 : -1) * Math.SQRT2 * MODE_A);
+    els.push(seg(P, U, role, 2.5), seg(U, B, role, 2.5), circ(U, 0.12, role, { fill: true }), circ(B, 0.12, role, { fill: true }));
+  } else { const B = polar(P, MODE_LU / MODE_W2[k], -PI / 2 + MODE_A); els.push(seg(P, B, role, 2.5), circ(B, 0.12, role, { fill: true })); }
+  return els;
 }
-interface ModeI { fast: boolean; kinds: Mode[]; answer: number }
-const modeChoice = defineProbe<ModeI, number>({
-  id: 'dynamics.double-pendulum/mode-speed', concept: 'dynamics.double-pendulum', pattern: 'pick-picture', prompt: 'Which release swings as the label says?', difficulty: 3,
+/** The equivalent simple pendulum (length l/ω²) drawn dashed beside a release. */
+const modeEq = (k: Mode, x: number, role: Role): El2[] => {
+  const P: V2 = [x + 0.75, MODE_Y], B = polar(P, MODE_LU / MODE_W2[k], -PI / 2 + MODE_A);
+  return [seg(P, B, role, 2, { dash: true }), circ(B, 0.1, role, { fill: true })];
+};
+interface ModeI { fast: boolean; kinds: Mode[] }
+const modeTruth = (i: ModeI) => i.kinds.map((_, k) => k).sort((a, b) => (i.fast ? -1 : 1) * (MODE_W2[i.kinds[a]!] - MODE_W2[i.kinds[b]!]));
+/** Does the learner's order claim release a is slower than release b? */
+const modeSlower = (p: number[], i: ModeI, a: number, b: number) => (i.fast ? p.indexOf(a) > p.indexOf(b) : p.indexOf(a) < p.indexOf(b));
+const modeChoice = defineProbe<ModeI, number[]>({
+  id: 'dynamics.double-pendulum/mode-speed', concept: 'dynamics.double-pendulum', pattern: 'order-steps', prompt: 'Order the releases by swing speed.', difficulty: 3,
+  promptFor: (i) => (i.fast ? 'Order the releases: fastest swing first.' : 'Order the releases: slowest swing first.'),
   generate: (r) => {
-    const fast = r() < 0.5, right: Mode = fast ? 'opposed' : 'inStep';
-    const { options, answer } = shuffled<Mode>(r, right, (['inStep', 'opposed', 'single', 'half'] as Mode[]).filter((k) => k !== right));
-    return { fast, kinds: options, answer };
+    for (;;) {
+      const singles = r.shuffle(['s02', 's05', 's1', 's25'] as Mode[]).slice(0, 2);
+      const i = { fast: r() < 0.5, kinds: r.shuffle(['inStep', 'opposed', ...singles] as Mode[]) };
+      if (modeTruth(i).some((x, k) => x !== k)) return i;
+    }
   },
-  scene: (i) => scene2([-6, -3, 6, 3], txt([0, 1.6], i.fast ? 'fastest swing?' : 'slowest swing?', 34, 'accent'),
-    txt([0, 0.3], 'equal links, bobs', 16, 'fixed'), txt([0, -0.6], 'small release', 14, 'fixed')),
-  widget: (i) => ({ k: 'choice', options: i.kinds.map(modeCard) }),
-  truth: (i) => i.answer,
-  reveal: (i) => [truthText([0, -1.9], `ω² = ${n(MODE_W2[i.kinds[i.answer]!])} g/l`, 20)],
-  hints: (i) => [
-    [box([0, 1.6], 6.6, 1.2)],
-    [note([-3.6, -1.6], 'shorter pendulum: faster', 14)],
-    [note([3.6, -1.6], 'in step: long', 14)],
-    [note([0, -2.5], 'opposed: links fight', 14)],
+  scene: (i) => scene2([-6.2, -1.5, 6.2, 3.8], ...i.kinds.flatMap((k, j) => [...modeEls(k, MODE_X[j]!), txt([MODE_X[j]!, -0.25], MODE_TXT[k], 14, 'accent')]),
+    txt([0, 3.6], 'equal links, bobs', 13, 'fixed')),
+  widget: (i) => ({ k: 'order', tiles: i.kinds.map((k) => MODE_TXT[k]) }),
+  truth: modeTruth,
+  reveal: (i) => i.kinds.flatMap((k, j) => [...modeEq(k, MODE_X[j]!, 'truth'), truthText([MODE_X[j]!, -0.75], `ω² = ${n(MODE_W2[k])} g/l`, 13)]),
+  hints: (i) => {
+    const js = i.kinds.indexOf('inStep'), jo = i.kinds.indexOf('opposed');
+    return [
+      [ring(polar([MODE_X[js]!, MODE_Y], MODE_LU, -PI / 2 + MODE_A), 0.3), ring(polar([MODE_X[jo]!, MODE_Y], MODE_LU, -PI / 2 + MODE_A), 0.3)],
+      [note([0, -1.0], 'shorter swings faster', 14)],
+      [...modeEq('inStep', MODE_X[js]!, 'hint'), note([MODE_X[js]! + 1.0, MODE_Y - 2.3], '≈ 1.7 l', 13)],
+      [...modeEq('opposed', MODE_X[jo]!, 'hint'), note([MODE_X[jo]! + 1.05, MODE_Y - 0.9], '≈ 0.3 l', 13)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => i.kinds.some((k, b) => MODE_W2[k] > MODE_W2.inStep && k !== 'opposed' && modeSlower(p, i, b, i.kinds.indexOf('inStep'))), hint: () => [note([0, -1.0], 'in step acts long: slow')] },
+    { test: (p, i) => i.kinds.some((k, b) => MODE_W2[k] < MODE_W2.opposed && k !== 'inStep' && modeSlower(p, i, i.kinds.indexOf('opposed'), b)), hint: () => [note([0, -1.0], 'opposed acts short: fast')] },
+    { test: (p, i) => i.kinds.some((a, ja) => i.kinds.some((b, jb) => a[0] === 's' && b[0] === 's' && MODE_W2[a] < MODE_W2[b] && modeSlower(p, i, jb, ja))), hint: () => [note([0, -1.0], 'shorter pendulum swings faster')] },
   ],
-  misconceptions: optMis<ModeI>(4, (i, k) => i.kinds[k]!, {
-    inStep: () => [note([0, -2.0], 'in step acts long: slow')],
-    opposed: () => [note([0, -2.0], 'opposed links snap back fast')],
-    single: (i) => [note([0, -2.0], i.fast ? 'opposed beats a single' : 'in step outlasts it')],
-    half: (i) => [note([0, -2.0], i.fast ? 'opposed beats it' : 'short means fast')],
-  }),
 });
 probes.push(dpChoice, modeChoice);
 
@@ -1376,7 +1792,72 @@ const barKE = defineProbe<BarKI, number[]>({
     { test: (p, i) => rms(p, xsOf(0, 12, 25).map((X) => bkTruth(i)[0]! + ((last(bkTruth(i)) - bkTruth(i)[0]!) * X) / 12)) < 0.3, hint: () => [note([6, -0.9], 'spin energy grows like ω²')] },
   ],
 });
-probes.push(rollSpin, barKE);
+// Two masses (1 and 3 kg) on a light 2 m rod; the frame origin O sits at the mass centre or at the rod's middle.
+// T = Σ ½mᵢ‖v_O + ω × rᵢ‖². The split ½m v_O² + ½I_O ω² misses the cross term m v_O·(ω × r_c) unless O is the mass centre.
+interface DbI { m: [number, number]; com: boolean; v: V2; w: number }
+const DB_S = 1.6, DB_MID: V2 = [-1.0, -0.2], DB_B = -3.0, DB_K = 0.22, DB_V = 0.5;
+const dbC = (i: DbI) => (i.m[1] - i.m[0]) / (i.m[0] + i.m[1]);           // mass centre, from the middle along the rod (m)
+const dbO = (i: DbI) => (i.com ? dbC(i) : 0);
+const dbR = (i: DbI, k: number) => (k ? 1 : -1) - dbO(i);                 // mass k, from O along the rod (m)
+const dbVel = (i: DbI, k: number): V2 => [i.v[0], i.v[1] + i.w * dbR(i, k)];
+const dbV2 = (i: DbI, k: number) => dbVel(i, k)[0] ** 2 + dbVel(i, k)[1] ** 2;
+const dbT = (i: DbI) => 0.5 * (i.m[0] * dbV2(i, 0) + i.m[1] * dbV2(i, 1));
+const dbMove = (i: DbI) => 0.5 * (i.m[0] + i.m[1]) * (i.v[0] ** 2 + i.v[1] ** 2);
+const dbSpin = (i: DbI) => 0.5 * i.w ** 2 * (i.m[0] * dbR(i, 0) ** 2 + i.m[1] * dbR(i, 1) ** 2);
+const dbP = (x: number): V2 => [DB_MID[0] + DB_S * x, DB_MID[1]];          // drawing point x m along the rod from its middle
+const dbEnd = (i: DbI, k: number) => dbP(k ? 1 : -1);
+const dbBar = (x: number, lo: number, hi: number, role: Role, fill = true): El2 => rect(x - 0.35, DB_B + DB_K * lo, x + 0.35, DB_B + DB_K * hi, role, fill, fill ? 1.5 : 2.5);
+const dbProbe = defineProbe<DbI, number>({
+  id: 'dynamics.rigid-body-kinetic-energy/dumbbell-cross-term', concept: 'dynamics.rigid-body-kinetic-energy', pattern: 'set-value', prompt: 'Set the dumbbell’s total kinetic energy.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const i: DbI = { m: r.pick([[1, 3], [3, 1]] as [number, number][]), com: r() < 0.45, v: [r.pick([0, 1, -1]), r.pick([1, -1, 2, -2])], w: r.pick([1, -1, 2, -2]) };
+      const T = dbT(i);
+      if (T > 20 || Math.abs(T - dbMove(i)) < 0.6 || Math.abs(T - dbSpin(i)) < 0.6 || (!i.com && Math.abs(T - dbMove(i) - dbSpin(i)) < 0.6)) continue;
+      return i;
+    }
+  },
+  scene: (i) => {
+    const O = dbP(dbO(i)), C = dbP(dbC(i)), mv = dbMove(i), sp = dbSpin(i);
+    return scene2([-4.8, -3.6, 8.0, 3.4],
+      seg(dbP(-1), dbP(1), 'given', 4),
+      ...[0, 1].flatMap((k): El2[] => [circ(dbEnd(i, k), i.m[k] === 3 ? 0.34 : 0.22, 'given', { fill: true }), txt([dbEnd(i, k)[0], DB_MID[1] - 0.7], `${i.m[k]} kg`, 13)]),
+      ...(i.com ? [] : [pt(C, 'fixed', 4), txt([C[0], DB_MID[1] - 0.45], 'c', 13, 'fixed')]),
+      pt(O, 'accent', 6), txt([O[0] - 0.42 * i.v[0] / Math.hypot(...i.v), O[1] - 0.42 * i.v[1] / Math.hypot(...i.v)], 'O', 15, 'accent'),
+      arr(O, [O[0] + DB_V * i.v[0], O[1] + DB_V * i.v[1]], 'accent', 3.5, 'v_O'),
+      ...spin(O, 0.6, i.w > 0 ? -0.6 : 3.7, i.w > 0 ? 2.5 : 0.6, 'accent', undefined, 2.5),
+      txt([-3.0, 2.95], `v_O = (${i.v[0]}, ${i.v[1]}) m/s`, 14, 'accent'), txt([-3.0, 2.35], `ω = ${i.w} rad/s`, 14, 'accent'),
+      txt([0.9, 2.95], 'light 2 m rod', 13, 'fixed'), txt([0.9, 2.35], i.com ? 'O at mass center' : 'O at rod middle', 13, 'fixed'),
+      seg([4.3, DB_B], [7.3, DB_B], 'fixed', 2),
+      ...[5, 10, 15, 20].flatMap((k): El2[] => [seg([4.2, DB_B + DB_K * k], [4.4, DB_B + DB_K * k], 'fixed', 1), txt([3.9, DB_B + DB_K * k], String(k), 11, 'fixed')]),
+      dbBar(6.3, 0, mv, 'accent'), dbBar(6.3, mv, mv + sp, 'given'),
+      txt([7.45, DB_B + DB_K * mv / 2], 'move', 11, 'accent'), txt([7.45, DB_B + DB_K * (mv + sp / 2)], 'spin', 11),
+      txt([5.0, DB_B - 0.32], 'your T', 12, 'fixed'), txt([6.3, DB_B - 0.32], 'move + spin', 12, 'fixed'));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 20, step: 0.5, start: 0, display: 'slider' }),
+  truth: dbT,
+  live: (_i, p) => (p > 0 ? [dbBar(5.0, 0, p, 'pred')] : []),
+  reveal: (i) => {
+    const T = dbT(i), rest = T - dbMove(i) - dbSpin(i);
+    return [dbBar(5.0, 0, T, 'truth', false), truthText([5.0, DB_B + DB_K * T + 0.35], `T = ${n(T)}`, 14),
+      truthText([6.6, DB_B + DB_K * (dbMove(i) + dbSpin(i)) + 0.35], Math.abs(rest) < 1e-9 ? 'cross term 0' : `cross ${n(rest)}`, 13),
+      ...[0, 1].map((k) => arr(dbEnd(i, k), [dbEnd(i, k)[0] + DB_V * dbVel(i, k)[0], dbEnd(i, k)[1] + DB_V * dbVel(i, k)[1]], 'truth', 3)),
+      truthText([-1.0, -2.95], `T = ½·${i.m[0]}·${n(dbV2(i, 0))} + ½·${i.m[1]}·${n(dbV2(i, 1))} = ${n(T)}`, 15)];
+  },
+  hints: (i) => [
+    [ring(dbP(dbO(i)), 0.45)],
+    [note([-1.0, -2.35], 'v_k = v_O + ω × r_k', 15)],
+    [0, 1].map((k) => arr(dbEnd(i, k), [dbEnd(i, k)[0], dbEnd(i, k)[1] + DB_V * i.w * dbR(i, k)], 'hint', 3, 'ω × r')),
+    [0, 1].map((k) => arr(dbEnd(i, k), [dbEnd(i, k)[0] + DB_V * dbVel(i, k)[0], dbEnd(i, k)[1] + DB_V * dbVel(i, k)[1]], 'hint', 3, `|v|² = ${n(dbV2(i, k))}`)),
+  ],
+  misconceptions: [
+    { test: (p, i) => !i.com && near(p, dbMove(i) + dbSpin(i), 0.26), hint: () => [note([-1.0, -2.95], 'origin off the mass center')] },
+    { test: (p, i) => near(p, dbMove(i), 0.26), hint: () => [note([-1.0, -2.95], 'the ends also spin')] },
+    { test: (p, i) => near(p, dbSpin(i), 0.26), hint: () => [note([-1.0, -2.95], 'O moves too')] },
+    { test: (p, i) => near(p, 2 * dbT(i), 0.26), hint: () => [note([-1.0, -2.95], 'keep the ½')] },
+  ],
+});
+probes.push(rollSpin, barKE, dbProbe);
 
 // ═════════════════════════ dynamics.inertia-tensor ═════════════════════════
 // I_zz of point masses on a plate: Σ m (x² + y²).
@@ -1495,7 +1976,106 @@ const lwArrow = defineProbe<LwI, V2>({
     { test: (p, i) => Math.hypot(p[0] - i.a * i.w[0], p[1] - i.d * i.w[1]) < 0.3, hint: () => [note([0, -4.3], 'include the off-diagonal entries')] },
   ],
 });
-probes.push(izzDots, moveEntries, lwArrow);
+// Spin a plate of point masses about an in-plane axis ω: T = ½ωᵀIω = ½Σ m‖ω × r‖², so I_xy counts.
+interface SenI { dots: { p: V2; m: 1 | 2 }[]; w: V2 }
+const senIt = ({ dots }: SenI) => ({
+  xx: dots.reduce((s, d) => s + d.m * d.p[1] ** 2, 0), yy: dots.reduce((s, d) => s + d.m * d.p[0] ** 2, 0),
+  zz: dots.reduce((s, d) => s + d.m * (d.p[0] ** 2 + d.p[1] ** 2), 0), xy: -dots.reduce((s, d) => s + d.m * d.p[0] * d.p[1], 0),
+});
+const senV = (w: V2, p: V2) => Math.abs(w[0] * p[1] - w[1] * p[0]);   // |ω × r|, straight out of the plate
+const senT = (i: SenI) => 0.5 * i.dots.reduce((s, d) => s + d.m * senV(i.w, d.p) ** 2, 0);
+/** ½ωᵀIω with the I_xy pair weighted by k (k = 2 is right; 0 drops it, 1 counts it once, −2 flips its sign). */
+const senQ = (i: SenI, k: number) => { const I = senIt(i), [a, b] = i.w; return 0.5 * (I.xx * a * a + k * I.xy * a * b + I.yy * b * b); };
+const senRows = (i: SenI) => { const I = senIt(i); return [[I.xx, I.xy, 0], [I.xy, I.yy, 0], [0, 0, I.zz]]; };
+const SEN_M: V2 = [4.5, 2.6], SEN_NOTE: V2 = [2.0, -3.1];
+const senAxis = (w: V2, role: Role): El2 => { const L = 2.9 / Math.hypot(w[0], w[1]); return seg([-L * w[0], -L * w[1]], [L * w[0], L * w[1]], role, 2, { dash: true }); };
+const spinEnergy = defineProbe<SenI, number>({
+  id: 'dynamics.inertia-tensor/spin-energy', concept: 'dynamics.inertia-tensor', pattern: 'set-value', prompt: 'Set the plate’s spin energy.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const cells = r.shuffle([-2, -1, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].map((y): V2 => [x, y])));
+      const i: SenI = { dots: cells.slice(0, r.pick([2, 3])).map((p) => ({ p, m: r.pick([1, 2] as const) })), w: r.pick([[1, 1], [1, -1], [2, 1], [1, 2]] as V2[]) };
+      const T = senT(i);
+      if (senIt(i).xy !== 0 && T >= 1 && T <= 20 && [senQ(i, 0), 2 * T, senQ(i, 1), senQ(i, -2)].every((v) => Math.abs(v - T) > 0.6)) return i;
+    }
+  },
+  scene: (i) => scene2([-3.6, -3.5, 7.8, 3.3], { k: 'grid', step: 1, role: 'fixed', labels: 1 },
+    rect(-2.6, -2.6, 2.6, 2.6, 'fixed', true, 1, { opacity: 0.4 }),
+    ...i.dots.flatMap((d): El2[] => [circ(d.p, d.m === 2 ? 0.24 : 0.16, 'given', { fill: true }), txt([d.p[0] + 0.4, d.p[1] + 0.32], `${d.m} kg`, 13)]),
+    arr([0, 0], i.w, 'accent', 3.5, 'ω'),
+    txt([SEN_M[0] - 0.5, SEN_M[1] - 0.45], 'I =', 18), { k: 'matrix', at: SEN_M, rows: senRows(i), cell: 30 },
+    txt([5.6, 0.7], `ω = (${i.w[0]}, ${i.w[1]}, 0)`, 15, 'accent'), txt([5.6, 0.1], 'light plate', 13, 'fixed'), txt([5.6, -0.4], 'top view', 13, 'fixed')),
+  widget: () => ({ k: 'value', min: 0, max: 20, step: 0.5, start: 0, display: 'slider' }),
+  truth: senT,
+  reveal: (i) => [senAxis(i.w, 'truth'), ...i.dots.map((d) => truthText([d.p[0] + 0.4, d.p[1] - 0.34], `v = ${senV(i.w, d.p)}`, 12)),
+    truthText(SEN_NOTE, `T = ½(${i.dots.map((d) => `${d.m}·${senV(i.w, d.p) ** 2}`).join(' + ')}) = ${n(senT(i))}`, 15)],
+  hints: (i) => [
+    [box([SEN_M[0] + 0.7, SEN_M[1] - 0.45], 1.7, 1.15)],
+    [note([5.6, -1.1], 'T = ½ωᵀIω', 15)],
+    [senAxis(i.w, 'hint'), note([5.6, -1.8], 'v = |ω × r|', 14)],
+    i.dots.map((d) => note([d.p[0] + 0.4, d.p[1] - 0.34], `v = ${senV(i.w, d.p)}`, 12)),
+  ],
+  misconceptions: [
+    { test: (p, i) => near(p, senQ(i, 0), 0.26), hint: () => [note(SEN_NOTE, 'products of inertia count')] },
+    { test: (p, i) => near(p, 2 * senT(i), 0.26), hint: () => [note(SEN_NOTE, 'keep the ½')] },
+    { test: (p, i) => near(p, senQ(i, 1), 0.26), hint: () => [note(SEN_NOTE, 'I_xy appears twice')] },
+    { test: (p, i) => near(p, senQ(i, -2), 0.26), hint: () => [note(SEN_NOTE, 'I_xy = −Σ m x y')] },
+  ],
+});
+
+// One mass m at r: I = −m r̂², so the diagonal holds m(y² + z²), … and the off-diagonals −m x y, ….
+type HatK = 'ok' | 'neg' | 'outer' | 'diag';
+interface HatI { r: V3; m: 1 | 2; kinds: HatK[]; answer: number }
+const hatRows = (k: HatK, { r, m }: { r: V3; m: number }): number[][] => {
+  const [x, y, z] = r;
+  if (k === 'outer') return r.map((a) => r.map((b) => m * a * b));
+  const I = [[y * y + z * z, -x * y, -x * z], [-x * y, x * x + z * z, -y * z], [-x * z, -y * z, x * x + y * y]];
+  return I.map((row, a) => row.map((v, b) => (k === 'neg' ? -m * v : k === 'diag' && a !== b ? 0 : m * v)));
+};
+const hatCard = (rows: number[][]): Scene2 => scene2([-2.4, -1.7, 2.4, 1.7], { k: 'matrix', at: [-1.3, 0.95], rows, cell: 30 });
+const HAT_T: V3 = [-0.8, -0.8, 2.8];
+const hatAt = (k: number): V3 => [HAT_T[0], HAT_T[1], HAT_T[2] - 0.4 * k];
+const HAT_NOTE: Record<Exclude<HatK, 'ok'>, string> = { neg: 'diagonal entries are positive', outer: 'I_xx uses y and z', diag: 'off-diagonals: −m x y' };
+const hatSquared = defineProbe<HatI, number>({
+  id: 'dynamics.inertia-tensor/hat-squared', concept: 'dynamics.inertia-tensor', pattern: 'pick-picture', prompt: 'Which matrix is I for this mass?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const v: V3 = [r.int(-2, 2), r.int(-2, 2), r.int(0, 2)];
+      if (v.filter((x) => x !== 0).length < 2) continue;
+      const { options, answer } = shuffled<HatK>(r, 'ok', ['neg', 'outer', 'diag']);
+      return { r: v, m: r.pick([1, 2] as const), kinds: options, answer };
+    }
+  },
+  scene: (i) => scene3([
+    { k: 'floor', size: 5, step: 0.5 },
+    { k: 'frame3', g: homog(rotZ(0), [0, 0, 0]), len: 1.4, role: 'fixed', label: 'O' },
+    { k: 'text3', at: [1.6, 0, 0], text: 'x', size: 15 }, { k: 'text3', at: [0, 1.6, 0], text: 'y', size: 15 }, { k: 'text3', at: [0, 0, 1.6], text: 'z', size: 15 },
+    { k: 'sphere3', c: i.r, r: 0.14, role: 'given' },
+    ...(i.r[2] ? [{ k: 'segment3', a: [i.r[0], i.r[1], 0], b: i.r, role: 'fixed', dash: true } as El3] : []),
+    { k: 'path3', pts: [[i.r[0], 0, 0], [i.r[0], i.r[1], 0], [0, i.r[1], 0]], role: 'fixed', width: 1.5 },
+    { k: 'arrow3', from: [0, 0, 0], to: i.r, role: 'accent', label: 'r' },
+    { k: 'text3', at: [i.r[0], i.r[1], i.r[2] + 0.45], text: `${i.m} kg at (${i.r.map(n).join(', ')})`, size: 14 },
+  ], { distance: 9, target: [0, 0, 0.6] }),
+  widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => hatCard(hatRows(k, i))) }),
+  truth: (i) => i.answer,
+  reveal: (i) => [{ k: 'text3', at: hatAt(0), text: 'I = −m r̂²', role: 'truth', size: 16 },
+    { k: 'text3', at: hatAt(1), text: `I_xx = m(y² + z²) = ${hatRows('ok', i)[0]![0]}`, role: 'truth', size: 15 },
+    { k: 'text3', at: hatAt(2), text: `I_xy = −m x y = ${n(hatRows('ok', i)[0]![1]!)}`, role: 'truth', size: 15 }],
+  hints: (i) => {
+    const [x, y, z] = i.r.map(n);
+    const neg = (v: number) => n(-v);
+    return [
+      [ring3(i.r, 0.3)],
+      [note3(hatAt(0), 'I = −m r̂²')],
+      [note3(hatAt(1), `r̂ = [0 ${neg(i.r[2])} ${y}; ${z} 0 ${neg(i.r[0])}; ${neg(i.r[1])} ${x} 0]`)],
+      [note3(hatAt(2), `I_xx = m(y² + z²) = ${hatRows('ok', i)[0]![0]}`)],
+    ];
+  },
+  misconceptions: (['neg', 'outer', 'diag'] as const).map((k) => ({
+    test: (p: number, i: HatI) => i.kinds[p] === k, hint: () => [note3([HAT_T[0], HAT_T[1], HAT_T[2] + 0.45], HAT_NOTE[k])],
+  })),
+});
+probes.push(izzDots, moveEntries, lwArrow, spinEnergy, hatSquared);
 
 // ═════════════════════════ dynamics.principal-axes ═════════════════════════
 // A symmetric plate (rectangle, T or ellipse) is tilted; principal axes run along its symmetry lines through the COM.
@@ -1614,7 +2194,8 @@ const boxAxis = defineProbe<BoxAxI, number>({
   },
   widget: (i) => ({ k: 'choice', options: i.kinds.map((ax) => scene2([-2.4, -2.1, 2.4, 2.1], ...boxAxisEls(i.d, ax, 'accent', 0.95))) }),
   truth: (i) => i.answer,
-  reveal: (i) => [...boxAxisEls(i.d, i.kinds[i.answer]!, 'truth').slice(-2), truthText([0, -2.25], `I = m(${i.d.filter((_, k) => k !== i.kinds[i.answer]).map((x) => `${x}²`).join(' + ')})/12`, 17)],
+  reveal: (i) => [...boxAxisEls(i.d, i.kinds[i.answer]!, 'truth').slice(-2), truthText([0, -2.25], `I = m(${i.d.filter((_, k) => k !== i.kinds[i.answer]).map((x) => `${x}²`).join(' + ')})/12`, 17),
+    ...i.kinds.map((ax, k) => (k === i.answer ? truthText : (at: V2, s: string, size: number) => txt(at, s, size, 'given'))([3.4, 1.0 - 0.6 * k], `${LET[k]}: I = ${n(boxI(i.d, ax))}·m`, 15))],
   hints: (i) => {
     const big = i.kinds[i.answer]!;
     return [
@@ -1722,7 +2303,12 @@ const cmpProbe = defineProbe<CmpI, number>({
     txt([-2.4, -2.6], `A: ${SOLID_N[a]}`, 15), txt([2.4, -2.6], `B: ${SOLID_N[b]}`, 15), txt([0, 2.6], 'same m, w', 14, 'fixed')),
   widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => scene2([-2, -1, 2, 1], txt([0, 0], CMP_TXT[k], 24))) }),
   truth: (i) => i.answer,
-  reveal: (i) => [truthText([-2.4, 2.15], `${n(SOLID_K[i.a] * 40)}/40 m w²`, 15), truthText([2.4, 2.15], `${n(SOLID_K[i.b] * 40)}/40 m w²`, 15)],
+  reveal: (i) => [truthText([-2.4, 2.15], `${n(SOLID_K[i.a] * 40)}/40 m w²`, 15), truthText([2.4, 2.15], `${n(SOLID_K[i.b] * 40)}/40 m w²`, 15),
+    ...([[i.a, -2.4], [i.b, 2.4]] as [Solid, number][]).flatMap(([s, x]) => {
+      const k = 2 * Math.sqrt(SOLID_K[s]);
+      return [poly(xsOf(0, 2 * PI, 41).map((a): V2 => [x + k * Math.cos(a), 0.36 * k * Math.sin(a)]), 'truth', 2, { dash: true }), arr([x, 0], [x + k, 0], 'truth', 3, `k = ${n(k)}`)];
+    }),
+    truthText([0, -1.7], 'k: ring with same I', 13)],
   hints: (i) => [
     [ring([-2.4, 0], 1.3), ring([2.4, 0], 1.3)],
     [note([0, 2.6], 'distance from axis', 14)],
@@ -1771,13 +2357,13 @@ const chProbe = defineProbe<ChI, number[]>({
 probes.push(cmpProbe, chProbe);
 
 // ═════════════════════════ dynamics.generalized-inertia-matrix ═════════════════════════
-// KE = ½ Vᵀ G V with G = diag(I, m·1) in a principal frame at the COM and V = (ω, v).
+// KE = ½ Vᵀ M V with M = diag(m·1, I) in a principal frame at the COM and V = (v, ω).
 interface GkI { I: V3; m: 1 | 2; V: number[] }
-const gkG = ({ I, m }: GkI) => [I[0], I[1], I[2], m, m, m];
+const gkG = ({ I, m }: GkI) => [m, m, m, I[0], I[1], I[2]];
 const gkKE = (i: GkI) => 0.5 * gkG(i).reduce((s, g, k) => s + g * i.V[k]! ** 2, 0);
 const gkRows = (i: GkI) => gkG(i).map((g, r) => [0, 1, 2, 3, 4, 5].map((c) => (c === r ? g : 0)));
 const gkProbe = defineProbe<GkI, number>({
-  id: 'dynamics.generalized-inertia-matrix/kinetic-energy', concept: 'dynamics.generalized-inertia-matrix', pattern: 'set-value', prompt: 'Set the kinetic energy ½VᵀGV.', difficulty: 2,
+  id: 'dynamics.generalized-inertia-matrix/kinetic-energy', concept: 'dynamics.generalized-inertia-matrix', pattern: 'set-value', prompt: 'Set the kinetic energy ½VᵀMV.', difficulty: 2,
   generate: (r) => {
     for (;;) {
       const I: V3 = [r.int(1, 3), r.int(1, 3), r.int(1, 3)], m = r.pick([1, 2] as const), V = [0, 0, 0, 0, 0, 0];
@@ -1789,43 +2375,43 @@ const gkProbe = defineProbe<GkI, number>({
     }
   },
   scene: (i) => scene2([-6.4, -3.4, 6.4, 3.4],
-    txt([-5.0, 0], 'G =', 22), { k: 'matrix', at: [-4.4, 1.0], rows: gkRows(i), cell: 30 },
+    txt([-5.0, 0], 'M =', 22), { k: 'matrix', at: [-4.4, 1.0], rows: gkRows(i), cell: 30 },
     txt([0.2, 0], 'V =', 22), { k: 'matrix', at: [0.8, 1.0], rows: i.V.map((v) => [v]), cell: 30 },
-    txt([2.1, 0.5], 'ω part', 13, 'accent'), txt([2.1, -0.5], 'v part', 13, 'accent'), seg([1.6, 0], [2.6, 0], 'fixed', 1, { dash: true }),
+    txt([2.1, 0.5], 'v part', 13, 'accent'), txt([2.1, -0.5], 'ω part', 13, 'accent'), seg([1.6, 0], [2.6, 0], 'fixed', 1, { dash: true }),
     txt([4.8, 2.6], 'COM frame', 13, 'fixed')),
   widget: () => ({ k: 'value', min: 0, max: 16, step: 0.5, start: 0, display: 'slider' }),
   truth: gkKE,
   reveal: (i) => [truthText([0, -2.95], `½(${gkG(i).flatMap((g, k) => (i.V[k] ? [`${g}·${i.V[k]! ** 2}`] : [])).join(' + ')}) = ${n(gkKE(i))}`, 18)],
   hints: (i) => [
-    [box([-3.35, 0], 2.5, 2.4)],
-    [note([4.8, 1.6], 'G diagonal here', 14)],
-    [note([4.8, 0.8], 'KE = ½Σ G_kk V_k²', 14)],
-    [note([4.8, 0], `rot: ½·${i.I.reduce((s, g, k) => s + g * i.V[k]! ** 2, 0)}`, 14)],
+    [box([-3.05, 0.1], 3.0, 2.1)],
+    [note([4.8, 1.6], 'M diagonal here', 14)],
+    [note([4.8, 0.8], 'KE = ½Σ M_kk V_k²', 14)],
+    [note([4.8, 0], `move: ½·${[0, 1, 2].reduce((s, k) => s + gkG(i)[k]! * i.V[k]! ** 2, 0)}`, 14), note([4.8, -0.7], `spin: ½·${[3, 4, 5].reduce((s, k) => s + gkG(i)[k]! * i.V[k]! ** 2, 0)}`, 14)],
   ],
   misconceptions: [
     { test: (p, i) => near(p, 2 * gkKE(i), 0.01), hint: () => [note([0, -2.95], 'keep the ½')] },
     { test: (p, i) => near(p, 0.5 * gkG(i).reduce((s, g, k) => s + g * Math.abs(i.V[k]!), 0), 0.01) && !near(p, gkKE(i), 0.01), hint: () => [note([0, -2.95], 'square each speed')] },
-    { test: (p, i) => near(p, 0.5 * i.V.reduce((s, v) => s + v * v, 0), 0.01) && !near(p, gkKE(i), 0.01), hint: () => [note([0, -2.95], 'weight by G entries')] },
+    { test: (p, i) => near(p, 0.5 * i.V.reduce((s, v) => s + v * v, 0), 0.01) && !near(p, gkKE(i), 0.01), hint: () => [note([0, -2.95], 'weight by M entries')] },
   ],
 });
 
-// Which 6×6 patterns can a G_b at the COM have? Symmetric I block, zero coupling, m·1 block.
+// Which 6×6 patterns can an M at the COM have? m·1 block, zero coupling, symmetric I block.
 type GPat = 'full' | 'diag' | 'coupled' | 'asym' | 'massfull';
 const GPAT_OK: Record<GPat, boolean> = { full: true, diag: true, coupled: false, asym: false, massfull: false };
 const gpatOn = (k: GPat) => (i: number, j: number) => {
-  if (i < 3 && j < 3) return k === 'diag' ? i === j : k === 'asym' ? i === j || j > i : true;
-  if (i >= 3 && j >= 3) return k === 'massfull' ? true : i === j;
+  if (i < 3 && j < 3) return k === 'massfull' ? true : i === j;
+  if (i >= 3 && j >= 3) return k === 'diag' ? i === j : k === 'asym' ? i === j || j > i : true;
   return k === 'coupled' && i !== j - 3 && j !== i - 3;
 };
 const gpatCard = (k: GPat): Scene2 => scene2([-0.5, -3.4, 3.5, 0.4], ...cellGrid(6, [0, 0], 0.5, gpatOn(k), 'accent', 3));
 interface GpI { kinds: GPat[] }
 const gpTruth = (i: GpI) => i.kinds.flatMap((k, j) => (GPAT_OK[k] ? [j] : []));
 const gpProbe = defineProbe<GpI, number[]>({
-  id: 'dynamics.generalized-inertia-matrix/pattern', concept: 'dynamics.generalized-inertia-matrix', pattern: 'pick-picture', prompt: 'Pick every possible G_b at the COM.', difficulty: 3,
+  id: 'dynamics.generalized-inertia-matrix/pattern', concept: 'dynamics.generalized-inertia-matrix', pattern: 'pick-picture', prompt: 'Pick every possible M at the COM.', difficulty: 3,
   generate: (r) => ({ kinds: r.shuffle(r.shuffle(['full', 'diag', 'coupled', 'asym', 'massfull'] as GPat[]).slice(0, 4)) }),
   scene: () => scene2([-5.2, -3.6, 5.2, 3.0],
-    ...cellGrid(6, [-1.8, 2.3], 0.6, (i, j) => (i < 3 && j < 3) || (i >= 3 && j >= 3 && i === j), 'given', 3),
-    txt([-3.4, 1.4], 'ω rows', 13, 'fixed'), txt([-3.4, -0.4], 'v rows', 13, 'fixed'),
+    ...cellGrid(6, [-1.8, 2.3], 0.6, (i, j) => (i < 3 && j < 3 && i === j) || (i >= 3 && j >= 3), 'given', 3),
+    txt([-3.4, 1.4], 'v rows', 13, 'fixed'), txt([-3.4, -0.4], 'ω rows', 13, 'fixed'),
     txt([3.6, 2.0], 'shaded: nonzero', 14, 'fixed'), txt([3.6, 1.3], 'frame at COM', 14, 'fixed'),
     { k: 'body', pose: { t: 0.3, x: 3.6, y: -1.2 }, shape: [[-0.9, -0.6], [0.9, -0.6], [0.9, 0.6], [-0.9, 0.6]], role: 'given' },
     { k: 'frame', pose: { t: 0.3, x: 3.6, y: -1.2 }, len: 0.8, role: 'accent', label: '{b}' }),
@@ -1833,14 +2419,14 @@ const gpProbe = defineProbe<GpI, number[]>({
   truth: gpTruth,
   reveal: (i) => [truthText([0, -3.2], `${gpTruth(i).map((j) => LET[j]).join(' and ')}: valid`, 17)],
   hints: () => [
-    [box([-0.9, 1.4], 1.9, 1.9)],
-    [note([3.6, 0.2], 'G = Gᵀ', 15)],
+    [box([0.9, -0.4], 1.9, 1.9)],
+    [note([3.6, 0.2], 'M = Mᵀ', 15)],
     [note([0, -3.2], 'COM: no coupling', 14)],
     [note([3.6, -2.6], 'm block: m·1', 14)],
   ],
   misconceptions: [
     { test: (p, i) => p.some((j) => i.kinds[j] === 'coupled'), hint: () => [note([0, -3.2], 'coupling: origin off COM')] },
-    { test: (p, i) => p.some((j) => i.kinds[j] === 'asym'), hint: () => [note([0, -3.2], 'G must be symmetric')] },
+    { test: (p, i) => p.some((j) => i.kinds[j] === 'asym'), hint: () => [note([0, -3.2], 'M must be symmetric')] },
     { test: (p, i) => p.some((j) => i.kinds[j] === 'massfull'), hint: () => [note([0, -3.2], 'mass block is m·1')] },
     { test: (p, i) => !p.some((j) => !GPAT_OK[i.kinds[j]!]) && p.length < gpTruth(i).length, hint: () => [note([0, -3.2], 'I block may be full')] },
   ],
@@ -1918,25 +2504,74 @@ const psProbe = defineProbe<PsI, number[]>({
     { test: (p) => p[12]! >= Math.min(p[0]!, p[24]!) - 0.2, hint: () => [note([-3.6, 6.6], 'smallest at the centre')] },
   ],
 });
-probes.push(pxProbe, psProbe);
+// Move the reference point from the mass centre c to O = c + p: I_O = I_c + m(‖p‖²1 − ppᵀ). Which entries move?
+interface PsxI { p: V3; ents: Ent[] }
+const PSX_C: V3 = [0, 0, 1.2];
+const psxO = (p: V3): V3 => [PSX_C[0] + 1.3 * p[0], PSX_C[1] + 1.3 * p[1], PSX_C[2] + 1.3 * p[2]];
+/** The shift of entry e in units of m: ‖p‖² − p_k² on the diagonal, −p_i p_j off it. */
+const psxShift = (e: Ent, p: V3) => { const a = AXN.indexOf(e[0]!), b = AXN.indexOf(e[1]!); return a === b ? p.reduce((s, x, k) => (k === a ? s : s + x * x), 0) : -p[a]! * p[b]!; };
+const psxTruth = (i: PsxI) => i.ents.flatMap((e, k) => (psxShift(e, i.p) !== 0 ? [k] : []));
+const psxFmt = (v: number) => (v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v) === 1 ? '' : Math.abs(v)}m`);
+const PSX_T: V3 = [-1.7, -1.7, 3.3];
+const psxAt = (k: number): V3 => [PSX_T[0], PSX_T[1], PSX_T[2] - 0.4 * k];
+const psxProbe = defineProbe<PsxI, number[]>({
+  id: 'dynamics.parallel-axis/which-entries-shift', concept: 'dynamics.parallel-axis', pattern: 'pick-picture', prompt: 'Pick every entry where I_O differs from I_c.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const p = r.pick([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, -1, 0], [-1, 0, 1]] as V3[]);
+      const i = { p, ents: r.shuffle([...ENT]).slice(0, 4) }, t = psxTruth(i).length;
+      if (t >= 1 && t <= 3) return i;
+    }
+  },
+  scene: ({ p }) => {
+    const O = psxO(p), C = PSX_C;
+    return scene3([
+      { k: 'floor', size: 5, step: 0.5 },
+      { k: 'box3', g: homog(rotZ(0), C), half: [0.9, 0.6, 0.45], role: 'given', opacity: 0.3 },
+      { k: 'frame3', g: homog(rotZ(0), C), len: 1.0, role: 'fixed', label: 'c' },
+      { k: 'text3', at: [C[0] + 1.2, C[1], C[2]], text: 'x', size: 14 }, { k: 'text3', at: [C[0], C[1] + 1.2, C[2]], text: 'y', size: 14 }, { k: 'text3', at: [C[0], C[1], C[2] + 1.2], text: 'z', size: 14 },
+      { k: 'frame3', g: homog(rotZ(0), O), len: 0.7, role: 'accent', label: 'O' },
+      { k: 'arrow3', from: C, to: O, role: 'accent', label: `p = (${p.map(n).join(', ')})` },
+      { k: 'text3', at: psxAt(-1), text: 'same axes at O', size: 14 },
+    ], { distance: 8.5, target: [0.3, 0.2, 1.5] });
+  },
+  widget: (i) => ({ k: 'pick', options: i.ents.map(entCard) }),
+  truth: psxTruth,
+  reveal: (i) => [{ k: 'text3', at: psxAt(0), text: `${psxTruth(i).map((k) => `I_${i.ents[k]} ${psxFmt(psxShift(i.ents[k]!, i.p))}`).join(', ')}`, role: 'truth', size: 15 },
+    { k: 'text3', at: psxAt(1), text: 'shift m(‖p‖²1 − ppᵀ)', role: 'truth', size: 15 }],
+  hints: (i) => [
+    [ring3(psxO(i.p), 0.3)],
+    [note3(psxAt(0), 'diag: m(‖p‖² − p_k²)')],
+    [note3(psxAt(1), 'off: −m p_i p_j')],
+    [note3(psxAt(2), i.ents.map((e) => `I_${e}: ${psxFmt(psxShift(e, i.p))}`).join('  '))],
+  ],
+  misconceptions: [
+    { test: (pk, i) => pk.some((k) => i.ents[k]![0] === i.ents[k]![1] && psxShift(i.ents[k]!, i.p) === 0), hint: () => [note3(psxAt(-2), 'axis along p: same')] },
+    { test: (pk, i) => pk.some((k) => i.ents[k]![0] !== i.ents[k]![1] && psxShift(i.ents[k]!, i.p) === 0), hint: () => [note3(psxAt(-2), 'a zero factor stays')] },
+    { test: (pk, i) => psxTruth(i).some((k) => !pk.includes(k) && i.ents[k]![0] !== i.ents[k]![1]), hint: () => [note3(psxAt(-2), 'products of inertia appear')] },
+    { test: (pk, i) => psxTruth(i).some((k) => !pk.includes(k) && i.ents[k]![0] === i.ents[k]![1]), hint: () => [note3(psxAt(-2), 'that axis moved away')] },
+  ],
+});
+probes.push(pxProbe, psProbe, psxProbe);
 
 // ═════════════════════════ dynamics.inertia-frame-change ═════════════════════════
-// G_a = [Ad_T_ba]ᵀ G_b [Ad_T_ba]: which 3×3 blocks change when {a} is shifted or turned?
+// M_a = [Ad_T_ba]ᵀ M_b [Ad_T_ba] with M = diag(m·1, I): which 3×3 blocks change when {a} is shifted or turned?
 type FcK = 'shift' | 'turn' | 'both';
 interface FcI { k: FcK; p: V2; th: number }
-const fcTruth = ({ k }: FcI) => (k === 'turn' ? [0] : [0, 1, 2]);
+const fcTruth = ({ k }: FcI) => (k === 'turn' ? [3] : [1, 2, 3]);
 const FC_BODY: V2[] = [[-1.8, -1.0], [1.8, -1.0], [1.8, 1.0], [-1.8, 1.0]];
-const fcCard = (b: number): Scene2 => scene2([-0.5, -3.4, 3.5, 0.4], ...cellGrid(6, [0, 0], 0.5, (i, j) => (i < 3 ? 0 : 1) * 2 + (j < 3 ? 0 : 1) === b, 'accent', 3));
+const fcCard = (b: number): Scene2 => scene2([-0.5, -3.4, 3.5, 0.4], ...cellGrid(6, [0, 0], 0.5, (i, j) => (i < 3 ? 0 : 1) * 2 + (j < 3 ? 0 : 1) === b, 'accent', 3),
+  txt([0.75, -0.75], 'm·1', 13, 'fixed'), txt([2.25, -2.25], 'I', 14, 'fixed'));
 const fcProbe = defineProbe<FcI, number[]>({
-  id: 'dynamics.inertia-frame-change/which-blocks', concept: 'dynamics.inertia-frame-change', pattern: 'pick-picture', prompt: 'Pick every block of G that changes.', difficulty: 3,
+  id: 'dynamics.inertia-frame-change/which-blocks', concept: 'dynamics.inertia-frame-change', pattern: 'pick-picture', prompt: 'Pick every block of M that changes.', difficulty: 3,
   generate: (r) => {
     const k = r.pick(['shift', 'turn', 'both'] as const);
     return { k, p: k === 'turn' ? [0, 0] : [r.pick([-2.6, 2.6]), r.pick([-1.6, 1.6])], th: k === 'shift' ? 0 : r.pick([-40, -30, 30, 40]) * DEG };
   },
   scene: (i) => scene2([-5.2, -3.2, 5.2, 3.2], { k: 'body', pose: { t: 0, x: 0, y: 0 }, shape: FC_BODY, role: 'given' },
-    { k: 'frame', pose: { t: 0, x: 0, y: 0 }, len: 1.2, role: 'fixed', label: '{b}' },
+    { k: 'frame', pose: { t: 0, x: 0, y: 0 }, len: 1.2, role: 'fixed' }, txt([-0.6, -0.5], '{b}', 14, 'fixed'),
     { k: 'frame', pose: { t: i.th, x: i.p[0], y: i.p[1] }, len: 1.4, role: 'accent', label: '{a}' },
-    txt([-3.6, 2.7], '{b} at COM', 14, 'fixed'), txt([3.6, 2.7], 'G_b → G_a', 15)),
+    txt([-3.6, 2.7], '{b} at COM', 14, 'fixed'), txt([3.6, 2.7], 'M_b → M_a', 15)),
   widget: () => ({ k: 'pick', options: [0, 1, 2, 3].map(fcCard) }),
   truth: fcTruth,
   reveal: (i) => [truthText([0, -2.8], i.k === 'turn' ? 'only R I Rᵀ' : 'all but m·1', 17)],
@@ -1947,9 +2582,10 @@ const fcProbe = defineProbe<FcI, number[]>({
     [note([3.6, 1.2], i.k === 'turn' ? 'turn: R I Rᵀ' : 'shift: coupling appears', 14)],
   ],
   misconceptions: [
-    { test: (p) => p.includes(3), hint: () => [note([0, -2.8], 'm·1 looks the same')] },
+    { test: (p) => p.includes(0), hint: () => [note([0, -2.8], 'm·1 looks the same')] },
     { test: (p, i) => i.k === 'turn' && (p.includes(1) || p.includes(2)), hint: () => [note([0, -2.8], 'origin still at COM')] },
     { test: (p, i) => i.k !== 'turn' && !(p.includes(1) && p.includes(2)), hint: () => [note([0, -2.8], 'off-COM origin couples them')] },
+    { test: (p, i) => i.k !== 'turn' && !p.includes(3), hint: () => [note([0, -2.8], 'I gains m·d² terms')] },
   ],
 });
 
@@ -2115,7 +2751,15 @@ const seProbe = defineProbe<SeI, number[]>({
   widget: () => ({ k: 'sketch', from: 0, to: SE_X, samples: 25, yMin: -3.4, yMax: 3.4 }),
   truth: seTruth,
   judge: sketchJudge(seTruth, 0.45),
-  reveal: (i) => [poly(seTruth(i).map((y, k): V2 => [(SE_X * k) / 24, y]), 'truth', 3.5), truthText([6, 3.7], 'swings through 0', 16)],
+  reveal: (i) => {
+    const run = seRun(i), b: V2 = [16.2, 0];
+    return [poly(seTruth(i).map((y, k): V2 => [(SE_X * k) / 24, y]), 'truth', 3.5), truthText([6, 3.7], 'swings through 0', 16),
+      ...[0.5, 1].flatMap((t, k): El2[] => {
+        const pts = arm2(b, 1.7, 1.7, 20 * DEG + i.W * t, run[Math.round(t / 0.005)]!.x[0]!), tip = pts[2]!, d = Math.hypot(tip[0] - b[0], tip[1] - b[1]);
+        return [{ k: 'arm', pts, role: 'truth', width: 6, base: false, opacity: k ? 0.85 : 0.5 }, pt([SE_X * t, seTruth(i)[12 * (k + 1)]!], 'truth', 6),
+          txt(polar(b, d + 0.45, Math.atan2(tip[1] - b[1], tip[0] - b[0])), `${t} s`, 13, 'truth')];
+      })];
+  },
   hints: (i) => [
     [ring([16.2 + 1.7 * Math.cos(20 * DEG), 1.7 * Math.sin(20 * DEG)], 0.5)],
     [note([6, 3.7], 'fling straightens it', 14)],
@@ -2232,30 +2876,35 @@ const wtProbe = defineProbe<WtI, number[]>({
 interface PpI { ref: { at: V2; f: V2 }; cards: { at: V2; f: V2 }[] }
 const ppSame = (a: V2, b: V2) => near(a[0], b[0], 1e-6) && near(a[1], b[1], 1e-6);
 const ppTruth = (i: PpI) => i.cards.flatMap((c, k) => (ppSame(c.f, i.ref.f) ? [k] : []));
-const ppEls = (p: { at: V2; f: V2 }, role: Role = 'accent'): El2[] => [circ([0, 0], 1.6, 'given', { fill: true }), pt([0, 0], 'given', 4), arr(p.at, [p.at[0] + p.f[0], p.at[1] + p.f[1]], role, 3.5)];
-const RIM: V2[] = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => polar([0, 0], 1.6, d * DEG));
+// A push into the puck is drawn ending at its point, a pull starting there, so every arrow sits outside the puck.
+const PP_R = 1.1;
+const ppArrow = (at: V2, f: V2, role: Role): El2 => (at[0] * f[0] + at[1] * f[1] < -1e-9
+  ? arr([at[0] - f[0], at[1] - f[1]], at, role, 3.5) : arr(at, [at[0] + f[0], at[1] + f[1]], role, 3.5));
+const ppEls = (p: { at: V2; f: V2 }, role: Role = 'accent'): El2[] => [circ([0, 0], PP_R, 'given', { fill: true }), pt([0, 0], 'given', 4), pt(p.at, role, 5), ppArrow(p.at, p.f, role)];
+const RIM: V2[] = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => polar([0, 0], PP_R, d * DEG));
 const ppProbe = defineProbe<PpI, number[]>({
   id: 'dynamics.newton-center-of-mass/same-acceleration', concept: 'dynamics.newton-center-of-mass', pattern: 'pick-picture', prompt: 'Pick pushes giving the same COM acceleration.', difficulty: 2,
   generate: (r) => {
-    const f: V2 = r.pick([[1.4, 0], [0, 1.4], [1, 1], [-1, 1]] as V2[]), rot = (v: V2): V2 => [-v[1], v[0]];
-    const pts = r.shuffle([...RIM, [0, 0] as V2, [0.6, -0.5] as V2]);
-    const nGood = r.pick([1, 2, 3]), bad: V2[] = r.shuffle(([[-f[0], -f[1]], rot(f), [f[0] * 0.5, f[1] * 0.5], [f[1], f[0]]] as V2[]).filter((v) => !ppSame(v, f)));
+    const f: V2 = r.pick([[2, 0], [0, 2], [1.4, 1.4], [-1.4, 1.4]] as V2[]), rot = (v: V2): V2 => [-v[1], v[0]];
+    const pts = r.shuffle([...RIM, [0, 0] as V2, [0.5, -0.4] as V2]);
+    const nGood = r.pick([1, 2, 3]), bad: V2[] = [];
+    for (const g of r.shuffle([[-f[0], -f[1]], rot(f), [f[0] * 0.5, f[1] * 0.5], [f[1], f[0]], rot([-f[0], -f[1]])] as V2[])) if (!ppSame(g, f) && !bad.some((b) => ppSame(b, g))) bad.push(g);
     const cards = r.shuffle([...Array.from({ length: nGood }, (_, k) => ({ at: pts[k + 1]!, f })), ...bad.slice(0, 4 - nGood).map((g, k) => ({ at: pts[k + 5]!, f: g }))]);
     return { ref: { at: pts[0]!, f }, cards };
   },
-  scene: (i) => scene2([-4.6, -2.8, 4.6, 2.8], ...ppEls(i.ref), txt([0, -2.25], 'reference push', 14, 'fixed'), txt([3.4, 2.3], 'free puck', 14, 'fixed'), txt([3.4, 1.7], 'no friction', 13, 'fixed')),
-  widget: (i) => ({ k: 'pick', options: i.cards.map((c) => scene2([-3.4, -2.4, 3.4, 2.4], ...ppEls(c))) }),
+  scene: (i) => scene2([-6.4, -3.4, 6.4, 3.4], ...ppEls(i.ref), txt([-4.6, -2.9], 'reference push', 14, 'fixed'), txt([4.6, 2.9], 'free puck', 14, 'fixed'), txt([4.6, 2.3], 'no friction', 13, 'fixed')),
+  widget: (i) => ({ k: 'pick', options: i.cards.map((c) => scene2([-3.4, -3.4, 3.4, 3.4], ...ppEls(c))) }),
   truth: ppTruth,
-  reveal: (i) => [truthText([0, 2.3], `same f: ${ppTruth(i).map((k) => LET[k]).join(', ')}`, 16)],
+  reveal: (i) => [truthText([4.6, -2.9], `same f: ${ppTruth(i).map((k) => LET[k]).join(', ')}`, 16), arr([0, 0], [i.ref.f[0] * 0.8, i.ref.f[1] * 0.8], 'truth', 4, 'a_c = f/m')],
   hints: (i) => [
-    [ring(i.ref.at, 0.5)],
-    [note([-3.4, 2.3], 'f = m a_c', 15)],
-    [note([-3.4, 1.6], 'point: only spin', 14)],
-    [note([-3.4, 0.9], 'match the arrow', 14)],
+    [ring(i.ref.at, 0.4)],
+    [note([-4.6, 2.9], 'f = m a_c', 15)],
+    [note([-4.6, 2.2], 'point: only spin', 14)],
+    [note([-4.6, 1.5], 'match the arrow', 14)],
   ],
   misconceptions: [
-    { test: (p, i) => p.some((k) => !ppSame(i.cards[k]!.f, i.ref.f)), hint: () => [note([0, -2.25], 'direction and length count')] },
-    { test: (p, i) => ppTruth(i).some((k) => !p.includes(k)), hint: () => [note([0, -2.25], 'where it acts: irrelevant')] },
+    { test: (p, i) => p.some((k) => !ppSame(i.cards[k]!.f, i.ref.f)), hint: () => [note([-4.6, -2.2], 'length and direction count', 13)] },
+    { test: (p, i) => ppTruth(i).some((k) => !p.includes(k)), hint: () => [note([-4.6, -2.2], 'point does not matter', 13)] },
   ],
 });
 probes.push(wtProbe, ppProbe);
