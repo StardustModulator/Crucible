@@ -156,12 +156,17 @@ function check(p: ProbeDef) {
     const rev = p.reveal(i);
     expect(rev.some((e: El) => e.role === 'truth'), `${tag}: reveal needs a role 'truth' element`).toBe(true);
     expect(finite(rev), `${tag}: non-finite in reveal`).toBe(null);
+    const liveEls = p.live ? [p.live(i, t as never), p.live(i, wrongValue(w, t) as never)] : [];
+    for (const le of liveEls) {
+      expect(finite(le), `${tag}: non-finite in live`).toBe(null);
+      expect(le.some((e: El) => e.role === 'truth'), `${tag}: live elements must not use role 'truth'`).toBe(false);
+    }
     const misHints = (p.misconceptions ?? []).map((m) => m.hint(i, wrongValue(w, t)));
     for (const mh of misHints) expect(mh.length, `${tag}: empty misconception hint`).toBeGreaterThan(0);
 
     // targeted notes for a wrong answer may run to 5 words; everything else on screen stays ≤ 3
     for (const s2 of texts(misHints)) expect(wordsIn(s2), `${tag}: note "${s2}" > 5 words`).toBeLessThanOrEqual(5);
-    const all = [...texts(sc), ...texts(hints), ...texts(rev), ...(w.k === 'order' ? w.tiles : []), ...(w.k === 'choice' || w.k === 'pick' ? texts(w.options) : [])];
+    const all = [...texts(sc), ...texts(hints), ...texts(rev), ...texts(liveEls), ...(w.k === 'order' ? w.tiles : []), ...(w.k === 'choice' || w.k === 'pick' ? texts(w.options) : [])];
     for (const s2 of all) expect(wordsIn(s2), `${tag}: text "${s2}" > 3 words`).toBeLessThanOrEqual(3);
     if (w.k === 'choice' || w.k === 'pick') for (const o of w.options) expect(finite(o), `${tag}: non-finite in choice`).toBe(null);
   }

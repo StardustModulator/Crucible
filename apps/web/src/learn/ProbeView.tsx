@@ -100,7 +100,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
         <h1 className="prompt">{htmlRich(promptOf(probe, inst))}</h1>
       </header>
       <div className={`probe-stage ${shake ? 'shake' : ''}`} key={`stage-${shake}`}>
-        <Stage scene={scene} overlays={overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished} />
+        <Stage scene={scene} overlays={probe.live && value !== null ? [...probe.live(inst, value as never), ...overlays] : overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished} />
         {coach && phase === 'predict' && value === null && <div className="coach">Drag the <b>?</b> to your guess</div>}
         <Legend phase={phase} />
       </div>

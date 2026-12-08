@@ -58,6 +58,9 @@ export interface ProbeDef<I = any, P extends Prediction = any> {
   /** Tolerance for the default judge (units of the widget: distance, radians, value …). */
   tolerance?: number;
   judge?(p: P, i: I): Judged;
+  /** Optional elements that follow the learner's current prediction while they predict (e.g. the arm turns as the
+   *  angle is dragged, the 3D picture updates with a slider). Never reveal the truth here (no role 'truth'). */
+  live?(i: I, p: P): El[];
   /** Truth overlay shown on reveal (use role 'truth'). */
   reveal(i: I): El[];
   /** Four cumulative visual hint levels: H1 focus · H2 direction · H3 bracket · H4 sub-step. */

@@ -12,6 +12,7 @@ and 3 when its concept entry sketches 3.
 
 | Rule | Why |
 |---|---|
+| A probe may add `live(i, p)`: elements that follow the learner's current answer while predicting (the arm turns as the angle is dragged; the 3D picture updates with a slider). Never role 'truth'. |  |
 | Prompt ≤ 8 words (a probe may add `promptFor(i)` to vary it per instance, e.g. fewest/most; `prompt` stays the listing text). Each `text`/`label` (scene, hints, reveal, cards, tiles) ≤ 3 words; a wrong-answer note ≤ 5. Math (`7 + 2 = 9`, `θ`, `Rᵀ`, `R_ab`, `e^(ξ̂θ)`) is free. `_`/`^` render as sub/superscripts (`_{a b}` for groups). | No paragraphs. The picture teaches. |
 | `truth` is reachable with the widget and judged right. A clearly wrong answer is judged wrong. | No ambiguity, no unfair tolerance. |
 | The untouched widget is almost never already right (≤ 3 of 30 seeds). | Pressing Check without thinking must fail. |
