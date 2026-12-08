@@ -8,7 +8,7 @@ import {
   truthPoint, truthArrow, truthText, shuffled, n, DEG, PI,
   type El2, type El3, type V2, type V3, type Scene2, type Role, type ProbeDef, type Rng,
 } from '../kit.ts';
-import { svd, det, angleDiff, cross, norm } from '@crucible/math';
+import { svd, det, angleDiff, cross, norm, twoLinkIK } from '@crucible/math';
 
 const P: ProbeDef<any, any>[] = [];
 export const probes = P;
@@ -1932,3 +1932,703 @@ const ucLen = defineProbe<{ sets: number[][] }, number[]>({
   misconceptions: [{ test: (p, { sets }) => p.some((k) => !ucOk(sets[k]!)), hint: () => [note([1.5, -1.2], 'check each sign mix', 15)] }],
 });
 P.push(ucPick, ucCount, ucLen);
+
+// ═════════════ six-leg platform helpers ═════════════
+const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul3 = (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s];
+const seg3 = (a: V3, b: V3, role: Role = 'given', width = 3): El3 => ({ k: 'segment3', a, b, role, width });
+const arr3 = (from: V3, to: V3, role: Role = 'accent', label?: string): El3 => ({ k: 'arrow3', from, to, role, width: 3, ...(label ? { label } : {}) });
+const T3 = (x: number, y: number, z: number) => [[1, 0, 0, x], [0, 1, 0, y], [0, 0, 1, z], [0, 0, 0, 1]];
+type Lay = 'flat' | 'raised' | 'point' | 'parallel';
+/** Six legs: base anchors in pairs near 0°, 120°, 240°; platform anchors per layout. */
+function stew(kind: Lay, psi = 0) {
+  const R = 2.2, r = 1.1, h = kind === 'flat' ? 0 : kind === 'point' ? 1.8 : 1.6, base: V3[] = [], plat: V3[] = [];
+  for (let i = 0; i < 6; i++) {
+    const k = Math.floor(i / 2), s = i % 2 ? 1 : -1, ab = (120 * k + 20 * s) * D, ap = (120 * k + 45 * s + psi) * D;
+    base.push([cl(R * Math.cos(ab)), cl(R * Math.sin(ab)), 0]);
+    plat.push(kind === 'point' ? [0, 0, h] : kind === 'parallel' ? [cl(R * Math.cos(ab)), cl(R * Math.sin(ab)), h] : [cl(r * Math.cos(ap)), cl(r * Math.sin(ap)), h]);
+  }
+  return { base, plat, h, kind };
+}
+type Stew = ReturnType<typeof stew>;
+const CAM_S: View3 = { distance: 8, target: [0, 0, 0.5], yaw: -0.9, pitch: 0.6 };
+const CAM_SC: View3 = { distance: 7.2, target: [0, 0, 0.3], yaw: -0.9, pitch: 0.62 };
+const stewEls = (s: Stew, legRole: Role = 'given', withFrame = true): El3[] => [
+  { k: 'path3', pts: s.base, closed: true, role: 'fixed', width: 2 },
+  s.kind === 'point' ? { k: 'point3', at: s.plat[0]!, role: 'given', size: 0.13 } : { k: 'path3', pts: s.plat, closed: true, role: 'given', width: 4 },
+  ...s.base.map((b, i) => seg3(b, s.plat[i]!, legRole, 3)),
+  ...s.base.map((b): El3 => ({ k: 'point3', at: b, role: 'fixed', size: 0.07 })),
+  ...(withFrame ? [{ k: 'frame3', g: T3(-2.6, -2.6, 0), len: 0.7, role: 'fixed' } as El3] : []),
+];
+const legMid = (s: Stew, i = 0): V3 => mul3(add3(s.base[i]!, s.plat[i]!), 0.5);
+/** Rank of the leg-force wrench set: rows (d, p × d). */
+function legRank(s: Stew) {
+  const rows = s.base.map((b, i) => { const d = unit3([s.plat[i]![0] - b[0], s.plat[i]![1] - b[1], s.plat[i]![2] - b[2]]), m = cross(b, d); return [d[0], d[1], d[2], m[0], m[1], m[2]]; });
+  const S = svd(rows).S, mx = Math.max(...S);
+  return S.filter((x) => x > 1e-6 * mx).length;
+}
+type Ld = 'fx' | 'fy' | 'fz' | 'mx' | 'my' | 'mz';
+const LDS: Ld[] = ['fx', 'fy', 'fz', 'mx', 'my', 'mz'];
+const LD_NAME: Record<Ld, string> = { fx: 'push along x', fy: 'push along y', fz: 'push down', mx: 'tilt about x', my: 'tilt about y', mz: 'twist about z' };
+const PLANAR_LD: Record<Ld, boolean> = { fx: true, fy: true, fz: false, mx: false, my: false, mz: true };
+/** A right-handed curl about axis ax through c. */
+function curl3(c: V3, ax: V3, r: number, role: Role): El3[] {
+  const a = unit3(ax), t: V3 = Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const e1 = unit3(cross(a, t)), e2 = unit3(cross(a, e1));
+  const p = (deg: number): V3 => add3(c, add3(mul3(e1, r * Math.cos(deg * D)), mul3(e2, r * Math.sin(deg * D))));
+  return [{ k: 'path3', pts: Array.from({ length: 25 }, (_, i) => p(i * 10)), role, width: 3 }, arr3(p(235), p(280), role), { k: 'axis3', point: c, dir: a, length: 2.4, role: role === 'accent' ? 'fixed' : role }];
+}
+const loadEls = (c: V3, ld: Ld, role: Role): El3[] => ld === 'fx' ? [arr3(c, add3(c, [1.5, 0, 0]), role)] : ld === 'fy' ? [arr3(c, add3(c, [0, 1.5, 0]), role)]
+  : ld === 'fz' ? [arr3(add3(c, [0, 0, 1.6]), add3(c, [0, 0, 0.1]), role)] : curl3(c, ld === 'mx' ? [1, 0, 0] : ld === 'my' ? [0, 1, 0] : [0, 0, 1], 0.8, role);
+const ldCard = (s: Stew, ld: Ld) => scene3([...stewEls(s, 'fixed', false), ...loadEls([0, 0, s.h], ld, 'accent'), hudT(CAM_SC, 0, -0.82, LD_NAME[ld], 'accent')], CAM_SC);
+
+// ═════════════ 19. actuator singularity ═════════════
+const acPush = defineProbe<{ bad: Ld; opts: Ld[]; psi: number; answer: number }, number>({
+  id: 'jacobian.actuator-singularity/flat-push', concept: 'jacobian.actuator-singularity', pattern: 'pick-picture', prompt: 'Flat platform: which load can’t the legs resist?', difficulty: 2,
+  generate: (r) => { const bad = r.pick<Ld>(['fz', 'fz', 'mx', 'my']), sh = shuffled<Ld>(r, bad, ['fx', 'fy', 'mz']); return { bad, opts: sh.options, answer: sh.answer, psi: r.pick([0, 10, -10]) }; },
+  scene: ({ psi }) => scene3([...stewEls(stew('flat', psi)), hudT(CAM_S, -0.75, 0.85, 'platform lowered flat'), hudT(CAM_S, -0.75, 0.72, 'six leg motors', 'accent')], CAM_S),
+  widget: ({ opts, psi }) => ({ k: 'choice', options: opts.map((ld) => ldCard(stew('flat', psi), ld)) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ bad }) => [...loadEls([0, 0, 0], bad, 'truth'), hudT(CAM_S, 0.6, -0.8, 'legs all horizontal', 'truth')],
+  hints: ({ psi }) => {
+    const s = stew('flat', psi), a = s.base[0]!, b = s.plat[0]!;
+    return [
+      [ring3(legMid(s), 0.3), hudN(CAM_S, 0.85, 'look at legs')],
+      [hudN(CAM_S, 0.72, 'legs push lengthwise')],
+      [{ k: 'arrow3', from: b, to: add3(b, mul3(unit3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), 1.2)), role: 'hint', width: 3 }, hudN(CAM_S, 0.59, 'every push horizontal')],
+      [hudN(CAM_S, 0.46, 'what needs vertical?')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { opts }) => opts[p] === 'mz', hint: () => [hudN(CAM_S, 0.33, 'offset legs make twist')] },
+    { test: (p, { opts }) => opts[p] === 'fx' || opts[p] === 'fy', hint: () => [hudN(CAM_S, 0.33, 'flat legs push sideways')] },
+  ],
+});
+
+const acPaint = defineProbe<{ opts: Ld[]; psi: number }, number[]>({
+  id: 'jacobian.actuator-singularity/makeable-loads', concept: 'jacobian.actuator-singularity', pattern: 'pick-picture', prompt: 'Pick every load the flat legs can make.', difficulty: 3,
+  generate: (r) => {
+    for (;;) { const opts = r.shuffle([...LDS]).slice(0, 4); if (opts.some((l) => PLANAR_LD[l]) && opts.some((l) => !PLANAR_LD[l])) return { opts, psi: r.pick([0, 10, -10]) }; }
+  },
+  scene: ({ psi }) => scene3([...stewEls(stew('flat', psi)), hudT(CAM_S, -0.75, 0.85, 'platform lowered flat'), hudT(CAM_S, -0.75, 0.72, 'any leg forces', 'accent')], CAM_S),
+  widget: ({ opts, psi }) => ({ k: 'pick', options: opts.map((ld) => ldCard(stew('flat', psi), ld)) }),
+  truth: ({ opts }) => opts.map((l, k) => (PLANAR_LD[l] ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [...loadEls([0, 0, 0], 'fx', 'truth'), ...loadEls([0, 0, 0], 'fy', 'truth'), ...loadEls([0, 0, 0], 'mz', 'truth'), hudT(CAM_S, 0.6, -0.8, 'in-plane loads only', 'truth')],
+  hints: ({ psi }) => {
+    const s = stew('flat', psi), dir = (i: number) => unit3([s.plat[i]![0] - s.base[i]![0], s.plat[i]![1] - s.base[i]![1], 0]);
+    return [
+      [ring3(legMid(s), 0.3), hudN(CAM_S, 0.85, 'each leg: a line')],
+      [hudN(CAM_S, 0.72, 'all lines flat')],
+      [hudN(CAM_S, 0.59, 'sums stay flat')],
+      [arr3(s.plat[0]!, add3(s.plat[0]!, mul3(dir(0), 1.1)), 'hint'), arr3(s.plat[3]!, add3(s.plat[3]!, mul3(dir(3), 1.1)), 'hint'), hudN(CAM_S, 0.46, 'offset pair twists')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { opts }) => p.some((k) => !PLANAR_LD[opts[k]!]), hint: () => [hudN(CAM_S, 0.33, 'no leg points up')] },
+    { test: (p, { opts }) => opts.includes('mz') && !p.includes(opts.indexOf('mz')), hint: () => [hudN(CAM_S, 0.33, 'offset forces make twist')] },
+  ],
+});
+
+type AK = 'flatStew' | 'liftStew' | 'fiveStraight' | 'fiveAligned' | 'fiveGeneric';
+const AK_ANS: Record<AK, number> = { flatStew: 1, liftStew: 2, fiveStraight: 0, fiveAligned: 1, fiveGeneric: 2 };
+const AK_OPT = ['motion singular', 'actuator singular', 'not singular'];
+const AK_CLUE: Record<AK, string> = { flatStew: 'legs all flat', liftStew: 'legs spread out', fiveStraight: 'one chain straight', fiveAligned: 'outer links aligned', fiveGeneric: 'nothing in line' };
+function akFive(k: AK, px: number, py: number, ang: number): Five {
+  const A: V2 = [0, 0], B: V2 = [4, 0], P: V2 = [px, py];
+  if (k === 'fiveStraight') return { A, B, E1: clP(mulP(P, 0.55)), E2: [5, 1.6], P };
+  if (k === 'fiveAligned') return { A, B, E1: clP(addP(P, mulP(u(ang), 1.6))), E2: clP(subP(P, mulP(u(ang), 1.6))), P };
+  return { A, B, E1: [-0.8, 1.8], E2: [4.9, 1.6], P };
+}
+const akView = (f: Five) => fitView([f.A, f.B, f.E1, f.E2, f.P, [f.A[0], f.A[1] - 0.8]], 2.8, 1.0);
+const akNote = (i: { k: AK; f: Five }, lvl: number, text: string): El => {
+  if (!i.k.startsWith('five')) return hudN(CAM_S, 0.85 - 0.13 * lvl, text);
+  const v = akView(i.f); return note([v[2] - 1.9, v[3] - 0.45 - 0.55 * lvl], text, 15);
+};
+type El = El2 | El3;
+const acKind = defineProbe<{ k: AK; f: Five; psi: number }, number>({
+  id: 'jacobian.actuator-singularity/which-kind', concept: 'jacobian.actuator-singularity', pattern: 'pick-picture', prompt: 'Which kind of singular pose is this?', difficulty: 3,
+  generate: (r) => {
+    const k = r.pick<AK>(['flatStew', 'liftStew', 'fiveStraight', 'fiveAligned', 'fiveGeneric']);
+    return { k, f: akFive(k, r.pick([1.6, 2, 2.4]), r.pick([2.6, 3]), r.pick([165, 175, 190])), psi: r.pick([0, 10, -10]) };
+  },
+  scene: ({ k, f, psi }) => {
+    if (k === 'flatStew' || k === 'liftStew') return scene3([...stewEls(stew(k === 'flatStew' ? 'flat' : 'raised', psi)), hudT(CAM_S, -0.75, 0.85, 'six leg motors', 'accent'), hudT(CAM_S, -0.75, 0.72, 'other joints free')], CAM_S);
+    const v = akView(f);
+    return scene2(v, ...fiveEls(f), ground(f.A), ground(f.B), ...motor(f.A), ...motor(f.B), pt(f.P, 'given', 'tool', 6),
+      txt([v[0] + 1.8, v[3] - 0.45], 'motors at base', 'accent', 15), txt([v[0] + 1.8, v[3] - 1.0], 'other hinges free', 'given', 15));
+  },
+  widget: () => ({ k: 'choice', options: AK_OPT.map((s) => textCard(s, 26)) }),
+  truth: ({ k }) => AK_ANS[k],
+  reveal: (i) => [i.k.startsWith('five') ? truthText([akView(i.f)[2] - 1.9, akView(i.f)[1] + 0.5], AK_OPT[AK_ANS[i.k]]!, 18) : hudT(CAM_S, 0.6, -0.8, AK_OPT[AK_ANS[i.k]]!, 'truth')],
+  hints: (i) => [
+    [akNote(i, 0, 'tool fully free?')],
+    [akNote(i, 1, 'motors resist everything?')],
+    [akNote(i, 2, AK_CLUE[i.k])],
+    [akNote(i, 3, 'lost motion: motion'), akNote(i, 4, 'lost load: actuator')],
+  ],
+  misconceptions: [
+    { test: (p, { k }) => AK_ANS[k] === 2 && p !== 2, hint: (i) => [akNote(i, 5, 'nothing lines up here')] },
+    { test: (p, { k }) => AK_ANS[k] !== 2 && p === 2, hint: (i) => [akNote(i, 5, 'something lines up here')] },
+    { test: (p, { k }) => k === 'fiveStraight' && p === 1, hint: (i) => [akNote(i, 5, 'tip can’t move lengthwise')] },
+    { test: (p, { k }) => AK_ANS[k] === 1 && p === 0, hint: (i) => [akNote(i, 5, 'every motion still possible')] },
+  ],
+});
+P.push(acPush, acPaint, acKind);
+
+// ═════════════ 20. legs follow any motion while long ═════════════
+/** A planar pivot–slide–pivot leg from base pivot B along s (deg), length L. */
+const legEls = (B: V2, s: number, L: number, role: Role = 'given'): El2[] => {
+  const d = u(s), A = addP(B, mulP(d, L));
+  return [ground(B), seg(addP(B, mulP(d, -0.25)), addP(B, mulP(d, 0.9)), 'fixed', 14), ...(L > 0 ? [seg(B, A, role, 5)] : []), circ(B, 0.13, 'given'), circ(A, 0.17, role)];
+};
+type LegCase = { L: number; rel: number };
+const LEG_POOL: LegCase[] = [{ L: 2, rel: 90 }, { L: 2.2, rel: 40 }, { L: 1.6, rel: 0 }, { L: 2, rel: -60 }, { L: 0, rel: 0 }, { L: 0, rel: 90 }, { L: 0, rel: 50 }, { L: 0, rel: 180 }, { L: 0, rel: -90 }];
+const legOk = (c: LegCase) => c.L > 0 || Math.abs(Math.sin(c.rel * D)) < 1e-9;
+const LEG_CV: [number, number, number, number] = [-3.6, -0.7, 3.6, 3.1];
+const legCard = (c: LegCase, s: number): Scene2 => { const A = mulP(u(s), c.L); return card(LEG_CV, ...legEls([0, 0], s, c.L), arr(A, addP(A, mulP(u(s + c.rel), 1.1)), 'accent', undefined, 3.5), txt([-2.4, 2.6], `L = ${n(c.L)}`, 'given', 16)); };
+const SF_MAIN: [number, number, number, number] = [-6.2, -0.9, 6.2, 3.5];
+const sfMainEls = (): El2[] => {
+  const Bs: V2[] = [[-3, 0], [0.4, 0], [3, 0]], As: V2[] = [[-1.2, 2.0], [0.9, 2.6], [1.4, 1.9]];
+  return [poly(As, 'fixed', true, 2), ...Bs.flatMap((B, i) => legEls(B, angOf(subP(As[i]!, B)), dst(As[i]!, B))), ...rateCurl([0.4, 2.2], 1, 'accent', 'tilts', 0.4)];
+};
+const sfFollow = defineProbe<{ cases: LegCase[]; ss: number[] }, number[]>({
+  id: 'jacobian.stewart-never-singular/which-follow', concept: 'jacobian.stewart-never-singular', pattern: 'pick-picture', prompt: 'Pick every leg that can follow its arrow.', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const cases = r.shuffle([...LEG_POOL]).slice(0, 4);
+      if (cases.some(legOk) && cases.some((c) => !legOk(c))) return { cases, ss: cases.map(() => r.pick([70, 80, 90, 100, 110])) };
+    }
+  },
+  scene: () => scene2(SF_MAIN, ...sfMainEls(), txt([-4.2, 2.7], 'pivot–slide–pivot', 'given', 15), txt([-4.2, 2.1], 'arrow: anchor velocity', 'accent', 15)),
+  widget: ({ cases, ss }) => ({ k: 'pick', options: cases.map((c, i) => legCard(c, ss[i]!)) }),
+  truth: ({ cases }) => cases.map((c, k) => (legOk(c) ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [truthText([4.2, 2.7], 'L > 0: any arrow', 16), truthText([4.2, 2.1], 'L = 0: slide only', 16)],
+  hints: () => [
+    [ring([0.4, 0], 0.35), ring([0.9, 2.6], 0.35)],
+    [note([4.2, 2.7], 'slide: lengthwise', 15), note([4.2, 2.1], 'swing: across', 15)],
+    [note([4.2, 1.5], 'swing needs length', 15)],
+    [note([4.2, 0.9], 'length zero: swing?', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { cases }) => p.some((k) => !legOk(cases[k]!)), hint: () => [note([4.2, 0.3], 'zero length: no swing', 15)] },
+    { test: (p, { cases }) => cases.some((c, k) => c.L > 0 && !p.includes(k)), hint: () => [note([4.2, 0.3], 'long legs swing too', 15)] },
+  ],
+});
+
+const sfCount = defineProbe<{ L: number; s: number }, number>({
+  id: 'jacobian.stewart-never-singular/anchor-directions', concept: 'jacobian.stewart-never-singular', pattern: 'count', prompt: 'How many directions can the anchor move?', difficulty: 2,
+  generate: (r) => ({ L: r.pick([0, 0, 1.6, 2.2]), s: r.pick([60, 75, 90, 105, 120]) }),
+  scene: ({ L, s }) => scene2([-5.2, -0.9, 5.2, 3.3], ...legEls([0, 0], s, L), txt(addP(mulP(u(s), L), [0.9, 0.3]), 'anchor', 'accent', 15),
+    txt([-3.6, 2.8], 'planar leg', 'given', 16), txt([-3.6, 2.2], `L = ${n(L)}`, 'given', 16), txt([-3.6, 1.6], 'pivots free', 'given', 15)),
+  widget: () => ({ k: 'count', max: 3, start: 0 }),
+  truth: ({ L }) => (L > 0 ? 2 : 1),
+  reveal: ({ L, s }) => { const A = mulP(u(s), L); return [truthArrow(A, addP(A, mulP(u(s), 1)), 'slide'), ...(L > 0 ? [truthArrow(A, addP(A, mulP(u(s + 90), 1)), 'swing')] : []), truthText([3.6, 2.8], L > 0 ? 'two directions' : 'one direction', 18)]; },
+  hints: ({ L, s }) => {
+    const A = mulP(u(s), L);
+    return [
+      [ring(A, 0.4)],
+      [note([3.6, 2.8], 'slide: lengthwise', 15)],
+      [note([3.6, 2.2], 'swing about pivot', 15), circ([0, 0], Math.max(L, 0.05), 'hint', true)],
+      [note([3.6, 1.6], `swing radius ${n(L)}`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { L }) => L === 0 && p >= 2, hint: () => [note([3.6, 1.0], 'zero radius: no swing', 15)] },
+    { test: (p, { L }) => L > 0 && p === 1, hint: () => [note([3.6, 1.0], 'it can also swing', 15)] },
+    { test: (p) => p === 3, hint: () => [note([3.6, 1.0], 'planar: two at most', 15)] },
+  ],
+});
+
+const sfLost = defineProbe<{ s: number }, V2>({
+  id: 'jacobian.stewart-never-singular/lost-direction', concept: 'jacobian.stewart-never-singular', pattern: 'place-vector', prompt: 'Zero length: draw a direction now lost.', difficulty: 3,
+  generate: (r) => ({ s: r.pick([20, 70, 90, 110, 160]) }),
+  scene: ({ s }) => scene2([-5.2, -2.2, 5.2, 3.0], grid(1), ...legEls([0, 0], s, 2).map((e) => ({ ...e, opacity: 0.25 })), ...legEls([0, 0], s, 0),
+    txt([-3.6, 2.5], 'leg shrunk to 0', 'given', 15), txt([-3.6, 1.9], 'anchor on pivot', 'given', 15)),
+  widget: ({ s }) => ({ k: 'vector', from: [0, 0], start: clP(mulP(u(s), 1)), snap: 0.1 }),
+  truth: ({ s }) => clP(mulP(u(s + 90), 1.2)),
+  judge: (p, { s }) => { const e = lineDiff(angOf(p), s + 90); return { ok: lenP(p) >= 0.4 && e <= 15, err: e + (lenP(p) < 0.4 ? 90 : 0) }; },
+  reveal: ({ s }) => [truthArrow([0, 0], mulP(u(s + 90), 1.2), 'lost'), seg([0, 0], mulP(u(s - 90), 1.2), 'truth', 2, true)],
+  hints: ({ s }) => [
+    [ring([0, 0], 0.4)],
+    [nudge([0, 0], mulP(u(s), 1.1), 'slide works'), note([3.6, 2.5], 'slide still works', 15)],
+    [note([3.6, 1.9], 'swing needs length', 15)],
+    [note([3.6, 1.3], 'swing radius 0', 15)],
+  ],
+  misconceptions: [{ test: (p, { s }) => lenP(p) >= 0.4 && lineDiff(angOf(p), s) <= 15, hint: () => [note([3.6, 0.7], 'slide still works there', 15)] }],
+});
+P.push(sfFollow, sfCount, sfLost);
+
+// ═════════════ 21. three leg lines through one point ═════════════
+interface Tri { B: V2[]; A: V2[]; X: V2 }
+function tri(r: Rng, b3x?: number): Tri {
+  const X: V2 = [r.pick([-1, -0.5, 0, 0.5, 1]), r.pick([2.6, 3, 3.4])], B: V2[] = [[-3.5, 0], [3.5, 0], [b3x ?? r.pick([-1.8, -1.2, 1.2, 1.8]), 0]];
+  return { B, A: B.map((b) => clP(lerpP(b, X, 0.62))), X };
+}
+const triEls = (t: Tri, role: Role = 'given', legs: number[] = [0, 1, 2]): El2[] => [
+  seg([Math.min(...t.A.map((a) => a[0])) - 0.3, t.A[0]![1]], [Math.max(...t.A.map((a) => a[0])) + 0.3, t.A[0]![1]], 'fixed', 9), ...legs.flatMap((i) => [ground(t.B[i]!), seg(t.B[i]!, t.A[i]!, role, 5), circ(t.B[i]!, 0.12, 'given'), circ(t.A[i]!, 0.14, 'given')])];
+const triView = (t: Tri, aspect = 2.0) => fitView([...t.B, ...t.A, t.X, [t.X[0], t.X[1] + 0.4]], aspect, 0.9);
+const clAim = defineProbe<{ t: Tri; off: number }, number>({
+  id: 'jacobian.concurrent-leg-singularity/aim-third-leg', concept: 'jacobian.concurrent-leg-singularity', pattern: 'set-angle', prompt: 'Aim leg 3 so all three lines meet.', difficulty: 2,
+  generate: (r) => ({ t: tri(r), off: r.sign() * r.pick([30, 40]) }),
+  scene: ({ t }) => { const v = triView(t); return scene2(v, ...triEls(t, 'given', [0, 1]), ground(t.B[2]!), txt(addP(t.B[0]!, [0.2, -0.55]), 'leg 1', 'given', 14), txt(addP(t.B[1]!, [-0.2, -0.55]), 'leg 2', 'given', 14), txt(addP(t.B[2]!, [0, -0.55]), 'leg 3', 'accent', 14)); },
+  widget: ({ t, off }) => ({ k: 'angle', center: t.B[2]!, radius: 2.2, start: (angOf(subP(t.X, t.B[2]!)) + off) * D }),
+  truth: ({ t }) => angOf(subP(t.X, t.B[2]!)) * D,
+  judge: (p, { t }) => { const a = angOf(subP(t.X, t.B[2]!)) * D, e = Math.min(angleDiff(p, a), angleDiff(p, a + PI)); return { ok: e <= 4 * D, err: e }; },
+  reveal: ({ t }) => [seg(t.B[2]!, t.X, 'truth', 3), truthPoint(t.X, 'X')],
+  hints: ({ t }) => [
+    [ring(t.A[0]!, 0.35), ring(t.A[1]!, 0.35)],
+    [nudge(t.A[0]!, lerpP(t.A[0]!, t.X, 0.6), 'extend'), nudge(t.A[1]!, lerpP(t.A[1]!, t.X, 0.6))],
+    [seg(t.A[0]!, t.X, 'hint', 1.5, true), seg(t.A[1]!, t.X, 'hint', 1.5, true)],
+    [mark(t.X, 'crossing')],
+  ],
+  misconceptions: [{ test: (p, { t }) => [t.A[0]!, t.A[1]!].some((a) => angleDiff(p, angOf(subP(a, t.B[2]!)) * D) <= 5 * D), hint: ({ t }) => [note(addP(t.X, [0, 0.45]), 'aim where lines cross', 15)] }],
+});
+
+type CW = 'thruA' | 'thruB' | 'off' | 'offB' | 'torque';
+const CW_OK: Record<CW, boolean> = { thruA: false, thruB: false, off: true, offB: true, torque: true }; // true = cannot make
+const cwEls = (t: Tri, w: CW, role: Role): El2[] => {
+  const G = mulP(addP(addP(t.A[0]!, t.A[1]!), t.A[2]!), 1 / 3), toX = unitP(subP(t.X, G));
+  if (w === 'thruA') return [arr(G, addP(G, mulP(toX, 1.2)), role, undefined, 3.5)];
+  if (w === 'thruB') { const Q = addP(t.X, mulP(u(angOf(toX) + 70), -1.6)); return [arr(Q, addP(Q, mulP(u(angOf(toX) + 70), 1.1)), role, undefined, 3.5)]; }
+  if (w === 'off') return [arr(G, addP(G, mulP(perpP(toX), 1.2)), role, undefined, 3.5)];
+  if (w === 'offB') return [arr(G, addP(G, mulP(u(angOf(toX) - 45), 1.2)), role, undefined, 3.5)];
+  return rateCurl(G, 1.5, role, undefined, 0.5);
+};
+const clPick = defineProbe<{ t: Tri; ws: CW[] }, number[]>({
+  id: 'jacobian.concurrent-leg-singularity/unmakeable-loads', concept: 'jacobian.concurrent-leg-singularity', pattern: 'pick-picture', prompt: 'Pick every load these legs can’t make.', difficulty: 3,
+  generate: (r) => {
+    const t = tri(r);
+    for (;;) { const ws = r.shuffle<CW>(['thruA', 'thruB', 'off', 'offB', 'torque']).slice(0, 4); if (ws.some((w) => CW_OK[w]) && ws.some((w) => !CW_OK[w])) return { t, ws }; }
+  },
+  scene: ({ t }) => { const v = triView(t, 2.8); return scene2(v, ...triEls(t), ...[0, 1, 2].map((i) => seg(t.A[i]!, t.X, 'fixed', 1.2, true)), pt(t.X, 'given', 'X', 6), txt([v[0] + 1.6, v[3] - 0.5], 'legs push lengthwise', 'given', 15)); },
+  widget: ({ t, ws }) => { const v = triView(t, 1.9); return { k: 'pick', options: ws.map((w) => card(v, ...triEls(t, 'fixed'), ...[0, 1, 2].map((i) => seg(t.A[i]!, t.X, 'fixed', 1, true)), pt(t.X, 'given', undefined, 5), ...cwEls(t, w, 'accent'))) }; },
+  truth: ({ ws }) => ws.map((w, k) => (CW_OK[w] ? k : -1)).filter((k) => k >= 0),
+  reveal: ({ t }) => [truthPoint(t.X, 'X'), truthText(addP(t.X, [0, 0.6]), 'no torque about X', 16)],
+  hints: ({ t }) => {
+    const v = triView(t, 2.8), x = v[2] - 1.8;
+    return [
+      [mark(t.X, 'crossing')],
+      [note([x, v[3] - 0.5], 'torque about X?', 15)],
+      [note([x, v[3] - 1.05], 'each leg: zero', 15)],
+      [note([x, v[3] - 1.6], 'so sums: zero', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { ws }) => p.some((k) => !CW_OK[ws[k]!]), hint: ({ t }) => [note([triView(t, 2.8)[2] - 1.8, triView(t, 2.8)[3] - 2.15], 'its line hits X', 15)] },
+    { test: (p, { ws }) => ws.includes('torque') && !p.includes(ws.indexOf('torque')), hint: ({ t }) => [note([triView(t, 2.8)[2] - 1.8, triView(t, 2.8)[3] - 2.15], 'pure torque has moment', 15)] },
+  ],
+});
+
+const clTorque = defineProbe<{ t: Tri; f: number[]; conc: boolean; d: number; start: number }, number>({
+  id: 'jacobian.concurrent-leg-singularity/net-torque', concept: 'jacobian.concurrent-leg-singularity', pattern: 'set-value', prompt: 'Net torque about X from the leg forces?', difficulty: 3,
+  generate: (r) => {
+    const conc = r() < 0.5, X0 = r.pick([-0.5, 0, 0.5]), d = conc ? 0 : r.sign();
+    const base = tri(r, X0 + d), X: V2 = [X0, base.X[1]], t: Tri = { B: base.B, A: base.B.map((b, i) => clP(i === 2 ? [b[0], 0.62 * X[1]] : lerpP(b, X, 0.62))), X };
+    return { t, f: [r.pick([1, 2, 3]), r.pick([1, 2, 3]), r.pick([1, 1.5, 2, 3])], conc, d, start: r.pick([-5, 5]) };
+  },
+  scene: ({ t, f }) => {
+    const v = triView(t);
+    return scene2(v, ...triEls(t), pt(t.X, 'given', 'X', 6), ...[0, 1, 2].map((i) => { const dir = unitP(subP(t.A[i]!, t.B[i]!)); return arr(t.A[i]!, addP(t.A[i]!, mulP(dir, 0.35 * f[i]! + 0.3)), 'accent', `f${sub(i + 1)} = ${n(f[i]!)}`, 3); }),
+      txt([v[0] + 1.4, v[3] - 0.5], 'pushes on platform', 'given', 15), txt([v[0] + 1.4, v[3] - 1.05], '+ = ⟲', 'given', 15));
+  },
+  widget: ({ start }) => ({ k: 'value', min: -6, max: 6, step: 0.5, start, display: 'slider' }),
+  truth: ({ f, d }) => cl(d * f[2]!),
+  reveal: ({ t, f, d }) => [truthText(addP(t.X, [0, 0.6]), `τ = ${n(cl(d * f[2]!))}`, 18), ...(d !== 0 ? [seg(t.X, [t.X[0] + d, t.X[1]], 'truth', 3)] : [truthPoint(t.X, 'X')])],
+  hints: ({ t }) => {
+    const v = triView(t), x = v[2] - 1.6;
+    return [
+      [mark(t.X, 'X')],
+      [note([x, v[3] - 0.5], 'τ = arm × force', 15)],
+      [...[0, 1, 2].map((i) => seg(t.A[i]!, addP(t.A[i]!, mulP(unitP(subP(t.A[i]!, t.B[i]!)), 3)), 'hint', 1.5, true)), note([x, v[3] - 1.05], 'extend each line', 15)],
+      [note([x, v[3] - 1.6], 'arm: distance to X', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { f, d }) => Math.abs(p - (f[0]! + f[1]! + f[2]!)) < 0.3 && d * f[2]! !== p, hint: ({ t }) => [note([triView(t)[2] - 1.6, triView(t)[3] - 2.15], 'forces aren’t torques', 15)] },
+    { test: (p, { conc }) => conc && p !== 0, hint: ({ t }) => [note([triView(t)[2] - 1.6, triView(t)[3] - 2.15], 'every line hits X', 15)] },
+    { test: (p, { f, d }) => d !== 0 && Math.abs(p + d * f[2]!) < 0.3, hint: ({ t }) => [note([triView(t)[2] - 1.6, triView(t)[3] - 2.15], 'counter-clockwise is positive', 15)] },
+  ],
+});
+P.push(clAim, clPick, clTorque);
+
+// ═════════════ 22. slider–crank dead points ═════════════
+/** Crank O→B (radius rc, angle phi), rod B→C (length l), slider C on the rail y = e, right of B. */
+function scPose(rc: number, l: number, e: number, phi: number) {
+  const B = clP(mulP(u(phi), rc)), dy = e - B[1];
+  if (Math.abs(dy) > l + 1e-9) return null;
+  return { O: [0, 0] as V2, B, C: clP([B[0] + Math.sqrt(Math.max(l * l - dy * dy, 0)), e]) };
+}
+type SC = NonNullable<ReturnType<typeof scPose>>;
+const block = (C: V2, role: Role = 'given'): El2 => poly([[C[0] - 0.4, C[1] - 0.24], [C[0] + 0.4, C[1] - 0.24], [C[0] + 0.4, C[1] + 0.24], [C[0] - 0.4, C[1] + 0.24]], role, false, 2.5);
+const scEls = (m: SC, role: Role = 'given', opacity = 1, crank = true): El2[] => [
+  ground(m.O), crank ? arm([m.O, m.B, m.C], role, { opacity }) : { ...seg(m.B, m.C, role, 9), opacity }, { ...block(m.C, role), opacity }];
+const rail = (x0: number, x1: number, e: number): El2 => seg([x0, e - 0.26], [x1, e - 0.26], 'fixed', 2);
+/** Dead points when the slider drives: O, B, C in line (stretched or folded). */
+function scDead(rc: number, l: number, e: number) {
+  const out = [Math.asin(e / (rc + l)) / D];
+  if (l - rc > Math.abs(e)) out.push(angOf(mulP([Math.sqrt((l - rc) ** 2 - e * e), e], -1)));
+  return out;
+}
+const scDrag = defineProbe<{ rc: number; l: number; e: number; phi0: number }, number>({
+  id: 'jacobian.slider-crank-singularity/slider-drives', concept: 'jacobian.slider-crank-singularity', pattern: 'set-angle', prompt: 'Slider drives: turn the crank until it locks.', difficulty: 2,
+  generate: (r) => ({ rc: r.pick([1, 1.2]), l: r.pick([2.5, 3]), e: r.pick([0, 0, 0.5]), phi0: r.pick([60, 80, 110, 130, -70, -110]) }),
+  scene: ({ rc, l, e, phi0 }) => {
+    const m = scPose(rc, l, e, phi0)!, v = fitView([[-rc - 0.6, -rc - 0.4], [rc + l + 0.9, rc + 0.6]], 2.0, 0.5);
+    return scene2(v, rail(-rc - 0.4, rc + l + 0.9, e), ...scEls(m, 'given', 0.35, false), circ([0, 0], rc, 'fixed', true), txt(addP(m.C, [0, 0.6]), 'motor: slider', 'accent', 14),
+      txt([v[0] + 1.3, v[3] - 0.45], `crank ${n(rc)}, rod ${n(l)}`, 'given', 14));
+  },
+  widget: ({ rc, phi0 }) => ({ k: 'angle', center: [0, 0], radius: rc, start: phi0 * D }),
+  truth: ({ rc, l, e }) => scDead(rc, l, e)[0]! * D,
+  judge: (p, { rc, l, e }) => { const err = Math.min(...scDead(rc, l, e).map((a) => angleDiff(p, a * D))); return { ok: err <= 5 * D, err }; },
+  reveal: ({ rc, l, e }) => [...scEls(scPose(rc, l, e, scDead(rc, l, e)[0]!)!, 'truth'), truthText([rc + l - 0.5, rc + 0.3], 'O, B, C in line', 16)],
+  hints: ({ rc, l, e }) => {
+    const m = scPose(rc, l, e, scDead(rc, l, e)[0]!)!, x = rc + l - 0.5;
+    return [
+      [ring([0, 0], 0.35), ring(m.C, 0.45)],
+      [note([x, rc + 0.3], 'rod pushes lengthwise', 14)],
+      [note([x, rc - 0.25], 'push through O?', 14)],
+      [circ([0, 0], rc + l, 'hint', true), seg([0, 0], m.C, 'hint', 1.5, true)],
+    ];
+  },
+  misconceptions: [{ test: (p) => Math.min(angleDiff(p, PI / 2), angleDiff(p, -PI / 2)) <= 12 * D, hint: ({ rc, l }) => [note([rc + l - 0.5, -rc + 0.1], 'upright crank still turns', 14)] }],
+});
+
+const scPickPool = (rc: number, l: number) => { const a = Math.asin(l / rc) / D, g = Math.asin((0.5 * l) / rc) / D; return [{ phi: a, ok: true }, { phi: 180 - a, ok: true }, { phi: -a, ok: true }, { phi: 0, ok: false }, { phi: 180, ok: false }, { phi: g, ok: false }, { phi: 180 - g, ok: false }, { phi: -g, ok: false }]; };
+const scCardV = (rc: number, l: number): [number, number, number, number] => fitView([[-rc - 0.5, -rc - 0.3], [rc + l + 0.6, rc + 0.3]], 1.9, 0.3);
+const scPick = defineProbe<{ rc: number; l: number; phis: number[]; oks: boolean[] }, number[]>({
+  id: 'jacobian.slider-crank-singularity/crank-drives', concept: 'jacobian.slider-crank-singularity', pattern: 'pick-picture', prompt: 'Crank drives: pick poses the crank can’t drive.', difficulty: 3,
+  generate: (r) => {
+    const rc = r.pick([2, 2.5]), l = r.pick([1, 1.2, 1.5]);
+    for (;;) { const c = r.shuffle(scPickPool(rc, l)).slice(0, 4); if (c.some((x) => x.ok) && c.some((x) => !x.ok)) return { rc, l, phis: c.map((x) => cl(x.phi)), oks: c.map((x) => x.ok) }; }
+  },
+  scene: ({ rc, l }) => {
+    const m = scPose(rc, l, 0, Math.asin((0.3 * l) / rc) / D + 0)!, v = fitView([[-rc - 0.5, -rc - 0.3], [rc + l + 0.6, rc + 0.3], [-rc - 4, 0], [rc + l + 4, 0]], 2.8, 0.3);
+    return scene2(v, rail(-rc - 0.5, rc + l + 0.6, 0), circ([0, 0], rc, 'fixed', true), ...scEls(m), ...motor([0, 0]),
+      txt([v[0] + 2, v[3] - 0.5], `crank ${n(rc)}`, 'given', 15), txt([v[0] + 2, v[3] - 1.1], `rod ${n(l)}`, 'given', 15), txt([v[0] + 2, v[3] - 1.7], 'crank is motor', 'accent', 15));
+  },
+  widget: ({ rc, l, phis }) => ({ k: 'pick', options: phis.map((ph) => card(scCardV(rc, l), rail(-rc - 0.5, rc + l + 0.6, 0), circ([0, 0], rc, 'fixed', true), ...scEls(scPose(rc, l, 0, ph)!), circ([0, 0], 0.25, 'accent'))) }),
+  truth: ({ oks }) => oks.map((o, k) => (o ? k : -1)).filter((k) => k >= 0),
+  reveal: ({ rc, l }) => [...scEls(scPose(rc, l, 0, Math.asin(l / rc) / D)!, 'truth'), truthText([rc + l + 2.4, rc - 0.2], 'rod ⟂ slide', 16)],
+  hints: ({ rc, l }) => {
+    const m = scPose(rc, l, 0, Math.asin((0.3 * l) / rc) / D)!, x = rc + l + 2.4;
+    return [
+      [ring(m.B, 0.4), ring(m.C, 0.45)],
+      [note([x, rc - 0.2], 'C moves sideways', 15)],
+      [note([x, rc - 0.8], 'rod relays lengthwise', 15)],
+      [note([x, rc - 1.4], 'lengthwise ⟂ sideways?', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { phis }) => p.some((k) => Math.abs(Math.sin(phis[k]! * D)) < 1e-6), hint: ({ rc, l }) => [note([rc + l + 2.4, rc - 2.0], 'that locks slider drive', 15)] },
+    { test: (p, { oks }) => p.some((k) => !oks[k]), hint: ({ rc, l }) => [note([rc + l + 2.4, rc - 2.0], 'check the rod angle', 15)] },
+  ],
+});
+
+const scAngle = defineProbe<{ rc: number; l: number; e: number }, number>({
+  id: 'jacobian.slider-crank-singularity/dead-angle', concept: 'jacobian.slider-crank-singularity', pattern: 'set-value', prompt: 'Slider drives: set the crank’s dead angle.', difficulty: 3,
+  generate: (r) => ({ rc: r.pick([1, 1.5]), l: r.pick([2, 2.5, 3]), e: r.pick([0.5, 0.8, 1]) }),
+  scene: ({ rc, l, e }) => {
+    const m = scPose(rc, l, e, 60)!, v = fitView([[-rc - 0.4, -rc - 0.3], [rc + l + 0.9, rc + 0.5]], 2.0, 0.6);
+    return scene2(v, rail(0.6, rc + l + 0.9, e), seg([0, 0], [rc + l + 0.9, 0], 'fixed', 1, true), seg([rc + l + 0.7, 0], [rc + l + 0.7, e], 'fixed', 2), txt([rc + l + 0.95, e / 2], 'e', 'given', 15), ...scEls(m, 'given', 0.5), circ([0, 0], rc, 'fixed', true), ...curl([0, 0], 0.6, 0, 60, 'fixed', 'φ'),
+      txt([v[0] + 1.4, v[3] - 0.45], `crank r = ${n(rc)}`, 'given', 14), txt([v[0] + 1.4, v[3] - 0.95], `rod l = ${n(l)}`, 'given', 14), txt([v[0] + 1.4, v[3] - 1.45], `offset e = ${n(e)}`, 'given', 14));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 90, step: 1, start: 60, display: 'slider' }),
+  truth: ({ rc, l, e }) => cl(Math.asin(e / (rc + l)) / D),
+  tolerance: 2.5,
+  reveal: ({ rc, l, e }) => { const ph = Math.asin(e / (rc + l)) / D; return [...scEls(scPose(rc, l, e, ph)!, 'truth'), truthText([rc + l - 0.6, -0.6], `φ ≈ ${n(ph, 1)}°`, 18)]; },
+  hints: ({ rc, l, e }) => {
+    const m = scPose(rc, l, e, Math.asin(e / (rc + l)) / D)!, v = fitView([[-rc - 0.4, -rc - 0.3], [rc + l + 0.9, rc + 0.5]], 2.0, 0.6), x = v[2] - 1.5;
+    return [
+      [ring([0, 0], 0.35), ring([rc + l, e], 0.45)],
+      [note([x, v[3] - 0.45], 'O, B, C aligned', 14)],
+      [circ([0, 0], rc + l, 'hint', true), note([x, v[3] - 0.95], 'reach r + l', 14)],
+      [seg([0, 0], m.C, 'hint', 2, true), note([x, v[3] - 1.45], 'rise e over r + l', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { l, e }) => Math.abs(p - Math.asin(e / l) / D) < 1.5, hint: () => [note([0, -0.7], 'use r + l', 14)] },
+    { test: (p) => p < 1.5, hint: () => [note([0, -0.7], 'offset tilts the line', 14)] },
+  ],
+});
+P.push(scDrag, scPick, scAngle);
+
+// ═════════════ 23. planar arm tip Jacobian ═════════════
+const paVel = defineProbe<{ L: number[]; q: number[] }, V2>({
+  id: 'jacobian.planar-arm-jacobian/joint2-velocity', concept: 'jacobian.planar-arm-jacobian', pattern: 'place-vector', prompt: 'Only joint 2 turns: draw the tip velocity.', difficulty: 2,
+  generate: (r) => ({ L: r.pick(ARM_L), q: [r.pick([0, 15, 30]), r.pick([50, 70, 90, 110, -60, -80])] }),
+  scene: ({ L, q }) => {
+    const { pts, tip } = fk(L, q), e = pts[1]!, v = paView(L, q);
+    return scene2(v, grid(1), arm(pts), ...rateCurl(e, 1, 'accent', 'θ̇₂ = 1', 0.45), txt([v[0] + 1.6, v[3] - 0.5], 'joint 1 locked', 'given', 15), txt([v[0] + 1.6, v[3] - 1.05], 'arrow = ½ speed', 'given', 15), pt(tip, 'given', 'tip', 5));
+  },
+  widget: ({ L, q }) => { const { pts, tip } = fk(L, q); return { k: 'vector', from: tip, start: clP(addP(tip, mulP(unitP(subP(tip, pts[1]!)), 0.8))), snap: 0.05 }; },
+  truth: ({ L, q }) => { const { pts, tip } = fk(L, q); return clP(addP(tip, mulP(perpP(subP(tip, pts[1]!)), VS))); },
+  tolerance: 0.25,
+  reveal: ({ L, q }) => { const { pts, tip } = fk(L, q); return [truthArrow(tip, addP(tip, mulP(perpP(subP(tip, pts[1]!)), VS)), 'v')]; },
+  hints: ({ L, q }) => {
+    const { pts, tip } = fk(L, q), e = pts[1]!, v = paView(L, q), x = v[2] - 1.6;
+    return [
+      [ring(e, 0.35), ring(tip, 0.35)],
+      [circ(e, L[1]!, 'hint', true), note([x, v[3] - 0.5], 'tip circles elbow', 15)],
+      [note([x, v[3] - 1.05], `speed = ${n(L[1]!)} × 1`, 15)],
+      [seg(e, tip, 'hint', 2, true), note([x, v[3] - 1.6], 'turn it +90°', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { L, q }) => { const { tip } = fk(L, q); return dst(p, addP(tip, mulP(perpP(tip), VS))) < 0.3; }, hint: ({ L, q }) => [note([paView(L, q)[2] - 1.6, paView(L, q)[3] - 2.15], 'that is joint 1', 15)] },
+    { test: (p, { L, q }) => { const { pts, tip } = fk(L, q); return dst(p, subP(tip, mulP(perpP(subP(tip, pts[1]!)), VS))) < 0.3; }, hint: ({ L, q }) => [note([paView(L, q)[2] - 1.6, paView(L, q)[3] - 2.15], 'positive turns counter-clockwise', 15)] },
+    { test: (p, { L, q }) => { const { pts, tip } = fk(L, q); return lineDiff(angOf(subP(p, tip)), angOf(subP(tip, pts[1]!))) < 20; }, hint: ({ L, q }) => [note([paView(L, q)[2] - 1.6, paView(L, q)[3] - 2.15], 'turning can’t stretch it', 15)] },
+  ],
+});
+function paView(L: number[], q: number[]) { const { pts, tip } = fk(L, q); return fitView([...pts, addP(tip, [1.4, 1.4]), addP(tip, [-1.4, -1.4]), [-1, -0.8]], 2.0, 0.6); }
+
+const XU2 = 60;
+const paDet = defineProbe<{ L: number[] }, number[]>({
+  id: 'jacobian.planar-arm-jacobian/det-vs-elbow', concept: 'jacobian.planar-arm-jacobian', pattern: 'sketch-curve', prompt: 'Sketch det J as the elbow turns once.', difficulty: 3,
+  generate: (r) => ({ L: r.pick([[2, 1], [2, 1], [1.5, 1], [2, 1.5]]) }),
+  scene: ({ L }) => scene2([-1.4, -3.7, 12.2, 3.7], { k: 'arrow', from: [0, 0], to: [6.5, 0], role: 'fixed', width: 1.5 }, { k: 'arrow', from: [0, -3.4], to: [0, 3.5], role: 'fixed', width: 1.5 },
+    txt([6.5, -0.35], 'θ₂', 'fixed', 15), txt([-0.45, 3.4], 'det J', 'fixed', 15),
+    ...ticks([[1.5, '90°'], [3, '180°'], [4.5, '270°'], [6, '360°']]), ...yticks([[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']]),
+    txt([9.4, 3.0], `l₁ = ${n(L[0]!)}, l₂ = ${n(L[1]!)}`, 'given', 18), txt([7.4, 1.4], 'det', 'given', 18), mat([9.6, 1.4], [['∂x/∂θ₁', '∂x/∂θ₂'], ['∂y/∂θ₁', '∂y/∂θ₂']], 'given', 30)),
+  widget: () => ({ k: 'sketch', from: 0, to: 6, samples: 25, yMin: -3.4, yMax: 3.4 }),
+  truth: ({ L }) => samples((x) => L[0]! * L[1]! * Math.sin(x * XU2 * D), 0, 6, 25),
+  tolerance: 0.45,
+  reveal: ({ L }) => [{ k: 'curve', f: (x) => L[0]! * L[1]! * Math.sin(x * XU2 * D), from: 0, to: 6, role: 'truth', width: 3 }, truthText([9.4, -1.0], 'l₁ l₂ sin θ₂', 18)],
+  hints: ({ L }) => {
+    const m = L[0]! * L[1]!;
+    return [
+      [ring([0, 0], 0.25), ring([3, 0], 0.25), ring([6, 0], 0.25), note([9.4, -1.0], 'straight, folded, straight', 15)],
+      [note([9.4, -1.6], 'zero at those', 15)],
+      [seg([0, m], [6, m], 'hint', 1.5, true), seg([0, -m], [6, -m], 'hint', 1.5, true), note([9.4, -2.2], `peak ±${n(m)}`, 15)],
+      [pt([1.5, m], 'hint', '90°', 6), note([9.4, -2.8], 'sign flips past 180°', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => p[18]! > 0.5, hint: () => [note([4.5, 2.6], 'past 180°: sign flips', 15)] },
+    { test: (p) => Math.abs(p[0]!) > 0.8 || Math.abs(p[12]!) > 0.8, hint: () => [note([3, 2.6], 'straight or folded: zero', 15)] },
+  ],
+});
+
+const PA_SING = [0, 180, 0];
+const PA_FREE = [90, 45, 135, -60, 30, 120];
+const paPick = defineProbe<{ L: number[]; q1s: number[]; t2s: number[] }, number[]>({
+  id: 'jacobian.planar-arm-jacobian/stuck-poses', concept: 'jacobian.planar-arm-jacobian', pattern: 'pick-picture', prompt: 'Pick poses where the tip loses a direction.', difficulty: 2,
+  generate: (r) => {
+    const k = r.int(1, 2), t2s = r.shuffle([...r.shuffle([...PA_SING]).slice(0, k), ...r.shuffle([...PA_FREE]).slice(0, 4 - k)]);
+    return { L: r.pick(ARM_L), q1s: t2s.map(() => r.pick([0, 10, 20, 30])), t2s };
+  },
+  scene: ({ L }) => scene2(VMAIN, grid(1), arm(fk(L, [20, 60]).pts, 'fixed', { opacity: 0.4 }), txt([-3, 2.6], `links ${n(L[0]!)} and ${n(L[1]!)}`, 'given', 16), txt([-3, 1.9], 'both joints free', 'given', 15)),
+  widget: ({ L, q1s, t2s }) => ({ k: 'pick', options: t2s.map((t2, i) => card(VCARD, grid(1), arm(fk(L, [q1s[i]!, t2]).pts))) }),
+  truth: ({ t2s }) => t2s.map((t, k) => (Math.abs(Math.sin(t * D)) < 1e-9 ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [truthText([5.5, 2.6], 'θ₂ = 0° or 180°', 18)],
+  hints: ({ L }) => {
+    const e = fk(L, [20, 60]).pts[1]!;
+    return [
+      [ring(e, 0.45)],
+      [note([5.5, 2.6], 'det = l₁l₂ sin θ₂', 15)],
+      [note([5.5, 2.0], 'only θ₂ matters', 15)],
+      [note([5.5, 1.4], 'sin θ₂ = 0 when?', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { t2s }) => p.some((k) => Math.abs(Math.sin(t2s[k]! * D)) > 1e-9), hint: () => [note([5.5, 0.8], 'bent arms move freely', 15)] },
+    { test: (p, { t2s }) => t2s.some((t, k) => t === 180 && !p.includes(k)), hint: () => [note([5.5, 0.8], 'folded back counts too', 15)] },
+  ],
+});
+P.push(paVel, paDet, paPick);
+
+// ═════════════ 24. legs push only along their lines ═════════════
+const lfGeo = (s: number) => { const A = mulP(u(s), 2.4); return { A, v: fitView([[0, -0.4], A, addP(A, [2.4, 2.4]), addP(A, [-2.4, -2.2])], 2.0, 0.5) }; };
+const lfBody = (A: V2, s: number): El2 => seg(addP(A, mulP(u(s + 115), 1.3)), addP(A, mulP(u(s + 115), -1.3)), 'fixed', 9);
+const lfDraw = defineProbe<{ s: number; f: number; push: boolean }, V2>({
+  id: 'jacobian.leg-force-line/draw-leg-force', concept: 'jacobian.leg-force-line', pattern: 'place-vector', prompt: 'Draw the leg’s force on the platform.', difficulty: 2,
+  generate: (r) => ({ s: r.pick([50, 65, 80, 100, 115, 130]), f: r.pick([1, 1.5, 2]), push: r() < 0.5 }),
+  scene: ({ s, f, push }) => {
+    const { A, v } = lfGeo(s);
+    return scene2(v, grid(1), lfBody(A, s), ...legEls([0, 0], s, 2.4), txt([v[0] + 1.5, v[3] - 0.5], `${push ? 'push' : 'pull'} ${n(f)}`, 'accent', 17), txt([v[0] + 1.5, v[3] - 1.1], 'pivots free', 'given', 15), txt([v[0] + 1.5, v[3] - 1.7], 'arrow = force', 'given', 15));
+  },
+  widget: ({ s }) => { const { A } = lfGeo(s); return { k: 'vector', from: A, start: clP(addP(A, mulP(u(s + 90), 1))), snap: 0.1 }; },
+  truth: ({ s, f, push }) => { const { A } = lfGeo(s); return clP(addP(A, mulP(u(s), push ? f : -f))); },
+  tolerance: 0.25,
+  reveal: ({ s, f, push }) => { const { A } = lfGeo(s); return [truthArrow(A, addP(A, mulP(u(s), push ? f : -f)), 'F'), seg([0, 0], addP(A, mulP(u(s), 2.2)), 'truth', 1.5, true)]; },
+  hints: ({ s }) => {
+    const { A, v } = lfGeo(s), x = v[2] - 1.6;
+    return [
+      [ring([0, 0], 0.35), ring(A, 0.35)],
+      [note([x, v[3] - 0.5], 'pivots: no torque', 15)],
+      [note([x, v[3] - 1.1], 'line through pivots', 15)],
+      [seg(A, addP(A, mulP(u(s), 2.2)), 'hint', 1.5, true), note([x, v[3] - 1.7], 'push: away', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { s }) => { const { A } = lfGeo(s); return lenP(subP(p, A)) > 0.3 && lineDiff(angOf(subP(p, A)), s + 90) < 25; }, hint: ({ s }) => [note([lfGeo(s).v[2] - 1.6, lfGeo(s).v[3] - 2.3], 'pivots pass no sideways', 15)] },
+    { test: (p, { s, f, push }) => { const { A } = lfGeo(s); return dst(p, addP(A, mulP(u(s), push ? -f : f))) < 0.3; }, hint: ({ s, push }) => [note([lfGeo(s).v[2] - 1.6, lfGeo(s).v[3] - 2.3], push ? 'a push points away' : 'a pull points back', 15)] },
+  ],
+});
+
+type LW = 'along' | 'across' | 'torque' | 'both';
+const LW_NAME: Record<LW, string> = { along: 'along leg', across: 'across leg', torque: 'pure torque', both: 'along + torque' };
+const lfChoice = defineProbe<{ s: number; opts: LW[]; answer: number }, number>({
+  id: 'jacobian.leg-force-line/which-wrench', concept: 'jacobian.leg-force-line', pattern: 'pick-picture', prompt: 'Which load can one leg apply?', difficulty: 2,
+  generate: (r) => { const sh = shuffled<LW>(r, 'along', ['across', 'torque', 'both']); return { s: r.pick([60, 75, 105, 120]), opts: sh.options, answer: sh.answer }; },
+  scene: ({ s }) => {
+    const A = mulP(u(s), 2.4);
+    return scene2([-6.2, -0.7, 6.2, 3.7], lfBody(A, s), ...legEls([0, 0], s, 2.4), txt(addP([0, 0], [0.9, -0.3]), 'pivot', 'given', 14), txt(addP(A, [0.9, 0.5]), 'pivot', 'given', 14), txt(addP(mulP(u(s), 0.5), [-0.9, 0]), 'slide', 'given', 14),
+      txt([-4.4, 3.0], 'motor in slide', 'accent', 15), txt([-4.4, 2.4], 'one leg only', 'given', 15));
+  },
+  widget: ({ s, opts }) => {
+    const A = mulP(u(s), 2.4);
+    return { k: 'choice', options: opts.map((w) => card([-4.0, -0.5, 4.0, 3.7], lfBody(A, s), ...legEls([0, 0], s, 2.4, 'fixed'),
+      ...(w === 'along' || w === 'both' ? [arr(A, addP(A, mulP(u(s), 1.1)), 'accent', undefined, 3.5)] : []), ...(w === 'across' ? [arr(A, addP(A, mulP(u(s - 90), 1.1)), 'accent', undefined, 3.5)] : []),
+      ...(w === 'torque' || w === 'both' ? rateCurl(A, 1.2, 'accent', undefined, 0.55) : []), txt([-2.6, 0.2], LW_NAME[w], 'accent', 15))) };
+  },
+  truth: ({ answer }) => answer,
+  reveal: ({ s }) => { const A = mulP(u(s), 2.4); return [truthArrow(A, addP(A, mulP(u(s), 1.1)), 'F'), truthText([4.4, 3.0], 'force along leg', 16)]; },
+  hints: ({ s }) => {
+    const A = mulP(u(s), 2.4);
+    return [
+      [ring([0, 0], 0.35), ring(A, 0.35)],
+      [note([4.4, 3.0], 'pivots: no torque', 15)],
+      [note([4.4, 2.4], 'slide pushes lengthwise', 15)],
+      [nudge(A, addP(A, mulP(u(s), 0.9))), note([4.4, 1.8], 'sideways? torque?', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { opts }) => opts[p] === 'torque' || opts[p] === 'both', hint: () => [note([4.4, 1.2], 'free pivots pass no torque', 15)] },
+    { test: (p, { opts }) => opts[p] === 'across', hint: () => [note([4.4, 1.2], 'slide pushes lengthwise only', 15)] },
+  ],
+});
+
+const LF_TXT: Record<Lay, string> = { flat: 'one shared plane', point: 'one shared point', parallel: 'all legs parallel', raised: 'legs spread out' };
+const LF_H3: Record<Lay, string> = { flat: 'loads stay in-plane', point: 'zero torque there', parallel: 'forces all vertical', raised: 'nothing shared' };
+const lfCount = defineProbe<{ kind: Lay; psi: number }, number>({
+  id: 'jacobian.leg-force-line/wrench-dimension', concept: 'jacobian.leg-force-line', pattern: 'count', prompt: 'How many independent loads can the legs make?', difficulty: 3,
+  generate: (r) => ({ kind: r.pick<Lay>(['flat', 'flat', 'point', 'parallel', 'raised']), psi: r.pick([0, 10, -10]) }),
+  scene: ({ kind, psi }) => scene3([...stewEls(stew(kind, psi)), hudT(CAM_S, -0.75, 0.85, 'six legs'), hudT(CAM_S, -0.75, 0.72, LF_TXT[kind], 'accent')], CAM_S),
+  widget: () => ({ k: 'count', max: 6, start: 0 }),
+  truth: ({ kind, psi }) => legRank(stew(kind, psi)),
+  reveal: ({ kind, psi }) => [hudT(CAM_S, 0.6, -0.8, `dimension ${legRank(stew(kind, psi))}`, 'truth')],
+  hints: ({ kind, psi }) => [
+    [ring3(legMid(stew(kind, psi)), 0.3), hudN(CAM_S, 0.85, 'each leg: a line')],
+    [hudN(CAM_S, 0.72, 'at most six')],
+    [hudN(CAM_S, 0.59, LF_H3[kind])],
+    [hudN(CAM_S, 0.46, 'count what survives')],
+  ],
+  misconceptions: [
+    { test: (p, { kind }) => kind !== 'raised' && p === 6, hint: () => [hudN(CAM_S, 0.33, 'special layout loses some')] },
+    { test: (p, { kind }) => kind !== 'raised' && p < 3, hint: () => [hudN(CAM_S, 0.33, 'three directions survive here')] },
+    { test: (p, { kind }) => kind === 'raised' && p < 6, hint: () => [hudN(CAM_S, 0.33, 'nothing lines up here')] },
+  ],
+});
+P.push(lfDraw, lfChoice, lfCount);
+
+// ═════════════ 25. numerical inverse kinematics ═════════════
+const inv2 = (J: readonly (readonly number[])[]) => { const d = J[0]![0]! * J[1]![1]! - J[0]![1]! * J[1]![0]!; return [[J[1]![1]! / d, -J[0]![1]! / d], [-J[1]![0]! / d, J[0]![0]! / d]]; };
+/** One plain Newton step on the two-link tip map (angles in degrees). */
+const nDq = (L: number[], q: number[], x: V2): V2 => { const dq = applyJ(inv2(jac2(L, q)), subP(x, fk(L, q).tip)); return [dq[0] / D, dq[1] / D]; };
+const nStep = (L: number[], q: number[], x: V2): number[] => { const d = nDq(L, q, x); return [cl(q[0]! + d[0]), cl(q[1]! + d[1])]; };
+const gapOf = (L: number[], q: number[], x: V2) => dst(fk(L, q).tip, x);
+const NIK_OPT = ['lands exactly', 'gets closer', 'moves away'];
+const nikView = (L: number[], q: number[], x: V2) => fitView([...fk(L, q).pts, x, [x[0], x[1] + 0.5]], 2.8, 0.9);
+const nikStep = defineProbe<{ L: number[]; q: number[]; x: V2; away: boolean }, number>({
+  id: 'jacobian.numerical-ik/one-step', concept: 'jacobian.numerical-ik', pattern: 'pick-picture', prompt: 'One Jacobian step: what happens to the gap?', difficulty: 3,
+  generate: (r) => {
+    const want = r() < 0.35;
+    for (;;) {
+      const L = r.pick([[2, 1.5], [2, 1.2], [1.8, 1.5]]), q = [r.int(0, 6) * 10, r.sign() * r.int(2, 12) * 10], qs = [q[0]! + r.int(-4, 4) * 10, q[1]! + r.int(-5, 5) * 10];
+      const x = clP(fk(L, qs).tip), g0 = gapOf(L, q, x), g1 = gapOf(L, nStep(L, q, x), x);
+      if (g0 < 0.8 || g0 > 3 || g1 < 0.1) continue;
+      if (want ? g1 > 1.2 * g0 : g1 < 0.7 * g0) return { L, q, x, away: want };
+    }
+  },
+  scene: ({ L, q, x }) => {
+    const { pts, tip } = fk(L, q), v = nikView(L, q, x);
+    return scene2(v, grid(1), arm(pts), pt(x, 'accent', 'target', 7), seg(tip, x, 'fixed', 1.5, true), txt(lerpP(tip, x, 0.5), `gap ${n(gapOf(L, q, x), 1)}`, 'given', 14),
+      txt([v[0] + 1.6, v[3] - 0.5], 'one plain step', 'given', 15), txt([v[0] + 1.6, v[3] - 1.05], 'Δθ = J⁻¹ e', 'given', 16));
+  },
+  widget: () => ({ k: 'choice', options: NIK_OPT.map((s) => textCard(s, 26)) }),
+  truth: ({ away }) => (away ? 2 : 1),
+  reveal: ({ L, q, x }) => { const q1 = nStep(L, q, x), v = nikView(L, q, x); return [arm(fk(L, q1).pts, 'truth', { opacity: 0.7 }), truthText([v[2] - 1.8, v[1] + 0.5], `new gap ${n(gapOf(L, q1, x), 2)}`, 16)]; },
+  hints: ({ L, q, x }) => {
+    const { tip } = fk(L, q), v = nikView(L, q, x), xx = v[2] - 1.8, d = nDq(L, q, x);
+    return [
+      [ring(tip, 0.35), ring(x, 0.35)],
+      [note([xx, v[3] - 0.5], 'step is linear', 15)],
+      [note([xx, v[3] - 1.05], 'joints swing arcs', 15)],
+      [note([xx, v[3] - 1.6], `Δθ₁ = ${n(d[0], 0)}°`, 15), note([xx, v[3] - 2.1], `Δθ₂ = ${n(d[1], 0)}°`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => p === 0, hint: ({ L, q, x }) => [note([nikView(L, q, x)[2] - 1.8, nikView(L, q, x)[3] - 2.65], 'arcs miss the line', 15)] },
+    { test: (p, { away }) => away && p === 1, hint: ({ L, q, x }) => [note([nikView(L, q, x)[2] - 1.8, nikView(L, q, x)[3] - 2.65], 'huge step overshoots', 15)] },
+    { test: (p, { away }) => !away && p === 2, hint: ({ L, q, x }) => [note([nikView(L, q, x)[2] - 1.8, nikView(L, q, x)[3] - 2.65], 'modest step: nearly linear', 15)] },
+  ],
+});
+
+/** Gaps of repeated plain steps: g₀ … g₆. */
+const nikGaps = (L: number[], q: number[], x: V2) => { const g: number[] = []; let qq = q; for (let k = 0; k <= 6; k++) { g.push(gapOf(L, qq, x)); qq = nStep(L, qq, x); } return g; };
+const NY = 2; // plot units per unit of gap
+const nikInterp = (g: number[], t: number) => { const k = Math.min(Math.floor(t), 5), f = t - k; return g[k]! * (1 - f) + g[k + 1]! * f; };
+const nikSketch = defineProbe<{ L: number[]; q: number[]; x: V2 }, number[]>({
+  id: 'jacobian.numerical-ik/gap-vs-steps', concept: 'jacobian.numerical-ik', pattern: 'sketch-curve', prompt: 'Sketch the gap over repeated Jacobian steps.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const L = r.pick([[2, 1.5], [2, 1.2], [1.8, 1.5]]), q = [r.int(0, 6) * 10, r.sign() * r.int(5, 11) * 10], qs = [q[0]! + r.sign() * r.int(1, 3) * 10, q[1]! + r.sign() * r.int(1, 3) * 10];
+      const x = clP(fk(L, qs).tip), g = nikGaps(L, q, x);
+      if (g[0]! >= 0.8 && g[0]! <= 1.6 && g[1]! < 0.35 * g[0]! && g[6]! < 0.01) return { L, q, x };
+    }
+  },
+  scene: ({ L, q, x }) => scene2([-0.9, -0.75, 9.9, 4.75], ...axes2(0, 6.5, 0, 4.4, 'step', 'gap'), ...ticks([[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]), ...yticks([[2, '1'], [4, '2']]),
+    txt([8.2, 3.8], 'good first guess', 'given', 15), txt([8.2, 3.2], `start gap ${n(gapOf(L, q, x), 2)}`, 'given', 15), txt([8.2, 2.6], 'plain steps', 'given', 15)),
+  widget: () => ({ k: 'sketch', from: 0, to: 6, samples: 25, yMin: 0, yMax: 4.2 }),
+  truth: ({ L, q, x }) => { const g = nikGaps(L, q, x); return samples((t) => NY * nikInterp(g, t), 0, 6, 25); },
+  tolerance: 0.4,
+  reveal: ({ L, q, x }) => { const g = nikGaps(L, q, x); return [poly(g.map((y, k): V2 => [k, cl(NY * y)]), 'truth', false, 3, false), { k: 'dots', pts: g.map((y, k): V2 => [k, cl(NY * y)]), role: 'truth', size: 5 }]; },
+  hints: ({ L, q, x }) => {
+    const g = nikGaps(L, q, x);
+    return [
+      [ring([0, NY * g[0]!], 0.25), note([1.0, NY * g[0]! + 0.35], 'start here', 14)],
+      [note([8.2, 2.0], 'shrinks each step', 15)],
+      [note([8.2, 1.4], 'new ≈ old²', 15)],
+      [pt([1, cl(NY * g[1]!)], 'hint', 'after one', 6)],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => p[24]! > 0.6, hint: () => [note([4.5, 3.6], 'it reaches the target', 15)] },
+    { test: (p, { L, q, x }) => p[8]! > NY * 0.5 * nikGaps(L, q, x)[0]!, hint: () => [note([4.5, 3.6], 'falls faster than steady', 15)] },
+  ],
+});
+
+const nikNear = defineProbe<{ L: number[]; q: number[]; x: V2; poses: number[][]; answer: number }, number>({
+  id: 'jacobian.numerical-ik/near-straight', concept: 'jacobian.numerical-ik', pattern: 'pick-picture', prompt: 'Nearly straight: where does one plain step land?', difficulty: 4,
+  generate: (r) => {
+    for (;;) {
+      const L = r.pick([[2, 1.5], [2, 1.2], [1.8, 1.5]]), s = r.sign(), q = [r.pick([0, 10, 20]), s * r.pick([6, 8, 10])], tip = fk(L, q).tip;
+      const x = clP(mulP(tip, 1 - r.pick([0.04, 0.05, 0.06, 0.07]))), qn = nStep(L, q, x), ik = twoLinkIK(L[0]!, L[1]!, x[0], x[1], s > 0);
+      if (!ik) continue;
+      const qe = [cl(ik[0] / D), cl(ik[1] / D)], dn = Math.abs(qn[1]! - q[1]!);
+      if (dn < 60 || dn > 140 || gapOf(L, qn, x) < 0.8) continue;
+      const tiny = [q[0]!, q[1]! + s * 4], opp = [cl(2 * q[0]! - qn[0]!), cl(-qn[1]!)];
+      const sh = shuffled(r, qn, [qe, tiny, opp]);
+      return { L, q, x, poses: sh.options, answer: sh.answer };
+    }
+  },
+  scene: ({ L, q, x }) => { const v = fitView([...fk(L, q).pts, x, [0, -1.2], [0, 1.6]], 2.8, 0.7); return scene2(v, grid(1), arm(fk(L, q).pts), pt(x, 'accent', 'target', 7), txt([v[0] + 1.7, v[3] - 0.5], 'arm nearly straight', 'given', 15), txt([v[0] + 1.7, v[3] - 1.05], 'one plain step', 'given', 15)); },
+  widget: ({ L, x, poses }) => { const v = fitView([...poses.flatMap((p) => fk(L, p).pts), x], 1.9, 0.5); return { k: 'choice', options: poses.map((p) => card(v, grid(1), pt(x, 'fixed', undefined, 6), arm(fk(L, p).pts))) }; },
+  truth: ({ answer }) => answer,
+  reveal: ({ L, poses, answer }) => [arm(fk(L, poses[answer]!).pts, 'truth', { opacity: 0.7 }), truthText([-1.5, -0.8], 'overshoots wildly', 16)],
+  hints: ({ L, q, x }) => {
+    const e = fk(L, q).pts[1]!, v = fitView([...fk(L, q).pts, x, [0, -1.2], [0, 1.6]], 2.8, 0.7), xx = v[2] - 1.8;
+    return [
+      [ring(e, 0.4)],
+      [note([xx, v[3] - 0.5], 'det J ≈ 0', 15)],
+      [note([xx, v[3] - 1.05], 'J⁻¹ is huge', 15)],
+      [note([xx, v[3] - 1.6], 'giant Δθ₂ needed', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { poses, x, L }) => gapOf(L, poses[p]!, x) < 0.05, hint: ({ L, q, x }) => [note([fitView([...fk(L, q).pts, x, [0, -1.2], [0, 1.6]], 2.8, 0.7)[2] - 1.8, 0], 'one step isn’t exact', 15)] },
+    { test: (p, { poses, q }) => Math.abs(poses[p]![1]! - q[1]!) < 5, hint: ({ L, q, x }) => [note([fitView([...fk(L, q).pts, x, [0, -1.2], [0, 1.6]], 2.8, 0.7)[2] - 1.8, 0], 'near singular: steps explode', 15)] },
+    { test: (p, { poses, q }) => Math.sign(poses[p]![1]!) !== Math.sign(q[1]!), hint: ({ L, q, x }) => [note([fitView([...fk(L, q).pts, x, [0, -1.2], [0, 1.6]], 2.8, 0.7)[2] - 1.8, 0], 'it bends the same way', 15)] },
+  ],
+});
+P.push(nikStep, nikSketch, nikNear);

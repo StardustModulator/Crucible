@@ -1578,7 +1578,7 @@ const largestLevel = defineProbe<LlI, number>({
     const m = Math.min(i.a, i.b);
     return [
       [ring(i.a < i.b ? [i.a, 0] : [0, i.b], 0.45)],
-      [note([-4.4, -2.8], 'circle: same radius all ways', 14)],
+      [note([-4.4, -2.8], 'equal radius everywhere', 14)],
       [bracket(Math.max(0, m - 0.6), Math.min(4, m + 0.6), -0.7)],
       [circ([0, 0], m - 0.5, 'hint'), note([-4.4, -3.5], 'nearest wall decides', 14)],
     ];
@@ -1655,7 +1655,7 @@ const criticalB = defineProbe<CbI, number>({
   reveal: ({ K, M }) => [truthText([3.6, -1.6], `B = 2√(KM) = ${n(2 * Math.sqrt(K * M))}`, 16)],
   hints: ({ K, M }) => [
     [ring([0, 0], 2.8)],
-    [note([-2.6, -2.6], 'more B: poles slide left', 13)],
+    [note([-2.6, -2.6], 'poles slide left', 13)],
     [note([3.6, -2.3], `between ${n(Math.max(0, 2 * Math.sqrt(K * M) - 2))} and ${n(2 * Math.sqrt(K * M) + 2)}`, 14)],
     [note([3.6, -2.9], 'meet: B² = 4KM', 14)],
   ],
@@ -1701,7 +1701,7 @@ const sketchEnergy = defineProbe<EvI, number[]>({
   widget: () => ({ k: 'sketch', from: 0, to: EV_S * EV_T, samples: 31, yMin: 0, yMax: 8.6 }),
   truth: evTruth,
   judge: sketchJudge(evTruth, 0.55),
-  reveal: (i) => [poly(xsOf(0, 12, 31).map((X, k): V2 => [X, evTruth(i)[k]!]), 'truth', 3), truthText([8.6, 6.6], 'steps with flat spots', 14)],
+  reveal: (i) => [poly(xsOf(0, 12, 31).map((X, k): V2 => [X, evTruth(i)[k]!]), 'truth', 3), truthText([8.6, 6.6], 'flat-spotted steps', 14)],
   hints: (i) => [
     [ring([0, 2 * i.q0 * i.q0], 0.45), box([8.6, 7.7], 3, 0.6)],
     [note([8.6, 5.8], 'never rises', 14)],
@@ -1734,7 +1734,7 @@ const setEps = defineProbe<SeI, number>({
   hints: ({ c }) => { const { K } = SK_C[c]!; return [
     [ring([3 / Math.sqrt(K), 0], 0.4), ring([-3 / Math.sqrt(K), 0], 0.4), note([4.2, 1.3], 'ε = 0 grazes here', 13)],
     [note([4.2, 0.5], 'ε > 0 tilts them', 14)],
-    [note([4.2, -0.3], 'too big: bowl breaks', 14)],
+    [note([4.2, -0.3], 'too big: breaks', 14)],
     [note([4.2, -1.1], `small: ε < √K = ${n(Math.sqrt(K))}`, 13)],
   ]; },
   misconceptions: [
@@ -1751,16 +1751,16 @@ const SP_MINI: Box4 = [-3.4, -2.6, 3.4, 2.6];
 const pickTilted = defineProbe<SpI, number>({
   id: 'stability.skewed-lyapunov/pick-tilted', concept: 'stability.skewed-lyapunov', pattern: 'pick-picture', prompt: 'Which level sets make V fall strictly?', difficulty: 3,
   generate: (r) => ({ order: r.shuffle(['upright', 'good', 'wrong', 'broken'] as SkK[]) }),
-  scene: () => scene2([-4, -2, 4, 2], txt([0, 1.1], 'q̈ = −q − q̇', 22), txt([0, 0], 'V = E + ε q q̇', 20, 'accent'), txt([0, -1.1], 'flow must cross in', 15)),
+  scene: () => scene2([-4, -2, 4, 2], txt([0, 1.1], 'q̈ = −q − q̇', 22), txt([0, 0], 'V = E + ε q q̇', 20, 'accent'), txt([0, -1.1], 'flow crosses in', 15)),
   widget: (i) => ({ k: 'choice', options: i.order.map((k) => scene2(SP_MINI, fld(skF(1, 1), 0.6, { role: 'given', opacity: 0.4, region: [-3.3, -2.5, 3.3, 2.5] }),
     ...[0.6, 1.4, 2.4].flatMap((c) => levelEls(skV(1, SK_E[k]), c, 8, 'accent', 2, {}, SP_MINI)), pt([0, 0], 'given', 3))) }),
   truth: (i) => i.order.indexOf('good'),
   reveal: () => [truthText([0, -1.8], 'tilted with ε > 0', 16)],
   hints: () => [
-    [note([0, 1.8], 'compare at the q-axis', 14)],
+    [note([0, 1.8], 'compare on q-axis', 14)],
     [note([-2.8, -1.8], 'upright: grazes', 14)],
     [note([2.8, -1.8], 'open: not a bowl', 14)],
-    [note([0, -1.8], 'tilt like the flow', 14)],
+    [note([0, -1.8], 'tilt with flow', 14)],
   ],
   misconceptions: [
     { test: (p, i) => i.order[p] === 'upright', hint: () => [note([0, 2.0], 'V̇ = 0 on q-axis', 14)] },
@@ -1784,16 +1784,615 @@ const sketchSkew = defineProbe<SsI, number[]>({
   widget: () => ({ k: 'sketch', from: 0, to: EV_S * EV_T, samples: 31, yMin: 0, yMax: 8.6 }),
   truth: ssTruth,
   judge: sketchJudge(ssTruth, 0.5),
-  reveal: (i) => [poly(xsOf(0, 12, 31).map((X, k): V2 => [X, ssTruth(i)[k]!]), 'truth', 3), truthText([8.6, 6.6], 'falls at every moment', 14)],
+  reveal: (i) => [poly(xsOf(0, 12, 31).map((X, k): V2 => [X, ssTruth(i)[k]!]), 'truth', 3), truthText([8.6, 6.6], 'always falling', 14)],
   hints: (i) => [
     [ring([0, 2 * i.q0 * i.q0], 0.45)],
-    [note([8.6, 5.8], 'no flat spots now', 14)],
+    [note([8.6, 5.8], 'no flat spots', 14)],
     [...plot((X) => 2 * i.q0 * i.q0 * Math.exp((-SS_E * 2 * X) / EV_S) * 1.1, 0, 12, EV_VIEW, 'hint', 2, { dash: true }), note([8.6, 5.0], 'near the energy', 13)],
     [mark([4, ssTruth(i)[10]!], 't = 2')],
   ],
   misconceptions: [
     { test: (p, i) => rms(p, ssEnergy(i)) < 0.3 && rms(p, ssTruth(i)) > 0.5, hint: () => [note([6, 4.2], 'cross term removes pauses', 14)] },
     { test: (p) => p.some((y, k) => k > 0 && y > p[k - 1]! + 0.4), hint: () => [note([6, 4.2], 'strictly falling', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.passive-spring-damper ═════════════════════════
+// Passive: the force always has the sign of the stretch, σ·g(σ) ≥ 0 (quadrants I and III).
+const PS_POOL: { f: (s: number) => number; ok: boolean }[] = [
+  { f: (s) => s ** 3 / 20, ok: true },
+  { f: (s) => 1.5 * Math.tanh(s), ok: true },
+  { f: (s) => 0.8 * Math.sign(s) * Math.max(Math.abs(s) - 1, 0), ok: true },
+  { f: (s) => (3 * s) / (1 + s * s), ok: true },
+  { f: (s) => -s / 2, ok: false },
+  { f: (s) => s - s ** 3 / 8, ok: false },
+  { f: (s) => s / 2 + 0.8, ok: false },
+  { f: (s) => 1.2 * Math.sin(s), ok: false },
+];
+const PS_MINI: Box4 = [-4.4, -2.7, 4.4, 2.7];
+const psCard = (f: (s: number) => number): Scene2 => scene2(PS_MINI, seg([-4.3, 0], [4.3, 0], 'fixed', 1), seg([0, -2.6], [0, 2.6], 'fixed', 1),
+  ...plot(f, -4.2, 4.2, PS_MINI, 'given', 3, {}, 80), txt([4.0, -0.45], 'σ', 13, 'fixed'));
+const PS_VIEW: Box4 = [-6, -3.4, 6, 3.4];
+interface PsI { ids: number[] }
+const pickPassive = defineProbe<PsI, number[]>({
+  id: 'stability.passive-spring-damper/pick-passive', concept: 'stability.passive-spring-damper', pattern: 'pick-picture', prompt: 'Pick every passive spring force g(σ).', difficulty: 2,
+  generate: (r) => ({ ids: pickCards(r, PS_POOL.map((d) => d.ok)) }),
+  scene: () => scene2(PS_VIEW, area([[0, 0], [4.6, 0], [4.6, 2.8], [0, 2.8]], 'accent', 0.15), area([[0, 0], [-4.6, 0], [-4.6, -2.8], [0, -2.8]], 'accent', 0.15),
+    arr([-4.8, 0], [4.8, 0], 'fixed', 1.5), arr([0, -3], [0, 3], 'fixed', 1.5), txt([4.9, -0.4], 'σ', 15, 'fixed'), txt([0.6, 3.0], 'g', 15, 'fixed'),
+    txt([2.4, 1.5], 'σ·g ≥ 0', 18, 'accent'), txt([-2.4, -1.5], 'σ·g ≥ 0', 18, 'accent'), txt([-3.4, 2.4], 'stretch → pull back', 14)),
+  widget: (i) => ({ k: 'pick', options: i.ids.map((j) => psCard(PS_POOL[j]!.f)) }),
+  truth: (i) => i.ids.map((j, k) => (PS_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [truthText([2.6, -2.2], 'shaded parts only', 16)],
+  hints: () => [
+    [ring([0, 0], 0.6)],
+    [note([-3.4, 1.7], 'same sign as σ', 14)],
+    [area([[0, 0], [-4.6, 0], [-4.6, 2.8], [0, 2.8]], 'hint', 0.15), area([[0, 0], [4.6, 0], [4.6, -2.8], [0, -2.8]], 'hint', 0.15), note([-2.4, 1.0], 'never here', 14)],
+    [note([2.6, -1.2], 'check σ < 0 too', 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => p.some((k) => i.ids[k] === 4), hint: () => [note([2.6, -2.8], 'pushes the wrong way', 14)] },
+    { test: (p, i) => p.some((k) => [5, 7].includes(i.ids[k]!)), hint: () => [note([2.6, -2.8], 'flips sign far out', 14)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 6), hint: () => [note([2.6, -2.8], 'wrong sign left of 0', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => j === 2 && !p.includes(k)), hint: () => [note([2.6, -2.8], 'zero force is allowed', 14)] },
+  ],
+});
+
+// Spring energy: V(σ) = ∫₀^σ g is the area under g; it is a bowl when g is passive.
+const SI_POOL: ((s: number) => number)[] = [
+  (s) => s / 1.5,
+  (s) => s ** 3 / 6,
+  (s) => 1.5 * Math.tanh(s),
+  (s) => 1.2 * Math.sign(s) * Math.max(Math.abs(s) - 1, 0),
+  (s) => clamp(1.5 * s, -1.5, 1.5),
+];
+interface SiI { j: number; k: number }
+const siG = ({ j, k }: SiI) => (s: number) => k * SI_POOL[j]!(s);
+const siV = (i: SiI) => (s: number) => { const g = siG(i), N = 200, h = s / N; let a = 0; for (let m = 0; m < N; m++) a += (h / 6) * (g(m * h) + 4 * g((m + 0.5) * h) + g((m + 1) * h)); return a; };
+const SI_XS = xsOf(-6, 6, 25);
+const siTruth = (i: SiI) => SI_XS.map((X) => clamp(siV(i)(X / 2), 0, 5));
+const SI_VIEW: Box4 = [-6.8, -3.4, 6.8, 5.8];
+const sketchIntegral = defineProbe<SiI, number[]>({
+  id: 'stability.passive-spring-damper/sketch-integral', concept: 'stability.passive-spring-damper', pattern: 'sketch-curve', prompt: 'Sketch V(σ), the area under g.', difficulty: 3,
+  generate: (r) => ({ j: r.int(0, SI_POOL.length - 1), k: r.pick([1, 1.3]) }),
+  scene: (i) => scene2(SI_VIEW, arr([-6.6, 0], [6.6, 0], 'fixed', 1.5), arr([0, -3.2], [0, 5.6], 'fixed', 1.5), txt([6.5, -0.45], 'σ', 15, 'fixed'),
+    ...[-3, -2, -1, 1, 2, 3].map((s): El2 => txt([2 * s, -0.45], n(s), 12, 'fixed')), ...yTicks([[2, '2'], [4, '4']]),
+    ...plot((X) => siG(i)(X / 2), -6, 6, SI_VIEW, 'given', 2, { dash: true }, 120), txt([-4.6, -2.6], 'g(σ)', 16),
+    txt([-4, 5.2], 'V(σ) = ∫₀^σ g', 18, 'accent')),
+  widget: () => ({ k: 'sketch', from: -6, to: 6, samples: 25, yMin: 0, yMax: 5 }),
+  truth: siTruth,
+  reveal: (i) => [poly(SI_XS.map((X, k): V2 => [X, siTruth(i)[k]!]), 'truth', 3), truthText([3.6, 5.2], 'a bowl at 0', 16)],
+  hints: (i) => {
+    const g = siG(i), pts: V2[] = xsOf(0, 3, 16).map((X): V2 => [X, g(X / 2)]);
+    return [
+      [ring([0, 0], 0.5), note([1.4, 0.6], 'V(0) = 0', 13)],
+      [note([3.6, 4.4], 'slope of V is g', 14)],
+      [area([[0, 0], ...pts, [3, 0]], 'hint', 0.35), note([1.6, -0.8], 'area so far', 13)],
+      [mark([4, clamp(siV(i)(2), 0, 5)], `V(2) = ${n(siV(i)(2))}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => rms(p, SI_XS.map((X) => clamp(siG(i)(X / 2), 0, 5))) < 0.6 && rms(p, siTruth(i)) > 0.6, hint: () => [note([3.6, 3.6], 'area, not height', 14)] },
+    { test: (p) => p[0]! < 0.3 && p[24]! > 1, hint: () => [note([3.6, 3.6], 'negative σ: area positive', 14)] },
+  ],
+});
+
+// V̇ = −x₂f(x₂): zero exactly where the damper force is zero (a dead zone) or x₂ = 0.
+interface VzI { d1: number; d2: number; c: number }
+const vzF = ({ d1, d2, c }: VzI) => (v: number) => (v > d2 ? c * (v - d2) : v < -d1 ? c * (v + d1) : 0);
+const VZ_VIEW: Box4 = [-6.8, -3.6, 6.8, 3.8];
+const vdotBand = defineProbe<VzI, [number, number]>({
+  id: 'stability.passive-spring-damper/vdot-zero-band', concept: 'stability.passive-spring-damper', pattern: 'mark-interval', prompt: 'Where along x₂ is V̇ = 0?', difficulty: 3,
+  generate: (r) => { for (;;) { const d1 = r.pick([0, 0.5, 1, 1.5]), d2 = r.pick([0, 0.5, 1, 1.5]); if (d1 + d2 >= 1) return { d1, d2, c: r.pick([0.8, 1.2]) }; } },
+  scene: (i) => scene2(VZ_VIEW, arr([-6.6, 0], [6.6, 0], 'fixed', 1.5), arr([0, -3.4], [0, 3.6], 'fixed', 1.5), txt([6.5, -0.45], 'x₂', 15, 'fixed'),
+    ...[-3, -2, -1, 1, 2, 3].map((s): El2 => txt([2 * s, -0.45], n(s), 12, 'fixed')),
+    ...plot((X) => vzF(i)(X / 2), -6, 6, VZ_VIEW, 'given', 3, {}, 120), txt([-4.4, -2.2], 'damper f(x₂)', 15),
+    txt([-3.6, 3.2], 'V̇ = −x₂ f(x₂)', 18, 'accent')),
+  widget: () => ({ k: 'interval', min: -6, max: 6, step: 0.5 }),
+  truth: (i) => [-2 * i.d1, 2 * i.d2],
+  tolerance: 0.25,
+  reveal: (i) => [{ k: 'interval', a: -2 * i.d1, b: 2 * i.d2, y: 0, role: 'truth' }, truthText([i.d2 - i.d1, 0.6], 'f = 0 here', 15)],
+  hints: (i) => [
+    [box([-3.6, 3.2], 4.2, 0.7)],
+    [note([3.4, 2.4], 'zero when f = 0', 14)],
+    [bracket(Math.max(-6, -2 * i.d1 - 1), Math.min(6, 2 * i.d2 + 1), 0)],
+    [mark([0, 0], 'x₂ = 0')],
+  ],
+  misconceptions: [
+    { test: ([lo, hi]) => hi - lo < 0.6, hint: () => [note([3.4, -2.6], 'flat damper too', 14)] },
+    { test: ([lo, hi], i) => lo < -2 * i.d1 - 0.9 || hi > 2 * i.d2 + 0.9, hint: () => [note([3.4, -2.6], 'there f ≠ 0', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.omega-limit-set ═════════════════════════
+// Two spirals squeeze onto one circle: its radius is where both end up.
+interface CrI { a: number; th: number }
+const crF = ({ a }: CrI): F2 => ([x, y]) => { const r = Math.hypot(x, y); if (r < 1e-9) return [0, 0]; const rd = 0.5 * r * (1 - r / a); return [(rd * x) / r - y, (rd * y) / r + x]; };
+const crR = (a: number, r0: number, t: number) => a / (1 + (a / r0 - 1) * Math.exp(-0.5 * t));
+const CR_IN = 0.3, CR_TIN = 6, CR_TOUT = 3;
+const CR_VIEW: Box4 = [-6.4, -5.2, 6.4, 5.2];
+const crPath = (i: CrI, r0: number, T: number, th: number) => flowPath(crF(i), [r0 * Math.cos(th), r0 * Math.sin(th)], T, 240);
+const cycleRadius = defineProbe<CrI, number>({
+  id: 'stability.omega-limit-set/cycle-radius', concept: 'stability.omega-limit-set', pattern: 'set-value', prompt: 'Both paths end on a circle. Radius?', difficulty: 3,
+  generate: (r) => ({ a: r.pick([1.5, 2, 2.5, 3, 3.5]), th: r.pick([0, 1, 2, 3, 4, 5]) }),
+  scene: (i) => {
+    const pin = crPath(i, CR_IN, CR_TIN, i.th), pout = crPath(i, i.a + 1.2, CR_TOUT, i.th + PI);
+    const head = (ps: V2[]): El2 => { const a = ps[ps.length - 2]!, b = last(ps); return arr(a, [b[0] + (b[0] - a[0]) * 2, b[1] + (b[1] - a[1]) * 2], 'given', 2.5); };
+    return scene2(CR_VIEW, fld(crF(i), 1, { opacity: 0.35, scale: 0.3 }), seg([-6.2, 0], [6.2, 0], 'fixed', 1), seg([0, -5], [0, 5], 'fixed', 1),
+      ...[1, 2, 3, 4].map((x): El2 => txt([x, -0.4], String(x), 12, 'fixed')),
+      poly(pin, 'given', 2), head(pin), pt(pin[0]!, 'accent', 6), poly(pout, 'given', 2), head(pout), pt(pout[0]!, 'accent', 6), txt([-4.6, 4.6], 'long-run limit?', 16, 'accent'));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 4.5, step: 0.1, start: 0, display: 'numberline' }),
+  truth: (i) => i.a,
+  tolerance: 0.2,
+  reveal: (i) => [circ([0, 0], i.a, 'truth'), truthText([-4.6, -4.6], `r = ${n(i.a)}`, 18)],
+  hints: (i) => {
+    const ri = crR(i.a, CR_IN, CR_TIN), ro = crR(i.a, i.a + 1.2, CR_TOUT), pi = last(crPath(i, CR_IN, CR_TIN, i.th)), po = last(crPath(i, i.a + 1.2, CR_TOUT, i.th + PI));
+    return [
+      [ring(pi, 0.45), ring(po, 0.45)],
+      [note([-4.6, 3.8], 'squeezed between paths', 14)],
+      [circ([0, 0], ri, 'hint', { dash: true }), circ([0, 0], ro, 'hint', { dash: true })],
+      [note([-4.6, -3.8], 'both close in', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => p < 0.3, hint: () => [note([3.8, 4.6], 'origin pushes out', 14)] },
+    { test: (p, i) => Math.abs(p - crR(i.a, CR_IN, CR_TIN)) < 0.15, hint: () => [note([3.8, 4.6], 'still growing there', 14)] },
+    { test: (p, i) => Math.abs(p - crR(i.a, i.a + 1.2, CR_TOUT)) < 0.15, hint: () => [note([3.8, 4.6], 'still shrinking there', 14)] },
+  ],
+});
+
+// Which set does the path come back near at ever later times?
+interface PlI { cyc: boolean; out: boolean; order: number[] }
+const plF = (cyc: boolean): F2 => (cyc
+  ? ([x, y]) => { const r = Math.hypot(x, y); if (r < 1e-9) return [0, 0]; const rd = 0.6 * r * (1 - r / 1.8); return [(rd * x) / r - 1.5 * y, (rd * y) / r + 1.5 * x]; }
+  : linF([[-0.25, 1.5], [-1.5, -0.25]]));
+const plStart = ({ cyc, out }: PlI): V2 => (cyc ? (out ? [2.8, 0] : [0.3, 0]) : [2.6, 0]);
+const plPath = (i: PlI) => flowPath(plF(i.cyc), plStart(i), i.cyc ? 9 : 14, 360);
+const PL_TXT = ['the origin', 'the circle', 'start point', 'whole path'];
+const plCard = (i: PlI, k: number): Scene2 => {
+  const path = plPath(i), set: El2[] = k === 0 ? [pt([0, 0], 'accent', 8)] : k === 1 ? [circ([0, 0], 1.8, 'accent')] : k === 2 ? [pt(plStart(i), 'accent', 8)] : [poly(path, 'accent', 3)];
+  return scene2(MINI, ...clipPts(path, MINI, 'fixed', 1.5, { opacity: 0.6 }), ...set, txt([0, 2.7], PL_TXT[k]!, 14));
+};
+const PL_VIEW: Box4 = [-4.4, -3.4, 4.4, 3.4];
+const pickLimit = defineProbe<PlI, number>({
+  id: 'stability.omega-limit-set/pick-limit', concept: 'stability.omega-limit-set', pattern: 'pick-picture', prompt: 'Where does this path end up long-run?', difficulty: 2,
+  generate: (r) => ({ cyc: r() < 0.5, out: r() < 0.5, order: r.shuffle([0, 1, 2, 3]) }),
+  scene: (i) => { const path = plPath(i), a = path[20]!, b = path[21]!;
+    return scene2(PL_VIEW, fld(plF(i.cyc), 0.8, { opacity: 0.3, scale: 0.3 }), seg([-4.2, 0], [4.2, 0], 'fixed', 1), seg([0, -3.2], [0, 3.2], 'fixed', 1),
+      ...clipPts(path, PL_VIEW, 'given', 2), arr(a, [a[0] + (b[0] - a[0]) * 3, a[1] + (b[1] - a[1]) * 3], 'given', 2.5), pt(plStart(i), 'accent', 7, 'x₀')); },
+  widget: (i) => ({ k: 'choice', options: i.order.map((k) => plCard(i, k)) }),
+  truth: (i) => i.order.indexOf(i.cyc ? 1 : 0),
+  reveal: (i) => [i.cyc ? circ([0, 0], 1.8, 'truth') : truthPoint([0, 0], 'ω-limit'), truthText([-2.8, -3], i.cyc ? 'the circle' : 'the origin', 18)],
+  hints: (i) => { const path = plPath(i); return [
+    [ring(last(path), 0.5)],
+    [note([-2.8, 2.9], 'late times only', 14)],
+    [poly(path.slice(Math.floor(path.length * 0.6)), 'hint', 3.5)],
+    [note([2.8, -2.9], 'keeps coming back', 14)],
+  ]; },
+  misconceptions: [
+    { test: (p, i) => i.order[p] === 3, hint: () => [note([2.8, 2.9], 'only late times count', 14)] },
+    { test: (p, i) => i.order[p] === 2, hint: () => [note([2.8, 2.9], 'the start is forgotten', 14)] },
+    { test: (p, i) => !i.cyc && i.order[p] === 1, hint: () => [note([2.8, 2.9], 'loops keep shrinking', 14)] },
+    { test: (p, i) => i.cyc && i.order[p] === 0, hint: () => [note([2.8, 2.9], 'it never reaches 0', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.invariant-set ═════════════════════════
+// A region is invariant when the flow never points out across its edge.
+const IR_A: Mat = [[-0.3, 2], [-0.5, -0.3]];
+const IR_F = linF(IR_A);
+const IR_P = lyapP(IR_A);
+const irEllipse = (P: Mat, R: number): V2[] => { const V = quadV(P), c = minEig(P) * R * R;
+  return Array.from({ length: 97 }, (_, k): V2 => { const a = (2 * PI * k) / 96, u: V2 = [Math.cos(a), Math.sin(a)], s = Math.sqrt(c / V(u)); return [s * u[0], s * u[1]]; }); };
+const IR_SHAPES: { pts: V2[] | null }[] = [
+  { pts: irEllipse(IR_P, 2.6) },
+  { pts: irEllipse(IR_P, 1.4) },
+  { pts: null },
+  { pts: circlePts([0, 0], 2, 96) },
+  { pts: circlePts([0.9, 0.6], 1.5, 96) },
+  { pts: [[-1.6, -1.6], [1.6, -1.6], [1.6, 1.6], [-1.6, 1.6], [-1.6, -1.6]] },
+  { pts: ellipsePts([0, 0], 1.2, 2.6, 0, 96) },
+  { pts: ellipsePts([0, 0], 2.6, 1.2, 0, 96) },
+];
+/** Counter-clockwise boundary: the flow never crosses outward (sampled densely). */
+const irInvariant = (pts: V2[] | null) => {
+  if (!pts) return true;
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const a = pts[k]!, b = pts[k + 1]!;
+    for (const s of [0, 0.25, 0.5, 0.75]) {
+      const p: V2 = [a[0] + s * (b[0] - a[0]), a[1] + s * (b[1] - a[1])], d = IR_F(p), nrm: V2 = [b[1] - a[1], a[0] - b[0]];
+      if (d[0] * nrm[0] + d[1] * nrm[1] > 1e-9 * Math.hypot(...d) * Math.hypot(...nrm)) return false;
+    }
+  }
+  return true;
+};
+const IR_OK = IR_SHAPES.map((s) => irInvariant(s.pts));
+const irCard = (j: number): Scene2 => { const s = IR_SHAPES[j]!.pts;
+  return scene2(MINI, fld(IR_F, 0.6, { role: 'given', opacity: 0.4, region: [-2.9, -2.9, 2.9, 2.9] }),
+    ...(s ? [area(s, 'accent', 0.3), poly(s, 'accent', 2, { closed: true })] : [pt([0, 0], 'accent', 9)])); };
+interface IrI { ids: number[] }
+const IR_VIEW: Box4 = [-4.6, -3.4, 4.6, 3.4];
+const pickRegions = defineProbe<IrI, number[]>({
+  id: 'stability.invariant-set/pick-regions', concept: 'stability.invariant-set', pattern: 'pick-picture', prompt: 'Pick every set no path can leave.', difficulty: 3,
+  generate: (r) => ({ ids: pickCards(r, IR_OK) }),
+  scene: () => scene2(IR_VIEW, fld(IR_F, 0.6, { opacity: 0.5 }), seg([-4.4, 0], [4.4, 0], 'fixed', 1), seg([0, -3.2], [0, 3.2], 'fixed', 1),
+    ...trajEls(IR_F, [3, 0], 14, IR_VIEW, 'given', 2, 300, 0.1), txt([-3.4, 3.0], 'ẋ = Ax', 18), txt([3.0, 3.0], 'in stays in', 16, 'accent')),
+  widget: (i) => ({ k: 'pick', options: i.ids.map(irCard) }),
+  truth: (i) => i.ids.map((j, k) => (IR_OK[j] ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [truthText([0, -3.0], 'arrows never exit', 18)],
+  hints: () => [
+    [circ([0, 0], 2, 'hint', { dash: true })],
+    [note([-3.2, -2.4], 'check the edge', 14)],
+    [...exitArcs(IR_A, 2).map((ps) => poly(ps, 'hint', 5)), note([2.8, 2.3], 'leaks here', 14)],
+    [note([3.2, -2.4], 'all arrows inward?', 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => p.some((k) => i.ids[k] === 3), hint: () => [note([-3.2, 2.3], 'flow exits the circle', 14)] },
+    { test: (p, i) => p.some((k) => [4, 5].includes(i.ids[k]!)), hint: () => [note([-3.2, 2.3], 'some edge leaks', 14)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 6), hint: () => [note([-3.2, 2.3], 'its sides leak', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => [0, 1, 7].includes(j) && !p.includes(k)), hint: () => [note([-3.2, 2.3], 'no arrow exits it', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => j === 2 && !p.includes(k)), hint: () => [note([-3.2, 2.3], 'a rest stays put', 14)] },
+  ],
+});
+
+// Around a limit cycle: which sets keep every path that starts in them?
+const IS_S = 1.2;
+const isF: F2 = ([x, y]) => { const ux = x / IS_S, uy = y / IS_S, r = Math.hypot(ux, uy); if (r < 1e-9) return [0, 0]; const rd = 0.8 * r * (1 - r); return [IS_S * ((rd * ux) / r - uy), IS_S * ((rd * uy) / r + ux)]; };
+const ringPts = (r1: number, r2: number): V2[] => [...circlePts([0, 0], r2, 72), ...circlePts([0, 0], r1, 72).reverse()];
+const IS_POOL: { els: () => El2[]; ok: boolean }[] = [
+  { els: () => [pt([0, 0], 'accent', 9)], ok: true },
+  { els: () => [circ([0, 0], IS_S, 'accent')], ok: true },
+  { els: () => [area(circlePts([0, 0], IS_S), 'accent', 0.35), circ([0, 0], IS_S, 'accent')], ok: true },
+  { els: () => [area(ringPts(0.5 * IS_S, 2 * IS_S), 'accent', 0.35), circ([0, 0], 0.5 * IS_S, 'accent'), circ([0, 0], 2 * IS_S, 'accent')], ok: true },
+  { els: () => [seg([-2 * IS_S, 0], [2 * IS_S, 0], 'accent', 5)], ok: false },
+  { els: () => [circ([0, 0], 0.5 * IS_S, 'accent')], ok: false },
+  { els: () => [area(circlePts([0, 0], 0.5 * IS_S), 'accent', 0.35), circ([0, 0], 0.5 * IS_S, 'accent')], ok: false },
+];
+const isCard = (j: number): Scene2 => scene2(MINI, fld(isF, 0.75, { role: 'given', opacity: 0.4, scale: 0.35, region: [-2.9, -2.9, 2.9, 2.9] }),
+  circ([0, 0], IS_S, 'fixed', { dash: true }), ...IS_POOL[j]!.els());
+interface IsI { ids: number[] }
+const IS_VIEW: Box4 = [-4.8, -3.4, 4.8, 3.4];
+const pickSets = defineProbe<IsI, number[]>({
+  id: 'stability.invariant-set/pick-sets', concept: 'stability.invariant-set', pattern: 'pick-picture', prompt: 'Pick every invariant set.', difficulty: 3,
+  generate: (r) => ({ ids: pickCards(r, IS_POOL.map((d) => d.ok)) }),
+  scene: () => scene2(IS_VIEW, fld(isF, 0.6, { opacity: 0.45, scale: 0.35 }), seg([-4.6, 0], [4.6, 0], 'fixed', 1), seg([0, -3.2], [0, 3.2], 'fixed', 1),
+    circ([0, 0], IS_S, 'accent', { dash: true }), txt([1.5, 1.35], 'ṙ = 0', 14, 'accent'),
+    ...trajEls(isF, [0.25, 0], 9, IS_VIEW, 'given', 2, 200, 0.5), ...trajEls(isF, [2.9, 0], 6, IS_VIEW, 'given', 2, 160, 0.3),
+    txt([-3.2, 3.0], 'ṙ = 0.8r(1 − r)', 16), txt([-3.2, 2.4], 'θ̇ = 1', 16)),
+  widget: (i) => ({ k: 'pick', options: i.ids.map(isCard) }),
+  truth: (i) => i.ids.map((j, k) => (IS_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [truthText([2.8, -3.0], 'no path escapes', 18)],
+  hints: () => [
+    [ring([0.5 * IS_S, 0], 0.35)],
+    [note([3.2, 2.9], 'can a path leave?', 14)],
+    [nudge([0.5 * IS_S, -0.5], [0.95 * IS_S, -0.5]), nudge([-2 * IS_S, 0.5], [-1.45 * IS_S, 0.5]), note([3.2, 2.3], 'toward r = 1', 14)],
+    [note([3.2, -2.3], 'inside r = 1: grows', 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => p.some((k) => [5, 6].includes(i.ids[k]!)), hint: () => [note([-3.2, -2.9], 'r grows below 1', 14)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 4), hint: () => [note([-3.2, -2.9], 'paths turn off axis', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => j === 0 && !p.includes(k)), hint: () => [note([-3.2, -2.9], 'a rest stays put', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => j === 3 && !p.includes(k)), hint: () => [note([-3.2, -2.9], 'both edges push inward', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.lasalle ═════════════════════════
+// On the line q̇ = 0 (where V̇ = 0) the flow leaves unless the spring balances the push.
+interface ReI { K: number; qs: number; B: number }
+const reF = ({ K, qs, B }: ReI): F2 => ([q, v]) => [v, -K * q - B * v + K * qs];
+const RE_VIEW: Box4 = [-4.6, -3.9, 4.6, 3.9];
+const restEnd = defineProbe<ReI, V2>({
+  id: 'stability.lasalle/rest-end', concept: 'stability.lasalle', pattern: 'place-point', prompt: 'Where does every motion come to rest?', difficulty: 3,
+  generate: (r) => ({ K: r.pick([1, 2]), qs: r.sign() * r.pick([1, 1.5, 2, 2.5, 3]), B: r.pick([0.4, 0.7]) }),
+  scene: (i) => scene2(RE_VIEW, fld(reF(i), 0.65, { opacity: 0.5 }), ...axes2(RE_VIEW, 'q', 'q̇'),
+    seg([-4.4, 0], [4.4, 0], 'accent', 3, { opacity: 0.6 }), txt([-3.6, -0.4], 'V̇ = 0', 14, 'accent'),
+    ...trajEls(reF(i), [-i.qs, 2.6 * Math.sign(i.qs)], 1.3, RE_VIEW, 'given', 2.5, 60, 0.5), pt([-i.qs, 2.6 * Math.sign(i.qs)], 'given', 6),
+    txt([-2.6, 3.5], 'q̈ = −Kq − Bq̇ + F', 16), txt([2.8, 3.5], `K = ${i.K}, F = ${n(i.K * i.qs)}`, 16), txt([2.8, -3.5], 'V̇ = −Bq̇²', 15, 'accent')),
+  widget: () => ({ k: 'point', start: [0, 0], snap: 0.1 }),
+  truth: (i) => [i.qs, 0],
+  tolerance: 0.25,
+  reveal: (i) => [truthPoint([i.qs, 0], 'rest'), truthText([i.qs, -0.8], 'q = F/K', 16)],
+  hints: (i) => [
+    [ring([i.qs > 0 ? -2 : 2, 0], 0.5)],
+    [note([-2.6, 2.8], 'stay on line', 14)],
+    [bracket(Math.max(-4.4, i.qs - 1), Math.min(4.4, i.qs + 1), 0)],
+    [nudge([0, 0], [0, i.qs > 0 ? 1 : -1], 'q̈ ≠ 0')],
+  ],
+  misconceptions: [
+    { test: (p) => Math.hypot(p[0], p[1]) < 0.4, hint: () => [note([-2.6, -3.5], 'F shifts the rest', 14)] },
+    { test: (p, i) => i.K !== 1 && Math.hypot(p[0] - i.K * i.qs, p[1]) < 0.4, hint: () => [note([-2.6, -3.5], 'balance: Kq = F', 14)] },
+    { test: (p, i) => Math.hypot(p[0] + i.qs, p[1]) < 0.4, hint: () => [note([-2.6, -3.5], 'F pushes the other way', 14)] },
+  ],
+});
+
+// LaSalle needs an autonomous system: slopes in each column of the (t, x) field must match.
+const LA_POOL: { g: (t: number, x: number) => number; ok: boolean }[] = [
+  { g: (_t, x) => -x, ok: true },
+  { g: (_t, x) => -(x ** 3), ok: true },
+  { g: (_t, x) => -Math.sin(1.5 * x), ok: true },
+  { g: (_t, x) => (-2 * x) / (1 + x * x), ok: true },
+  { g: (t, x) => -x / (1 + t), ok: false },
+  { g: (t, x) => -(1 + 0.9 * Math.sin(1.5 * t)) * x, ok: false },
+  { g: (t, x) => -x + 0.8 * Math.sin(1.4 * t), ok: false },
+  { g: (t, x) => -0.4 * t * x, ok: false },
+];
+const LA_MINI: Box4 = [-0.4, -1.8, 6.4, 1.8];
+const laCard = (j: number): Scene2 => { const g = LA_POOL[j]!.g; return scene2(LA_MINI, seg([0, 0], [6.2, 0], 'fixed', 1), seg([0, -1.6], [0, 1.6], 'fixed', 1),
+  fld(([t, x]) => { const d = g(t, x), m = Math.hypot(1, d); return [1 / m, d / m]; }, 0.6, { role: 'given', region: [0.3, -1.5, 6, 1.5] }), txt([6.1, -0.35], 't', 12, 'fixed')); };
+interface LaI { ids: number[] }
+const LA_VIEW: Box4 = [-1, -2.4, 8, 2.6];
+const pickApplies = defineProbe<LaI, number[]>({
+  id: 'stability.lasalle/pick-applies', concept: 'stability.lasalle', pattern: 'pick-picture', prompt: 'Pick every system where LaSalle applies.', difficulty: 2,
+  generate: (r) => ({ ids: pickCards(r, LA_POOL.map((d) => d.ok)) }),
+  scene: () => scene2(LA_VIEW, arr([0, 0], [7.4, 0], 'fixed', 1.5), arr([0, -2], [0, 2.2], 'fixed', 1.5), txt([7.5, -0.4], 't', 15, 'fixed'), txt([-0.4, 2.1], 'x', 15, 'fixed'),
+    fld(([, x]) => { const d = -0.7 * x, m = Math.hypot(1, d); return [1 / m, d / m]; }, 0.6, { region: [0.3, -1.5, 7, 1.5], opacity: 0.7 }),
+    txt([3.6, 2.3], 'example: ẋ = −0.7x', 17), txt([3.6, -2.0], 'each card: V̇ ≤ 0', 15, 'accent')),
+  widget: (i) => ({ k: 'pick', options: i.ids.map(laCard) }),
+  truth: (i) => i.ids.map((j, k) => (LA_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [truthText([5.6, 1.9], 'no t inside', 18)],
+  hints: () => [
+    [ring([3.5, 0], 0.5)],
+    [note([3.6, 0.9], 'needs ẋ = f(x)', 15)],
+    [seg([1.2, -1.4], [1.2, 1.4], 'hint', 3), seg([4.8, -1.4], [4.8, 1.4], 'hint', 3), note([3.0, -0.6], 'compare columns', 14)],
+    [note([6.2, -0.6], 'columns must match', 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => p.some((k) => !LA_POOL[i.ids[k]!]!.ok), hint: () => [note([3.6, 2.4], 'slopes change with t', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => LA_POOL[j]!.ok && !p.includes(k)), hint: () => [note([3.6, 2.4], 'no t: it applies', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.largest-invariant-set ═════════════════════════
+// On x₂ = 0 the flow is (0, −g(x₁)): it leaves the line unless g(x₁) = 0.
+const AL_G: { g: (x: number) => number; t: string; xs: number[] }[] = [
+  { g: (x) => x, t: 'g(x₁) = x₁', xs: [1, 1.5, 2, 2.5] },
+  { g: (x) => 2 * x, t: 'g(x₁) = 2x₁', xs: [0.5, 1, 1.5] },
+  { g: (x) => x ** 3 / 4, t: 'g(x₁) = x₁³/4', xs: [2] },
+];
+interface AlI { j: number; x1: number }
+const AL_VIEW: Box4 = [-4.6, -3.7, 4.6, 3.7];
+const arrowOnLine = defineProbe<AlI, V2>({
+  id: 'stability.largest-invariant-set/arrow-on-line', concept: 'stability.largest-invariant-set', pattern: 'place-vector', prompt: 'Draw the flow arrow at the dot.', difficulty: 3,
+  generate: (r) => { const j = r.int(0, AL_G.length - 1); return { j, x1: r.sign() * r.pick(AL_G[j]!.xs) }; },
+  scene: (i) => scene2(AL_VIEW, { k: 'grid', step: 0.5, role: 'fixed', opacity: 0.3 }, ...axes2(AL_VIEW),
+    ...[-4, -3, -2, -1, 1, 2, 3, 4].map((x): El2 => txt([x, -0.35], String(x), 11, 'fixed')),
+    seg([-4.4, 0], [4.4, 0], 'accent', 3, { opacity: 0.6 }), txt([-3.8, 0.35], 'V̇ = 0', 13, 'accent'), pt([i.x1, 0], 'given', 7),
+    txt([-2.9, 3.3], 'ẋ₁ = x₂', 15), txt([-2.9, 2.7], 'ẋ₂ = −g(x₁) − f(x₂)', 15), txt([2.9, 3.3], AL_G[i.j]!.t, 15), txt([2.9, 2.7], 'f(0) = 0', 15)),
+  widget: (i) => ({ k: 'vector', from: [i.x1, 0], snap: 0.5 }),
+  truth: (i) => [i.x1, -AL_G[i.j]!.g(i.x1)],
+  tolerance: 0.3,
+  reveal: (i) => [truthArrow([i.x1, 0], [i.x1, -AL_G[i.j]!.g(i.x1)], 'leaves line')],
+  hints: (i) => [
+    [ring([i.x1, 0], 0.4)],
+    [note([2.9, -2.7], 'x₂ = 0 ⇒ ẋ₁ = 0', 14)],
+    [seg([i.x1, -3.5], [i.x1, 3.5], 'hint', 2, { dash: true }), note([i.x1 > 0 ? i.x1 - 1.2 : i.x1 + 1.2, -3.2], 'vertical only', 13)],
+    [note([2.9, -3.3], `ẋ₂ = −g(${n(i.x1)})`, 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => Math.abs(p[1]) < 0.3 && Math.abs(i.x1) > 0, hint: () => [note([-2.9, -3.3], 'spring still pushes', 14)] },
+    { test: (p, i) => Math.abs(p[1] - AL_G[i.j]!.g(i.x1)) < 0.4, hint: () => [note([-2.9, -3.3], 'spring pulls back', 14)] },
+    { test: (p, i) => Math.abs(p[0] - i.x1) > 0.4, hint: () => [note([-2.9, -3.3], 'x₂ = 0: no drift', 14)] },
+  ],
+});
+
+// A spring with a flat dead zone: every point with g(x₁) = 0 can sit still forever.
+interface FsI { a: number; b: number }
+const fsG = ({ a, b }: FsI) => (x: number) => (x > b ? 0.8 * (x - b) : x < a ? 0.8 * (x - a) : 0);
+const FS_VIEW: Box4 = [-6.8, -3.4, 6.8, 3.8];
+const flatSpring = defineProbe<FsI, [number, number]>({
+  id: 'stability.largest-invariant-set/flat-spring', concept: 'stability.largest-invariant-set', pattern: 'mark-interval', prompt: 'Where on x₁ can it rest forever?', difficulty: 3,
+  generate: (r) => ({ a: r.pick([-0.5, -1, -1.5, -2]), b: r.pick([0.5, 1, 1.5, 2]) }),
+  scene: (i) => scene2(FS_VIEW, arr([-6.6, 0], [6.6, 0], 'fixed', 1.5), arr([0, -3.2], [0, 3.6], 'fixed', 1.5), txt([6.5, -0.45], 'x₁', 15, 'fixed'),
+    ...[-3, -2, -1, 1, 2, 3].map((s): El2 => txt([2 * s, -0.45], n(s), 12, 'fixed')),
+    ...plot((X) => fsG(i)(X / 2), -6, 6, FS_VIEW, 'given', 3, {}, 120), txt([4.6, 2.6], 'spring g(x₁)', 15),
+    txt([-3.6, 3.3], 'ẋ₂ = −g(x₁) − f(x₂)', 16), txt([-3.6, 2.6], 'V̇ = 0 ⇔ x₂ = 0', 15, 'accent')),
+  widget: () => ({ k: 'interval', min: -6, max: 6, step: 0.5 }),
+  truth: (i) => [2 * i.a, 2 * i.b],
+  tolerance: 0.25,
+  reveal: (i) => [{ k: 'interval', a: 2 * i.a, b: 2 * i.b, y: 0, role: 'truth' }, truthText([i.a + i.b, 0.6], 'g = 0: stays', 15)],
+  hints: (i) => [
+    [ring([0, 0], 0.5)],
+    [note([3.6, -1.6], 'needs g(x₁) = 0', 14)],
+    [bracket(Math.max(-6, 2 * i.a - 1), Math.min(6, 2 * i.b + 1), 0)],
+    [mark([0, 0], '0 rests')],
+  ],
+  misconceptions: [
+    { test: ([lo, hi]) => hi - lo < 0.6, hint: () => [note([3.6, -2.6], 'whole flat part rests', 14)] },
+    { test: ([lo, hi], i) => lo < 2 * i.a - 0.9 || hi > 2 * i.b + 0.9, hint: () => [note([3.6, -2.6], 'g ≠ 0: it moves', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.sublevel-trap ═════════════════════════
+// Starting on V = 2 with V̇ ≤ 0: the state can only stay in {V ≤ 2}.
+const MG_AB: V2[] = [[2.5, 1.3], [1.4, 2.5], [2.3, 1.7]];
+interface MgI { j: number; ang: number; order: number[] }
+const mgX0 = ({ j, ang }: MgI): V2 => [MG_AB[j]![0] * Math.cos(ang), MG_AB[j]![1] * Math.sin(ang)];
+const MG_TXT = ['V ≤ 2', 'V ≥ 2', 'V ≤ 1', 'V = 2 only'];
+const mgCard = (i: MgI, k: number): Scene2 => {
+  const [a, b] = MG_AB[i.j]!, e2 = ellipsePts([0, 0], a, b), e1 = ellipsePts([0, 0], a / Math.SQRT2, b / Math.SQRT2);
+  const rect: V2[] = [[2.9, 0], [2.9, 2.9], [-2.9, 2.9], [-2.9, -2.9], [2.9, -2.9], [2.9, 0]];
+  const set: El2[] = k === 0 ? [area(e2, 'accent', 0.35)] : k === 1 ? [area([...rect, ...[...e2].reverse()], 'accent', 0.35)] : k === 2 ? [area(e1, 'accent', 0.35)] : [poly(e2, 'accent', 4)];
+  return scene2(MINI, ...set, poly(e2, 'fixed', 1.2, { dash: true }), pt(mgX0(i), 'given', 6), txt([-2.1, -2.7], MG_TXT[k]!, 14));
+};
+const MG_VIEW: Box4 = [-4.6, -3.4, 4.6, 3.4];
+const mayGo = defineProbe<MgI, number>({
+  id: 'stability.sublevel-trap/may-go', concept: 'stability.sublevel-trap', pattern: 'pick-picture', prompt: 'V̇ ≤ 0. Where can the state go?', difficulty: 2,
+  generate: (r) => ({ j: r.int(0, MG_AB.length - 1), ang: r.pick([0.4, 1.1, 2.2, 3.6, 4.4, 5.5]), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: (i) => { const [a, b] = MG_AB[i.j]!;
+    return scene2(MG_VIEW, seg([-4.4, 0], [4.4, 0], 'fixed', 1), seg([0, -3.2], [0, 3.2], 'fixed', 1),
+      ...[0.5, 1, 1.5].map((c) => poly(ellipsePts([0, 0], a * Math.sqrt(c / 2), b * Math.sqrt(c / 2)), 'fixed', 1.2)),
+      poly(ellipsePts([0, 0], a, b), 'accent', 2.5), ...clipPts(ellipsePts([0, 0], a * Math.sqrt(1.5), b * Math.sqrt(1.5)), MG_VIEW, 'fixed', 1.2),
+      pt(mgX0(i), 'given', 7, 'x₀'), txt([-3.4, 3.0], 'V(x₀) = 2', 16, 'accent'), txt([3.4, 3.0], 'V̇ ≤ 0', 18)); },
+  widget: (i) => ({ k: 'choice', options: i.order.map((k) => mgCard(i, k)) }),
+  truth: (i) => i.order.indexOf(0),
+  reveal: (i) => [area(ellipsePts([0, 0], MG_AB[i.j]![0], MG_AB[i.j]![1]), 'truth', 0.25), truthText([3.4, -3.0], 'V ≤ 2: trapped', 18)],
+  hints: (i) => { const x0 = mgX0(i); return [
+    [ring(x0, 0.45)],
+    [note([-3.4, -2.4], "V can't rise", 15)],
+    [nudge(x0, [x0[0] * 0.7, x0[1] * 0.7]), nudge(x0, [x0[0] - 0.6 * x0[1] / 2, x0[1] + 0.6 * x0[0] / 2])],
+    [note([-3.4, -3.0], 'V(t) ≤ V(x₀)', 15)],
+  ]; },
+  misconceptions: [
+    { test: (p, i) => i.order[p] === 1, hint: () => [note([3.4, 2.3], 'that means climbing V', 14)] },
+    { test: (p, i) => i.order[p] === 2, hint: () => [note([3.4, 2.3], 'it need not drop', 14)] },
+    { test: (p, i) => i.order[p] === 3, hint: () => [note([3.4, 2.3], 'it may go inside', 14)] },
+  ],
+});
+
+// V̇ ≤ 0 is known only inside a disk: the largest trap {V ≤ c} must fit inside it.
+const LC_CASES: V2[] = [[1, 0.5], [0.5, 1], [2, 1], [1, 2]];
+interface LcI { j: number; R: number }
+const lcC = ({ j, R }: LcI) => (R / Math.max(...LC_CASES[j]!)) ** 2;
+const LC_VIEW: Box4 = [-5.2, -3.8, 5.2, 3.8];
+const largestC = defineProbe<LcI, number>({
+  id: 'stability.sublevel-trap/largest-c', concept: 'stability.sublevel-trap', pattern: 'set-value', prompt: 'Largest trap {V ≤ c} in the disk?', difficulty: 3,
+  generate: (r) => ({ j: r.int(0, 3), R: r.pick([2, 3]) }),
+  scene: (i) => { const [p, q] = LC_CASES[i.j]!;
+    return scene2(LC_VIEW, circ([0, 0], i.R, 'accent', { fill: true, opacity: 0.12 }), circ([0, 0], i.R, 'accent'), txt([i.R * 0.75 + 0.9, i.R * 0.75 + 0.3], 'V̇ ≤ 0 inside', 14, 'accent'),
+      seg([-5, 0], [5, 0], 'fixed', 1), seg([0, -3.6], [0, 3.6], 'fixed', 1), ...[1, 2, 3].map((x): El2 => txt([x, -0.35], String(x), 12, 'fixed')),
+      poly(ellipsePts([0, 0], p / 2, q / 2), 'given', 2), txt([p / 2 + 0.3, q / 2 + 0.2], 'V = ¼', 13),
+      txt([-3.6, 3.3], `V = (x/${n(p)})² + (y/${n(q)})²`, 16)); },
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.25, start: 0, display: 'slider' }),
+  truth: lcC,
+  tolerance: 0.15,
+  reveal: (i) => { const [p, q] = LC_CASES[i.j]!, s = Math.sqrt(lcC(i)); return [poly(ellipsePts([0, 0], p * s, q * s), 'truth', 3), truthText([-3.6, -3.3], `c = ${n(lcC(i))}`, 18)]; },
+  hints: (i) => { const [p, q] = LC_CASES[i.j]!; return [
+    [ring(p >= q ? [i.R, 0] : [0, i.R], 0.45)],
+    [note([3.6, -2.6], 'whole set inside', 14)],
+    [note([3.6, -3.2], 'size grows as √c', 14)],
+    [note([-3.6, -2.6], `long axis: ${n(Math.max(p, q))}√c`, 14)],
+  ]; },
+  misconceptions: [
+    { test: (v, i) => Math.abs(v - i.R * i.R) < 0.2 && Math.abs(v - lcC(i)) > 0.2, hint: () => [note([-3.6, 2.6], 'long axis pokes out', 14)] },
+    { test: (v, i) => Math.abs(v - (i.R / Math.min(...LC_CASES[i.j]!)) ** 2) < 0.2, hint: () => [note([-3.6, 2.6], 'long axis touches first', 14)] },
+    { test: (v, i) => Math.abs(v - i.R / Math.max(...LC_CASES[i.j]!)) < 0.2 && Math.abs(v - lcC(i)) > 0.2, hint: () => [note([-3.6, 2.6], 'size goes as √c', 14)] },
+  ],
+});
+
+// Tilted level sets inside the ε-circle: the δ-disk sits inside the largest one that fits.
+const ED_CASES: V2[] = [[3, 0.5], [4, 0.5], [3, 1 / 3], [3, 2 / 3], [4, 0.75]];
+interface EdI { c: number; rot: number }
+const edDelta = ({ c }: EdI) => Number((ED_CASES[c]![0] * ED_CASES[c]![1]).toFixed(1));
+const ED_VIEW: Box4 = [-5.4, -4.6, 5.4, 4.6];
+const edAxisCross = ({ c, rot }: EdI) => { const [e, k] = ED_CASES[c]!; return 1 / Math.sqrt(Math.cos(rot) ** 2 / (e * e) + Math.sin(rot) ** 2 / (e * k) ** 2); };
+const epsDelta = defineProbe<EdI, number>({
+  id: 'stability.sublevel-trap/eps-delta', concept: 'stability.sublevel-trap', pattern: 'set-value', prompt: 'Largest δ so starts stay inside ε?', difficulty: 4,
+  generate: (r) => ({ c: r.int(0, ED_CASES.length - 1), rot: r.pick([30, 45, 60, -30, -45, -60]) * DEG }),
+  scene: (i) => { const [e, k] = ED_CASES[i.c]!;
+    return scene2(ED_VIEW, seg([-5.2, 0], [5.2, 0], 'fixed', 1), seg([0, -4.4], [0, 4.4], 'fixed', 1), ...[1, 2, 3, 4].map((x): El2 => txt([x, -0.35], String(x), 12, 'fixed')),
+      ...[1.2, 2.4, 3.6, 4.8, 6].flatMap((L) => clipPts(ellipsePts([0, 0], L, L * k, i.rot, 96), ED_VIEW, 'fixed', 1.3, { opacity: 0.7 })),
+      circ([0, 0], e, 'accent'), txt([e * 0.72 + 0.4, -e * 0.72 - 0.2], 'ε', 20, 'accent'), txt([-3.8, 4.1], 'levels of V', 15), txt([3.8, 4.1], 'V̇ ≤ 0', 17)); },
+  widget: (i) => ({ k: 'value', min: 0, max: ED_CASES[i.c]![0], step: 0.1, start: ED_CASES[i.c]![0], display: 'numberline' }),
+  truth: edDelta,
+  tolerance: 0.1,
+  reveal: (i) => { const [e, k] = ED_CASES[i.c]!; return [poly(ellipsePts([0, 0], e, e * k, i.rot, 96), 'truth', 2.5), circ([0, 0], e * k, 'truth', { fill: true, opacity: 0.25 }), truthText([-3.8, -4.1], `δ = ${n(edDelta(i))}`, 18)]; },
+  hints: (i) => { const [e, k] = ED_CASES[i.c]!; return [
+    [ring([e * Math.cos(i.rot), e * Math.sin(i.rot)], 0.45)],
+    [note([-3.8, -3.4], 'largest level inside ε', 14)],
+    [poly(ellipsePts([0, 0], e, e * k, i.rot, 96), 'hint', 3)],
+    [note([3.8, -4.1], 'disk inside it', 14)],
+  ]; },
+  misconceptions: [
+    { test: (p, i) => Math.abs(p - ED_CASES[i.c]![0]) < 0.15, hint: () => [note([3.8, -3.4], 'some starts escape ε', 14)] },
+    { test: (p, i) => Math.abs(p - edAxisCross(i)) < 0.1 && Math.abs(p - edDelta(i)) > 0.15, hint: () => [note([3.8, -3.4], 'use the nearest point', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.linearization-inconclusive ═════════════════════════
+// ẋ = ±x³: the same flat linearization, opposite fates.
+interface CuI { s: number; x0: number }
+const CU_S = 4, CU_T = 3, CU_Y = 3, CU_VIEW: Box4 = [-1.6, -1, 13.6, 7];
+const cuX = ({ s, x0 }: CuI) => (t: number) => { const d = 1 - 2 * s * x0 * x0 * t; return d <= 0 ? Infinity : x0 / Math.sqrt(d); };
+const cuTruth = (i: CuI) => xsOf(0, CU_T, 31).map((t) => Math.min(6, CU_Y * cuX(i)(t)));
+const cubicSketch = defineProbe<CuI, number[]>({
+  id: 'stability.linearization-inconclusive/cubic', concept: 'stability.linearization-inconclusive', pattern: 'sketch-curve', prompt: 'Sketch x(t) from this start.', difficulty: 3,
+  generate: (r) => { const s = r.sign(); return { s, x0: s > 0 ? r.pick([0.5, 0.6]) : r.pick([1, 1.5]) }; },
+  scene: (i) => scene2(CU_VIEW, ...tAxes(CU_S * CU_T, -0.2, 6.6, 't', 'x', intTicks(CU_T, CU_S)), ...yTicks([[1.5, '0.5'], [3, '1'], [4.5, '1.5'], [6, '2']]),
+    seg([0, CU_Y * i.x0], [12.4, CU_Y * i.x0], 'fixed', 1.5, { dash: true }), txt([10.6, CU_Y * i.x0 + 0.4], 'linearized: flat', 13, 'fixed'),
+    pt([0, CU_Y * i.x0], 'accent', 7, 'x₀'), txt([6, 6.6], i.s > 0 ? 'ẋ = x³' : 'ẋ = −x³', 22, 'accent')),
+  widget: () => ({ k: 'sketch', from: 0, to: CU_S * CU_T, samples: 31, yMin: 0, yMax: 6 }),
+  truth: cuTruth,
+  reveal: (i) => [poly(xsOf(0, CU_S * CU_T, 31).map((X, k): V2 => [X, cuTruth(i)[k]!]), 'truth', 3), truthText([9, 5.6], i.s > 0 ? 'blows up' : 'creeps to 0', 18)],
+  hints: (i) => [
+    [ring([0, CU_Y * i.x0], 0.45)],
+    [note([6, 5.4], i.s > 0 ? 'x³ > 0: rises' : '−x³ < 0: falls', 15)],
+    [note([6, 4.8], i.s > 0 ? 'faster and faster' : 'slower and slower', 15)],
+    [mark([CU_S, cuTruth(i)[10]!], `x(1) = ${n(cuTruth(i)[10]! / CU_Y)}`)],
+  ],
+  misconceptions: [
+    { test: (p, i) => rms(p, p.map(() => CU_Y * i.x0)) < 0.72, hint: () => [note([6, 3.8], 'x³ is not zero', 14)] },
+    { test: (p, i) => i.s > 0 && last(p) < CU_Y * i.x0 - 0.3, hint: () => [note([6, 3.8], 'x³ > 0 pushes up', 14)] },
+    { test: (p, i) => i.s < 0 && last(p) > CU_Y * i.x0 + 0.3, hint: () => [note([6, 3.8], '−x³ pulls down', 14)] },
+    { test: (p, i) => i.s < 0 && p[10]! < cuTruth(i)[10]! - 0.8, hint: () => [note([6, 3.8], 'decay slows near 0', 14)] },
+  ],
+});
+
+// Do these eigenvalues settle the rest point? Not when any sits on the imaginary axis.
+const LI_EIGS: { ev: V2[]; ans: number }[] = [
+  { ev: [[-1, 0], [-2, 0]], ans: 0 },
+  { ev: [[-0.5, 2], [-0.5, -2]], ans: 0 },
+  { ev: [[0, 0], [-1, 0]], ans: 1 },
+  { ev: [[0, 1.5], [0, -1.5]], ans: 1 },
+  { ev: [[0, 2], [0, -2]], ans: 1 },
+  { ev: [[1, 0], [-1, 0]], ans: 2 },
+  { ev: [[0.5, 1], [0.5, -1]], ans: 2 },
+];
+const LI_TXT = ['stable', "can't tell", 'unstable'];
+const liCard = (k: number): Scene2 => k === 1
+  ? scene2(MINI, txt([0, 0.4], '?', 64), txt([0, -2.4], LI_TXT[k]!, 16))
+  : scene2(MINI, ...kindEls(k === 0 ? 'sink' : 'source', 0, [-2.4, -2, 2.4, 2.8]), txt([0, -2.5], LI_TXT[k]!, 16));
+interface LiI { c: number; order: number[] }
+const LI_VIEW: Box4 = [-3.4, -2.8, 3.4, 2.8];
+const decides = defineProbe<LiI, number>({
+  id: 'stability.linearization-inconclusive/decides', concept: 'stability.linearization-inconclusive', pattern: 'pick-picture', prompt: 'What do these eigenvalues decide?', difficulty: 2,
+  generate: (r) => ({ c: r.int(0, LI_EIGS.length - 1), order: r.shuffle([0, 1, 2]) }),
+  scene: (i) => scene2(LI_VIEW, { k: 'grid', step: 1, role: 'fixed', opacity: 0.4, labels: 1 }, txt([3.0, -0.35], 'Re', 13, 'fixed'), txt([0.4, 2.6], 'Im', 13, 'fixed'),
+    ...LI_EIGS[i.c]!.ev.map((p) => pt(p, 'accent', 8)), txt([-2.0, 2.4], 'eig of ∂f/∂x', 15)),
+  widget: (i) => ({ k: 'choice', options: i.order.map(liCard) }),
+  truth: (i) => i.order.indexOf(LI_EIGS[i.c]!.ans),
+  reveal: (i) => [truthText([-2.0, -2.3], LI_TXT[LI_EIGS[i.c]!.ans]!, 20)],
+  hints: (i) => { const ev = LI_EIGS[i.c]!.ev, rm = ev.reduce((b, p) => (p[0] > b[0] ? p : b), ev[0]!); return [
+    [ring(rm, 0.4)],
+    [note([2.0, 2.0], 'real parts decide', 14)],
+    [area([[-3.2, -2.6], [-0.05, -2.6], [-0.05, 2.6], [-3.2, 2.6]], 'hint', 0.12), note([-1.8, 1.6], 'all left: stable', 14)],
+    [seg([0, -2.6], [0, 2.6], 'hint', 3), note([1.4, -1.6], 'on the axis?', 14)],
+  ]; },
+  misconceptions: [
+    { test: (p, i) => LI_EIGS[i.c]!.ans === 1 && i.order[p] === 0, hint: () => [note([2.0, 1.4], 'on the axis: undecided', 14)] },
+    { test: (p, i) => LI_EIGS[i.c]!.ans === 1 && i.order[p] === 2, hint: () => [note([2.0, 1.4], 'none to the right', 14)] },
+    { test: (p, i) => LI_EIGS[i.c]!.ans === 2 && i.order[p] === 1, hint: () => [note([2.0, 1.4], 'one right root decides', 14)] },
+    { test: (p, i) => LI_EIGS[i.c]!.ans === 0 && i.order[p] === 1, hint: () => [note([2.0, 1.4], 'all left: it decides', 14)] },
+  ],
+});
+
+// θ̈ = −sin θ − cθ̇³: the linearization is a frictionless center, yet the swing dies slowly.
+interface AmI { c: number; A0: number }
+const AM_S = 0.3, AM_T = 40, AM_Y = 3, AM_VIEW: Box4 = [-1.6, -1, 13.6, 5];
+const amMemo = new Map<string, number[]>();
+const amTruth = ({ c, A0 }: AmI) => {
+  const key = `${c}|${A0}`, hit = amMemo.get(key); if (hit) return hit;
+  const xs = every(simStates(([th, w]) => [w!, -Math.sin(th!) - c * w! ** 3], [A0, 0], AM_T, 6000), 31)
+    .map(([th, w]) => AM_Y * Math.acos(clamp(1 - (0.5 * w! ** 2 + 1 - Math.cos(th!)), -1, 1)));
+  amMemo.set(key, xs); return xs;
+};
+const amplitude = defineProbe<AmI, number[]>({
+  id: 'stability.linearization-inconclusive/amplitude', concept: 'stability.linearization-inconclusive', pattern: 'sketch-curve', prompt: 'Sketch the swing size over time.', difficulty: 4,
+  generate: (r) => ({ c: r.pick([0.5, 1]), A0: r.pick([1, 1.2]) }),
+  scene: (i) => scene2(AM_VIEW, ...tAxes(AM_S * AM_T, -0.2, 4.6, 't', 'A', intTicks(AM_T, AM_S, 10)), ...yTicks([[1.5, '0.5'], [3, '1']]),
+    seg([0, AM_Y * i.A0], [12.4, AM_Y * i.A0], 'fixed', 1.5, { dash: true }), txt([9.6, AM_Y * i.A0 + 0.35], 'linearized: no loss', 13, 'fixed'),
+    pt([0, AM_Y * i.A0], 'accent', 7, 'A₀'), txt([6.4, 4.6], i.c === 1 ? 'θ̈ = −sin θ − θ̇³' : `θ̈ = −sin θ − ${n(i.c)} θ̇³`, 18, 'accent')),
+  widget: () => ({ k: 'sketch', from: 0, to: AM_S * AM_T, samples: 31, yMin: 0, yMax: 4 }),
+  truth: amTruth,
+  reveal: (i) => [poly(xsOf(0, AM_S * AM_T, 31).map((X, k): V2 => [X, amTruth(i)[k]!]), 'truth', 3), truthText([8, 2.4], 'slow decay', 18)],
+  hints: (i) => [
+    [ring([0, AM_Y * i.A0], 0.4)],
+    [note([6.4, 3.9], 'V̇ = −cθ̇⁴ ≤ 0', 15)],
+    [note([6.4, 3.3], 'fast, then slow', 15)],
+    [mark([xsOf(0, AM_S * AM_T, 31)[5]!, amTruth(i)[5]!], `A ≈ ${n(amTruth(i)[5]! / AM_Y)}`)],
+  ],
+  misconceptions: [
+    { test: (p, i) => rms(p, p.map(() => AM_Y * i.A0)) < 0.48, hint: () => [note([8, 1.6], 'cubic friction still drains', 14)] },
+    { test: (p) => last(p) < 0.15, hint: () => [note([8, 1.6], 'it slows as θ̇ shrinks', 14)] },
   ],
 });
 
@@ -1804,5 +2403,7 @@ export const probes = [
   whichPath, pickPairs, sketchVFall, pickMap, matchConclusions, closedLevels, whatFollows, twoBowls,
   bandProbe, pickBound, setRate, lopsided, sketchRemainder, zoomLinear, eigBehavior, linearSketch, pendBasin, largestLevel,
   polesMove, sketchQ, criticalB, grazePoint, sketchEnergy, setEps, pickTilted, sketchSkew,
+  pickPassive, sketchIntegral, vdotBand, cycleRadius, pickLimit, pickRegions, pickSets, restEnd, pickApplies,
+  arrowOnLine, flatSpring, mayGo, largestC, epsDelta, cubicSketch, decides, amplitude,
 ];
 void solve; void eig2; void sum; void scramble; void truthArrow;
