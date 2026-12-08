@@ -438,6 +438,42 @@ const hatRows = (w: readonly number[]) => hat(w).map((r) => r.map((x) => rnd(x, 
     ],
   }));
 }
+{
+  // One entry of e^(ω̂θ): R₁₁ = x · x′ where x′ = R x. The part of x along ω is kept (ω₁²), the part across it shrinks by cos θ.
+  type I = { w: V3; th: number };
+  const V = cam({ distance: 5.4, target: [0.2, 0, 0.3], yaw: -1.2, pitch: 0.38 });   // x runs across the screen
+  const WP: V3[] = [[0, 1, 0], [0, 0, 1], P3(normalize([1, 1, 0])), P3(normalize([1, 0, 1])), P3(normalize([0, 1, 1])), P3(normalize([1, 1, 1])), P3(normalize([1, -1, 1])), P3(normalize([-1, 0, 1]))];
+  const r11 = ({ w, th }: I) => w[0] * w[0] * (1 - Math.cos(th * DEG)) + Math.cos(th * DEG);
+  const X1: V3 = [1, 0, 0];
+  probes.push(defineProbe<I, number>({
+    id: 'rigid.rodrigues/diag-entry', concept: 'rigid.rodrigues', pattern: 'set-value', prompt: 'Set R₁₁ for this turn.', difficulty: 3,
+    generate: (r) => ({ w: r.pick(WP), th: r.pick([45, 60, 90, 120, 135, 180]) }),
+    scene: (i) => {
+      const xp = rot3(expSO3(i.w, i.th * DEG), X1);
+      return scene3([floor3(3), ...axes3(I3, 1.3, 'fixed', ['', 'y', 'z'], O3, 1.4), line3(i.w, 'accent', 4), ar3(O3, sc3(i.w, 1.6), 'accent', `ω = ${fmtV(i.w)}`, 2.5),
+        ar3(O3, X1, 'given', 'x', 3.5), ar3(O3, xp, 'accent', 'x′ = R x', 3.5), path3(turnPath(i.w, X1, i.th * DEG), 'accent'), seg3(xp, [xp[0], 0, 0], 'fixed', true, 1.5),
+        tagR(V, 0, `θ = ${i.th}°`, 'accent'), tagR(V, 1, 'R₁₁ = ?', 'accent')], V);
+    },
+    widget: () => ({ k: 'value', min: -1, max: 1, step: 0.05, start: 0.9, display: 'slider' }),
+    live: (_i, p) => [pt3([p, 0, 0], 'pred', undefined, 0.06)],
+    truth: r11,
+    tolerance: 0.035,
+    reveal: (i) => [pt3([r11(i), 0, 0], 'truth', `R₁₁ = ${n(rnd(r11(i)))}`, 0.08), seg3(rot3(expSO3(i.w, i.th * DEG), X1), [r11(i), 0, 0], 'truth', true, 2)],
+    hints: (i) => {
+      const xp = rot3(expSO3(i.w, i.th * DEG), X1), along = sc3(i.w, i.w[0]);
+      return [
+        [ring3([xp[0], 0, 0], 0.15), tagL(V, 0, 'foot on x-axis')],
+        [tagL(V, 1, 'R₁₁ = x · x′')],
+        [ar3(O3, along, 'hint', 'along ω', 3), seg3(along, X1, 'hint', true, 2), tagL(V, 2, `along ω: ω₁² = ${n(rnd(i.w[0] ** 2))}`), tagL(V, 3, 'across: × cos θ')],
+        [tagL(V, 4, `cos θ = ${n(rnd(Math.cos(i.th * DEG)))}`)],
+      ];
+    },
+    misconceptions: [
+      { test: (p, i) => Math.abs(i.w[0]) > 0.1 && Math.abs(p - Math.cos(i.th * DEG)) < 0.03, hint: () => [tagL(V, 5, 'the along-ω part stays')] },
+      { test: (p, i) => Math.abs(i.w[0]) > 0.1 && Math.abs(p - i.w[0] ** 2) < 0.03 && Math.abs(Math.cos(i.th * DEG)) > 0.1, hint: () => [tagL(V, 5, 'across part: × cos θ')] },
+    ],
+  }));
+}
 
 // ═════════════ rigid.rodrigues-nonunit ═════════════
 {
@@ -527,31 +563,57 @@ const hatRows = (w: readonly number[]) => hat(w).map((r) => r.map((x) => rnd(x, 
 
 // ═════════════ rigid.exp-is-rotation ═════════════
 {
-  type I = { ph: number; off: number };
-  const N = 25;
+  // A cube that moves as θ runs over one turn: a plain spin, a mirror then a spin, a spin that grows, or a spin
+  // that squashes z flat and through. det is the signed volume factor, so only the plain spin stays at +1.
+  type Fam = 'spin' | 'mirror' | 'grow' | 'squash';
+  type I = { fam: Fam; w: V3 };
+  const N = 25, Y0 = -1.6, Y1 = 2.3;
+  const detOf = (fam: Fam) => (t: number) => (fam === 'mirror' ? -1 : fam === 'grow' ? 1 + t / (2 * PI) : fam === 'squash' ? 1 - t / PI : 1);
+  const Mof = ({ fam, w }: I, t: number): M => {
+    const S = expSO3(w, t);
+    if (fam === 'mirror') return mul(S, [[1, 0, 0], [0, 1, 0], [0, 0, -1]]);
+    if (fam === 'grow') return S.map((row) => row.map((x) => x * Math.cbrt(1 + t / (2 * PI))));
+    if (fam === 'squash') return mul(S, [[1, 0, 0], [0, 1, 0], [0, 0, 1 - t / PI]]);
+    return S;
+  };
+  const LAB: Record<Fam, [string, string]> = { spin: ['spin only', ''], mirror: ['mirror z,', 'then spin'], grow: ['spin and grow:', 'volume → 2×'], squash: ['spin, squash z', 'through 0'] };
+  // A cube drawn in a fixed oblique view (2D), with its own x, y, z arrows so mirroring and squashing show.
+  const prj = (p: readonly number[], c: V2, s: number): V2 => {
+    const y = 0.55, q = 0.4, right = [-Math.sin(y), Math.cos(y), 0], up = [-Math.sin(q) * Math.cos(y), -Math.sin(q) * Math.sin(y), Math.cos(q)];
+    return [c[0] + s * dot(p, right), c[1] + s * dot(p, up)];
+  };
+  const cube = (A: Mat, c: V2, s: number, role: Role = 'given'): El2[] => {
+    const v = (x: number, y: number, z: number) => prj(mulV(A, [x - 0.5, y - 0.5, z - 0.5]), c, s);
+    const ed: [number[], number[]][] = [];
+    for (const a of [0, 1]) for (const b of [0, 1]) ed.push([[0, a, b], [1, a, b]], [[a, 0, b], [a, 1, b]], [[a, b, 0], [a, b, 1]]);
+    return [...ed.map(([p, q]) => seg(v(p[0]!, p[1]!, p[2]!), v(q[0]!, q[1]!, q[2]!), role, 1.4)),
+      ...colsOf(A).map((col, j) => arr(c, prj(sc3(col, 0.8), c, s), AXES[j]!, undefined, 2))];
+  };
+  const SNAP: [number, string][] = [[0, 'θ = 0'], [2 * PI / 3, '2π/3'], [4 * PI / 3, '4π/3']];
+  const at = (k: number): V2 => [8.7, 1.5 - k * 1.65];
   probes.push(defineProbe<I, number[]>({
-    id: 'rigid.exp-is-rotation/det-sketch', concept: 'rigid.exp-is-rotation', pattern: 'sketch-curve', prompt: 'Sketch det e^(ω̂θ) over one turn.', difficulty: 2,
-    generate: (r) => ({ ph: r.pick([0, 15, 30, 45]), off: r.pick([20, 35, 50]) }),
-    scene: ({ ph, off }) => {
-      const sq = (t: number): V2[] => ([[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6], [-0.6, 0.6]] as V2[]).map((q) => { const v = rot2v(q, t); return [8.9 + v[0], 0.2 + v[1]] as V2; });
-      return scene2([-1.4, -2.2, 10.6, 2.5],
-        ...plotAxes(0, 2 * PI, -1.6, 1.7, [[PI / 2, 'π/2'], [PI, 'π'], [3 * PI / 2, '3π/2'], [2 * PI, '2π']], [[1, '1'], [-1, '−1']], 'θ', 'det e^(ω̂θ)'),
-        { k: 'polyline', pts: sq(ph * DEG), closed: true, role: 'fixed', width: 1.5 },
-        { k: 'polyline', pts: sq((ph + off) * DEG), closed: true, role: 'given', width: 2.5, fill: true },
-        ...curl([8.9, 0.2], 1.15, (ph + 10) * DEG, (ph + off + 30) * DEG, 'accent'), txt([8.9, -1.4], 'a cube turning', 'given', 14));
-    },
-    widget: () => ({ k: 'sketch', from: 0, to: 2 * PI, samples: N, yMin: -1.6, yMax: 1.6 }),
-    truth: () => samples(0, 2 * PI, N, () => 1),
-    reveal: () => [{ k: 'curve', f: () => 1, from: 0, to: 2 * PI, role: 'truth', width: 3 }, truthText([PI, 1.35], 'always +1', 16)],
-    hints: () => [
-      [ring([0, 1], 0.25), note([0.9, 1.35], 'θ = 0: det I', 14)],
-      [note([PI, -1.95], 'turning keeps volume', 15)],
-      [rect(0, 0.55, 2 * PI, 1.45, 'hint', true)],
-      [{ k: 'curve', f: () => 1, from: 0, to: PI / 3, role: 'hint', width: 3 }],
+    id: 'rigid.exp-is-rotation/det-sketch', concept: 'rigid.exp-is-rotation', pattern: 'sketch-curve', prompt: 'Sketch det over this motion.', difficulty: 2,
+    generate: (r) => ({ fam: r.pick(['spin', 'mirror', 'grow', 'squash'] as const), w: r.pick([[0, 0, 1], P3(normalize([1, 0, 2])), P3(normalize([0, 1, 2]))] as V3[]) }),
+    scene: (i) => scene2([-1.4, -2.75, 12.0, 3.0],
+      ...plotAxes(0, 2 * PI, Y0, Y1 - 0.2, [[PI / 2, 'π/2'], [PI, 'π'], [3 * PI / 2, '3π/2'], [2 * PI, '2π']], [[2, '2'], [1, '1'], [-1, '−1']], 'θ', 'det'),
+      ...SNAP.flatMap(([t, s], k) => [...cube(Mof(i, t), at(k), 0.78, k === 0 ? 'fixed' : 'given'), txt([at(k)[0] + 1.45, at(k)[1]], s, 'fixed', 13)]),
+      txt([10.2, 2.75], LAB[i.fam][0], 'accent', 15), LAB[i.fam][1] !== '' && txt([10.2, 2.3], LAB[i.fam][1], 'accent', 15)),
+    widget: () => ({ k: 'sketch', from: 0, to: 2 * PI, samples: N, yMin: Y0, yMax: Y1 }),
+    truth: ({ fam }) => samples(0, 2 * PI, N, detOf(fam)),
+    reveal: ({ fam }) => [{ k: 'curve', f: detOf(fam), from: 0, to: 2 * PI, role: 'truth', width: 3 },
+      truthText([PI, detOf(fam)(PI) + (fam === 'mirror' || fam === 'grow' ? -0.45 : 0.45)], fam === 'spin' ? 'always +1' : fam === 'mirror' ? 'always −1' : fam === 'grow' ? 'volume grows' : 'flat at π', 15)],
+    hints: ({ fam }) => [
+      [box(at(0), 1.7, 1.45), note([1.0, Y0 - 0.85], 'start: θ = 0', 14)],
+      [note([3.6, Y0 - 0.85], 'det = signed volume', 14), note([10.2, 1.85], fam === 'mirror' ? 'mirror: sign −' : fam === 'spin' ? 'spin: volume kept' : 'spin keeps volume', 13)],
+      [mark([PI, detOf(fam)(PI)], 'θ = π')],
+      [{ k: 'curve', f: detOf(fam), from: 0, to: PI / 3, role: 'hint', width: 3 }],
     ],
     misconceptions: [
-      { test: (p) => rms(p, samples(0, 2 * PI, N, Math.cos)) < 0.45, hint: () => [note([PI, -1.95], 'det, not cos θ', 15)] },
-      { test: (p) => Math.min(...p) < -0.5, hint: () => [note([PI, -1.95], 'no jump to −1', 15)] },
+      { test: (p) => rms(p, samples(0, 2 * PI, N, Math.cos)) < 0.45, hint: () => [note([PI, Y1 - 0.1], 'det, not cos θ', 14)] },
+      { test: (p, { fam }) => fam === 'spin' && Math.min(...p) < -0.5, hint: () => [note([PI, Y1 - 0.1], 'no jump to −1', 14)] },
+      { test: (p, { fam }) => fam === 'mirror' && rms(p, samples(0, 2 * PI, N, () => 1)) < 0.47, hint: () => [note([PI, Y1 - 0.1], 'mirror flips the sign', 14)] },
+      { test: (p, { fam }) => fam === 'grow' && rms(p, samples(0, 2 * PI, N, () => 1)) < 0.4, hint: () => [note([PI, Y1 - 0.1], 'growing changes volume', 14)] },
+      { test: (p, { fam }) => fam === 'squash' && rms(p, samples(0, 2 * PI, N, () => 1)) < 0.4, hint: () => [note([PI, Y1 - 0.1], 'squashing shrinks volume', 14)] },
     ],
   }));
 }
@@ -604,13 +666,21 @@ const hatRows = (w: readonly number[]) => hat(w).map((r) => r.map((x) => rnd(x, 
     scene: () => scene3([floor3(3), ...axes3(I3, 1.1), tagR(V, 0, 'start frame'), tagR(V, 1, 'spun by e^(ω̂θ)', 'accent')], V),
     widget: ({ Rs }) => ({ k: 'choice', options: Rs.map((R) => card3([floor3(2.5), ...axes3(R, 1)])) }),
     truth: ({ answer }) => answer,
-    reveal: () => [tagR(V, 2, 'mirror: det −1', 'truth')],
+    reveal: ({ Rs, answer }) => {
+      const [x1, y1] = colsOf(Rs[answer]!), arc = Array.from({ length: 13 }, (_, k) => sc3(normalize(add(scale(x1, 1 - k / 12), scale(y1, k / 12))), 0.6));
+      return [...axes3(Rs[answer]!, 1.25, 'truth', ['x′', 'y′', 'z′'], O3, 3), path3(arc, 'truth'), ar3(O3, sc3(cross(x1, y1), 1.7), 'truth', 'x′×y′ = −z′', 2),
+        tagR(V, 2, 'mirror: det −1', 'truth')];
+    },
     hints: () => [
       [tagL(V, 0, 'spins keep handedness')],
       [path3(Array.from({ length: 13 }, (_, k) => P3([0.55 * Math.cos((k * PI) / 24), 0.55 * Math.sin((k * PI) / 24), 0])), 'hint'), ar3([0, 0, 0], [0, 0, 1.35], 'hint', 'x→y curls up z', 4)],
       [tagL(V, 1, 'one has det −1')],
       [...axes3([[1, 0, 0], [0, 1, 0], [0, 0, -1]], 0.9, 'hint', ['', '', 'mirror z']), tagL(V, 2, 'like this mirror')],
     ],
+    misconceptions: [{
+      test: (p, { answer }) => p !== answer,
+      hint: ({ Rs }, p) => { const L = logSO3(Rs[p as number]!); return [line3(L.w, 'hint', 3.6), ar3(O3, sc3(L.w, 1.5), 'hint', `spin ${Math.round(L.theta / DEG)}°`, 3), tagL(V, 3, 'a spin reaches it')]; },
+    }],
   }));
 }
 
@@ -621,6 +691,12 @@ function niceSpin(r: Rng, single = [45, 60, 90, 135]): { R: M; w: V3; th: number
   const L = logSO3(R);
   return { R, w: P3(L.w.map((x) => rnd(x, 6))), th: Math.round(L.theta / DEG) };
 }
+/** The default camera's line of sight (towards the viewer). */
+const SIGHT: V3 = P3(normalize([Math.cos(CAM.yaw) * Math.cos(CAM.pitch), Math.sin(CAM.yaw) * Math.cos(CAM.pitch), Math.sin(CAM.pitch)]));
+/** Same as niceSpin, but the axis never points (nearly) at the camera, so its direction stays readable. */
+function niceSpinV(r: Rng, single?: number[]): { R: M; w: V3; th: number } {
+  for (;;) { const s = niceSpin(r, single); if (Math.abs(dot(s.w, SIGHT)) <= 0.85) return s; }
+}
 /** The coordinate axis most nearly perpendicular to w (a good spoke to watch turn). */
 const spokeOf = (w: readonly number[]): V3 => E[AXES.reduce((b, a) => (Math.abs(dot(E[a], w)) < Math.abs(dot(E[b], w)) ? a : b), 'x' as Ax)];
 /** The start frame (long, grey) and the turned frame (short, coloured): both stay visible when axes overlap. */
@@ -630,7 +706,7 @@ const twoFrames = (R: Mat, len = 1.0): El3[] => [...axes3(I3, len * 1.55, 'fixed
   const V = cam({ distance: 5.6, target: [0, 0, 0.3] });
   probes.push(defineProbe<I, number>({
     id: 'rigid.exp-onto-so3/spin-angle', concept: 'rigid.exp-onto-so3', pattern: 'set-angle', prompt: 'How far to spin about this axis?', difficulty: 3,
-    generate: (r) => niceSpin(r),
+    generate: (r) => niceSpinV(r),
     scene: ({ R, w }) => scene3([floor3(3), ...twoFrames(R), line3(w, 'accent', 4.2), tagR(V, 0, 'grey → colour'), tagR(V, 1, 'spin θ = ?', 'accent')], V),
     widget: () => ({ k: 'value', min: 0, max: 180, step: 15, start: 0, display: 'slider' }),
     truth: ({ th }) => th,
@@ -659,16 +735,16 @@ const twoFrames = (R: Mat, len = 1.0): El3[] => [...axes3(I3, len * 1.55, 'fixed
   probes.push(defineProbe<I, number>({
     id: 'rigid.exp-onto-so3/which-spin', concept: 'rigid.exp-onto-so3', pattern: 'pick-picture', prompt: 'Which single spin makes the colour frame?', difficulty: 3,
     generate: (r) => {
-      const { R, w, th } = niceSpin(r, [90, 120]);
+      const { R, w, th } = niceSpinV(r, [90, 120]);
       const flip = (k: number): V3 => P3(w.map((x, j) => (j === k ? -x : x)));
       const cands: Sp[] = [{ w: sc3(w, -1), th }, { w, th: th - 60 }, { w, th: Math.min(180, th + 60) }, { w: flip(0), th }, { w: flip(1), th }, { w: flip(2), th }, { w: [w[2], w[0], w[1]], th }];
       const wrong: Sp[] = [];
-      for (const c of r.shuffle(cands)) if (norm(c.w) > 0.5 && rotErr(Rof(c), R) > 20 && wrong.every((q) => rotErr(Rof(q), Rof(c)) > 20)) wrong.push(c);
+      for (const c of r.shuffle(cands)) if (norm(c.w) > 0.5 && Math.abs(dot(normalize(c.w), SIGHT)) <= 0.85 && rotErr(Rof(c), R) > 20 && wrong.every((q) => rotErr(Rof(q), Rof(c)) > 20)) wrong.push(c);
       const { options, answer } = shuffled(r, { w, th }, wrong.slice(0, 3));
       return { R, opts: options, answer };
     },
     scene: ({ R }) => scene3([floor3(3), ...twoFrames(R), tagR(V, 0, 'grey → colour')], V),
-    widget: ({ opts }) => ({ k: 'choice', options: opts.map((s) => card3([floor3(2.4), ...axes3(I3, 0.75, 'fixed', ['x', 'y', 'z'], O3, 1.5), line3(s.w, 'fixed', 3), ar3(O3, sc3(s.w, 1.3), 'accent', `${s.th}°`, 4), ...curl3(s.w, 1.0, 0.28, 'accent')])) }),
+    widget: ({ opts }) => ({ k: 'choice', options: opts.map((s) => card3([floor3(2.4), ...axes3(I3, 0.75, 'fixed', ['x', 'y', 'z'], O3, 1.5), line3(s.w, 'fixed', 3), ar3(O3, sc3(s.w, 1.3), 'accent', `ω, ${s.th}°`, 4), ...curl3(s.w, 1.0, 0.28, 'accent')])) }),
     truth: ({ answer }) => answer,
     reveal: ({ opts, answer }) => [line3(opts[answer]!.w, 'truth', 4.2), ar3(O3, sc3(opts[answer]!.w, 1.4), 'truth', `${opts[answer]!.th}°`, 4)],
     hints: ({ R, opts, answer }) => {
@@ -688,7 +764,7 @@ const twoFrames = (R: Mat, len = 1.0): El3[] => [...axes3(I3, len * 1.55, 'fixed
   const chords = (R: Mat) => colsOf(I3).map((c, j) => ({ a: c, b: colsOf(R)[j]!, d: P3(sub(colsOf(R)[j]!, c)) })).sort((p, q) => norm(q.d) - norm(p.d));
   probes.push(defineProbe<I, V3>({
     id: 'rigid.exp-onto-so3/find-axis', concept: 'rigid.exp-onto-so3', pattern: 'place-point', prompt: 'Place the tip of the spin axis.', difficulty: 3,
-    generate: (r) => niceSpin(r, [90, 120]),
+    generate: (r) => niceSpinV(r, [90, 120]),
     scene: ({ R }) => scene3([floor3(3), ...twoFrames(R), { k: 'sphere3', c: O3, r: 1, role: 'fixed', opacity: 0.06 }, tagR(V, 0, 'grey → colour'), tagR(V, 1, 'axis tip, length 1', 'accent')], V),
     widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.05 }),
     truth: ({ w }) => (dot(w, [1, -1, 1]) >= 0 ? w : sc3(w, -1)),   // either end of the axis is right
@@ -965,19 +1041,71 @@ const rowTxt = (row: readonly number[]) => `[ ${row.map((x) => n(rnd(x, 2) + 0))
     ],
   }));
 }
+{
+  // ω̂ sends ω to 0 and turns every spoke across ω by a quarter turn, stretched by ‖ω‖: eigenvalues 0 and ±i‖ω‖.
+  type I = { k: number; a0: number; cards: V2[] };
+  const L0: V2 = [-3.9, -0.3], P0: V2 = [3.9, -0.1], SP = 1.0, CS = 0.8;
+  const cstr = ([re, im]: V2) => {
+    if (Math.abs(im) < 1e-9) return n(re);
+    const m = Math.abs(im) === 1 ? '' : n(Math.abs(im));
+    return `${Math.abs(re) < 1e-9 ? (im < 0 ? '−' : '') : `${n(re)} ${im < 0 ? '−' : '+'} `}${m}i`;
+  };
+  const isEig = ([re, im]: V2, k: number) => Math.abs(re) < 1e-9 && (Math.abs(im) < 1e-9 || Math.abs(Math.abs(im) - k) < 1e-9);
+  const plane = (c: V2, R: number, s: number, role: Role = 'fixed'): El2[] => [
+    arr([c[0] - R, c[1]], [c[0] + R + 0.2, c[1]], role, undefined, 1.2), arr([c[0], c[1] - R], [c[0], c[1] + R + 0.2], role, undefined, 1.2),
+    txt([c[0] + R + 0.15, c[1] - 0.32], 'Re', role, 12), txt([c[0] + 0.35, c[1] + R + 0.1], 'Im', role, 12),
+    ...[-1, 1].flatMap((t): El2[] => [seg([c[0] + t * s, c[1] - 0.08], [c[0] + t * s, c[1] + 0.08], role, 1.2), seg([c[0] - 0.08, c[1] + t * s], [c[0] + 0.08, c[1] + t * s], role, 1.2)]),
+  ];
+  probes.push(defineProbe<I, number[]>({
+    id: 'rigid.rotation-eigen/hat-eigen', concept: 'rigid.rotation-eigen', pattern: 'pick-picture', prompt: 'Pick every eigenvalue of ω̂.', difficulty: 3,
+    generate: (r) => {
+      const k = r.pick([0.5, 1, 1.5, 2]), good: V2[] = [[0, 0], [0, k], [0, -k]];
+      const badPool: V2[] = [[k, 0], [-k, 0], [1, 0], [0, 1], [0, -1], [0, k * k], [k, k], [-1, 0]];
+      const bad = badPool.filter((b, j) => !isEig(b, k) && Math.abs(b[1]) <= 2 && badPool.findIndex((q) => q[0] === b[0] && q[1] === b[1]) === j);
+      const nGood = r.int(1, 3);
+      return { k, a0: r.pick([10, 25, 40, -20]) * DEG, cards: r.shuffle([...r.shuffle(good).slice(0, nGood), ...r.shuffle(bad).slice(0, 5 - nGood)]) };
+    },
+    scene: ({ k, a0 }) => scene2([-6.6, -2.9, 6.6, 2.9],
+      circ(L0, 0.2, 'given'), pt(L0, 'given', undefined, 4), txt([L0[0] - 0.75, L0[1] - 0.4], 'ω ⊙', 'accent', 16), circ(L0, SP, 'fixed', true),
+      arr(L0, pol(SP, a0, L0), 'given', 'v', 3), arr(L0, pol(SP * k, a0 + PI / 2, L0), 'accent', 'ω̂v', 3.2),
+      txt([L0[0] - 1.9, 2.5], `‖ω‖ = ${n(k)}`, 'accent', 17), txt([0.1, 1.4], 'ω̂v = ω × v', 'given', 16), txt([0.1, 0.6], 'ω̂v = λv ?', 'given', 16),
+      ...plane(P0, 2.4, 1), txt([P0[0] + 1.7, 2.3], 'λ plane', 'fixed', 13)),
+    widget: ({ cards }) => ({ k: 'pick', options: cards.map((v) => card2([-2.7, -2.3, 2.7, 2.3], ...plane([0, 0], 2.0, CS), pt([v[0] * CS, v[1] * CS], 'accent', undefined, 7), txt([v[0] * CS + (v[0] > 0 ? 0.2 : 0.75), v[1] * CS + (v[1] > 0 ? -0.45 : 0.42)], cstr(v), 'given', 18))) }),
+    truth: ({ k, cards }) => cards.map((v, j) => (isEig(v, k) ? j : -1)).filter((j) => j >= 0),
+    reveal: ({ k }) => [
+      ...([[0, 0], [0, k], [0, -k]] as V2[]).map((v) => ({ k: 'point', at: [P0[0] + v[0], P0[1] + v[1]], role: 'truth', size: 7, label: cstr(v) }) as El2),
+      truthText([0.1, -1.6], 'ω: λ = 0', 15), truthText([0.1, -2.3], 'turn 90° = ×i', 15)],
+    hints: ({ k, a0 }) => [
+      [ring(L0, 0.4), note([L0[0] + 0.1, -2.55], 'ω̂ω = ω × ω', 14)],
+      [...curl(L0, 0.7, a0, a0 + PI / 2, 'hint'), note([0.1, -0.2], 'ω̂v ⟂ v', 15)],
+      [note([0.1, -0.95], 'quarter turn = ×i', 15)],
+      [note([0.1, -1.7], `length ×${n(k)}`, 15), circ(P0, k, 'hint', true)],
+    ],
+    misconceptions: [
+      { test: (p, { cards }) => p.some((j) => Math.abs(cards[j]![1]) < 1e-9 && Math.abs(cards[j]![0]) > 1e-9), hint: () => [note([0.1, 2.3], 'ω̂v ⟂ v: not real', 15)] },
+      { test: (p, { k, cards }) => k !== 1 && p.some((j) => Math.abs(cards[j]![0]) < 1e-9 && Math.abs(Math.abs(cards[j]![1]) - 1) < 1e-9), hint: () => [note([0.1, 2.3], 'stretched by ‖ω‖', 15)] },
+      { test: (p, { cards }) => cards.some((v, j) => Math.hypot(v[0], v[1]) < 1e-9 && !p.includes(j)), hint: () => [note([0.1, 2.3], 'ω̂ω = 0: λ = 0', 15)] },
+    ],
+  }));
+}
 
 // ═════════════ rigid.exp-coords-rotation ═════════════
 {
-  type I = { w: V3; th: number };
+  type I = { w: V3; th: number; show: boolean };
   const V = cam({ distance: 6.6, target: [0, 0, 0.4] });
   const R = ({ w, th }: I) => expSO3(w, th * DEG);
+  /** Tick marks every 15° along the path of spoke s turned about w. */
+  const ticks = (w: V3, s: V3, th: number): El3[] => {
+    const f = sc3(w, dot(w, s));
+    return Array.from({ length: Math.floor(th / 15) + 1 }, (_, k) => { const q = rot3(expSO3(w, k * 15 * DEG), s), d = sub(q, f); return seg3(add3(f, sc3(d, 0.88)), add3(f, sc3(d, 1.14)), 'hint', false, 2); });
+  };
   probes.push(defineProbe<I, V3>({
     id: 'rigid.exp-coords-rotation/draw-r', concept: 'rigid.exp-coords-rotation', pattern: 'place-point', prompt: 'Place the tip of r = ωθ.', difficulty: 3,
     generate: (r) => {
       const w = r() < 0.75 ? sc3(E[r.pick(AXES)], r.sign()) : sc3(r.pick(AXPOOL.slice(3, 6)), r.sign());
-      return { w: w[2] < -0.5 ? sc3(w, -1) : w, th: r.pick([45, 60, 90, 120, 135]) };
+      return { w: w[2] < -0.5 ? sc3(w, -1) : w, th: r.pick([45, 60, 90, 120, 135]), show: r() < 0.5 };
     },
-    scene: (i) => scene3([floor3(4), ...twoFrames(R(i)), tagR(V, 0, 'grey → colour'), tagR(V, 1, '‖r‖ = θ in rad', 'accent')], V),
+    scene: (i) => scene3([floor3(4), ...twoFrames(R(i)), tagR(V, 0, 'grey → colour'), tagR(V, 1, '‖r‖ = θ in rad', 'accent'), i.show && tagR(V, 2, `turn θ = ${i.th}°`)], V),
     widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.05 }),
     truth: ({ w, th }) => sc3(w, th * DEG),
     tolerance: 0.2,
@@ -985,18 +1113,18 @@ const rowTxt = (row: readonly number[]) => `[ ${row.map((x) => n(rnd(x, 2) + 0))
     hints: (i) => { const s = spokeOf(i.w); return [
       [tagL(V, 0, 'axis: what stays')],
       [nudge3(O3, sc3(i.w, 0.7), 'thumb along r'), ...curl3(i.w, 0.7, 0.3, 'hint')],
-      [path3(turnPath(i.w, s, i.th * DEG), 'hint'), ring3(s, 0.12)],
-      [tagL(V, 1, `turn = ${i.th}° = ${n(rnd(i.th * DEG))} rad`)],
+      [path3(turnPath(i.w, s, i.th * DEG), 'hint'), ring3(s, 0.12), ...ticks(i.w, s, i.th), tagL(V, 1, 'ticks: every 15°')],
+      [tagL(V, 2, `turn = ${i.th}° = ${n(rnd(i.th * DEG))} rad`)],
     ]; },
     misconceptions: [
-      { test: (p, { w }) => norm(sub(p, w)) < 0.2, hint: () => [tagL(V, 2, 'length = angle, not 1')] },
-      { test: (p, { w, th }) => norm(add(p, sc3(w, th * DEG))) < 0.2, hint: () => [tagL(V, 2, 'curl the other way')] },
+      { test: (p, { w, th }) => Math.abs(th * DEG - 1) > 0.3 && norm(sub(p, w)) < 0.2, hint: () => [tagL(V, 3, 'length = angle, not 1')] },
+      { test: (p, { w, th }) => norm(add(p, sc3(w, th * DEG))) < 0.2, hint: () => [tagL(V, 3, 'curl the other way')] },
     ],
   }));
 }
 {
   type I = { r: V3; lab: string };
-  const V = cam({ distance: 6.4, target: [0, 0, 0.45] });
+  const Vof = (r: V3) => (norm(r) > 2.5 ? cam({ distance: 8, target: [0, 0, 0.9] }) : cam({ distance: 6.4, target: [0, 0, 0.45] }));
   const POOL: [V3, number, string][] = [[[0, 0, 1], 90, 'π/2'], [[0, 0, 1], 45, 'π/4'], [[1, 0, 0], 90, 'π/2'], [[0, 1, 0], 90, 'π/2'], [[0, -1, 0], 90, 'π/2'],
     [[-1, 0, 0], 90, 'π/2'], [[0, 0, 1], 180, 'π'], [[1, 0, 0], 135, '3π/4'], [[0, 1, 0], 45, 'π/4'], [P3(normalize([1, 1, 1])), 120, '2π/3']];
   const Rof = (r: V3) => expSO3(r);
@@ -1004,17 +1132,17 @@ const rowTxt = (row: readonly number[]) => `[ ${row.map((x) => n(rnd(x, 2) + 0))
     id: 'rigid.exp-coords-rotation/frame-from-r', concept: 'rigid.exp-coords-rotation', pattern: 'place-frame', prompt: 'Turn the frame by this r.', difficulty: 3,
     generate: (g) => { const [w, d, lab] = g.pick(POOL); return { r: sc3(w, d * DEG), lab }; },
     scene: ({ r, lab }) => scene3([floor3(4), ...axes3(I3, 1.5, 'fixed', ['x', 'y', 'z'], O3, 1.6), ar3(O3, r, 'accent', `r = ${fmtV(r)}`, 4), ...curl3(r, norm(r) * 0.75, 0.28, 'accent'),
-      tagR(V, 0, `‖r‖ = ${lab}`, 'accent')], V),
+      tagR(Vof(r), 0, `‖r‖ = ${lab}`, 'accent')], Vof(r)),
     widget: () => ({ k: 'frame3', start: homog(I3, O3) }),
     truth: ({ r }) => homog(Rof(r), O3),
     reveal: ({ r }) => [fr3(Rof(r), 'truth', 'e^(r̂)', 1.1)],
-    hints: ({ r, lab }) => { const w = normalize(r), s = spokeOf(w); return [
+    hints: ({ r, lab }) => { const w = normalize(r), s = spokeOf(w), V = Vof(r); return [
       [ring3(r, 0.2), tagL(V, 0, 'axis along r')],
       [...curl3(w, 1.1, 0.5, 'hint'), tagL(V, 1, 'right-hand curl')],
       [tagL(V, 2, `angle ${lab} rad`)],
       [path3(turnPath(w, s, norm(r) / 2), 'hint'), ring3(rot3(expSO3(w, norm(r) / 2), s), 0.12), tagL(V, 3, 'halfway there')],
     ]; },
-    misconceptions: [{ test: (p, { r }) => isFrameClose(p, Rof(sc3(r, -1))), hint: () => [tagL(V, 4, 'turn the other way')] }],
+    misconceptions: [{ test: (p, { r }) => isFrameClose(p, Rof(sc3(r, -1))) && norm(r) < 3, hint: ({ r }) => [tagL(Vof(r), 4, 'turn the other way')] }],
   }));
 }
 {
@@ -1050,27 +1178,31 @@ const rowTxt = (row: readonly number[]) => `[ ${row.map((x) => n(rnd(x, 2) + 0))
 // ═════════════ rigid.exp-many-to-one ═════════════
 {
   type I = { w: V3; th: number };
-  const V = cam({ distance: 9.5, target: [0, 0, 0.3], pitch: 0.45 });
+  // a vertical axis needs a taller view: the second r is up to 3π/2 long
+  const Vof = (w: V3) => (Math.abs(w[2]) > 0.5 ? cam({ distance: 10.5, target: sc3(w, -1.1), pitch: 0.3 }) : cam({ distance: 8.2, target: [0, 0, 0.3], pitch: 0.45 }));
+  const spoke = (w: V3) => sc3(spokeOf(w), 1.2);
+  const back = (w: V3, th: number, role: Role): El3 => ({ k: 'path3', pts: turnPath(sc3(w, -1), spoke(w), 2 * PI - th * DEG, 40), role, dash: true, width: 2.5 });
   const Rof = (p: readonly number[]) => expSO3(p);
   probes.push(defineProbe<I, V3>({
     id: 'rigid.exp-many-to-one/second-arrow', concept: 'rigid.exp-many-to-one', pattern: 'place-point', prompt: 'Place another r giving the same frame.', difficulty: 4,
     generate: (r) => ({ w: sc3(E[r.pick(AXES)], r.sign()), th: r.pick([90, 120, 135, 150]) }),
-    scene: ({ w, th }) => scene3([floor3(7), ...axes3(I3, 1.6, 'fixed', ['x', 'y', 'z'], O3, 1.4), ...axes3(expSO3(w, th * DEG), 1.0, undefined, ['x′', 'y′', 'z′']),
-      ar3(O3, sc3(w, th * DEG), 'accent', `r = ωθ, θ = ${th}°`, 4), tagR(V, 0, 'grey → colour'), tagR(V, 1, 'another r, same turn?', 'accent')], V),
+    scene: ({ w, th }) => scene3([floor3(7), ...axes3(I3, 1.6, 'fixed', ['x', 'y', 'z'], O3, 1.4), ...axes3(expSO3(w, th * DEG), 1.3, undefined, ['x′', 'y′', 'z′']),
+      ar3(O3, sc3(w, th * DEG), 'accent', `r = ωθ, θ = ${th}°`, 4), tagR(Vof(w), 0, 'grey → colour'), tagR(Vof(w), 1, 'another r, same turn?', 'accent')], Vof(w)),
     widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.05 }),
     truth: ({ w, th }) => sc3(w, -(2 * PI - th * DEG)),
     judge: (p, { w, th }) => {
       const r = sc3(w, th * DEG), e = rotErr(Rof(p), Rof(r));
       return { ok: e <= 12 && norm(sub(p, r)) > 0.6, err: norm(sub(p, r)) > 0.6 ? e / 12 : 99 };
     },
-    reveal: ({ w, th }) => [ar3(O3, sc3(w, -(2 * PI - th * DEG)), 'truth', `−ω (2π − θ)`, 4)],
+    reveal: ({ w, th }) => [ar3(O3, sc3(w, -(2 * PI - th * DEG)), 'truth', `−ω (2π − θ)`, 4), path3(turnPath(w, spoke(w), th * DEG), 'truth'), back(w, th, 'truth'),
+      pt3(spoke(w), 'truth', 'spoke', 0.06), { k: 'sphere3', c: rot3(expSO3(w, th * DEG), spoke(w)), r: 0.14, role: 'truth', opacity: 0.35 }, tagR(Vof(w), 2, 'both: same spot', 'truth')],
     hints: ({ w, th }) => [
-      [ring3(sc3(w, th * DEG), 0.25), tagL(V, 0, 'this turns θ')],
-      [nudge3(O3, sc3(w, -1), 'other way'), tagL(V, 1, 'flip the axis…')],
-      [tagL(V, 2, '…then turn 2π − θ')],
-      [tagL(V, 3, `2π − θ = ${n(rnd(2 * PI - th * DEG))} rad`)],
+      [ring3(sc3(w, th * DEG), 0.25), tagL(Vof(w), 0, 'this turns θ')],
+      [nudge3(O3, sc3(w, -1), 'other way'), tagL(Vof(w), 1, 'flip the axis…')],
+      [tagL(Vof(w), 2, '…then turn 2π − θ'), back(w, th, 'hint'), ring3(rot3(expSO3(w, th * DEG), spoke(w)), 0.14)],
+      [tagL(Vof(w), 3, `2π − θ = ${n(rnd(2 * PI - th * DEG))} rad`)],
     ],
-    misconceptions: [{ test: (p, { w, th }) => norm(add(p, sc3(w, th * DEG))) < 0.3, hint: () => [tagL(V, 4, '−ω alone turns back')] }],
+    misconceptions: [{ test: (p, { w, th }) => norm(add(p, sc3(w, th * DEG))) < 0.3, hint: ({ w }) => [tagL(Vof(w), 4, '−ω alone turns back')] }],
   }));
 }
 {
@@ -1134,6 +1266,54 @@ const rowTxt = (row: readonly number[]) => `[ ${row.map((x) => n(rnd(x, 2) + 0))
     misconceptions: [{ test: (p, { to }) => rms(p, samples(0, to, N, (t) => Math.min(t, 3.7))) < 0.5, hint: ({ to }) => [note([to + 2.6, 1.0], 'turn the short way', 15)] }],
   }));
 }
+{
+  // r(t) = (t, ε, 0) runs past r = 0 (the frame passes I). The frames hardly change, but the unit axis ω = r/‖r‖
+  // swings across in a tiny stretch of t: near I the axis is not a smooth function of the rotation.
+  type I = { eps: number; comp: 'x' | 'y' };
+  const N = 33, T = 0.4, G = 5.2, CR: V2 = [-4.5, -0.35], X0 = 3.4, XS = 7.5;
+  const X = (t: number) => X0 + t * XS, tOf = (x: number) => (x - X0) / XS;
+  const om = ({ eps, comp }: I) => (x: number) => { const t = tOf(x), m = Math.hypot(t, eps); return comp === 'x' ? t / m : eps / m; };
+  const rp = (t: number, eps: number): V2 => [CR[0] + t * G, CR[1] + eps * G];
+  const lab = (c: I['comp']) => `ω_${c}`;
+  probes.push(defineProbe<I, number[]>({
+    id: 'rigid.exp-many-to-one/axis-jump', concept: 'rigid.exp-many-to-one', pattern: 'sketch-curve', prompt: 'Sketch the axis as the frame passes I.', difficulty: 4,
+    promptFor: ({ comp }) => `Sketch ${lab(comp)} as the frame passes I.`,
+    generate: (r) => ({ eps: r.pick([0.03, 0.05]) * r.sign(), comp: r.pick(['x', 'x', 'y'] as const) }),
+    scene: (i) => scene2([-7.4, -2.9, 7.6, 2.9],
+      // the r-plane (top view of r = ωθ): the path is a straight line passing just beside r = 0
+      arr([CR[0] - 2.5, CR[1]], [CR[0] + 2.6, CR[1]], 'fixed', undefined, 1.2), arr([CR[0], CR[1] - 1.6], [CR[0], CR[1] + 1.9], 'fixed', undefined, 1.2),
+      txt([CR[0] + 2.85, CR[1] - 0.05], 'r_x', 'fixed', 13), txt([CR[0] + 0.35, CR[1] + 2.05], 'r_y', 'fixed', 13),
+      pt(CR, 'given', undefined, 5), txt([CR[0] - 0.3, CR[1] - 0.35 * Math.sign(i.eps)], 'I', 'given', 15),
+      arr(rp(-T, i.eps), rp(T, i.eps), 'accent', undefined, 2.5), txt([rp(-T, i.eps)[0], rp(-T, i.eps)[1] + 0.4 * Math.sign(i.eps)], 't = −0.4', 'accent', 12),
+      txt([rp(T, i.eps)[0] - 0.1, rp(T, i.eps)[1] + 0.4 * Math.sign(i.eps)], '0.4', 'accent', 12),
+      txt([CR[0], 2.55], `r(t) = (t, ${n(i.eps)}, 0)`, 'given', 15), txt([CR[0], -2.45], 'every frame ≈ I', 'fixed', 13),
+      // the plot of the asked component of ω against t
+      seg([X(-T) - 0.1, 0], [X(T) + 0.3, 0], 'fixed', 1.4), seg([X(0), -1.35], [X(0), 1.45], 'fixed', 1.2),
+      ...[-1, 1].flatMap((y): El2[] => [seg([X(-T), y], [X(T), y], 'fixed', 0.6, true), txt([X(-T) - 0.35, y], y > 0 ? '1' : '−1', 'fixed', 12)]),
+      ...[-T, -T / 2, T / 2, T].flatMap((t): El2[] => [seg([X(t), -0.08], [X(t), 0.08], 'fixed', 1.2), txt([X(t), -0.32], n(t), 'fixed', 11)]),
+      txt([X(T) + 0.55, 0.2], 't', 'fixed', 14), txt([X(0) + 0.5, 1.7], lab(i.comp), 'accent', 17), txt([X(0), 2.45], 'ω = unit axis', 'given', 14)),
+    widget: () => ({ k: 'sketch', from: X(-T), to: X(T), samples: N, yMin: -1.4, yMax: 1.4 }),
+    truth: (i) => samples(X(-T), X(T), N, om(i)),
+    judge: (p, i) => {
+      const t = samples(X(-T), X(T), N, om(i)), e = rms(p, t);
+      const ends = Math.abs(p[0]! - t[0]!) <= 0.35 && Math.abs(p[N - 1]! - t[N - 1]!) <= 0.35;
+      const near = [N / 2 - 4, N / 2 + 3].every((k) => Math.abs(p[Math.round(k)]! - t[Math.round(k)]!) <= 0.4);
+      return { ok: e <= 0.3 && ends && near, err: e };
+    },
+    reveal: (i) => [{ k: 'curve', f: om(i), from: X(-T), to: X(T), role: 'truth', width: 3 },
+      ...[-T, -0.1, 0, 0.1, T].map((t) => ({ k: 'segment', a: CR, b: rp(t, i.eps), role: 'truth', width: 1.4 }) as El2), truthText([X(0), -1.75], 'axis swings fast', 15)],
+    hints: (i) => [
+      [ring(rp(0, i.eps), 0.35), note([CR[0] + 1.3, CR[1] - 0.85], 'closest to I', 14)],
+      [note([X(0), -2.3], 'ω = r/‖r‖', 15)],
+      [...[-T, -0.1, 0, 0.1, T].map((t) => seg(CR, rp(t, i.eps), 'hint', 1.6)), mark([X(-T), om(i)(X(-T))]), mark([X(T), om(i)(X(T))])],
+      [{ k: 'curve', f: om(i), from: X(-T), to: X(-0.12), role: 'hint', width: 3 }],
+    ],
+    misconceptions: [
+      { test: (p, i) => i.comp === 'x' && rms(p, samples(X(-T), X(T), N, (x) => tOf(x) / T)) < 0.25, hint: () => [note([X(0), 2.1], 'tiny turn, big axis jump', 14)] },
+      { test: (p, i) => i.comp === 'y' && rms(p, samples(X(-T), X(T), N, () => 0)) < 0.25, hint: () => [note([X(0), 2.1], 'ω stays unit length', 14)] },
+    ],
+  }));
+}
 
 // ═════════════ rigid.euler-theorem ═════════════
 const stepTxt = (k: number, ax: string, d: number, extra = '') => `${k}: about ${ax}${extra} ${sgnDeg(d)}`;
@@ -1145,9 +1325,11 @@ const stepTxt = (k: number, ax: string, d: number, extra = '') => `${k}: about $
     generate: (r) => { const t = r.pick(TWO_TURNS.filter((q) => q.be !== 180)); return { t, w: P3(logSO3(twoR(t)).w) }; },
     scene: ({ t }) => scene3([floor3(3), ...twoFrames(twoR(t)), ...axes3(rAx(t.b, t.be), 0.55, 'fixed', ['', '', ''], O3, 1.2),
       tagR(V, 0, stepTxt(1, t.b, t.be)), tagR(V, 1, stepTxt(2, t.a, t.al)), tagR(V, 2, '(fixed axes)', 'fixed'), tagR(V, 3, 'one axis tip?', 'accent')], V),
-    widget: () => ({ k: 'point3', start: [0, 0, 0], snap: 0.05 }),
-    truth: ({ w }) => (dot(w, [1, -1, 1]) >= 0 ? w : sc3(w, -1)),
-    judge: (p, { w }) => { const e = Math.min(norm(sub(p, w)), norm(add(p, w))); return { ok: e <= 0.25, err: e }; },
+    widget: () => ({ k: 'point3', start: [0.6, 0, 0.15], snap: 0.05 }),
+    // (on the (1, −1, 1) line the stored point is −(1.2, −1.2, 1.2), so that a far-off point is never on the same line)
+    truth: ({ w }) => (Math.abs(dot(w, normalize([1, -1, 1]))) > 0.99 ? [-1.2, 1.2, -1.2] : dot(w, [1, -1, 1]) >= 0 ? w : sc3(w, -1)),
+    // the axis is a direction: any point along it (either end, any length) is right
+    judge: (p, { w }) => { const m = norm(p); if (m < 0.4) return { ok: false, err: 99 }; const e = Math.acos(Math.min(1, Math.abs(dot(p, w)) / m)); return { ok: e <= 12 * DEG, err: e / (12 * DEG) }; },
     reveal: ({ w, t }) => [line3(w, 'truth', 4.2), ar3(O3, w, 'truth', `ω, θ = ${Math.round(logSO3(twoR(t)).theta / DEG)}°`, 4)],
     hints: ({ t }) => {
       const R = twoR(t), ch = colsOf(I3).map((c, j) => P3(sub(colsOf(R)[j]!, c))).sort((p, q) => norm(q) - norm(p));
@@ -1158,26 +1340,35 @@ const stepTxt = (k: number, ax: string, d: number, extra = '') => `${k}: about $
         [{ k: 'plane3', point: O3, normal: ch[1]!, size: 2.6, role: 'hint', opacity: 0.16 }, tagL(V, 2, 'where planes meet')],
       ];
     },
-    misconceptions: [{ test: (p, { t }) => [E[t.a], E[t.b]].some((e) => Math.min(norm(sub(p, e)), norm(add(p, e))) < 0.25), hint: () => [tagL(V, 3, 'not either turn axis')] }],
+    misconceptions: [{ test: (p, { t }) => norm(p) >= 0.4 && [E[t.a], E[t.b]].some((e) => Math.abs(dot(p, e)) / norm(p) > Math.cos(12 * DEG)), hint: () => [tagL(V, 3, 'not either turn axis')] }],
   }));
 }
 {
   type I = { a: Ax; al: number; b: Ax; be: number };
   const V = cam({ distance: 5.6, target: [0, 0, 0.3] });
   const Rof = (i: I) => mul(rAx(i.a, i.al), rAx(i.b, i.be));
-  const thOf = (i: I) => Math.round(rotationAngle(Rof(i)) / DEG);
+  const thOf = (i: I) => rotationAngle(Rof(i)) / DEG;
   probes.push(defineProbe<I, number>({
     id: 'rigid.euler-theorem/single-angle', concept: 'rigid.euler-theorem', pattern: 'set-angle', prompt: 'One turn replaces both. What angle?', difficulty: 3,
     generate: (r) => {
-      if (r() < 0.75) return r.pick(TWO_TURNS);
-      const ax = r.pick(AXES), sg = r.sign(); const [p, q] = r.pick([[30, 45], [45, 45], [60, 30], [90, 30], [45, 90], [60, 60]]);
-      return { a: ax, al: sg * p!, b: ax, be: sg * q! };
+      const u = r();
+      if (u < 0.2) return r.pick(TWO_TURNS);
+      if (u < 0.45) {
+        const ax = r.pick(AXES), sg = r.sign(); const [p, q] = r.pick([[30, 45], [45, 45], [60, 30], [90, 30], [45, 90], [60, 60], [90, -45], [120, -30]]);
+        return { a: ax, al: sg * p!, b: ax, be: sg * q! };
+      }
+      for (;;) {   // two turns about different axes by assorted angles: the single angle is not a sum
+        const a = r.pick(AXES), b = r.pick(AXES.filter((q) => q !== a)), al = r.pick([45, 60, 90, 120, 180, -45, -60, -90]), be = r.pick([45, 60, 90, 180, -45, -60, -90]);
+        const th = thOf({ a, al, b, be });
+        if (th > 20 && th < 178 && Math.abs(th - 120) > 2) return { a, al, b, be };
+      }
     },
     scene: (i) => scene3([floor3(3), ...twoFrames(Rof(i)), ...axes3(rAx(i.b, i.be), 0.55, 'fixed', ['', '', ''], O3, 1.2),
       tagR(V, 0, stepTxt(1, i.b, i.be)), tagR(V, 1, stepTxt(2, i.a, i.al)), tagR(V, 2, '(fixed axes)', 'fixed'), tagR(V, 3, 'one turn: θ = ?', 'accent')], V),
-    widget: () => ({ k: 'value', min: 0, max: 180, step: 15, start: 0, display: 'slider' }),
+    widget: () => ({ k: 'value', min: 0, max: 180, step: 5, start: 0, display: 'slider' }),
     truth: thOf,
-    reveal: (i) => { const L = logSO3(Rof(i)); return [line3(L.w, 'truth', 4.2), tagR(V, 4, `θ = ${thOf(i)}°`, 'truth')]; },
+    tolerance: 8,
+    reveal: (i) => { const L = logSO3(Rof(i)), s = spokeOf(L.w); return [line3(L.w, 'truth', 4.2), path3(turnPath(L.w, s, L.theta), 'truth'), tagR(V, 4, `θ ≈ ${Math.round(thOf(i))}°`, 'truth')]; },
     hints: (i) => {
       const L = logSO3(Rof(i)), s = spokeOf(L.w), foot = sc3(L.w, dot(L.w, s));
       return [
@@ -1188,36 +1379,60 @@ const stepTxt = (k: number, ax: string, d: number, extra = '') => `${k}: about $
       ];
     },
     misconceptions: [
-      { test: (p, i) => i.a !== i.b && Math.abs(i.al) + Math.abs(i.be) <= 180 && p === Math.abs(i.al) + Math.abs(i.be) && p !== thOf(i), hint: () => [tagL(V, 3, 'different axes: no adding')] },
+      { test: (p, i) => i.a !== i.b && Math.abs(i.al) + Math.abs(i.be) <= 180 && Math.abs(p - Math.abs(i.al) - Math.abs(i.be)) <= 2.5 && Math.abs(p - thOf(i)) > 8, hint: () => [tagL(V, 3, 'different axes: no adding')] },
+      { test: (p, i) => i.a === i.b && Math.abs(p - Math.abs(i.al) - Math.abs(i.be)) <= 2.5 && Math.abs(p - thOf(i)) > 8, hint: () => [tagL(V, 3, 'mind the signs')] },
     ],
   }));
 }
 {
-  type Cd = { M: M; kind: 'spin' | 'mirror' | 'squash' };
-  type I = { cards: Cd[] };
-  const V = cam({ distance: 5, target: [0, 0, 0.35] });
-  const squash = (R: Mat, k: number): M => R.map((row) => row.map((x, j) => (j === k ? x * 0.45 : x)));
-  probes.push(defineProbe<I, number[]>({
-    id: 'rigid.euler-theorem/pick-single', concept: 'rigid.euler-theorem', pattern: 'pick-picture', prompt: 'Pick every change one single spin can do.', difficulty: 3,
+  // Euler: three turns about fixed axes, however chosen, add up to ONE turn about ONE axis. Pick that spin.
+  type Tn = { a: Ax; d: number };
+  type Sp = { w: V3; th: number; kind: 'right' | 'step' | 'angle' | 'flip' };
+  type I = { turns: Tn[]; opts: Sp[]; answer: number };
+  const V = cam({ distance: 5.6, target: [0, 0, 0.3] });
+  const Rof3 = (ts: Tn[]) => ts.reduce<M>((R, t) => mul(rAx(t.a, t.d), R), I3);   // later turns act from the left (fixed axes)
+  const Rsp = (s: { w: V3; th: number }) => expSO3(s.w, s.th * DEG);
+  probes.push(defineProbe<I, number>({
+    id: 'rigid.euler-theorem/pick-single', concept: 'rigid.euler-theorem', pattern: 'pick-picture', prompt: 'Which one spin does all three turns?', difficulty: 3,
     generate: (r) => {
-      const nS = r.int(2, 3), cards: Cd[] = [];
-      while (cards.length < nS) { const R = niceR(r); if (cards.every((c) => rotErr(c.M, R) > 20)) cards.push({ M: R, kind: 'spin' }); }
-      const bads: Cd[] = [{ M: mirror(niceR(r), r.int(0, 2)), kind: 'mirror' }, { M: squash(niceR(r), r.int(0, 2)), kind: 'squash' }];
-      return { cards: r.shuffle([...cards, ...r.shuffle(bads).slice(0, 4 - nS)]) };
+      for (;;) {
+        const turns: Tn[] = [];
+        while (turns.length < 3) { const a = r.pick(AXES); if (turns.length && turns[turns.length - 1]!.a === a) continue; turns.push({ a, d: r.pick([90, -90, 90, 180]) }); }
+        const R = Rof3(turns), L = logSO3(R), th = Math.round(L.theta / DEG), w = P3(L.w.map((x) => rnd(x, 6)));
+        if (th < 30 || Math.abs(dot(w, SIGHT)) > 0.85) continue;
+        const cands: Sp[] = r.shuffle([
+          ...turns.map((t): Sp => ({ w: sc3(E[t.a], Math.sign(t.d)), th: Math.abs(t.d), kind: 'step' })),
+          { w, th: th > 100 ? th - 60 : th + 60, kind: 'angle' }, { w: sc3(w, -1), th, kind: 'flip' },
+        ]);
+        const wrong: Sp[] = [];
+        for (const c of cands) if (Math.abs(dot(c.w, SIGHT)) <= 0.9 && rotErr(Rsp(c), R) > 20 && wrong.every((q) => rotErr(Rsp(q), Rsp(c)) > 20)) wrong.push(c);
+        if (wrong.length < 3) continue;
+        const { options, answer } = shuffled(r, { w, th, kind: 'right' } as Sp, wrong.slice(0, 3));
+        return { turns, opts: options, answer };
+      }
     },
-    scene: () => scene3([floor3(3), ...axes3(I3, 1.1), tagR(V, 0, 'start frame'), tagR(V, 1, 'cards: grey → colour'), tagR(V, 2, 'one spin enough?', 'accent')], V),
-    widget: ({ cards }) => ({ k: 'pick', options: cards.map((c) => card3([floor3(2.4), ...axes3(I3, 1.45, 'fixed', ['', '', ''], O3, 1.4), ...axes3(c.M, 1.0, undefined, ['x′', 'y′', 'z′'], O3, 4)])) }),
-    truth: ({ cards }) => cards.map((c, k) => (c.kind === 'spin' ? k : -1)).filter((k) => k >= 0),
-    reveal: () => [tagR(V, 3, 'spins keep shape', 'truth')],
-    hints: ({ cards }) => [
-      [tagL(V, 0, 'a spin keeps lengths')],
-      [tagL(V, 1, 'and handedness')],
-      [tagL(V, 2, `${cards.filter((c) => c.kind === 'spin').length} of 4 are spins`)],
-      [tagL(V, 3, 'mirror, squash: never')],
-    ],
+    scene: ({ turns }) => scene3([floor3(3), ...twoFrames(Rof3(turns)),
+      ...turns.map((t, k) => tagR(V, k, stepTxt(k + 1, t.a, t.d))), tagR(V, 3, '(fixed axes)', 'fixed'), tagR(V, 4, 'grey → colour', 'accent')], V),
+    widget: ({ opts }) => ({ k: 'choice', options: opts.map((s) => card3([floor3(2.4), ...axes3(I3, 0.75, 'fixed', ['x', 'y', 'z'], O3, 1.5), line3(s.w, 'fixed', 3),
+      ar3(O3, sc3(s.w, 1.3), 'accent', `ω, ${s.th}°`, 4), ...curl3(s.w, 1.0, 0.28, 'accent')])) }),
+    truth: ({ answer }) => answer,
+    reveal: ({ turns, opts, answer }) => {
+      const s = opts[answer]!, sp = spokeOf(s.w);
+      return [line3(s.w, 'truth', 4.2), ar3(O3, sc3(s.w, 1.4), 'truth', `${s.th}°`, 4), path3(turnPath(s.w, sp, s.th * DEG), 'truth'), ring3(rot3(Rof3(turns), sp), 0.12)];
+    },
+    hints: ({ turns }) => {
+      const R = Rof3(turns), ch = colsOf(I3).map((c, j) => P3(sub(colsOf(R)[j]!, c))).sort((p, q) => norm(q) - norm(p));
+      return [
+        [tagL(V, 0, 'what stays put?')],
+        colsOf(I3).map((c, j) => seg3(c, colsOf(R)[j]!, 'hint', false, 3)),
+        [{ k: 'plane3', point: O3, normal: ch[0]!, size: 2.6, role: 'hint', opacity: 0.16 }, tagL(V, 1, 'axis ⟂ every chord')],
+        [{ k: 'plane3', point: O3, normal: ch[1]!, size: 2.6, role: 'hint', opacity: 0.16 }, tagL(V, 2, 'where planes meet')],
+      ];
+    },
     misconceptions: [
-      { test: (p, { cards }) => p.some((k) => cards[k]!.kind === 'mirror'), hint: () => [tagL(V, 4, 'mirror: left-handed')] },
-      { test: (p, { cards }) => p.some((k) => cards[k]!.kind === 'squash'), hint: () => [tagL(V, 4, 'squash: lengths change')] },
+      { test: (p, { opts }) => opts[p]!.kind === 'step', hint: () => [tagL(V, 3, 'one step is not all')] },
+      { test: (p, { opts }) => opts[p]!.kind === 'angle', hint: () => [tagL(V, 3, 'right axis, wrong angle')] },
+      { test: (p, { opts }) => opts[p]!.kind === 'flip', hint: () => [tagL(V, 3, 'curl the other way')] },
     ],
   }));
 }
@@ -1261,12 +1476,53 @@ const stepTxt = (k: number, ax: string, d: number, extra = '') => `${k}: about $
     widget: ({ order }) => ({ k: 'choice', options: order.map((a) => card3([floor3(2.4), ...axes3(I3, 1.0, 'fixed', ['x', 'y', 'z'], O3, 1.4), ar3(O3, sc3(E[a], 1.35), 'accent', `about ${a}`, 5), ...curl3(E[a], 1.0, 0.3, 'accent')])) }),
     truth: ({ answer }) => answer,
     reveal: ({ ax }) => { const k = AXES.indexOf(ax); return [{ k: 'circle', c: mxCell(M0, k, k), r: 0.42, role: 'truth' }, truthText([9.0, -1.0], `about ${ax}`, 22)]; },
-    hints: ({ ax }) => { const k = AXES.indexOf(ax); return [
-      [ring(mxCell(M0, k, k), 0.42)],
-      [note([9.0, -1.0], 'the lone 1 stays', 16)],
-      [box([M0.at[0] + 1.5 * M0.dx, mxCell(M0, k, k)[1]], 3 * M0.dx + 0.2, 0.6), box([mxCell(M0, k, k)[0], M0.at[1] - 1.5 * M0.dy], 1.1, 3 * M0.dy + 0.2)],
-      [note([9.0, -1.8], `row ${k + 1} untouched`, 16)],
+    hints: ({ ax }) => { const k = AXES.indexOf(ax), yc = M0.at[1] - 1.5 * M0.dy; return [
+      [...AXES.flatMap((a, j): El2[] => [box([mxCell(M0, 0, j)[0], yc], M0.dx - 0.15, 3 * M0.dy + 0.1), note([mxCell(M0, 0, j)[0], M0.at[1] - 3 * M0.dy - 0.35], `${a} →`, 14)])],
+      [note([9.0, -1.0], 'axis: stays put', 16)],
+      [note([9.0, -1.7], 'one column: plain 1', 16)],
+      [box([mxCell(M0, 0, k)[0], yc], M0.dx + 0.1, 3 * M0.dy + 0.3), box([M0.at[0] + 1.5 * M0.dx, mxCell(M0, k, k)[1]], 3 * M0.dx + 0.2, 0.6)],
     ]; },
+    misconceptions: [{ test: (p, { answer }) => p !== answer, hint: () => [note([9.0, 2.2], 'sin, cos mix other axes', 15)] }],
+  }));
+}
+{
+  // Where the sines sit in R_x, R_y, R_z (and their signs, reversed in R_y): read them off where the other axes land.
+  type I = { ax: Ax; d: number; opts: { M: M; kind: 'right' | 'back' | 'axis' }[]; answer: number };
+  // look partly down the turn axis so the plane the other two axes turn in is not edge-on
+  const VA: Record<Ax, View3> = { x: cam({ distance: 5.4, target: [0, 0, 0.3], yaw: 0.3, pitch: 0.35 }), y: cam({ distance: 5.4, target: [0, 0, 0.3], yaw: 1.25, pitch: 0.35 }), z: cam({ distance: 5.4, target: [0, 0, 0.3], yaw: 0.5, pitch: 0.85 }) };
+  const NEXT: Record<Ax, Ax> = { x: 'y', y: 'z', z: 'x' };
+  const cardM = mx([-1.3, 0.82], 3, 3, 0.86, 0.55);
+  probes.push(defineProbe<I, number>({
+    id: 'rigid.elementary-rotations/pick-matrix', concept: 'rigid.elementary-rotations', pattern: 'pick-picture', prompt: 'Which matrix makes this turn?', difficulty: 3,
+    generate: (r) => {
+      const ax = r.pick(['x', 'y', 'y', 'z'] as const), d = r.pick([30, 45, 60, 120, -30, -45, -60]), [o1, o2] = AXES.filter((a) => a !== ax);
+      const { options, answer } = shuffled<I['opts'][number]>(r, { M: rAx(ax, d), kind: 'right' }, [{ M: rAx(ax, -d), kind: 'back' as const }, { M: rAx(o1!, d), kind: 'axis' as const }, { M: rAx(o2!, d), kind: 'axis' as const }]);
+      return { ax, d, opts: options, answer };
+    },
+    scene: ({ ax, d }) => {
+      const R = rAx(ax, d), b = NEXT[ax], c = NEXT[b];
+      return scene3([floor3(3), ...axes3(I3, 1.35, 'fixed', ['x', 'y', 'z'], O3, 1.5), line3(E[ax], 'accent', 4), ...curl3(E[ax], 1.55, 0.28, 'accent', Math.sign(d)),
+        ar3(O3, rot3(R, E[b]), b, `${b}′`, 4), ar3(O3, rot3(R, E[c]), c, `${c}′`, 4), tagR(VA[ax], 0, `turn ${sgnDeg(d)} about ${ax}`, 'accent'), tagR(VA[ax], 1, 'grey → colour')], VA[ax]);
+    },
+    widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => card2([-1.6, -1.15, 1.6, 1.15], ...mxEls(cardM, o.M, 'given', 15))) }),
+    truth: ({ answer }) => answer,
+    reveal: ({ ax, d }) => {
+      const R = rAx(ax, d), b = NEXT[ax], c = NEXT[b];
+      return [ar3(O3, rot3(R, E[b]), 'truth', `${b}′ = ${fmtV(rot3(R, E[b]))}`, 4), ar3(O3, rot3(R, E[c]), 'truth', `${c}′`, 4), tagR(VA[ax], 2, `column ${'xyz'.indexOf(b) + 1} = ${b}′`, 'truth')];
+    },
+    hints: ({ ax, d }) => {
+      const R = rAx(ax, d), b = NEXT[ax], c = NEXT[b], bp = rot3(R, E[b]), sn = Math.sin(d * DEG), V = VA[ax];
+      return [
+        [ring3(bp, 0.2), tagL(V, 0, `watch ${b}′`)],
+        [tagL(V, 1, `column ${'xyz'.indexOf(b) + 1} = ${b}′`)],
+        [seg3(bp, sc3(E[b], Math.cos(d * DEG)), 'hint', true, 2.5), tagL(V, 2, `${c}-part of ${b}′: sin?`)],
+        [tagL(V, 3, `${b}′ tips toward ${sn > 0 ? '+' : '−'}${c}`)],
+      ];
+    },
+    misconceptions: [
+      { test: (p, { opts }) => opts[p]!.kind === 'back', hint: ({ ax }) => [tagL(VA[ax], 4, 'that turns backwards')] },
+      { test: (p, { opts }) => opts[p]!.kind === 'axis', hint: ({ ax }) => [tagL(VA[ax], 4, 'the 1 marks the axis')] },
+    ],
   }));
 }
 {
@@ -1294,7 +1550,7 @@ const stepTxt = (k: number, ax: string, d: number, extra = '') => `${k}: about $
     hints: ({ ax, src, ph }) => { const s0 = src === 0 ? 0 : PI / 2; return [
       [ring(pol(2.2, s0), 0.35), ring(pol(2.2, s0 + ph * DEG), 0.35)],
       [...curl([0, 0], 0.9, 0.2, 1.4, 'hint'), note([-4.2, 1.4], `+φ: ${PLANE[ax][0]} → ${PLANE[ax][1]}`, 16)],
-      [note([-4.2, 0.6], ph > 0 ? 'φ is positive' : 'φ is negative', 16)],
+      [note([-4.2, 0.6], Math.abs(ph) === 180 ? 'half-turn: either way' : ph > 0 ? 'φ is positive' : 'φ is negative', 16)],
       [...curl([0, 0], 1.6, s0, s0 + (ph * DEG) / 2, 'hint'), note([-4.2, -0.2], 'halfway', 15)],
     ]; },
     misconceptions: [{ test: (p, { ph }) => Math.abs(p + ph) < 7.5 && Math.abs(ph) !== 180, hint: () => [note([4.8, -1.8], 'CCW seen from tip', 15)] }],
@@ -1399,35 +1655,40 @@ const fixedR = (s: Seq2) => mul(rAx(s.b, s.be), rAx(s.a, s.al));
       const R1 = rAx('z', i.al), R2 = mul(R1, rAx('y', i.be));
       return [
         [tagL(V, 0, 'moving axes: left→right')],
-        [fr3(R1, 'hint', 'after α', 0.7)],
-        [ar3(O3, sc3(colsOf(R1)[1], 1.3), 'hint', 'tilt β here', 5), ...curl3(colsOf(R1)[1], 1.1, 0.3, 'hint', Math.sign(i.be))],
-        [fr3(R2, 'hint', 'after β', 0.85)],
+        [fr3(R1, 'hint', 'after α', 0.7), tagL(V, 1, 'buttons: fixed axes')],
+        [ar3(O3, sc3(colsOf(R1)[1], 1.3), 'hint', 'tilt β here', 5), ...curl3(colsOf(R1)[1], 1.1, 0.3, 'hint', Math.sign(i.be)), tagL(V, 2, 'fixed: reverse order')],
+        [fr3(R2, 'hint', 'after β', 0.85), tagL(V, 3, 'press γ, β, then α')],
       ];
     },
-    misconceptions: [{ test: (p, i) => isFrameClose(p, eulerZYZ(i.ga * DEG, i.be * DEG, i.al * DEG)), hint: () => [tagL(V, 1, 'α comes first')] }],
+    misconceptions: [{ test: (p, i) => isFrameClose(p, eulerZYZ(i.ga * DEG, i.be * DEG, i.al * DEG)), hint: () => [tagL(V, 4, 'fixed buttons: reverse order')] }],
   }));
 }
 {
   type I = { al: number; be: number; ga: number };
-  const V = cam({ distance: 5.4, target: [0, 0, 0.35] });
   const R = ({ al, be, ga }: I) => eulerZYZ(al * DEG, be * DEG, ga * DEG);
+  /** Unit vector in the plane of z and z′, tilted b degrees from z towards z′. */
+  const tilt = (i: I, b: number): V3 => { const z2 = colsOf(R(i))[2], h = normalize([z2[0], z2[1], 0]); return P3(add(scale([0, 0, 1], Math.cos(b * DEG)), scale(h, Math.sin(b * DEG)))); };
+  // Look square-on at the plane of z and z′ so the tilt shows at its true size.
+  const view = (i: I): View3 => { const z2 = colsOf(R(i))[2]; return cam({ distance: 5.4, target: [0, 0, 0.35], yaw: Math.atan2(z2[1], z2[0]) - PI / 2, pitch: 0.15 }); };
+  const arcTo = (i: I, b: number, rad: number) => Array.from({ length: 21 }, (_, k) => sc3(tilt(i, (b * k) / 20), rad));
   probes.push(defineProbe<I, number>({
     id: 'rigid.euler-angles-zyz/tilt-beta', concept: 'rigid.euler-angles-zyz', pattern: 'set-angle', prompt: 'Set β, the tilt of the new z.', difficulty: 2,
     generate: (r) => ({ al: r.pick([0, 30, 60, 120, -45, -90]), be: r.pick([30, 45, 60, 90, 120, 135, 150]), ga: r.pick([0, 45, 90, -60]) }),
-    scene: (i) => scene3([floor3(3), ...twoFrames(R(i)), tagR(V, 0, 'R_z(α) R_y(β) R_z(γ)'), tagR(V, 1, 'β = ?', 'accent')], V),
+    scene: (i) => scene3([floor3(3), ...twoFrames(R(i)), tagR(view(i), 0, 'R_z(α) R_y(β) R_z(γ)'), tagR(view(i), 1, 'β = ?', 'accent')], view(i)),
     widget: () => ({ k: 'value', min: 0, max: 180, step: 15, start: 0, display: 'slider' }),
+    live: (i, p) => (p <= 0 ? [] : [ar3(O3, sc3(tilt(i, p), 1.25), 'pred', `${p}°`, 2.5), path3(arcTo(i, p, 0.55), 'pred')]),
     truth: ({ be }) => be,
-    reveal: (i) => { const z2 = colsOf(R(i))[2]; return [path3(Array.from({ length: 21 }, (_, k) => P3(normalize(add(scale([0, 0, 1], 1 - k / 20), scale(z2, k / 20))))).map((p) => sc3(p, 0.8)), 'truth'), t3(sc3(normalize(add([0, 0, 1], z2)), 0.95), `β = ${i.be}°`, 'truth')]; },
+    reveal: (i) => [path3(arcTo(i, i.be, 0.8), 'truth'), t3(sc3(tilt(i, i.be / 2), 0.95), `β = ${i.be}°`, 'truth')],
     hints: (i) => {
-      const z2 = colsOf(R(i))[2];
+      const z2 = colsOf(R(i))[2], V = view(i);
       return [
         [ring3([0, 0, 1.55], 0.15), ring3(z2, 0.15)],
         [tagL(V, 0, 'β: angle from z to z′')],
-        [{ k: 'plane3', point: O3, normal: P3(cross([0, 0, 1], z2)), size: 2.6, role: 'hint', opacity: 0.14 }],
-        [path3(Array.from({ length: 21 }, (_, k) => sc3(normalize(add(scale([0, 0, 1], 1 - k / 20), scale(z2, k / 20))), 0.8)), 'hint'), tagL(V, 1, 'measure this arc')],
+        [{ k: 'plane3', point: O3, normal: P3(cross([0, 0, 1], z2)), size: 2.6, role: 'hint', opacity: 0.14 }, tagL(V, 1, i.be > 90 ? 'past the floor' : i.be < 90 ? 'above the floor' : 'on the floor')],
+        [path3(arcTo(i, i.be, 0.8), 'hint'), tagL(V, 2, 'measure this arc')],
       ];
     },
-    misconceptions: [{ test: (p, i) => i.be < 90 && p === 90 - i.be, hint: () => [tagL(V, 2, 'from z, not the floor')] }],
+    misconceptions: [{ test: (p, i) => i.be !== 90 && i.be !== 45 && p === Math.abs(90 - i.be), hint: (i) => [tagL(view(i), 3, 'from z, not the floor')] }],
   }));
 }
 {
@@ -1489,6 +1750,44 @@ const fixedR = (s: Seq2) => mul(rAx(s.b, s.be), rAx(s.a, s.al));
   }));
 }
 {
+  // γ comes from the third ROW: R₃₁ = −sin β cos γ, R₃₂ = sin β sin γ, so the first entry must be negated.
+  type I = { al: number; be: number; ga: number };
+  const M0 = mx([0.9, 1.9], 3, 3, 1.2, 0.7), C: V2 = [9.6, -0.3], RD = 2.1;
+  const R = ({ al, be, ga }: I) => eulerZYZ(al * DEG, be * DEG, ga * DEG);
+  const rowY = M0.at[1] - 2.5 * M0.dy, rowX = M0.at[0] + 1.5 * M0.dx;
+  probes.push(defineProbe<I, number>({
+    id: 'rigid.euler-inverse/gamma-from-row', concept: 'rigid.euler-inverse', pattern: 'set-angle', prompt: 'Set γ from the third row.', difficulty: 3,
+    generate: (r) => ({ al: r.pick([0, 45, -60]), be: r.pick([45, 60, 90, 120]), ga: r.pick([30, -30, 60, -60, 120, -120, 150, -150]) }),
+    scene: (i) => scene2([-0.6, -2.7, 12.8, 2.7], txt([0.4, 0.85], 'R =', 'given', 20), ...mxEls(M0, R(i), 'given', 17),
+      txt([2.7, -0.8], 'ZYZ, sin β > 0', 'given', 15),
+      arr([C[0] - 2.5, C[1]], [C[0] + 2.6, C[1]], 'fixed', 'x', 1.4), arr([C[0], C[1] - 2.4], [C[0], C[1] + 2.5], 'fixed', 'y', 1.4), circ(C, RD, 'fixed', true),
+      txt([C[0] + 2.4, C[1] + 2.0], 'γ = ?', 'accent', 20)),
+    widget: () => ({ k: 'angle', center: C, radius: RD, start: 0.2 }),
+    truth: ({ ga }) => wrap(ga * DEG),
+    reveal: (i) => {
+      const Rm = R(i), sb = Math.sin(i.be * DEG);
+      const tip: V2 = [C[0] - (Rm[2]![0]! / sb) * RD, C[1] + (Rm[2]![1]! / sb) * RD];
+      return [truthArrow(C, pol(RD, i.ga * DEG, C), `γ = ${i.ga}°`), { k: 'point', at: tip, role: 'truth', size: 5 },
+        seg(C, [tip[0], C[1]], 'truth', 2.5), seg([tip[0], C[1]], tip, 'truth', 2, true), txt([tip[0], C[1] + (tip[1] > C[1] ? -0.35 : 0.35)], '−R₃₁', 'truth', 13),
+        truthText([2.7, 2.4], 'γ = atan2(R₃₂, −R₃₁)', 15)];
+    },
+    hints: (i) => {
+      const Rm = R(i), a = -Rm[2]![0]!, b = Rm[2]![1]!, sb = Math.sin(i.be * DEG), q = Math.floor(Math.atan2(b, a) / (PI / 2)) * (PI / 2);
+      return [
+        [box([rowX, rowY], 3 * M0.dx + 0.2, M0.dy + 0.1)],
+        [note([2.7, -1.5], 'R₃₁ = −sin β cos γ', 15), note([2.7, -2.1], 'R₃₂ = sin β sin γ', 15)],
+        [{ k: 'arc', c: C, r: RD * 0.5, a0: q, a1: q + PI / 2, role: 'hint', wedge: true },
+          note([C[0] - 1.6, C[1] - 2.35], `${a > 0 ? '−R₃₁ > 0' : '−R₃₁ < 0'}, ${b > 0 ? 'R₃₂ > 0' : 'R₃₂ < 0'}`, 14)],
+        [seg([C[0], C[1] - 0.12], [C[0] + (a / sb) * RD, C[1] - 0.12], 'hint', 4), mark([C[0] + (a / sb) * RD, C[1] - 0.12]), note([C[0] + (a / sb) * RD, C[1] - 0.5], '−R₃₁/sin β', 13)],
+      ];
+    },
+    misconceptions: [{
+      test: (p, i) => { const Rm = R(i), w = Math.atan2(Rm[2]![1]!, Rm[2]![0]!); return angleDiff(p, w) < 8 * DEG && angleDiff(w, i.ga * DEG) > 16 * DEG; },
+      hint: () => [note([6.0, 2.4], 'R₃₁ carries a minus', 15)],
+    }],
+  }));
+}
+{
   type I = { x: number; y: number };
   const S = 0.75, C: V2 = [0, 0];
   probes.push(defineProbe<I, number>({
@@ -1526,12 +1825,13 @@ const fixedR = (s: Seq2) => mul(rAx(s.b, s.be), rAx(s.a, s.al));
       txt([C[0] - 0.9, C[1] + 0.3], 'β from z', 'given', 14), txt([11.3, 1.9], 'β = ?', 'accent', 20)); },
     widget: () => ({ k: 'value', min: 0, max: 180, step: 15, start: 0, display: 'slider' }),
     truth: ({ be }) => be,
+    live: (_i, p) => [arr(C, pol(RD * 0.92, PI / 2 - p * DEG, C), 'pred', `${p}°`, 2.5)],
     reveal: ({ be }) => [truthArrow(C, pol(RD, PI / 2 - be * DEG, C), `β = ${be}°`)],
-    hints: (i) => { const c = col(i); return [
+    hints: (i) => { const c = col(i), sb = Math.hypot(c[0], c[1]), h = C[1] + c[2] * RD; return [
       [box([2.25, 0.9 - 0.62 * 2.5], 1.5, 0.7)],
-      [note([5.3, -0.8], 'R₃₃ = cos β', 17)],
-      [note([5.3, -1.5], c[2] < -0.01 ? 'R₃₃ < 0: β > 90°' : c[2] > 0.01 ? 'R₃₃ > 0: β < 90°' : 'R₃₃ = 0: β = 90°', 16)],
-      [note([5.3, -2.2], `sin β = ${n(rnd(Math.hypot(c[0], c[1])))}`, 16)],
+      [seg([C[0] - 0.3, h], [C[0] + RD + 0.3, h], 'hint', 2, true), note([C[0] - 1.05, h], 'height R₃₃', 13)],
+      [note([5.3, -1.0], c[2] < -0.01 ? 'R₃₃ < 0: β > 90°' : c[2] > 0.01 ? 'R₃₃ > 0: β < 90°' : 'R₃₃ = 0: β = 90°', 16)],
+      [mark([C[0] + sb * RD, h]), seg([C[0] + sb * RD, h], [C[0] + sb * RD, C[1]], 'hint', 1.6, true), note([5.3, -1.8], `sin β = ${n(rnd(sb))}`, 16)],
     ]; },
     misconceptions: [{ test: (p, { be }) => be !== 90 && p === 180 - be, hint: () => [note([8.6, 2.3], 'sign of R₃₃ decides', 15)] }],
   }));
@@ -1650,13 +1950,13 @@ const side2 = (c: V2, th: number, s: number, role: Role = 'given'): El2[] => {
     hints: (i) => {
       const R1 = rAx('z', i.ps), R2 = mul(R1, rAx('y', i.th));
       return [
-        [tagL(V, 0, 'yaw → pitch → roll')],
-        [...plane3(R1, 'hint', 0.45, [0.4, -2.3, 0.5]), t3([0.4, -2.3, 1.25], 'after yaw', 'hint')],
+        [tagL(V, 0, 'yaw → pitch → roll'), tagL(V, 1, 'buttons: fixed axes')],
+        [...plane3(R1, 'hint', 0.45, [0.4, -2.3, 0.5]), t3([0.4, -2.3, 1.25], 'after yaw', 'hint'), tagL(V, 2, 'fixed: reverse order')],
         [...plane3(R2, 'hint', 0.45, [0.4, 2.3, 0.5]), t3([0.4, 2.3, 1.25], 'after pitch', 'hint')],
-        [line3(colsOf(R2)[0], 'hint', 3.6), tagL(V, 3, 'roll about nose')],
+        [line3(colsOf(R2)[0], 'hint', 3.6), tagL(V, 3, 'roll about nose'), tagL(V, 4, 'press φ, θ, then ψ')],
       ];
     },
-    misconceptions: [{ test: (p, i) => isFrameClose(p, mul(mul(rAx('x', i.ph), rAx('y', i.th)), rAx('z', i.ps))), hint: () => [tagL(V, 4, 'turns ride along')] }],
+    misconceptions: [{ test: (p, i) => isFrameClose(p, mul(mul(rAx('x', i.ph), rAx('y', i.th)), rAx('z', i.ps))), hint: () => [tagL(V, 5, 'fixed buttons: reverse order')] }],
   }));
 }
 {
@@ -1698,7 +1998,7 @@ const side2 = (c: V2, th: number, s: number, role: Role = 'given'): El2[] => {
       return { seq, mode, opts: options, answer };
     },
     scene: ({ seq, mode }) => scene3([floor3(3), ...axes3(I3, 1.25, undefined, ['x', 'y', 'z'], O3, 2), ...plane3(I3, 'fixed', 0.6),
-      ...seq.flatMap((a, k) => [...curl3(E[a], 1.45, 0.22, 'accent'), t3(sc3(E[a], 1.85), `${k + 1}`, 'accent')]),
+      ...seq.flatMap((a, k) => [...curl3(E[a], 1.45, 0.22, 'accent'), t3(sc3(E[a], 1.85), mode === 'moving' && k > 0 ? `${k + 1}: new ${a}` : `${k + 1}: ${a}`, 'accent')]),
       tagR(V, 0, mode === 'moving' ? 'about moving axes' : 'about fixed axes', 'accent'), tagR(V, 1, `${seq.join(' → ')}`)], V),
     widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => card2([-1.6, -0.9, 1.6, 0.9], txt([0, 0], o, 'given', 28))) }),
     truth: ({ answer }) => answer,
@@ -1774,9 +2074,59 @@ const side2 = (c: V2, th: number, s: number, role: Role = 'given'): El2[] => {
   }));
 }
 {
+  // At θ = ∓90° the nose lies on the yaw axis, so roll turns about the same line as yaw: only ψ ± φ matters.
+  type Tr = { ps: number; th: number; ph: number; kind: 'same' | 'sign' | 'tilt' | 'roll' };
+  type I = { ps0: number; th0: number; cards: Tr[] };
+  const V = cam({ distance: 5.6, target: [0, 0, 0.4] });
+  const Rz = (t: { ps: number; th: number; ph: number }) => eulerZYX(t.ps * DEG, t.th * DEG, t.ph * DEG);
+  const same = (t: Tr, i: { ps0: number; th0: number }) => rotErr(Rz(t), Rz({ ps: i.ps0, th: i.th0, ph: 0 })) < 1;
+  const dial = (c: V2, a: number, role: Role, name: string): El2[] => [circ(c, 0.5, 'fixed', true), pt(c, 'given', undefined, 3), seg(c, [c[0] + 0.62, c[1]], 'fixed', 1),
+    ...(Math.abs(a) > 1e-9 ? curl(c, 0.42, 0, a * DEG, role) : []), txt([c[0], c[1] - 0.82], name, 'fixed', 12)];
+  const card = (t: Tr): Scene2 => card2([-1.7, -1.35, 1.7, 1.35], txt([0, 1.05], `(${n(t.ps)}°, ${n(t.th)}°, ${n(t.ph)}°)`, 'given', 15),
+    ...dial([-0.8, -0.05], t.ps, 'given', 'yaw ψ'), ...dial([0.8, -0.05], t.ph, 'accent', 'roll φ'));
+  probes.push(defineProbe<I, number[]>({
+    id: 'rigid.gimbal-singularity/same-pose', concept: 'rigid.gimbal-singularity', pattern: 'pick-picture', prompt: 'Pick every triple giving this same pose.', difficulty: 4,
+    generate: (r) => {
+      for (;;) {
+        const th0 = r.pick([-90, 90]), ps0 = r.pick([30, 60, 90, -45, 120]), s = th0 < 0 ? 1 : -1;   // −90°: ψ + φ = ψ0;  +90°: ψ − φ = ψ0
+        const phs = r.shuffle([30, 45, 60, 90, -30, -45, -60]);
+        const nGood = r.int(1, 2), cards: Tr[] = phs.slice(0, nGood).map((ph) => ({ ps: ps0 - s * ph, th: th0, ph, kind: 'same' }));
+        const bad: Tr[] = r.shuffle([
+          { ps: ps0 + s * phs[2]!, th: th0, ph: phs[2]!, kind: 'sign' },
+          { ps: ps0 - s * phs[3]!, th: th0 + (th0 < 0 ? 15 : -15), ph: phs[3]!, kind: 'tilt' },
+          { ps: ps0, th: th0, ph: phs[4]!, kind: 'roll' },
+        ]);
+        const all = r.shuffle([...cards, ...bad.slice(0, 4 - nGood)]);
+        if (all.every((c) => Math.abs(c.ps) <= 180) && all.filter((c) => same(c, { ps0, th0 })).length === nGood) return { ps0, th0, cards: all };
+      }
+    },
+    scene: ({ ps0, th0 }) => { const R0 = Rz({ ps: ps0, th: th0, ph: 0 }); return scene3([floor3(3), line3([0, 0, 1], 'fixed', 4.2), t3([0.15, 0.1, 2.05], 'yaw axis', 'fixed'),
+      ...plane3(R0, 'given', 0.85), tagR(V, 0, `ψ = ${n(ps0)}°  θ = ${n(th0)}°  φ = 0`, 'accent'), tagR(V, 1, 'R_z(ψ) R_y(θ) R_x(φ)'), tagR(V, 2, 'same pose?')], V); },
+    widget: ({ cards }) => ({ k: 'pick', options: cards.map(card) }),
+    truth: (i) => i.cards.map((c, k) => (same(c, i) ? k : -1)).filter((k) => k >= 0),
+    reveal: ({ ps0, th0 }) => [...plane3(Rz({ ps: ps0, th: th0, ph: 0 }), 'truth', 0.85), tagR(V, 3, th0 < 0 ? 'only ψ + φ counts' : 'only ψ − φ counts', 'truth')],
+    hints: (i) => { const nose = colsOf(Rz({ ps: i.ps0, th: i.th0, ph: 0 }))[0]; return [
+      [ring3(sc3(nose, 1.1), 0.22), tagL(V, 0, 'nose ∥ yaw axis')],
+      [...curl3(nose, 1.35, 0.3, 'hint'), tagL(V, 1, 'roll spins about z')],
+      [tagL(V, 2, i.th0 < 0 ? 'θ = −90°: ψ + φ' : 'θ = 90°: ψ − φ')],
+      [tagL(V, 3, `${i.th0 < 0 ? 'ψ + φ' : 'ψ − φ'} = ${n(i.ps0)}°?`)],
+    ]; },
+    misconceptions: [
+      { test: (p, { cards }) => p.some((k) => cards[k]!.kind === 'sign'), hint: ({ th0 }) => [tagL(V, 4, th0 < 0 ? 'nose up: angles add' : 'nose down: angles subtract')] },
+      { test: (p, { cards }) => p.some((k) => cards[k]!.kind === 'tilt'), hint: () => [tagL(V, 4, 'only ±90° locks')] },
+      { test: (p, { cards }) => p.some((k) => cards[k]!.kind === 'roll'), hint: () => [tagL(V, 4, 'roll also turns heading')] },
+    ],
+  }));
+}
+{
   type I = { ep: number };
   const N = 25;
   const yaw = (ep: number, x: number) => Math.atan2(Math.sin(ep * DEG) * Math.sin(x * 15 * DEG), Math.cos(x * 15 * DEG)) / DEG / 30;
+  // Top view of the nose's shadow on the floor (cos θ, sin ε sin θ): it shrinks and swings sideways as θ → −90°.
+  const IC: V2 = [2.5, -2.2];
+  const shadows = (ep: number): El2[] => [seg([IC[0] - 0.3, IC[1]], [IC[0] + 1.6, IC[1]], 'hint', 1, true), txt([IC[0] + 2.9, IC[1] + 0.2], 'nose heading', 'hint', 12), txt([IC[0] + 2.9, IC[1] - 0.15], '(top view)', 'hint', 12),
+    ...[-30, -60, -84].flatMap((th): El2[] => { const h = Math.atan2(Math.sin(ep * DEG) * Math.sin(th * DEG), Math.cos(th * DEG)), tip = pol(1.0, h, IC);
+      return [arr(IC, tip, 'hint', undefined, 2), txt(pol(1.32, h, IC), `${th}°`, 'hint', 11)]; })];
   probes.push(defineProbe<I, number[]>({
     id: 'rigid.gimbal-singularity/yaw-blowup', concept: 'rigid.gimbal-singularity', pattern: 'sketch-curve', prompt: 'Sketch the yaw as pitch nears −90°.', difficulty: 4,
     generate: (r) => ({ ep: r.pick([10, 20, -10, -20]) }),
@@ -1789,14 +2139,22 @@ const side2 = (c: V2, th: number, s: number, role: Role = 'given'): El2[] => {
       txt([4.3, 0.8], 'R₂₁ = sin ε sin θ', 'given', 15), txt([4.3, 0.1], 'R₁₁ = cos θ', 'given', 15)),
     widget: () => ({ k: 'sketch', from: -6, to: 0, samples: N, yMin: -3.3, yMax: 3.3 }),
     truth: ({ ep }) => samples(-6, 0, N, (x) => yaw(ep, x)),
+    // the shape matters: the end must reach ±90° AND the middle must stay small (a straight ramp is wrong)
+    judge: (p, { ep }) => {
+      const t = samples(-6, 0, N, (x) => yaw(ep, x)), e = rms(p, t);
+      return { ok: e <= 0.12 * 6.6 && Math.abs(p[0]! - t[0]!) <= 0.6 && Math.abs(p[12]! - t[12]!) <= 0.5, err: e };
+    },
     reveal: ({ ep }) => [{ k: 'curve', f: (x) => yaw(ep, x), from: -6, to: 0, role: 'truth', width: 3 }, truthText([4.3, -1.2], 'huge yaw swing', 18)],
     hints: ({ ep }) => [
       [box([4.3, 0.45], 4.2, 1.5)],
       [note([4.3, -0.7], 'cos θ → 0 at −90°', 15)],
-      [mark([-6, yaw(ep, -6)], 'θ = −90°'), mark([0, 0], 'θ = 0')],
+      [mark([-6, yaw(ep, -6)], 'θ = −90°'), mark([0, 0], 'θ = 0'), ...shadows(ep)],
       [{ k: 'curve', f: (x) => yaw(ep, x), from: -3, to: 0, role: 'hint', width: 3 }],
     ],
-    misconceptions: [{ test: (p) => rms(p, samples(-6, 0, N, () => 0)) < 0.5, hint: () => [note([4.3, -1.9], 'not flat near −90°', 15)] }],
+    misconceptions: [
+      { test: (p) => rms(p, samples(-6, 0, N, () => 0)) < 0.5, hint: () => [note([4.3, 3.3], 'not flat near −90°', 15)] },
+      { test: (p, { ep }) => rms(p, samples(-6, 0, N, (x) => (yaw(ep, -6) * x) / -6)) < 0.5, hint: () => [note([4.3, 3.3], 'small until nose vertical', 15)] },
+    ],
   }));
 }
 
@@ -2148,6 +2506,56 @@ const vecPart = ({ q0, qv, p0, pv }: QP, sw = false): V3 => sw ? add3(add3(sc3(q
       [mark([4, f(part, 4)], `θ = 2π: ${part === 'q0' ? '−1' : '0'}`)],
     ],
     misconceptions: [{ test: (p, { part }) => rms(p, samples(0, 8, N, (x) => K * (part === 'q0' ? Math.cos(x * S) : Math.sin(x * S)))) < 0.6, hint: () => [note([11.0, -2.3], 'θ/2, not θ', 15)] }],
+  }));
+}
+{
+  // Unit quaternions form a group: products and conjugates of unit ones stay unit; sums and multiples do not.
+  type Op = { lab: string; f: (q: Quat, p: Quat) => Quat; prod: boolean };
+  type I = { a: number; b: number; ops: number[] };
+  const C: V2 = [3.1, 0], K = 2.5;
+  const qmap = (q: Quat, f: (x: number, k: number) => number): Quat => [f(q[0], 0), f(q[1], 1), f(q[2], 2), f(q[3], 3)];
+  const OPS: Op[] = [
+    { lab: 'Q · P', f: (q, p) => qmul(q, p), prod: true }, { lab: 'P · Q', f: (q, p) => qmul(p, q), prod: true }, { lab: 'Q*', f: (q) => qconj(q), prod: true },
+    { lab: 'Q · Q', f: (q) => qmul(q, q), prod: true }, { lab: 'Q* · P', f: (q, p) => qmul(qconj(q), p), prod: true }, { lab: '−Q', f: (q) => qmap(q, (x) => -x), prod: true },
+    { lab: 'Q + P', f: (q, p) => qmap(q, (x, k) => x + p[k]!), prod: false }, { lab: '½Q', f: (q) => qmap(q, (x) => x / 2), prod: false },
+    { lab: 'Q − P', f: (q, p) => qmap(q, (x, k) => x - p[k]!), prod: false }, { lab: '½(Q + P)', f: (q, p) => qmap(q, (x, k) => (x + p[k]!) / 2), prod: false },
+  ];
+  const Qz = (d: number): Quat => qFromAxisAngle([0, 0, 1], d * DEG);
+  const val = (i: I, k: number) => OPS[k]!.f(Qz(i.a), Qz(i.b));
+  const isUnit = (q: Quat) => Math.abs(Math.hypot(...q) - 1) < 0.02;
+  const at = (q: Quat): V2 => [C[0] + K * q[0], C[1] + K * q[3]];
+  probes.push(defineProbe<I, number[]>({
+    id: 'rigid.unit-quaternion/group', concept: 'rigid.unit-quaternion', pattern: 'pick-picture', prompt: 'Pick every result that is a unit quaternion.', difficulty: 3,
+    generate: (r) => {
+      for (;;) {
+        const a = r.pick([60, 90, 120, 180, -90, -120]), b = r.pick([60, 90, 150, -60, -90, -150]);
+        if (a === b) continue;
+        const i = { a, b, ops: r.shuffle(OPS.map((_, k) => k)).slice(0, 5) };
+        const unit = i.ops.map((k) => isUnit(val(i, k)));
+        if (i.ops.some((k, j) => !OPS[k]!.prod && unit[j])) continue;       // no sum that happens to land on the circle
+        if (i.ops.every((k) => Math.hypot(...val(i, k)) <= 1.2) && unit.some(Boolean) && unit.some((u) => !u)) return i;
+      }
+    },
+    scene: (i) => scene2([-5.0, -3.2, 6.6, 3.2], ...slice2(C, K, 'q₃'),
+      pt(at(Qz(i.a)), 'given', 'Q', 7), pt(at(Qz(i.b)), 'accent', 'P', 7),
+      txt([-2.5, 1.9], 'Q, P: unit', 'given', 18), txt([-2.5, 1.1], `Q: ${n(i.a)}° about z`, 'given', 14), txt([-2.5, 0.5], `P: ${n(i.b)}° about z`, 'accent', 14),
+      txt([-2.5, -0.4], '‖·‖ = 1 ?', 'accent', 20)),
+    widget: ({ ops }) => ({ k: 'pick', options: ops.map((k) => card2([-1.6, -0.9, 1.6, 0.9], txt([0, 0], OPS[k]!.lab, 'given', 26))) }),
+    truth: (i) => i.ops.map((k, j) => (isUnit(val(i, k)) ? j : -1)).filter((j) => j >= 0),
+    reveal: (i) => i.ops.map((k) => ({ k: 'point', at: at(val(i, k)), role: 'truth', size: 6, label: OPS[k]!.lab }) as El2),
+    hints: (i) => {
+      const s = val(i, 9);
+      return [
+        [{ k: 'circle', c: C, r: K, role: 'hint' }, note([-2.5, -1.1], 'circle: length 1', 14)],
+        [note([-2.5, -1.7], '‖Q·P‖ = ‖Q‖ ‖P‖', 14)],
+        [note([-2.5, -2.3], '‖Q*‖ = ‖Q‖', 14)],
+        [mark(at(s), '½(Q + P)'), seg(at(Qz(i.a)), at(Qz(i.b)), 'hint', 1.5, true)],
+      ];
+    },
+    misconceptions: [
+      { test: (p, i) => p.some((j) => !OPS[i.ops[j]!]!.prod), hint: () => [note([-2.5, 2.75], 'sums change the length', 14)] },
+      { test: (p, i) => i.ops.some((k, j) => OPS[k]!.prod && !p.includes(j)), hint: () => [note([-2.5, 2.75], 'products keep length 1', 14)] },
+    ],
   }));
 }
 

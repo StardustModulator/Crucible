@@ -2156,20 +2156,20 @@ const hmB = defineProbe<HbI, V3>({
       return { a, b };
     }
   },
-  scene: ({ a, b }) => scene3([floor3(5), ...compass(), ar3(O3, a, 'accent', 'a', 3.5), ar3(O3, b, 'given', 'b', 3),
+  scene: ({ a, b }) => scene3([floor3(5), ...compass([0.8, 2.4, 0]), ar3(O3, a, 'accent', 'a', 3.5), ar3(O3, b, 'given', 'b', 3),
     t3(add3(TXT_AT, [0, 0, 0.95]), `a = ${fmtV(a)}`, 'accent'), t3(add3(TXT_AT, [0, 0, 0.65]), `b = ${fmtV(b)}`, 'given'),
     t3(add3(hbCell(1, 0), sc3(SCR_RIGHT, -0.75)), 'â b =', 'given'),
     ...mx3(hatOf(a), HB_M, 'accent'), ...mx3(b.map((x) => [x]), add3(HB_M, sc3(SCR_RIGHT, 3.7 * 0.42)), 'given')], VIEW3),
   widget: () => ({ k: 'point3', start: SIDE, snap: 0.05 }),
   truth: ({ a, b }) => P3(cross(a, b)),
   tolerance: 0.2,
-  reveal: ({ a, b }) => [ar3(O3, P3(cross(a, b)), 'truth', `â b = ${fmtV(cross(a, b))}`, 4), t3(add3(TXT_AT, [0, 0, -0.45]), 'â b = a × b', 'truth')],
+  reveal: ({ a, b }) => [ar3(O3, P3(cross(a, b)), 'truth', `â b = ${fmtV(cross(a, b))}`, 4), t3(add3(TXT_AT, [0, 0, -0.8]), 'â b = a × b', 'truth')],
   hints: ({ a, b }) => {
     const h = hatOf(a);
     return [
       [ring3(b, 0.2), ring3(hbCell(0, 1), 0.28)],
       [t3(add3(TXT_AT, [0, 0, 1.25]), 'row 1 · b = x', 'hint')],
-      [t3(add3(TXT_AT, [0, 0, -0.45]), `x: ${n(h[0]![1]!)}·${n(b[1])} + ${n(h[0]![2]!)}·${n(b[2])}`, 'hint')],
+      [t3(add3(TXT_AT, [0, 0, 1.55]), `x: ${n(h[0]![1]!)}·${n(b[1])} + ${n(h[0]![2]!)}·${n(b[2])}`, 'hint')],
       [path3(curl3(a, b, 0.7)), t3(sc3(add(a, b), 0.6), 'curl a → b', 'hint')],
     ];
   },
