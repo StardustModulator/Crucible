@@ -1323,11 +1323,11 @@ const okPick = defineProbe<OkI, number[]>({
     [note([0, 2.3], 'each column: length 1?', 15)],
     [note([0, -2.85], 'columns ⟂: dot 0?', 15)],
     // the sub-step: every column's squared length AND every pair's dot product (a skew matrix has unit
-    // columns, so lengths alone would wave it through); a non-zero dot is drawn in the accent colour
+    // columns, so lengths alone would wave it through); a failing line is drawn in the accent colour
     kinds.flatMap((k, j) => {
       const c = colsOf(okMat(k, Rs[j]!)), r2n = (x: number) => n(Math.round(x * 100) / 100 + 0);
       const dots = [dot(c[0]!, c[1]!), dot(c[0]!, c[2]!), dot(c[1]!, c[2]!)];
-      return [note([-5.4 + 3.6 * j, -1.2], `|cols|² ${c.map((v) => r2n(dot(v, v))).join(' ')}`, 13),
+      return [{ ...note([-5.4 + 3.6 * j, -1.2], `|cols|² ${c.map((v) => r2n(dot(v, v))).join(' ')}`, 13), role: c.some((v) => Math.abs(dot(v, v) - 1) > 1e-6) ? 'accent' : 'hint' } as El2,
         { ...note([-5.4 + 3.6 * j, -1.65], `dots ${dots.map(r2n).join(' ')}`, 13), role: dots.some((d) => Math.abs(d) > 1e-6) ? 'accent' : 'hint' } as El2];
     }),
   ],
@@ -1719,7 +1719,7 @@ const csDoor = defineProbe<{ k: CsDK }, number[]>({
   id: 'rigid.configuration-space/door-curve', concept: 'rigid.configuration-space', pattern: 'sketch-curve', prompt: 'Sketch the door angle θ over time.', difficulty: 2,
   generate: (r) => ({ k: r.pick<CsDK>(['steady', 'slows', 'swing', 'late']) }),
   scene: ({ k }) => scene2([-9.5, -3.2, 10.5, 3.8],
-    dot2(HINGE, 'given', 'hinge', 6), seg(HINGE, add2(HINGE, [5.5, 0]), 'fixed', true, 1.2),
+    dot2(HINGE, 'given', undefined, 6), txt(add2(HINGE, [-0.2, -0.45]), 'hinge', 'given', 14), seg(HINGE, add2(HINGE, [5.5, 0]), 'fixed', true, 1.2),
     ...[0, 0.25, 0.5, 0.75, 1].flatMap((t): El2[] => {
       const th = csTheta(k, t), tip = add2(HINGE, sc2(dir2(th), 4.2));
       const same = [0, 0.25, 0.5, 0.75, 1].filter((u) => Math.abs(csTheta(k, u) - th) < 1);

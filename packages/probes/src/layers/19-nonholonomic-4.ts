@@ -5,7 +5,7 @@
 // Pictures: given rates / brackets / inputs are violet (accent); the learner's guess is red.
 import {
   defineProbe, scene2, scene3, ring, nudge, note, box, mark, ring3, nudge3, note3,
-  truthPoint, truthArrow, truthText, n, DEG,
+  truthPoint, truthArrow, truthText, n, DEG, v3,
   type El2, type El3, type V2, type V3, type Role, type Scene2, type ProbeDef, type Rng,
 } from '../kit.ts';
 import { clamp, cross, normalize, dot, norm, homog, rotZ, rotX, rotY, mul, type Mat } from '@crucible/math';
@@ -209,8 +209,9 @@ P.push(defineProbe<GlI, number>({
   id: 'nonholonomic.growth-vector/last-entry', concept: 'nonholonomic.growth-vector', pattern: 'set-value', prompt: 'Completely nonholonomic. Set the last rank.', difficulty: 2,
   generate: (r) => {
     for (let tries = 0; tries < 40; tries++) {
-      const m = r.pick([2, 3]), K = r.int(3, 4), sig = [m];
-      for (let k = 1; k < K; k++) sig.push(k === K - 1 ? r.pick([1, 2, 2, 3]) : r.pick([1, 1, 2]));
+      // σₖ can never pass the number of new brackets of length k (m = 2: 1, 2, 3; m = 3: kept ≤ 3).
+      const m = r.pick([2, 3]), K = r.int(3, 4), sig = [m], cap = m === 2 ? [2, 1, 2, 3] : [3, 3, 3, 3];
+      for (let k = 1; k < K; k++) sig.push(k === K - 1 ? r.int(Math.min(2, cap[k]!), cap[k]!) : r.int(1, cap[k]!));
       const nn = sum(sig);
       if (nn > 9 || nn < 5) continue;
       return { n: nn, sig };
@@ -508,6 +509,49 @@ P.push(defineProbe<HpI, number>({
   ],
 }));
 
+// States (ψ, ℓ, θ): g₁ = (1, 0, −a(ℓ)) swings the leg, g₂ = (0, 1, 0) extends it, [g₁, g₂] = −∂g₁/∂ℓ = (0, 0, a′(ℓ))
+// points straight along θ, out of the plane of g₁, g₂: r = (2, 3), κ = 2.
+interface HsI { l: number; ask: 'r1' | 'r2' }
+const hsG1 = (l: number): V3 => [1.5, 0, cl(-1.5 * hopA(l))];
+const HS_G2: V3 = [0, 1.5, 0], HS_B: V3 = [0, 0, 1.4];
+P.push(defineProbe<HsI, number>({
+  id: 'nonholonomic.hopper-growth/span', concept: 'nonholonomic.hopper-growth', pattern: 'count', prompt: 'How many independent directions here?', difficulty: 2,
+  promptFor: ({ ask }) => (ask === 'r1' ? 'Inputs only: how many independent directions?' : 'Inputs plus bracket: how many independent directions?'),
+  generate: (r) => ({ l: r.pick([0.5, 1, 1.5]), ask: r.pick(['r1', 'r2', 'r2'] as const) }),
+  scene: ({ l }) => scene3([
+    { k: 'arrow3', from: [0, 0, 0], to: [2.3, 0, 0], role: 'fixed', width: 1.5, label: 'ψ' },
+    { k: 'arrow3', from: [0, 0, 0], to: [0, 2.3, 0], role: 'fixed', width: 1.5, label: 'ℓ' },
+    { k: 'arrow3', from: [0, 0, 0], to: [0, 0, 2.3], role: 'fixed', width: 1.5, label: 'θ' },
+    { k: 'arrow3', from: [0, 0, 0], to: hsG1(l), role: 'accent', width: 3.5, label: 'g₁ swing' },
+    { k: 'arrow3', from: [0, 0, 0], to: HS_G2, role: 'accent', width: 3.5, label: 'g₂ extend' },
+    { k: 'arrow3', from: [0, 0, 0], to: HS_B, role: 'given', width: 3.5, label: '[g₁, g₂]' },
+    { k: 'text3', at: [0, 0, -1.6], text: `leg ℓ = ${n(l)}`, role: 'given', size: 15 },
+    { k: 'text3', at: [0, 0, -2.0], text: 'q = (ψ, ℓ, θ)', role: 'fixed', size: 14 },
+  ], { distance: 7.5, target: [0.4, 0.4, 0], yaw: 0.75, pitch: 0.4 }),
+  widget: () => ({ k: 'count', max: 6, start: 0 }),
+  truth: ({ ask }) => (ask === 'r1' ? 2 : 3),
+  reveal: ({ l, ask }) => [
+    { k: 'plane3', point: [0, 0, 0], normal: v3(normalize([hopA(l), 0, 1])), size: 2.6, role: 'truth', opacity: 0.25 },
+    { k: 'text3', at: [0, 0, 2.9], text: ask === 'r1' ? 'r₁ = 2: a plane' : 'r = (2, 3), κ = 2', role: 'truth', size: 17 },
+  ],
+  hints: ({ l, ask }) => ask === 'r1' ? [
+    [ring3(hsG1(l), 0.3), ring3(HS_G2, 0.3)],
+    [note3([0, 0, -2.4], 'level 1: inputs only')],
+    [note3([0, 0, 2.9], 'not the bracket')],
+    [{ k: 'plane3', point: [0, 0, 0], normal: v3(normalize([hopA(l), 0, 1])), size: 2.6, role: 'hint', opacity: 0.2 }],
+  ] : [
+    [ring3([0, 0, 0], 0.35)],
+    [note3([0, 0, -2.4], 'g₁, g₂ make a plane')],
+    [{ k: 'plane3', point: [0, 0, 0], normal: v3(normalize([hopA(l), 0, 1])), size: 2.6, role: 'hint', opacity: 0.2 }],
+    [ring3(HS_B, 0.3), note3([0, 0, 2.9], 'bracket leaves it?')],
+  ],
+  misconceptions: [
+    { test: (p, { ask }) => ask === 'r2' && p === 2, hint: () => [note3([0, 0, 3.3], 'θ is off the plane')] },
+    { test: (p, { ask }) => ask === 'r2' && p > 3, hint: () => [note3([0, 0, 3.3], 'only 3 states')] },
+    { test: (p, { ask }) => ask === 'r1' && p === 3, hint: () => [note3([0, 0, 3.3], 'brackets are level 2')] },
+  ],
+}));
+
 // ═════════════ nonholonomic.space-robot-growth ═════════════
 // Two arms hinged on opposite sides of a floating body. Toy coupling θ̇ = −(c + k cos(ψ₁ − ψ₂))(ψ̇₁ + ψ̇₂):
 // the bracket only moves θ and is ∝ sin(ψ₁ − ψ₂), so it vanishes when ψ₁ = ψ₂.
@@ -604,6 +648,53 @@ P.push(defineProbe<SwI, number>({
   ],
 }));
 
+// Rank of Δ², Δ³ at a pose. [g₁, g₂] = 2k sin(ψ₁ − ψ₂) ∂θ vanishes when ψ₁ = ψ₂ (irregular there), but
+// [g₁, [g₁, g₂]] = 2k cos(ψ₁ − ψ₂) ∂θ does not: rank 3 with level 3 everywhere, so still controllable.
+interface SkI { p1: number; p2: number; ask: 2 | 3 }
+const SK_S: Stair = { o: [3.4, -2.5], c: 0.45, gap: 1.2 };
+const skRank = ({ p1, p2, ask }: SkI) => (ask === 3 || p1 !== p2 ? 3 : 2);
+P.push(defineProbe<SkI, number>({
+  id: 'nonholonomic.space-robot-growth/rank-at-pose', concept: 'nonholonomic.space-robot-growth', pattern: 'count', prompt: 'What is the rank at this pose?', difficulty: 3,
+  promptFor: ({ ask }) => (ask === 2 ? 'Rank up to level 2 at this pose?' : 'Rank up to level 3 at this pose?'),
+  generate: (r) => {
+    const eq = r() < 0.6, [p1, p2] = eq ? r.pick<[number, number]>([[0, 0], [30, 30], [-30, -30]]) : r.pick<[number, number]>([[30, -30], [0, 45], [-45, 20], [60, 0]]);
+    return { p1, p2, ask: eq ? r.pick<2 | 3>([2, 2, 3]) : r.pick<2 | 3>([2, 3]) };
+  },
+  scene: (i) => scene2([-4.6, -3.4, 8.6, 3.2],
+    ...robotEls([-1.8, 0.4], 0, i.p1 * D, i.p2 * D, 'given', 1.1, true),
+    txt([-1.8, -1.6], `ψ₁ = ${angTxt(i.p1)}, ψ₂ = ${angTxt(i.p2)}`, 'given', 16),
+    txt([4.6, 2.7], 'q = (ψ₁, ψ₂, θ)', 'given', 16),
+    txt([4.6, 2.0], '[g₁, g₂] ∝ sin(ψ₁ − ψ₂) ∂_θ', 'accent', 15),
+    txt([4.6, 1.3], '[g₁, [g₁, g₂]] ∝ cos(ψ₁ − ψ₂) ∂_θ', 'accent', 15),
+    txt([4.6, 0.6], 'g₁, g₂: arms (+ θ)', 'fixed', 13),
+    ...stairAxis(SK_S, 3), ...barCells(SK_S, 0, 2), txt(addP(barTop(SK_S, 0, 2), [0, 0.3]), '2', 'given', 14),
+    seg([SK_S.o[0] - 0.6, SK_S.o[1] + 3 * SK_S.c], [barX(SK_S, 2) + 0.6, SK_S.o[1] + 3 * SK_S.c], 'fixed', 1.2, true),
+    txt([barX(SK_S, 2) + 1.0, SK_S.o[1] + 3 * SK_S.c], 'n = 3', 'fixed', 12),
+    txt(addP(barTop(SK_S, i.ask - 1, 3), [0, 0.4]), '?', 'ghost', 22)),
+  widget: () => ({ k: 'count', max: 6, start: 0 }),
+  truth: skRank,
+  reveal: (i) => {
+    const eq = i.p1 === i.p2, h = [2, eq ? 2 : 3, 3];
+    return [...h.slice(0, i.ask).flatMap((hh, k) => [...barCells(SK_S, k, hh, 'truth', 0, false)]),
+      truthText([4.6, -0.2], i.ask === 2 && eq ? 'irregular here' : i.ask === 3 ? 'controllable' : 'regular here', 17)];
+  },
+  hints: (i) => {
+    const d = i.p1 - i.p2, v = i.ask === 2 ? Math.sin(d * D) : Math.cos(d * D);
+    return [
+      [box([4.6, 1.65], 5.6, 1.5)],
+      [note([-1.8, -2.2], `ψ₁ − ψ₂ = ${angTxt(d)}`, 14)],
+      [note([4.6, -0.8], 'between 2 and 3', 14)],
+      [note([4.6, -1.35], `${i.ask === 2 ? 'sin' : 'cos'}(${angTxt(d)}) = ${n(v)}`, 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => i.ask === 2 && i.p1 === i.p2 && p === 3, hint: () => [note([1.5, 3.0], 'sin 0 = 0: nothing new', 14)] },
+    { test: (p, i) => i.ask === 2 && i.p1 !== i.p2 && p === 2, hint: () => [note([1.5, 3.0], 'sin ≠ 0 here: new', 14)] },
+    { test: (p, i) => i.ask === 3 && p === 2, hint: () => [note([1.5, 3.0], 'cos part is never 0', 14)] },
+    { test: (p) => p > 3, hint: () => [note([1.5, 3.0], 'only 3 states', 14)] },
+  ],
+}));
+
 // ═════════════ nonholonomic.disk-growth ═════════════
 // g_roll = (cos θ, sin θ, 0, 1), g_turn = (0, 0, 1, 0): [g_roll, g_turn] = (sin θ, −cos θ, 0, 0), a sideways slide.
 const diskEls = (c: V2, th: number, role: Role = 'given', s = 1): El2[] => [
@@ -656,29 +747,61 @@ P.push(defineProbe<DrI, number>({
   id: 'nonholonomic.disk-growth/rank-table', concept: 'nonholonomic.disk-growth', pattern: 'count', prompt: 'How many independent rows up to this level?', difficulty: 3,
   promptFor: ({ k }) => `Rank of all rows up to level ${k}?`,
   generate: (r) => ({ th: r.pick([0, 90, 180, 270]), k: r.pick([2, 3, 3]) }),
-  scene: ({ th }) => scene2([-4.6, -3.4, 8.4, 3.4],
+  scene: ({ th }) => scene2([-4.6, -3.4, 9.6, 3.4],
     ...['x', 'y', 'θ', 'φ'].map((h, c) => txt([DR_X(c), 2.85], h, 'fixed', 18)),
     ...drRows(th).flatMap((row, j): El2[] => [
       txt([-1.4, DR_Y(j)], DR_ROWS[j]!, j < 2 ? 'given' : 'accent', 17), txt([-4.1, DR_Y(j)], `level ${DR_LV[j]}`, 'fixed', 13),
-      ...row.map((v, c) => txt([DR_X(c), DR_Y(j)], numTxt(v), 'given', 19)),
+      ...row.map((v, c) => txt([DR_X(c), DR_Y(j)], j < 3 ? numTxt(v) : '?', j < 3 ? 'given' : 'ghost', 19)),
     ]),
     seg([1.6, 2.5], [1.6, -1.95], 'fixed', 1), seg([-4.5, 0.55], [7.6, 0.55], 'fixed', 0.8, true), seg([-4.5, -0.35], [7.6, -0.35], 'fixed', 0.8, true),
     txt([4.4, -2.7], `heading θ = ${th}°`, 'fixed', 14)),
   widget: () => ({ k: 'count', max: 6, start: 0 }),
   truth: ({ k }) => (k === 1 ? 2 : k === 2 ? 3 : 4),
-  reveal: ({ k }) => [truthText([-1.4, -2.7], `r${sub(k)} = ${k === 1 ? 2 : k === 2 ? 3 : 4}`, 22), ...(k === 3 ? [truthText([DR_X(4) - 0.4, DR_Y(4)], '= 0', 16)] : [])],
+  reveal: ({ th, k }) => [truthText([-1.4, -2.7], `r${sub(k)} = ${k === 1 ? 2 : k === 2 ? 3 : 4}`, 22),
+    ...drRows(th).slice(3).map((row, jj) => truthText([DR_X(4) + 0.6, DR_Y(jj + 3)], `= ${tuple(row.map(numTxt))}`, 16))],
   hints: ({ k }) => {
     const last = DR_LV.lastIndexOf(k);
     return [
       [box([1.6, (DR_Y(0) + DR_Y(last)) / 2], 12.4, DR_Y(0) - DR_Y(last) + 0.8)],
       [note([4.4, -3.15], 'count new directions', 14)],
       [note([-1.4, -3.15], `at most ${Math.min(4, last + 1)}`, 14)],
-      k === 3 ? [ring([DR_X(1.5), DR_Y(4)], 0.6), note([DR_X(4) - 0.4, DR_Y(4)], 'zero row', 13)] : [ring([DR_X(0.5), DR_Y(2)], 0.6), note([DR_X(4) - 0.2, DR_Y(2)], 'new: sideways', 13)],
+      k === 3 ? [box([DR_X(1.5), DR_Y(3)], 5.6, 0.7), note([DR_X(4) + 0.4, DR_Y(3)], '∂(row 3)/∂θ', 13), note([DR_X(4) + 0.4, DR_Y(4)], 'roll: no θ̇ → 0', 13)]
+        : [box([DR_X(1.5), DR_Y(2)], 5.6, 0.7), note([DR_X(4) + 0.4, DR_Y(2)], 'new: sideways', 13)],
     ];
   },
   misconceptions: [
     { test: (p, { k }) => k === 3 && p === 5, hint: () => [note([4.4, 3.3], 'a zero row adds nothing', 14)] },
     { test: (p, { k }) => k === 3 && p === 3, hint: () => [note([4.4, 3.3], 'row 4 has no φ: new', 14)] },
+  ],
+}));
+
+// Level 3: [g_turn, [g_roll, g_turn]] = ∂/∂θ (sin θ, −cos θ) = (cos θ, sin θ): back along the heading.
+const dhTruth = ({ th }: DdI): V2 => clP(mulP(u(th), 1.6));
+P.push(defineProbe<DdI, V2>({
+  id: 'nonholonomic.disk-growth/heading-bracket', concept: 'nonholonomic.disk-growth', pattern: 'place-vector', prompt: 'Draw the bracket of turn with v.', difficulty: 3,
+  generate: (r) => ({ th: r.pick([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]) }),
+  scene: (i) => scene2([-4.6, -3.6, 4.6, 3.6],
+    { k: 'grid', step: 1, role: 'fixed' },
+    ...diskEls([0, 0], i.th * D, 'given', 1.1),
+    seg([0, 0], mulP(u(i.th), 2.4), 'fixed', 1.2, true), txt(mulP(u(i.th), 2.85), 'θ', 'fixed', 15),
+    arr([0, 0], ddTruth(i), 'accent', 'v', 2.5),
+    txt([-2.6, 3.1], 'v = [g_roll, g_turn]', 'accent', 17), txt([2.6, 3.1], 'draw [g_turn, v]', 'given', 17)),
+  widget: ({ th }) => ({ k: 'vector', from: [0, 0], start: clP(mulP(u(th + 135), 1.5)), snap: 0.1 }),
+  truth: dhTruth,
+  judge: (p, i) => { const e = angGap(angOf(p), angOf(dhTruth(i))); return { ok: lenP(p) > 0.4 && lenP(p) < 3.4 && e <= 20 * D, err: e }; },
+  reveal: (i) => [truthArrow([0, 0], dhTruth(i), 'along θ'), truthText([2.6, -3.1], 'r = (2, 3, 4)', 18)],
+  hints: (i) => {
+    const v = ddTruth(i), v2 = clP(mulP(u(i.th - 90 + 30), 1.6)), dv = subP(v2, v), tip = addP(v, mulP(dv, 1.3 / lenP(dv)));
+    return [
+      [ring(mulP(v, 0.6), 0.6)],
+      [note([2.6, -2.3], '[g_turn, v] = ∂v/∂θ', 14)],
+      [arr([0, 0], v2, 'hint', 'θ + 30°', 2), note([-2.6, -3.1], 'v as θ grows', 14)],
+      [seg(v, v2, 'hint', 1.5, true), arr(v, tip, 'hint', 'change', 3)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => angGap(angOf(p), angOf(ddTruth(i))) < 25 * D || angGap(angOf(p), angOf(ddTruth(i)) + Math.PI) < 25 * D, hint: () => [note([0, -3.3], 'sideways was level 2', 14)] },
+    { test: (p, i) => angGap(angOf(p), angOf(dhTruth(i)) + Math.PI) < 25 * D, hint: () => [note([0, -3.3], 'v turns with θ', 14)] },
   ],
 }));
 
@@ -736,9 +859,46 @@ P.push(defineProbe<CbI, number>({
   ],
 }));
 
-// |[g₁, [g₁, g₂]]| = 1 / (l cos² φ): sideways slide rate blows up as φ → 90°.
+// [g₁, [g₁, g₂]] = (−sin θ, cos θ, 0, 0) / (l cos² φ): drive, then the heading turn [g₁, g₂] = −∂θ / (l cos² φ),
+// bracketed with drive again: −(∂g₁/∂θ)(−1 / (l cos² φ)), a slide to the car's left.
+interface CdirI { th: number; phi: number }
+const cdTruth = ({ th }: CdirI): V2 => clP(mulP(u(th + 90), 1.8));
+P.push(defineProbe<CdirI, V2>({
+  id: 'nonholonomic.car-growth/slide-direction', concept: 'nonholonomic.car-growth', pattern: 'place-vector', prompt: 'Draw the bracket of drive with this turn.', difficulty: 3,
+  generate: (r) => ({ th: r.pick([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]), phi: r.pick([10, 20, 30]) }),
+  scene: (i) => {
+    const p: Pz = { x: 0, y: 0, t: i.th * D };
+    return scene2([-4.6, -3.6, 4.6, 3.6],
+      { k: 'grid', step: 1, role: 'fixed' },
+      ...carEls(p, i.phi * D, 'given', 1.0, 0.8),
+      arr([0, 0], mulP(u(i.th), 2.4), 'given', 'g₁ drive', 2.5),
+      ...curl([0, 0], 0.75, i.th + 150, i.th + 60, 'accent'),
+      txt([-2.6, 3.1], '[g₁, g₂]: turn ↻', 'accent', 16), txt([2.6, 3.1], `steer φ = ${i.phi}°`, 'fixed', 15),
+      txt([2.6, -3.1], 'draw [g₁, [g₁, g₂]]', 'given', 16));
+  },
+  widget: ({ th }) => ({ k: 'vector', from: [0, 0], start: clP(mulP(u(th + 200), 1.5)), snap: 0.1 }),
+  truth: cdTruth,
+  judge: (p, i) => { const e = angGap(angOf(p), angOf(cdTruth(i))); return { ok: lenP(p) > 0.4 && lenP(p) < 3.4 && e <= 20 * D, err: e }; },
+  reveal: (i) => [truthArrow([0, 0], cdTruth(i), 'slide'), truthText([-2.6, -3.1], 'r = (2, 3, 4)', 18)],
+  hints: (i) => {
+    const g = mulP(u(i.th), 2.4), g2 = mulP(u(i.th - 30), 2.4), dg = subP(g2, g), tip = addP(g, mulP(dg, 1.3 / lenP(dg)));
+    return [
+      [ring(mulP(u(i.th), 2.0), 0.5)],
+      [note([-2.6, 2.4], '= −(∂g₁/∂θ) · turn', 13)],
+      [arr([0, 0], g2, 'hint', 'turned ↻', 2), note([-2.6, -2.4], 'drive as θ drops', 13)],
+      [seg(g, g2, 'hint', 1.5, true), arr(g, tip, 'hint', 'change', 3), note([2.6, 2.4], 'bracket: minus that', 13)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { th }) => angGap(angOf(p), th * D) < 25 * D || angGap(angOf(p), th * D + Math.PI) < 25 * D, hint: () => [note([0, -2.4], 'not along the drive', 14)] },
+    { test: (p, i) => angGap(angOf(p), angOf(cdTruth(i)) + Math.PI) < 25 * D, hint: () => [note([0, -2.4], 'sign: minus the change', 14)] },
+  ],
+}));
+
+// |[g₁, [g₁, g₂]]| = 1 / (l cos² φ): sideways slide rate blows up as φ → 90°. The φ axis stops where the
+// rate reaches the top of the plot (1 / (l cos² φmax) = 8), so the target curve is never clipped flat.
 interface CsI { l: number }
-const CS_P = mkPlot(0, 80, 0, 8, 6, 9, 0, 0);
+const csP = memo((l: number) => mkPlot(0, Math.acos(Math.sqrt(1 / (8 * l))) / D, 0, 8, 6, 9, 0, 0));
 const csF = (l: number) => (deg: number) => 1 / (l * Math.cos(deg * D) ** 2);
 P.push(defineProbe<CsI, number[]>({
   id: 'nonholonomic.car-growth/slide-rate', concept: 'nonholonomic.car-growth', pattern: 'sketch-curve', prompt: 'Sketch the sideways bracket as steering grows.', difficulty: 3,
@@ -747,16 +907,19 @@ P.push(defineProbe<CsI, number[]>({
     ...carEls({ x: -7.2, y: 2.4, t: 0 }, 60 * D, 'given', 2.4, 1.3), txt([-6.0, 1.2], `ℓ = ${n(l)}`, 'given', 18),
     arr([-3.9, 3.0], [-3.9, 4.3], 'accent', 'slide', 2.5),
     txt([-5.0, 6.4], '|[g₁, [g₁, g₂]]|', 'accent', 20), txt([-5.0, 5.6], '= 1 / (ℓ cos²φ)', 'accent', 20),
-    ...axesP(CS_P, 'φ', 'rate', [2, 4, 6, 8], [0, 30, 60, 80], (v) => `${v}°`)),
-  widget: () => skW(CS_P),
-  truth: ({ l }) => skT(CS_P, csF(l)),
-  reveal: ({ l }) => [...curveP(CS_P, csF(l), 0, 80, 'truth', 3, false, 60)],
-  hints: ({ l }) => [
-    [ring(CS_P.P(0, 1 / l), 0.5)],
-    [note([4.5, 7.3], 'cos φ → 0 near 90°', 14)],
-    [mark(CS_P.P(0, 1 / l), n(1 / l)), mark(CS_P.P(45, 2 / l), n(2 / l))],
-    [mark(CS_P.P(60, Math.min(8, 4 / l)), n(4 / l))],
-  ],
+    ...axesP(csP(l), 'φ', 'rate', [2, 4, 6, 8], [0, 30, 60, ...(csP(l).x1 > 66 ? [csP(l).x1] : [])], (v) => `${n(v, 0)}°`)),
+  widget: ({ l }) => skW(csP(l)),
+  truth: ({ l }) => skT(csP(l), csF(l)),
+  reveal: ({ l }) => [...curveP(csP(l), csF(l), 0, csP(l).x1, 'truth', 3, false, 60), truthText(addP(csP(l).P(csP(l).x1, 8), [-0.6, 0.45]), '→ ∞ at 90°', 14)],
+  hints: ({ l }) => {
+    const p = csP(l);
+    return [
+      [ring(p.P(0, 1 / l), 0.5)],
+      [note([4.5, 7.3], 'cos φ → 0 near 90°', 14)],
+      [mark(p.P(0, 1 / l), n(1 / l)), mark(p.P(45, 2 / l), n(2 / l))],
+      [mark(p.P(60, 4 / l), n(4 / l))],
+    ];
+  },
   misconceptions: [
     { test: (p) => p[p.length - 1]! < p[0]! + 1, hint: () => [note([4.5, 6.7], 'it grows without bound', 14)] },
   ],
@@ -1194,7 +1357,29 @@ P.push(defineProbe<HtI, number[]>({
   },
   widget: () => skW(HT_P),
   truth: (i) => skT(HT_P, htA(i)),
-  reveal: (i) => curveP(HT_P, htA(i), 0, 6, 'truth', 3, false, 50),
+  // RMS alone passes a flat line or a straight ramp: also pin the start and the curve at d and 3d.
+  judge: (p, i) => {
+    const f = htA(i), t = skT(HT_P, f), N = p.length, ix = (s: number) => Math.round((s / 6) * (N - 1));
+    // the allowance grows with how far the angle has moved by then, so a fair freehand curve passes
+    const rms = skRms(p, t), near = (s: number, tol: number) => Math.abs(skV(HT_P, p, ix(s)) - f(s)) <= Math.max(tol, 0.4 * Math.abs(f(s) - i.a0));
+    const s3 = Math.min(3 * i.d, 6);
+    return { ok: rms <= 0.12 * (HT_P.Y(HT_P.hi) - HT_P.Y(HT_P.lo)) && near(0, 10) && near(i.d, 10) && near(s3, 10), err: rms };
+  },
+  reveal: (i) => {
+    const [car] = trainPoses(HT_CAR, [-i.side * i.a0 * D], 1.3 * i.d), f = htA(i), ss = [0, i.d, Math.min(3 * i.d, 6)];
+    return [
+      ...curveP(HT_P, f, 0, 6, 'truth', 3, false, 50),
+      ...ss.flatMap((s, k): El2[] => {
+        const th = -i.side * f(s) * D, tr: Pz = { x: car!.x - 1.3 * i.d * Math.cos(th), y: car!.y - 1.3 * i.d * Math.sin(th), t: th };
+        return [
+          // s = 0 is the given trailer; ghosts show where it has swung at d and 3d
+          ...(k === 0 ? [] : trailerEls(tr, 1.3 * i.d, 'truth').map((e) => ({ ...e, opacity: k === 1 ? 0.45 : 0.3 }))),
+          ...(k === 0 ? [] : [txt(wpt(tr, [-0.95, 0]), `${n(f(s), 0)}°`, 'truth', 13)]),
+          { ...pt(HT_P.P(s, f(s)), 'truth', k === 0 ? 's = 0' : k === 1 ? 's = d' : `s = ${n(ss[2]! / i.d)}d`, 6) },
+        ];
+      }),
+    ];
+  },
   hints: (i) => {
     const [car] = trainPoses(HT_CAR, [-i.side * i.a0 * D], 1.3 * i.d), f = htA(i);
     return [
@@ -1205,6 +1390,7 @@ P.push(defineProbe<HtI, number[]>({
     ];
   },
   misconceptions: [
+    { test: (p, i) => Math.abs(skV(HT_P, p, 0) - i.a0) > 15, hint: ({ a0 }) => [note([4, 6.3], `it starts at ${a0}°`, 14)] },
     { test: (p) => Math.abs(skV(HT_P, p, p.length - 1) - skV(HT_P, p, 0)) < 15, hint: () => [note([4, 6.3], 'the hitch angle changes', 14)] },
     { test: (p, { fwd }) => (fwd ? skV(HT_P, p, p.length - 1) > skV(HT_P, p, 0) + 15 : skV(HT_P, p, p.length - 1) < skV(HT_P, p, 0) - 15), hint: ({ fwd }) => [note([4, 6.3], fwd ? 'pulling straightens it' : 'backing up folds it', 14)] },
   ],
@@ -1243,6 +1429,63 @@ P.push(defineProbe<CnI, number>({
     { test: (p, { N }) => p === N + 3, hint: ({ N }) => [note([6.2 - 0.85 * N, 2.2], 'the steering angle counts', 14)] },
     { test: (p, { N }) => p === 3 * (N + 1), hint: ({ N }) => [note([6.2 - 0.85 * N, 2.2], 'hitches fix each x, y', 14)] },
     { test: (p) => p === 2, hint: ({ N }) => [note([6.2 - 0.85 * N, 2.2], 'two inputs, but more states', 14)] },
+  ],
+}));
+
+// Speed handed down the chain: trailer j's axle moves at (hitch speed)·cos(θ_{j−1} − θ_j) along its own heading, so
+// trailer k's axle speed is u₁ ∏_{j ≤ k} cos(θ_{j−1} − θ_j): the cosine product in θ̇ᵢ.
+interface AxI { ang: number[]; sg: number[]; k: number }
+const AX_D = 1.9, AX_CAR: Pz = { x: 2.6, y: 0.3, t: 0 };
+const axTruth = ({ ang, k }: AxI) => cl(ang.slice(0, k).reduce((pp, a) => pp * Math.cos(a * D), 1));
+const axPoses = ({ ang, sg }: AxI) => { const ths: number[] = []; let t = 0; ang.forEach((a, j) => { t -= sg[j]! * a * D; ths.push(t); }); return trainPoses(AX_CAR, ths, AX_D); };
+P.push(defineProbe<AxI, number>({
+  id: 'nonholonomic.car-trailers/axle-speed', concept: 'nonholonomic.car-trailers', pattern: 'set-value', prompt: 'Forward speed of the marked trailer’s axle?', difficulty: 3,
+  generate: (r) => {
+    for (let tries = 0; tries < 40; tries++) {
+      const N = r.pick([2, 3]), ang = Array.from({ length: N }, () => r.pick([0, 30, 45, 60])), sg = ang.map((_, j) => (j % 2 ? -1 : 1) * (r() < 0.8 ? 1 : -1));
+      const k = r.int(2, N), i = { ang, sg, k };
+      if (axTruth(i) <= 0.9 && ang.slice(0, k).filter((a) => a > 0).length >= 1) return i;
+    }
+    return { ang: [30, 45], sg: [1, -1], k: 2 };
+  },
+  scene: (i) => {
+    const ps = axPoses(i);
+    return scene2([-7.4, -3.4, 6.4, 3.4],
+      ...carEls(ps[0]!, 0, 'given', 1.2, 0.85), ...ps.slice(1).flatMap((pp, j) => trailerEls(pp, AX_D, j + 1 === i.k ? 'accent' : 'given')),
+      ...ps.slice(0, -1).flatMap((pp, j): El2[] => {
+        const a0 = pp.t / D + 180, a1 = ps[j + 1]!.t / D + 180;
+        return [seg([pp.x, pp.y], addP([pp.x, pp.y], mulP(u(a0), 0.9)), 'fixed', 1, true),
+          ...(Math.abs(a1 - a0) > 1 ? [arcE([pp.x, pp.y], 0.65, Math.min(a0, a1), Math.max(a0, a1), 'fixed')] : []),
+          txt(addP([pp.x, pp.y], mulP(u((a0 + a1) / 2 + (i.sg[j]! > 0 ? 25 : -25)), 1.25)), `${i.ang[j]}°`, 'given', 14)];
+      }),
+      arr([ps[0]!.x, ps[0]!.y], addP([ps[0]!.x, ps[0]!.y], [1.5, 0]), 'accent', undefined, 3), txt(addP([ps[0]!.x, ps[0]!.y], [0.8, -0.75]), 'u₁ = 1', 'accent', 15),
+      txt(addP([ps[i.k]!.x, ps[i.k]!.y], [0.6, 1.0]), `trailer ${i.k}`, 'accent', 15),
+      txt([-4.5, 2.9], 'axle speed?', 'given', 16));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 1, step: 0.05, start: 1, display: 'slider' }),
+  truth: axTruth,
+  tolerance: 0.05,
+  live: (i, p) => { const q = axPoses(i)[i.k]!; return p > 0.01 ? [arr([q.x, q.y], addP([q.x, q.y], mulP(u(q.t / D), 1.5 * p)), 'pred', undefined, 3)] : []; },
+  reveal: (i) => {
+    const q = axPoses(i)[i.k]!;
+    return [truthArrow([q.x, q.y], addP([q.x, q.y], mulP(u(q.t / D), 1.5 * axTruth(i)))),
+      truthText([2.2, -2.9], `${i.ang.slice(0, i.k).map((a) => `cos ${a}°`).join(' · ')} = ${n(axTruth(i))}`, 15)];
+  },
+  hints: (i) => {
+    const ps = axPoses(i), H: V2 = [ps[0]!.x, ps[0]!.y], t1 = ps[1]!.t, along = Math.cos(i.ang[0]! * D) * 1.5;
+    const foot = addP(H, mulP(u(t1 / D), along));
+    const H2: V2 = [ps[1]!.x, ps[1]!.y], t2 = ps[2]!.t;
+    return [
+      [ring(H, 0.5)],
+      [arr(H, addP(H, [1.5, 0]), 'hint', undefined, 2), arr(H, foot, 'hint', 'along', 2.5), seg(addP(H, [1.5, 0]), foot, 'hint', 1.5, true), note([-4.5, 2.3], 'along part pulls', 13)],
+      [ring(H2, 0.5), seg(H2, addP(H2, mulP(u(t2 / D), 1.2)), 'hint', 2, true), note([-4.5, 1.7], 'repeat next hitch', 13)],
+      [note([2.2, -2.3], i.ang.slice(0, i.k).map((a) => `cos ${a}°`).join(' · '), 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p) => p >= 0.95, hint: () => [note([0, 3.0], 'bent hitches lose speed', 14)] },
+    { test: (p, i) => Math.abs(p - Math.cos(i.ang[i.k - 1]! * D)) < 0.03 && Math.abs(p - axTruth(i)) > 0.05, hint: () => [note([0, 3.0], 'multiply every hitch ahead', 14)] },
+    { test: (p, i) => i.k < i.ang.length && Math.abs(p - axTruth({ ...i, k: i.ang.length })) < 0.03 && Math.abs(p - axTruth(i)) > 0.05, hint: () => [note([0, 3.0], 'hitches behind do not count', 14)] },
   ],
 }));
 
@@ -1322,86 +1565,193 @@ P.push(defineProbe<TsI, number>({
 }));
 
 // ═════════════ nonholonomic.firetruck ═════════════
+// Cab = car (rear axle, heading θ₀, steer φ₀, wheelbase l₀); the ladder trailer hitches at the cab's rear axle, its
+// steerable rear axle sits l₁ behind at heading θ₁ with wheels at θ₁ + φ₁. No slip there: θ̇₁ = u₁ sin(θ₀ − θ₁ − φ₁)/(l₁ cos φ₁).
 const FT_L1 = 2.2, FT_L0 = 1.2;
+const ftRear = (cab: Pz, th1: number): Pz => ({ x: cab.x - FT_L1 * Math.cos(th1), y: cab.y - FT_L1 * Math.sin(th1), t: th1 });
 function fireEls(cab: Pz, th1: number, phi0: number, phi1: number, role: Role = 'given'): El2[] {
-  const rear: Pz = { x: cab.x - FT_L1 * Math.cos(th1), y: cab.y - FT_L1 * Math.sin(th1), t: th1 };
-  return [...carEls(cab, phi0, role, FT_L0, 0.9), ...trailerEls(rear, FT_L1, role, phi1)];
+  return [...carEls(cab, phi0, role, FT_L0, 0.9), ...trailerEls(ftRear(cab, th1), FT_L1, role, phi1)];
 }
-interface FcI { ask: 'inputs' | 'states'; th1: number; phi1: number }
+interface FcI { ask: 'inputs' | 'states' | 'brackets'; th1: number; phi1: number }
+const FC_CAB: Pz = { x: 0.8, y: 0, t: 0 };
 P.push(defineProbe<FcI, number>({
   id: 'nonholonomic.firetruck/count', concept: 'nonholonomic.firetruck', pattern: 'count', prompt: 'Count the firetruck’s inputs or states.', difficulty: 2,
-  promptFor: ({ ask }) => (ask === 'inputs' ? 'How many inputs does the firetruck have?' : 'How many states does the firetruck have?'),
-  generate: (r) => ({ ask: r.pick(['inputs', 'states'] as const), th1: r.sign() * r.pick([10, 20]) * D, phi1: r.sign() * r.pick([20, 30]) * D }),
+  promptFor: ({ ask }) => (ask === 'inputs' ? 'How many inputs does the firetruck have?' : ask === 'states' ? 'How many states does the firetruck have?' : 'How many directions must brackets add?'),
+  generate: (r) => ({ ask: r.pick(['inputs', 'states', 'brackets'] as const), th1: r.sign() * r.pick([10, 20]) * D, phi1: r.sign() * r.pick([20, 30]) * D }),
   scene: ({ th1, phi1 }) => {
-    const rx = 0.8 - FT_L1 * Math.cos(th1), ry = -FT_L1 * Math.sin(th1), s = ry >= 0 ? 1 : -1;
-    return scene2([-4.6, -2.4, 4.0, 2.4],
-      ...fireEls({ x: 0.8, y: 0, t: 0 }, th1, 20 * D, phi1),
-      txt([1.6, -1.6], 'cab', 'fixed', 14), txt([rx, ry + 1.2 * s], 'ladder trailer', 'fixed', 14), txt([rx, ry - 1.2 * s], 'steerable rear', 'accent', 14));
+    const rear = ftRear(FC_CAB, th1), s = rear.y >= 0 ? 1 : -1;
+    return scene2([-4.8, -2.4, 4.0, 2.4],
+      ...fireEls(FC_CAB, th1, 20 * D, phi1),
+      txt([1.6, -0.85], 'cab', 'fixed', 14), txt([rear.x + 1.0, rear.y + 1.0 * s], 'ladder trailer', 'fixed', 14),
+      txt(wpt(rear, [-1.25, 0]), 'steerable rear', 'accent', 14));
   },
   widget: () => ({ k: 'count', max: 10, start: 0 }),
-  truth: ({ ask }) => (ask === 'inputs' ? 3 : 6),
-  reveal: ({ ask }) => [truthText([0, -2.0], ask === 'inputs' ? 'drive + 2 steers' : 'x, y, θ₀, φ₀, θ₁, φ₁', 18)],
+  truth: ({ ask }) => (ask === 'inputs' ? 3 : ask === 'states' ? 6 : 3),
+  reveal: ({ ask }) => ask === 'brackets'
+    ? [...Array.from({ length: 6 }, (_, k): El2 => rect(-1.95 + k * 0.6, -2.25, -1.45 + k * 0.6, -1.75, k < 3 ? 'given' : 'truth', k >= 3)),
+      truthText([2.6, -2.0], '6 − 3 = 3', 18), truthText([0, 2.05], 'reaches all 6', 16)]
+    : [truthText([0, -2.0], ask === 'inputs' ? 'drive + 2 steers' : 'x, y, θ₀, φ₀, θ₁, φ₁', 18)],
   hints: ({ ask, th1 }) => {
-    const rear: V2 = [0.8 - FT_L1 * Math.cos(th1), -FT_L1 * Math.sin(th1)];
+    const rear: V2 = [ftRear(FC_CAB, th1).x, ftRear(FC_CAB, th1).y];
     return ask === 'inputs' ? [
       [ring([0.8 + FT_L0, 0], 0.7)],
       [note([2.6, 1.9], 'car: drive, steer', 14)],
       [ring(rear, 0.7)],
       [note([-3.2, 1.9], 'rear steers too', 14)],
-    ] : [
+    ] : ask === 'states' ? [
       [ring([1.4, 0], 1.3)],
       [note([2.6, 1.9], 'car: x, y, θ, φ', 14)],
       [note([-3.5, 0.35], 'θ₁: trailer heading', 13)],
       [ring(rear, 0.7), note([-3.5, -0.35], '+ rear angle', 13)],
+    ] : [
+      [ring([0.8 + FT_L0, 0], 0.7), ring(rear, 0.7)],
+      [note([2.6, 1.9], 'inputs: 3 directions', 14)],
+      [note([-3.2, 1.9], 'controllable: reach all', 14)],
+      [note([0, 2.05], 'states − inputs', 14)],
     ];
   },
   misconceptions: [
     { test: (p, { ask }) => ask === 'inputs' && p === 2, hint: () => [note([0, 2.3], 'the rear wheels steer too', 14)] },
     { test: (p, { ask }) => ask === 'states' && p === 5, hint: () => [note([0, 2.3], 'add the rear steer angle', 14)] },
     { test: (p, { ask }) => ask === 'states' && p === 3, hint: () => [note([0, 2.3], 'inputs are not states', 14)] },
+    { test: (p, { ask }) => ask === 'brackets' && p === 6, hint: () => [note([0, 2.3], 'inputs already give 3', 14)] },
+    { test: (p, { ask }) => ask === 'brackets' && p === 0, hint: () => [note([0, 2.3], '3 inputs, 6 states', 14)] },
   ],
 }));
 
+// Growth vector: level 1 = drive, cab steer, rear steer; level 2 adds [drive, cab steer] (cab turns) and
+// [drive, rear steer] (trailer turns); the two steers commute. With the rear locked it is a car + 1 trailer.
+type FgKind = 'fire' | 'locked';
+interface FgI { kind: FgKind; order: number[] }
+const FG_CARDS: Record<FgKind, { n: number; r: number[][]; why: string[] }> = {
+  fire: { n: 6, r: [[3, 5, 6], [3, 4, 5, 6], [3, 6], [3, 5, 5]], why: ['', 'two new at level 2', 'one level at a time', 'controllable: reaches 6'] },
+  locked: { n: 5, r: [[2, 3, 4, 5], [2, 4, 5], [3, 5, 6], [2, 3, 4, 4]], why: ['', 'one new per level', 'rear locked: 2 inputs', 'controllable: reaches 5'] },
+};
+const FG_CAB: Pz = { x: 1.6, y: 0.2, t: 0 }, FG_TH1 = -12 * D;
+P.push(defineProbe<FgI, number>({
+  id: 'nonholonomic.firetruck/growth', concept: 'nonholonomic.firetruck', pattern: 'pick-picture', prompt: 'Which growth staircase fits this truck?', difficulty: 3,
+  generate: (r) => ({ kind: r.pick(['fire', 'fire', 'locked'] as FgKind[]), order: perm(r, [0, 1, 2, 3]) }),
+  scene: ({ kind }) => {
+    const rear = ftRear(FG_CAB, FG_TH1), rw = wpt(rear, [0, 0]);
+    return scene2([-4.4, -2.6, 5.2, 2.6],
+      ...fireEls(FG_CAB, FG_TH1, 20 * D, kind === 'fire' ? 25 * D : 0),
+      arr([FG_CAB.x + 1.9, FG_CAB.y], [FG_CAB.x + 3.0, FG_CAB.y], 'accent', 'drive', 2.5),
+      ...curl([FG_CAB.x + FT_L0, FG_CAB.y], 0.55, -40, 40, 'accent', 'steer'),
+      ...(kind === 'fire' ? curl(rw, 1.0, 150, 215, 'accent', 'steer') : [txt(addP(rw, [-1.1, 0]), 'locked', 'fixed', 14)]),
+      txt([-1.4, 2.1], kind === 'fire' ? 'rear steers' : 'rear locked straight', kind === 'fire' ? 'accent' : 'given', 17));
+  },
+  widget: ({ kind, order }) => ({ k: 'choice', options: order.map((j) => stairCard(FG_CARDS[kind].r[j]!, FG_CARDS[kind].n)) }),
+  truth: ({ order }) => order.indexOf(0),
+  reveal: ({ kind }) => [truthText([0.4, -2.1], `r = ${tuple(FG_CARDS[kind].r[0]!)}`, 20)],
+  hints: ({ kind }) => {
+    const rear = ftRear(FG_CAB, FG_TH1), m = kind === 'fire' ? 3 : 2, nn = FG_CARDS[kind].n;
+    return [
+      [ring([FG_CAB.x + 2.4, FG_CAB.y], 0.55), ring([FG_CAB.x + FT_L0, FG_CAB.y], 0.6), ...(kind === 'fire' ? [ring([rear.x, rear.y], 0.6)] : []), note([3.6, -1.6], `level 1: ${m}`, 15)],
+      [note([3.6, 2.1], `n = ${nn} states`, 15)],
+      [kind === 'fire' ? note([-1.4, -1.6], '[steer, steer] = 0', 14) : note([-1.4, -1.6], '+1 per level', 14)],
+      [kind === 'fire' ? note([-1.4, -2.2], 'drive × each steer', 14) : note([-1.4, -2.2], 'must reach 5', 14)],
+    ];
+  },
+  misconceptions: [1, 2, 3].map((j) => ({
+    test: (p: number, i: FgI) => i.order[p] === j,
+    hint: (i: FgI) => [note([0.4, -2.1], FG_CARDS[i.kind].why[j]!, 14)],
+  })),
+}));
+
+// Steer the rear wheels along the hitch's velocity and the trailer stops turning: φ₁ = θ₀ − θ₁.
+interface FsI { th0: number; dl: number }
+const fsRate = (i: FsI, wheel: number) => { const ph1 = wheel - (i.th0 - i.dl) * D; return Math.sin(i.th0 * D - (i.th0 - i.dl) * D - ph1) / (FT_L1 * Math.max(0.2, Math.cos(ph1))); };
+const fsCab = (i: FsI): Pz => ({ x: 1.6, y: 0, t: i.th0 * D });
+P.push(defineProbe<FsI, number>({
+  id: 'nonholonomic.firetruck/stop-trailer-turn', concept: 'nonholonomic.firetruck', pattern: 'set-angle', prompt: 'Steer the rear so the trailer stops turning.', difficulty: 3,
+  generate: (r) => ({ th0: r.pick([-15, 0, 15]), dl: r.sign() * r.pick([20, 35]) }),
+  scene: (i) => {
+    const cab = fsCab(i), rear = ftRear(cab, (i.th0 - i.dl) * D);
+    return scene2([-4.4, -3.0, 5.6, 3.0],
+      ...carEls(cab, 0, 'given', FT_L0, 0.9), ...trailerEls(rear, FT_L1, 'given').filter((e) => e.k !== 'body' || e.opacity !== undefined), // wheels: live
+      arr([cab.x, cab.y], addP([cab.x, cab.y], mulP(u(i.th0), 1.3)), 'accent', 'hitch v', 2.5),
+      seg([rear.x, rear.y], addP([rear.x, rear.y], mulP(u(i.th0 - i.dl), 1.2)), 'fixed', 1, true),
+      txt([3.6, -2.5], 'cab drives on', 'fixed', 14));
+  },
+  widget: (i) => { const rr = ftRear(fsCab(i), (i.th0 - i.dl) * D); return { k: 'angle', center: [rr.x, rr.y], start: (i.th0 - i.dl + 180) * D, radius: 1.3, snap: 1 * D }; },
+  truth: (i) => i.th0 * D,
+  // A wheel has no front or back: θ₀ and θ₀ + 180° are the same wheel line.
+  judge: (p, i) => { const e = Math.min(angGap(p, i.th0 * D), angGap(p, i.th0 * D + Math.PI)); return { ok: e <= 6 * D, err: e }; },
+  live: (i, p) => {
+    const rear = ftRear(fsCab(i), (i.th0 - i.dl) * D), w = fsRate(i, p), c: V2 = addP([rear.x, rear.y], mulP(u(i.th0 - i.dl), 1.1));
+    return [wheel(rear, [0, 0.4], p - rear.t, 'pred'), wheel(rear, [0, -0.4], p - rear.t, 'pred'),
+      ...(Math.abs(w) < 0.02 ? [txt(addP(c, [0, 0.9]), 'no turn', 'pred', 13)] : spin(c, w, 'pred', 0.3 + Math.min(0.5, Math.abs(w)), undefined))];
+  },
+  reveal: (i) => {
+    const rear = ftRear(fsCab(i), (i.th0 - i.dl) * D);
+    return [wheel(rear, [0, 0.4], i.dl * D, 'truth'), wheel(rear, [0, -0.4], i.dl * D, 'truth'),
+      truthArrow([rear.x, rear.y], addP([rear.x, rear.y], mulP(u(i.th0), 1.3)), '∥ hitch v'), truthText([-2.2, -2.5], 'φ₁ = θ₀ − θ₁', 17)];
+  },
+  hints: (i) => {
+    const cab = fsCab(i), rear = ftRear(cab, (i.th0 - i.dl) * D), R: V2 = [rear.x, rear.y];
+    return [
+      [ring([cab.x, cab.y], 0.5)],
+      [note([-2.2, 2.6], 'rear follows wheels', 14)],
+      [{ k: 'arc', c: R, r: 1.5, a0: (i.th0 - 30) * D, a1: (i.th0 + 30) * D, wedge: true, role: 'hint' }, note([-2.2, 2.0], 'match hitch velocity', 13)],
+      [seg(addP(R, mulP(u(i.th0), -1.6)), addP(R, mulP(u(i.th0), 1.6)), 'hint', 2, true)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => Math.min(angGap(p, (i.th0 - i.dl) * D), angGap(p, (i.th0 - i.dl) * D + Math.PI)) < 6 * D, hint: () => [note([1, -2.5], 'straight wheels: still turns', 14)] },
+    { test: (p, i) => Math.min(angGap(p, (i.th0 - 2 * i.dl) * D), angGap(p, (i.th0 - 2 * i.dl) * D + Math.PI)) < 8 * D, hint: () => [note([1, -2.5], 'wrong side of the trailer', 14)] },
+  ],
+}));
+
+// Corner: cab drives 2 straight, a quarter turn at steer φs, then straight; the rear steers as per mode, by φr.
 type FtMode = 'none' | 'same' | 'opp';
-/** Corner: cab drives 2 straight, a quarter turn at steer φs, then straight; trailer rear steer as per mode. */
-const ftSim = memo((mode: FtMode) => {
-  const phiS = 0.6, ds = 0.04, turnLen = (Math.PI / 2) * FT_L0 / Math.tan(phiS);
+interface FtSim { cab: V2[]; tr: V2[]; th1: number[] }
+const ftSim = memo(({ mode, phiS, phiR }: { mode: FtMode; phiS: number; phiR: number }): FtSim => {
+  const ds = 0.04, turnLen = (Math.PI / 2) * FT_L0 / Math.tan(phiS);
   let x = 0, y = 0, th0 = 0, th1 = 0, s = 0;
-  const cab: V2[] = [], tr: V2[] = [];
-  for (let k = 0; s < 9; k++) {
-    const turning = s > 2 && s < 2 + turnLen, phi0 = turning ? phiS : 0, phi1 = turning ? (mode === 'none' ? 0 : mode === 'same' ? phiS : -phiS) : 0;
+  const cab: V2[] = [], tr: V2[] = [], ths: number[] = [];
+  for (let k = 0; s < 8; k++) {
+    const turning = s > 2 && s < 2 + turnLen, phi0 = turning ? phiS : 0, phi1 = turning ? (mode === 'none' ? 0 : mode === 'same' ? phiR : -phiR) : 0;
     const dth1 = Math.sin(th0 - th1 - phi1) / (FT_L1 * Math.cos(phi1));
     x += Math.cos(th0) * ds; y += Math.sin(th0) * ds; th0 += (Math.tan(phi0) / FT_L0) * ds; th1 += dth1 * ds; s += ds;
-    if (k % 5 === 0) { cab.push(clP([x, y])); tr.push(clP([x - FT_L1 * Math.cos(th1), y - FT_L1 * Math.sin(th1)])); }
+    if (k % 5 === 0) { cab.push(clP([x, y])); tr.push(clP([x - FT_L1 * Math.cos(th1), y - FT_L1 * Math.sin(th1)])); ths.push(cl(th1)); }
   }
-  return { cab, tr };
+  return { cab, tr, th1: ths };
 });
-interface FpI { mode: FtMode; order: FtMode[] }
-function ftCard(mode: FtMode): Scene2 {
-  const { cab, tr } = ftSim(mode);
-  return card([-2.6, -1.6, 5.6, 5.4], poly(cab, 'fixed', 2.5, true), poly(tr, 'given', 3.5), pt(cab[0]!, 'fixed', undefined, 4), txt([-1.0, 4.6], 'cab path', 'fixed', 13), txt([4.3, -1.1], 'trailer tail', 'given', 13));
+interface FpI { mode: FtMode; order: FtMode[]; side: number; phiS: number; phiR: number }
+const flipY = (p: V2, side: number): V2 => [p[0], side * p[1]];
+function ftCard(i: FpI, mode: FtMode): Scene2 {
+  const sims = (['none', 'same', 'opp'] as FtMode[]).map((m) => ftSim({ mode: m, phiS: i.phiS, phiR: i.phiR }));
+  const all = sims.flatMap((q) => [...q.cab, ...q.tr]), ys = all.map((q) => q[1]), xs = all.map((q) => q[0]);
+  const y0 = Math.min(...ys) - 0.9, y1 = Math.max(...ys) + 0.9, x0 = Math.min(...xs) - 0.9, x1 = Math.max(...xs) + 0.9;
+  const view: Box4 = i.side > 0 ? [x0, y0, x1, y1] : [x0, -y1, x1, -y0];
+  const { cab, tr, th1 } = ftSim({ mode, phiS: i.phiS, phiR: i.phiR }), K = tr.length;
+  const ghosts = [Math.round(K * 0.3), Math.round(K * 0.5), Math.round(K * 0.7)].flatMap((k): El2[] => {
+    const t = i.side * th1[k]!, p = flipY(tr[k]!, i.side);
+    return [{ k: 'body', pose: { t, x: p[0], y: p[1] }, shape: rectPts(-0.3, -0.28, FT_L1 - 0.5, 0.28), role: 'given', opacity: 0.25 }];
+  });
+  return card(view, poly(cab.map((q) => flipY(q, i.side)), 'fixed', 2.5, true), ...ghosts, poly(tr.map((q) => flipY(q, i.side)), 'given', 3.5), pt(flipY(cab[0]!, i.side), 'fixed', undefined, 4),
+    txt(addP(flipY(cab[cab.length - 1]!, i.side), [-1.3, 0]), 'cab path', 'fixed', 13), txt(addP(flipY(tr[Math.round(K * 0.15)]!, i.side), [0, -0.6 * i.side]), 'trailer tail', 'given', 13));
 }
 const FT_TXT: Record<FtMode, string> = { none: 'rear: straight', same: 'rear: same way', opp: 'rear: opposite' };
+const ftPh1 = ({ mode, side, phiR }: FpI) => side * (mode === 'none' ? 0 : mode === 'same' ? phiR : -phiR);
 P.push(defineProbe<FpI, number>({
   id: 'nonholonomic.firetruck/corner-path', concept: 'nonholonomic.firetruck', pattern: 'pick-picture', prompt: 'Left turn, rear steered as shown. Tail path?', difficulty: 3,
-  generate: (r) => ({ mode: r.pick(['opp', 'opp', 'none', 'same'] as FtMode[]), order: perm(r, ['none', 'same', 'opp'] as FtMode[]) }),
-  scene: ({ mode }) => {
-    const ph1 = mode === 'none' ? 0 : mode === 'same' ? 0.6 : -0.6;
-    return scene2([-5.2, -2.0, 4.6, 2.2],
-      ...fireEls({ x: 0.6, y: 0, t: 0 }, 0, 0.6, ph1),
-      ...curl([0.6 + FT_L0, 0], 0.8, -30, 40, 'accent', 'cab steer'),
-      txt([-1.6, -1.4], FT_TXT[mode], 'accent', 18), txt([2.6, 1.6], 'turning left', 'fixed', 14));
-  },
-  widget: ({ order }) => ({ k: 'choice', options: order.map(ftCard), tall: true }),
+  promptFor: ({ side }) => `${side > 0 ? 'Left' : 'Right'} turn, rear steered as shown. Tail path?`,
+  generate: (r) => ({ mode: r.pick(['opp', 'opp', 'none', 'same'] as FtMode[]), order: perm(r, ['none', 'same', 'opp'] as FtMode[]), side: r.sign(), phiS: r.pick([0.4, 0.6]), phiR: r.pick([0.3, 0.6]) }),
+  scene: (i) => scene2([-5.2, -2.2, 4.6, 2.2],
+    ...fireEls({ x: 0.6, y: 0, t: 0 }, 0, i.side * i.phiS, ftPh1(i)),
+    ...curl([0.6 + FT_L0, 0], 0.8, i.side > 0 ? -30 : 30, i.side > 0 ? 40 : -40, 'accent', 'cab steer'),
+    txt([-1.6, -1.6 * i.side], FT_TXT[i.mode], 'accent', 18), txt([2.6, 1.7 * i.side], i.side > 0 ? 'turning left' : 'turning right', 'fixed', 14)),
+  widget: (i) => ({ k: 'choice', options: i.order.map((m) => ftCard(i, m)), tall: true }),
   truth: ({ mode, order }) => at(order, mode),
-  reveal: ({ mode }) => [truthText([-1.6, 1.6], mode === 'opp' ? 'tail swings out' : mode === 'same' ? 'cuts in more' : 'cuts inside', 18)],
-  hints: ({ mode }) => {
-    const ph1 = mode === 'none' ? 0 : mode === 'same' ? 0.6 : -0.6, rear: V2 = [0.6 - FT_L1, 0];
+  reveal: ({ mode, side }) => [truthText([-1.6, 1.6 * side], mode === 'opp' ? 'tail swings out' : mode === 'same' ? 'cuts in more' : 'cuts inside', 18)],
+  hints: (i) => {
+    const rear: V2 = [0.6 - FT_L1, 0];
     return [
       [ring(rear, 0.7)],
-      [note([-1.6, 1.6], 'rear pushes tail', 14)],
-      [note([2.6, -1.6], 'unsteered: cuts in', 14)],
-      [nudge(rear, addP(rear, mulP(u(ph1 / D), 1.3)), 'tail goes')],
+      [note([-1.6, 1.6 * i.side], 'rear pushes tail', 14)],
+      [note([2.6, -1.7 * i.side], 'unsteered: cuts in', 14)],
+      [nudge(rear, addP(rear, mulP(u(ftPh1(i) / D), 1.3)), 'tail goes')],
     ];
   },
   misconceptions: [
@@ -1456,6 +1806,50 @@ P.push(defineProbe<SaI, V3>({
 }));
 void axName; void rotX; void rotY; void mul;
 
+// Zero total momentum: I ω + J (a₁u₁ + a₂u₂) = 0, so ω = −(J/I)(a₁u₁ + a₂u₂) = b₁u₁ + b₂u₂ with constant b's.
+interface SbI { a1: V3; a2: V3; u1: number; u2: number; k: number }
+const sbSum = ({ a1, a2, u1, u2 }: SbI): V3 => [a1[0] * u1 + a2[0] * u2, a1[1] * u1 + a2[1] * u2, a1[2] * u1 + a2[2] * u2];
+const sbTruth = (i: SbI): V3 => { const s0 = sbSum(i); return [cl(-i.k * s0[0]), cl(-i.k * s0[1]), cl(-i.k * s0[2])]; };
+const uTxt = (x: number) => (x < 0 ? `−${-x}` : String(x));
+function rotorAxisEls(a: V3, uu: number, name: string): El3[] {
+  const tip = v3s(a, 1.5), e1 = normalize(cross(a, Math.abs(a[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), e2 = cross(a, e1);
+  const rr: V3[] = Array.from({ length: 21 }, (_, k) => { const t = (2 * Math.PI * k) / 20; return [tip[0] * 0.7 + 0.28 * (Math.cos(t) * e1[0]! + Math.sin(t) * e2[0]!), tip[1] * 0.7 + 0.28 * (Math.cos(t) * e1[1]! + Math.sin(t) * e2[1]!), tip[2] * 0.7 + 0.28 * (Math.cos(t) * e1[2]! + Math.sin(t) * e2[2]!)]; });
+  return [{ k: 'segment3', a: [0, 0, 0], b: tip, role: 'accent', width: 3 }, { k: 'path3', pts: rr, role: 'accent', width: 2 },
+    { k: 'text3', at: v3s(a, 1.85), text: `${name}: u = ${uTxt(uu)}`, role: 'accent', size: 15 }];
+}
+P.push(defineProbe<SbI, V3>({
+  id: 'nonholonomic.satellite-rotors/body-spin', concept: 'nonholonomic.satellite-rotors', pattern: 'place-point', prompt: 'Place the tip of the body’s spin vector.', difficulty: 3,
+  generate: (r) => {
+    const names = r.shuffle(['x', 'y', 'z']);
+    return { a1: v3s(AXV[names[0]!]!, r.sign()), a2: v3s(AXV[names[1]!]!, r.sign()), u1: r.sign() * r.pick([2, 3]), u2: r.sign() * r.pick([2, 3]), k: r.pick([0.25, 0.5]) };
+  },
+  scene: (i) => scene3([
+    { k: 'box3', g: homog(rotZ(0), [0, 0, 0]), half: [0.45, 0.45, 0.45], role: 'given', opacity: 0.25 },
+    { k: 'frame3', g: homog(rotZ(0), [0, 0, 0]), len: 0.8, role: 'fixed' },
+    ...rotorAxisEls(i.a1, i.u1, 'a₁'), ...rotorAxisEls(i.a2, i.u2, 'a₂'),
+    { k: 'text3', at: [0, 0, 2.6], text: `rotor J / body I = ${i.k === 0.25 ? '1/4' : '1/2'}`, role: 'given', size: 16 },
+    { k: 'text3', at: [0, 0, 2.2], text: 'total L = 0', role: 'fixed', size: 14 },
+  ], { distance: 7, target: [0, 0, 0.3], yaw: 0.6, pitch: 0.35 }),
+  widget: () => ({ k: 'point3', start: [0.7, 0.7, 0.7], snap: 0.05 }),
+  truth: sbTruth,
+  judge: (p, i) => { const t = sbTruth(i), e = ang3(p, t); return { ok: e <= 15 * D && Math.abs(norm(p) - norm(t)) <= 0.25 * norm(t), err: e }; },
+  live: (_i, p) => (norm(p) > 0.05 ? [{ k: 'arrow3', from: [0, 0, 0], to: p, role: 'pred', width: 3, label: 'ω' }] : []),
+  reveal: (i) => [{ k: 'arrow3', from: [0, 0, 0], to: sbTruth(i), role: 'truth', width: 4, label: `ω = −${i.k === 0.25 ? '¼' : '½'} Σ aᵢuᵢ` }],
+  hints: (i) => {
+    const s0 = sbSum(i), q1 = v3s(i.a1, i.u1), q2 = v3s(i.a2, i.u2);
+    return [
+      [ring3([0, 0, 0], 0.6), note3([0, 0, -1.4], 'body + rotors: L = 0')],
+      [nudge3([0, 0, 0], q1, 'u₁a₁'), nudge3([0, 0, 0], q2, 'u₂a₂')],
+      [nudge3(q1, s0), nudge3([0, 0, 0], s0, 'rotors’ sum')],
+      [{ k: 'axis3', point: [0, 0, 0], dir: v3s(normalize(s0) as unknown as V3, -1), length: 5, role: 'hint', arrow: true, label: 'opposite' }, note3([0, 0, -1.9], `then × ${i.k === 0.25 ? '1/4' : '1/2'}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => ang3(p, sbSum(i)) < 30 * D, hint: () => [note3([0, 0, 3.0], 'body turns against rotors')] },
+    { test: (p, i) => ang3(p, sbTruth(i)) < 15 * D && Math.abs(norm(p) - norm(sbSum(i))) < 0.25 * norm(sbSum(i)), hint: () => [note3([0, 0, 3.0], 'heavier body: smaller spin')] },
+  ],
+}));
+
 interface SpaI { pairs: [number, number][] }
 function satCard(a1: number, a2: number, s = 1): El2[] {
   return [rect(-0.7 * s, -0.7 * s, 0.7 * s, 0.7 * s, 'given', true), arr([0, 0], mulP(u(a1), 1.6 * s), 'accent', 'b₁', 2.5), arr([0, 0], mulP(u(a2), 1.6 * s), 'accent', 'b₂', 2.5),
@@ -1490,109 +1884,155 @@ P.push(defineProbe<SpaI, number[]>({
 }));
 
 // ═════════════ nonholonomic.falling-cat ═════════════
-type CatLoop = 'circle' | 'square' | 'line' | 'retrace' | 'still';
-const LOOP_AREA: Record<CatLoop, boolean> = { circle: true, square: true, line: false, retrace: false, still: false };
-function loopCard(kind: CatLoop): Scene2 {
-  const ax = [seg([-1.6, -1.3], [1.6, -1.3], 'fixed', 1.2), seg([-1.6, -1.3], [-1.6, 1.4], 'fixed', 1.2), txt([1.2, -1.65], 'bend', 'fixed', 13), txt([-1.6, 1.65], 'twist', 'fixed', 13)];
-  let els: El2[] = [];
-  if (kind === 'circle') { const L = Array.from({ length: 33 }, (_, k): V2 => clP([0.9 * Math.cos((k / 32) * 2 * Math.PI), 0.9 * Math.sin((k / 32) * 2 * Math.PI)])); els = [poly(L, 'accent', 2.5), arr(L[7]!, L[9]!, 'accent')]; }
-  if (kind === 'square') els = [poly([[-0.8, -0.8], [-0.8, 0.8], [0.8, 0.8], [0.8, -0.8]], 'accent', 2.5, false, true), arr([-0.8, -0.2], [-0.8, 0.3], 'accent'), arr([0.8, 0.2], [0.8, -0.3], 'accent')];
-  if (kind === 'line') els = [seg([-0.9, -0.6], [0.9, 0.6], 'accent', 2.5), arr([0.2, 0.13], [0.9, 0.6], 'accent'), arr([-0.2, -0.13], [-0.9, -0.6], 'accent')];
-  if (kind === 'retrace') { const L = Array.from({ length: 17 }, (_, k): V2 => clP([-0.9 + 1.8 * (k / 16), 0.9 * Math.sin((k / 16) * Math.PI) - 0.3])); els = [poly(L, 'accent', 2.5), arr(L[14]!, L[16]!, 'accent'), arr(L[2]!, L[0]!, 'accent'), txt([0, 0.95], 'out and back', 'accent', 12)]; }
-  if (kind === 'still') els = [pt([0, 0], 'accent', undefined, 8), txt([0, 0.5], 'no change', 'accent', 13)];
-  return card([-2.2, -2.0, 2.2, 2.0], ...ax, ...els);
-}
-interface ClI { loops: CatLoop[] }
-function catEls(c: V2, bend: number, role: Role = 'given', s = 1): El2[] {
-  const j = c, a = addP(j, mulP(u(180 - bend), 1.3 * s)), b = addP(j, mulP(u(bend), 1.3 * s));
+// The simple cat: two point masses m on rods of length d, both hung from one ball joint (held fixed), Q = S² × S².
+// L = m d² (n₁ × ṅ₁ + n₂ × ṅ₂): n₁ × ṅ₁ fills the plane ⟂ n₁, n₂ × ṅ₂ the plane ⟂ n₂, together all of ℝ³, so L = 0
+// is 3 independent constraints and leaves 4 − 3 = 1 motion: the rods scissor in their plane with α̇₁ = −α̇₂.
+// One allowed direction is always involutive, so this model cannot reorient: it is not controllable.
+/** The pendulum pair: pivot c (hatched support), rod angles a1, a2 (degrees from straight down, + = counter-clockwise). */
+function pendEls(c: V2, a1: number, a2: number, s = 1, role: Role = 'given', labels = false): El2[] {
+  const tip = (a: number): V2 => addP(c, mulP([Math.sin(a * D), -Math.cos(a * D)], 1.6 * s));
+  const t1 = tip(a1), t2 = tip(a2);
   return [
-    { k: 'body', pose: { t: (180 - bend) * D, x: (j[0] + a[0]) / 2, y: (j[1] + a[1]) / 2 }, shape: rectPts(-0.7 * s, -0.35 * s, 0.7 * s, 0.35 * s), role },
-    { k: 'body', pose: { t: bend * D, x: (j[0] + b[0]) / 2, y: (j[1] + b[1]) / 2 }, shape: rectPts(-0.7 * s, -0.35 * s, 0.7 * s, 0.35 * s), role },
-    pt(j, 'accent', undefined, 7),
+    seg(addP(c, [-0.7 * s, 0]), addP(c, [0.7 * s, 0]), 'fixed', 2.5),
+    ...[-0.6, -0.3, 0, 0.3, 0.6].map((x) => seg(addP(c, [x * s, 0]), addP(c, [(x + 0.2) * s, 0.22 * s]), 'fixed', 1.2)),
+    seg(c, t1, role, 2.5), seg(c, t2, role, 2.5), circ(t1, 0.2 * s, role, true), circ(t2, 0.2 * s, role, true), pt(c, 'accent', undefined, 6),
+    ...(labels ? [txt(addP(t1, [-0.45 * s, -0.25 * s]), 'm', role, 15), txt(addP(t2, [0.45 * s, -0.25 * s]), 'm', role, 15),
+      txt(addP(mulP(addP(c, t2), 0.5), [0.3 * s, 0.1 * s]), 'd', role, 15)] : []),
   ];
 }
-P.push(defineProbe<ClI, number[]>({
-  id: 'nonholonomic.falling-cat/pick-loops', concept: 'nonholonomic.falling-cat', pattern: 'pick-picture', prompt: 'Pick every shape cycle that turns the cat.', difficulty: 3,
+/** Velocity arrow at a rod tip for angular rate w (rad per unit, + = counter-clockwise). */
+const pendVel = (c: V2, a: number, w: number, s = 1, role: Role = 'accent'): El2[] => {
+  if (Math.abs(w) < 1e-9) return [];
+  const t = addP(c, mulP([Math.sin(a * D), -Math.cos(a * D)], 1.6 * s));
+  return [arr(t, addP(t, mulP([Math.cos(a * D), Math.sin(a * D)], 0.7 * w * s)), role, undefined, 2.5)];
+};
+type CatMove = 'close' | 'open' | 'same' | 'one' | 'unequal' | 'spin';
+const CAT_OK: Record<CatMove, boolean> = { close: true, open: true, same: false, one: false, unequal: false, spin: false };
+const CAT_W: Record<CatMove, [number, number]> = { close: [1, -1], open: [-1, 1], same: [1, 1], one: [1, 0], unequal: [1, -2], spin: [0, 0] };
+const CAT_TXT: Record<CatMove, string> = { close: 'both close', open: 'both open', same: 'swing together', one: 'one rod only', unequal: 'close, unequal', spin: 'spin about vertical' };
+interface CwI { a1: number; a2: number; moves: CatMove[] }
+const CAT_C: V2 = [-2.2, 1.4];
+function moveCard(i: CwI, mv: CatMove): Scene2 {
+  const c: V2 = [0, 1.3], [w1, w2] = CAT_W[mv];
+  return card([-2.3, -1.6, 2.3, 1.9], ...pendEls(c, -i.a1, i.a2, 0.95, 'given'),
+    ...pendVel(c, -i.a1, w1, 0.95), ...pendVel(c, i.a2, w2, 0.95),
+    ...(mv === 'spin' ? [seg(c, addP(c, [0, -1.9]), 'fixed', 1, true), { k: 'arc', c: [0, -0.15], r: 0.55, a0: 200 * D, a1: 330 * D, role: 'accent', width: 2.5 } as El2,
+      arr(addP([0, -0.15], mulP(u(320), 0.55)), addP([0, -0.15], mulP(u(345), 0.57)), 'accent')] : []),
+    txt([0, -1.3], CAT_TXT[mv], 'given', 15));
+}
+P.push(defineProbe<CwI, number[]>({
+  id: 'nonholonomic.falling-cat/which-motion', concept: 'nonholonomic.falling-cat', pattern: 'pick-picture', prompt: 'Pick every motion that keeps L zero.', difficulty: 3,
   generate: (r) => {
+    const a1 = r.pick([20, 35, 50]), a2 = r.pick([20, 35, 50]);
     for (let tries = 0; tries < 30; tries++) {
-      const loops = r.shuffle(['circle', 'square', 'line', 'retrace', 'still'] as CatLoop[]).slice(0, 4);
-      if (loops.some((l) => LOOP_AREA[l]) && loops.some((l) => !LOOP_AREA[l])) return { loops };
+      const moves = r.shuffle(['close', 'open', 'same', 'one', 'unequal', 'spin'] as CatMove[]).slice(0, 4);
+      if (moves.some((m) => CAT_OK[m]) && moves.some((m) => !CAT_OK[m])) return { a1, a2, moves };
     }
-    return { loops: ['circle', 'line', 'retrace', 'square'] };
+    return { a1, a2, moves: ['same', 'close', 'unequal', 'spin'] };
   },
-  scene: () => scene2([-4.6, -2.4, 6.0, 2.4],
-    ...catEls([-1.0, 0.2], 20, 'given', 1.1), txt([-1.0, -1.2], 'front + back half', 'fixed', 13), arr([-1.0, 2.1], [-1.0, 1.3], 'fixed', 'falling', 2),
-    txt([3.6, 1.2], 'L = 0', 'accent', 24), txt([3.6, 0.3], 'starts unspun', 'fixed', 14), txt([3.6, -0.4], 'shape: bend, twist', 'fixed', 14)),
-  widget: ({ loops }) => ({ k: 'pick', options: loops.map(loopCard) }),
-  truth: ({ loops }) => loops.map((l, k) => (LOOP_AREA[l] ? k : -1)).filter((k) => k >= 0),
-  reveal: () => [truthText([3.6, -1.4], 'loops with area', 20)],
-  hints: () => [
-    [ring([-1.0, 0.2], 0.45)],
-    [note([3.6, -1.1], 'shape loop → turn', 14)],
-    [note([3.6, -1.7], 'needs enclosed area', 14)],
-    [note([3.6, -2.2], 'retraced path: zero', 14)],
+  scene: (i) => scene2([-4.8, -1.4, 5.4, 2.4],
+    ...pendEls(CAT_C, -i.a1, i.a2, 1.1, 'given', true), txt([CAT_C[0], 2.05], 'joint held fixed', 'fixed', 13),
+    txt([3.3, 1.5], 'L = 0', 'accent', 24), txt([3.3, 0.7], 'starts at rest', 'fixed', 14), txt([3.3, 0.1], 'equal m, d', 'fixed', 14)),
+  widget: (i) => ({ k: 'pick', options: i.moves.map((m) => moveCard(i, m)) }),
+  truth: ({ moves }) => moves.map((m, k) => (CAT_OK[m] ? k : -1)).filter((k) => k >= 0),
+  reveal: (i) => [...pendVel(CAT_C, -i.a1, 1, 1.1, 'truth'), ...pendVel(CAT_C, i.a2, -1, 1.1, 'truth'), truthText([3.3, -0.6], 'α̇₁ = −α̇₂', 18), truthText([3.3, -1.1], '4 − 3 = 1 motion', 15)],
+  hints: (i) => [
+    [ring(CAT_C, 0.4)],
+    [note([3.3, -0.6], 'L = m d²(α̇₁ + α̇₂)', 13)],
+    [note([3.3, -1.1], 'rates must cancel', 14)],
+    [...pendVel(CAT_C, -i.a1, 1, 1.1, 'hint'), ...pendVel(CAT_C, i.a2, -1, 1.1, 'hint'), note([CAT_C[0], -1.15], 'equal, opposite', 13)],
   ],
   misconceptions: [
-    { test: (p, { loops }) => p.some((k) => loops[k] === 'retrace' || loops[k] === 'line'), hint: () => [note([0, 2.2], 'going back undoes the turn', 14)] },
-    { test: (p, { loops }) => loops.some((l, k) => LOOP_AREA[l] && !p.includes(k)), hint: () => [note([0, 2.2], 'closed loops leave a net turn', 14)] },
+    { test: (p, { moves }) => p.some((k) => moves[k] === 'same'), hint: () => [note([0.5, 2.2], 'their momenta add up', 14)] },
+    { test: (p, { moves }) => p.some((k) => moves[k] === 'spin'), hint: () => [note([0.5, 2.2], 'turning about vertical: L ≠ 0', 14)] },
+    { test: (p, { moves }) => p.some((k) => moves[k] === 'one'), hint: () => [note([0.5, 2.2], 'one moving rod has L', 14)] },
+    { test: (p, { moves }) => p.some((k) => moves[k] === 'unequal'), hint: () => [note([0.5, 2.2], 'the rates must match', 14)] },
+    { test: (p, { moves }) => moves.some((m, k) => CAT_OK[m] && !p.includes(k)), hint: () => [note([0.5, 2.2], 'opening works as well', 14)] },
   ],
 }));
 
-interface CdI { ask: 'dim' | 'cons' }
+interface CdI { ask: 'dim' | 'cons' | 'free' }
 function sphereIcon(c: V2, r0: number, dir: number): El2[] {
   return [circ(c, r0, 'given', true), { k: 'polyline', pts: Array.from({ length: 25 }, (_, k): V2 => clP(addP(c, [r0 * Math.cos((k / 24) * 2 * Math.PI), 0.3 * r0 * Math.sin((k / 24) * 2 * Math.PI)]))), role: 'fixed', width: 1, dash: true },
     pt(addP(c, mulP(u(dir), r0 * 0.8)), 'accent', undefined, 7), seg(c, addP(c, mulP(u(dir), r0 * 0.8)), 'accent', 1.5)];
 }
+const CD_C: V2 = [-7.3, 1.5];
+const CD_ROD = (a: number): V2 => addP(CD_C, mulP([Math.sin(a * D), -Math.cos(a * D)], 1.6));
+/** A thin ellipse standing for the plane ⟂ a rod, drawn at the rod's middle. */
+const perpDisc = (a: number, role: Role): El2 => {
+  const m = mulP(addP(CD_C, CD_ROD(a)), 0.5), e1 = u(a), e2 = [Math.sin(a * D), -Math.cos(a * D)] as V2;
+  return { k: 'polyline', closed: true, role, width: 2, pts: Array.from({ length: 24 }, (_, k): V2 => { const t = (2 * Math.PI * k) / 24; return clP(addP(m, addP(mulP(e1, 0.75 * Math.cos(t)), mulP(e2, 0.22 * Math.sin(t))))); }) };
+};
 P.push(defineProbe<CdI, number>({
   id: 'nonholonomic.falling-cat/count-dimensions', concept: 'nonholonomic.falling-cat', pattern: 'count', prompt: 'Count the shape dimensions or the constraints.', difficulty: 2,
-  promptFor: ({ ask }) => (ask === 'dim' ? 'What is the dimension of S² × S²?' : 'How many momentum constraints does L = 0 give?'),
-  generate: (r) => ({ ask: r.pick(['dim', 'cons'] as const) }),
-  scene: () => scene2([-5.2, -2.6, 5.2, 2.6],
-    ...sphereIcon([-3.4, 0.3], 1.2, 60), txt([-3.4, -1.4], 'front axis', 'fixed', 14),
+  promptFor: ({ ask }) => (ask === 'dim' ? 'What is the dimension of S² × S²?' : ask === 'cons' ? 'How many independent constraints does L = 0 give?' : 'How many free directions does L = 0 leave?'),
+  generate: (r) => ({ ask: r.pick(['dim', 'cons', 'free'] as const) }),
+  scene: () => scene2([-9.6, -2.8, 5.4, 2.8],
+    ...pendEls(CD_C, -35, 30, 1, 'given', true), txt([CD_C[0], 2.25], 'joint held fixed', 'fixed', 13),
+    ...sphereIcon([-3.4, 0.3], 1.2, 235), txt([-3.4, -1.4], 'rod 1 axis', 'fixed', 14),
     txt([-1.7, 0.3], '×', 'given', 28),
-    ...sphereIcon([0, 0.3], 1.2, 130), txt([0, -1.4], 'back axis', 'fixed', 14),
+    ...sphereIcon([0, 0.3], 1.2, 300), txt([0, -1.4], 'rod 2 axis', 'fixed', 14),
     txt([3.6, 1.3], 'S² × S²', 'given', 26), txt([3.6, 0.2], 'L = 0', 'accent', 26)),
   widget: () => ({ k: 'count', max: 10, start: 0 }),
-  truth: ({ ask }) => (ask === 'dim' ? 4 : 3),
-  reveal: ({ ask }) => [truthText([3.6, -1.2], ask === 'dim' ? '2 + 2 = 4' : 'L_x, L_y, L_z', 22)],
+  truth: ({ ask }) => (ask === 'dim' ? 4 : ask === 'cons' ? 3 : 1),
+  reveal: ({ ask }) => ask === 'dim' ? [truthText([3.6, -1.2], '2 + 2 = 4', 22)]
+    : ask === 'cons' ? [perpDisc(-35, 'truth'), perpDisc(30, 'truth'), truthText([3.6, -1.2], 'rank 3', 22)]
+    : [...[0, 1, 2, 3].flatMap((k): El2[] => [rect(2.1 + k * 0.8, -1.55, 2.6 + k * 0.8, -1.05, k < 3 ? 'truth' : 'given', k === 3), ...(k < 3 ? [seg([2.1 + k * 0.8, -1.55], [2.6 + k * 0.8, -1.05], 'truth', 2)] : [])]),
+      ...pendVel(CD_C, -35, 1, 1, 'truth'), ...pendVel(CD_C, 30, -1, 1, 'truth'), truthText([3.6, -2.2], '4 − 3 = 1', 20)],
   hints: ({ ask }) => {
     const tang = (c: V2, dir: number): El2[] => { const p = addP(c, mulP(u(dir), 0.96)); return [nudge(p, addP(p, mulP(u(dir + 90), 0.8))), nudge(p, addP(p, [0.35, -0.55]))]; };
     return ask === 'dim' ? [
       [ring([-3.4, 0.3], 1.35)],
       [note([-3.4, 2.1], 'a surface', 14)],
-      tang([-3.4, 0.3], 60),
-      tang([0, 0.3], 130),
-    ] : [
+      tang([-3.4, 0.3], 235),
+      tang([0, 0.3], 300),
+    ] : ask === 'cons' ? [
       [box([3.6, 0.2], 2.0, 0.8)],
-      [note([3.6, -0.6], 'L is a vector', 14)],
-      [nudge([2.6, -1.8], [3.6, -1.8], 'x'), nudge([2.6, -1.8], [2.6, -0.9], 'y')],
-      [nudge([2.6, -1.8], [3.2, -1.3], 'z')],
+      [note([3.6, -0.6], 'L ⟂ its rod', 14)],
+      [perpDisc(-35, 'hint'), perpDisc(30, 'hint')],
+      [note([3.6, -1.2], 'two planes span 3D', 14)],
+    ] : [
+      [ring([-1.7, 0.3], 1.9)],
+      [note([-1.7, 2.3], 'dims minus constraints', 14)],
+      [note([3.6, -0.6], 'L: one per axis', 14)],
+      [note([3.6, -1.2], '4 dims, 3 rules', 14)],
     ];
   },
   misconceptions: [
     { test: (p, { ask }) => ask === 'dim' && p === 6, hint: () => [note([0, 2.35], 'a sphere surface is 2D', 14)] },
     { test: (p, { ask }) => ask === 'dim' && p === 2, hint: () => [note([0, 2.35], 'two spheres: add them', 14)] },
     { test: (p, { ask }) => ask === 'cons' && p === 1, hint: () => [note([0, 2.35], 'L has three parts', 14)] },
+    { test: (p, { ask }) => ask === 'cons' && p === 2, hint: () => [note([0, 2.35], 'joint fixed: rank 3', 14)] },
+    { test: (p, { ask }) => ask === 'free' && p === 3, hint: () => [note([0, 2.35], 'that counts the constraints', 14)] },
+    { test: (p, { ask }) => ask === 'free' && p === 4, hint: () => [note([0, 2.35], 'L = 0 removes some', 14)] },
   ],
 }));
 
 // ═════════════ nonholonomic.drift-from-constants ═════════════
-interface DsI { c: number; J: number; th0: number }
+// Arms frozen at a pose ψ: the locked inertia J(ψ) is larger with the arms stretched out, so the drift θ̇ = c / J(ψ)
+// depends on where the arms are frozen.
+interface DsI { c: number; pose: 'out' | 'in'; th0: number }
+const DS_J = { out: 4, in: 2 } as const;
+const DS_ARMS = { out: [0, 0], in: [-100, 100] } as const;
 const DS_P = mkPlot(0, 4, -4.5, 4.5, 6, 8, 0, 0);
-const dsF = ({ c, J, th0 }: DsI) => (t: number) => th0 + (c / J) * t;
+const dsF = ({ c, pose, th0 }: DsI) => (t: number) => th0 + (c / DS_J[pose]) * t;
+const DS_O: V2 = [-5.4, 0.6];
 P.push(defineProbe<DsI, number[]>({
   id: 'nonholonomic.drift-from-constants/frozen-arms', concept: 'nonholonomic.drift-from-constants', pattern: 'sketch-curve', prompt: 'Arms frozen. Sketch the body angle.', difficulty: 2,
-  generate: (r) => ({ c: r.pick([-2, -1.5, 0, 1.5, 2]), J: 2, th0: r.pick([-0.5, 0, 0.5]) }),
+  generate: (r) => ({ c: r.pick([-2, -1.5, 0, 1.5, 2]), pose: r.pick(['out', 'in'] as const), th0: r.pick([-0.5, 0, 0.5]) }),
   scene: (i) => scene2([-8.6, -3.8, 9.4, 3.8],
-    ...robotEls([-5.4, 0.6], 0.3, 30 * D, -30 * D, 'given', 1.0), txt([-5.4, -1.0], 'arms locked', 'fixed', 14),
-    ...(i.c !== 0 ? spin([-5.4, 0.6], i.c, 'accent', 0.9) : []),
-    txt([-5.4, 2.6], `momentum c = ${n(i.c)}`, 'accent', 18), txt([-5.4, -1.8], `inertia J = ${i.J}`, 'given', 16),
+    ...robotEls(DS_O, i.th0, DS_ARMS[i.pose][0] * D, DS_ARMS[i.pose][1] * D, 'given', 1.0),
+    seg(DS_O, addP(DS_O, [2.3, 0]), 'fixed', 1, true),
+    ...(i.th0 !== 0 ? [arcE(DS_O, 1.9, Math.min(0, i.th0 / D), Math.max(0, i.th0 / D), 'fixed'), txt(addP(DS_O, mulP(u(i.th0 / D / 2), 2.35)), 'θ₀', 'fixed', 15)] : [txt(addP(DS_O, [2.55, 0.05]), 'θ₀', 'fixed', 15)]),
+    txt([-5.4, -1.0], i.pose === 'out' ? 'arms out, locked' : 'arms in, locked', 'fixed', 14),
+    ...(i.c !== 0 ? spin(DS_O, i.c, 'accent', 0.9) : []),
+    txt([-5.4, 2.6], `momentum c = ${n(i.c)}`, 'accent', 18), txt([-5.4, -1.8], `inertia J = ${DS_J[i.pose]}`, 'given', 16),
     ...axesP(DS_P, 't', 'θ', [-4, -2, 2, 4], [1, 2, 3, 4])),
   widget: () => skW(DS_P),
   truth: (i) => skT(DS_P, dsF(i)),
-  reveal: (i) => curveP(DS_P, dsF(i), 0, 4, 'truth', 3, false, 8),
+  reveal: (i) => [...curveP(DS_P, dsF(i), 0, 4, 'truth', 3, false, 8), truthText(addP(DS_P.P(4, dsF(i)(4)), [-0.9, i.c >= 0 ? 0.45 : -0.45]), `slope ${n(i.c / DS_J[i.pose])}`, 14)],
   hints: (i) => [
-    [ring([-5.4, 0.6], 1.1)],
+    [ring(DS_O, 1.1)],
     [note([-5.4, -2.6], 'θ̇ = c / J', 16)],
     [mark(DS_P.P(0, i.th0), `θ₀ = ${n(i.th0)}`)],
     [mark(DS_P.P(1, dsF(i)(1)), n(dsF(i)(1)))],
@@ -1601,6 +2041,45 @@ P.push(defineProbe<DsI, number[]>({
     { test: (p, i) => i.c !== 0 && Math.abs(skV(DS_P, p, p.length - 1) - skV(DS_P, p, 0)) < 1, hint: () => [note([4, 3.5], 'momentum keeps it turning', 14)] },
     { test: (p, i) => i.c !== 0 && Math.sign(skV(DS_P, p, p.length - 1) - skV(DS_P, p, 0)) === -Math.sign(i.c), hint: () => [note([4, 3.5], 'it turns with c’s sign', 14)] },
     { test: (p, i) => i.c === 0 && Math.abs(skV(DS_P, p, p.length - 1) - skV(DS_P, p, 0)) > 1, hint: () => [note([4, 3.5], 'c = 0: no drift', 14)] },
+    { test: (p, i) => i.c !== 0 && Math.abs(skV(DS_P, p, p.length - 1) - skV(DS_P, p, 0) - 4 * i.c) < 0.8, hint: () => [note([4, 3.5], 'divide by J', 14)] },
+  ],
+}));
+
+// One constraint ω·q̇ = c: the drift f is any velocity on that line; the shortest one is ω c / |ω|².
+interface DpI { w: V2; c: number }
+const dpTruth = ({ w, c }: DpI): V2 => clP(mulP(w, c / (w[0] ** 2 + w[1] ** 2)));
+/** The line ω·v = c, clipped to the view. */
+const dpLine = (w: V2, c: number, L = 9): [V2, V2] => { const f = mulP(w, c / (w[0] ** 2 + w[1] ** 2)), g = mulP([-w[1], w[0]], 1 / lenP(w)); return [addP(f, mulP(g, -L)), addP(f, mulP(g, L))]; };
+P.push(defineProbe<DpI, V2>({
+  id: 'nonholonomic.drift-from-constants/place-drift', concept: 'nonholonomic.drift-from-constants', pattern: 'place-point', prompt: 'Place the shortest allowed velocity f.', difficulty: 3,
+  generate: (r) => ({ w: r.pick<V2>([[1, 1], [1, 2], [2, 1], [1, 0], [0, 1], [-1, 2], [2, -1], [1, -1]]), c: r.sign() * r.pick([2, 3, 4]) }),
+  scene: ({ w, c }) => {
+    const [a, b] = dpLine(w, c), [a0, b0] = dpLine(w, 0), wn = mulP(w, 1 / lenP(w)), lab = addP(dpTruth({ w, c }), mulP([-w[1], w[0]], 2.6 / lenP(w)));
+    return scene2([-5, -5, 5, 5],
+      { k: 'grid', step: 1, role: 'fixed', labels: 2 },
+      seg(a, b, 'given', 2.5), seg(a0, b0, 'fixed', 1.5, true),
+      arr([0, 0], mulP(wn, 1.4), 'accent', 'ω', 2.5),
+      txt(addP(lab, mulP(wn, 0.5 * Math.sign(c))), `ω·q̇ = ${n(c)}`, 'given', 15),
+      txt(addP(mulP([-w[1], w[0]], -2.8 / lenP(w)), mulP(wn, -0.45)), 'ω·q̇ = 0', 'fixed', 14),
+      txt([-3.3, 4.5], `ω = (${n(w[0])}, ${n(w[1])})`, 'accent', 16));
+  },
+  widget: ({ w, c }) => ({ k: 'point', start: clP(mulP([-w[1], w[0]], (c > 0 ? 2 : -2) / lenP(w))), snap: 0.1 }),
+  truth: dpTruth,
+  tolerance: 0.25,
+  live: ({ w }, p) => { const g = mulP([-w[1], w[0]], 1 / lenP(w)); return [seg(addP(p, mulP(g, -9)), addP(p, mulP(g, 9)), 'pred', 1.2, true)]; },
+  reveal: (i) => [seg([0, 0], dpTruth(i), 'truth', 2, true), truthPoint(dpTruth(i), 'f'), truthText([3.0, -4.5], `f = ${n(i.c)}ω/${i.w[0] ** 2 + i.w[1] ** 2}`, 16)],
+  hints: (i) => {
+    const t = dpTruth(i), g = mulP([-i.w[1], i.w[0]], 1 / lenP(i.w));
+    return [
+      [ring([0, 0], 0.45), note([-3.3, -4.5], 'c = 0 passes 0', 14)],
+      [nudge([0, 0], mulP(i.w, 2.0 / lenP(i.w)), 'ω'), note([-3.3, 3.8], 'f on the line', 13)],
+      [seg(addP(t, mulP(g, -1.2)), addP(t, mulP(g, 1.2)), 'hint', 5)],
+      [seg([0, 0], mulP(t, 1.3), 'hint', 2, true), note([3.0, 4.5], 'shortest: along ω', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { w, c }) => Math.abs(p[0] * w[0] + p[1] * w[1] - c) > 0.3 * lenP(w), hint: () => [note([0, -4.4], 'must lie on ω·f = c', 14)] },
+    { test: (p, i) => Math.abs(p[0] * i.w[0] + p[1] * i.w[1] - i.c) <= 0.3 * lenP(i.w) && lenP(subP(p, dpTruth(i))) > 0.25, hint: () => [note([0, -4.4], 'shortest: perpendicular', 14)] },
   ],
 }));
 
@@ -1625,10 +2104,15 @@ P.push(defineProbe<DbI, V2>({
       txt([6.0, 3.6], 'current f', 'accent', 15), txt([6.0, 2.6], 'q̇ = f + g u', 'given', 17),
       txt([6.0, 1.4], 'then u = −1', 'given', 15), txt([6.0, 0.9], 'same time', 'given', 15));
   },
-  widget: ({ S, f, g }) => ({ k: 'point', start: addP(S, addP(f, g)), snap: 0.5 }),
+  widget: ({ S, f, g }) => ({ k: 'point', start: addP(S, addP(f, mulP(g, 1.5))), snap: 0.5 }),
   truth: ({ S, f }) => addP(S, mulP(f, 2)),
   tolerance: 0.3,
-  reveal: ({ S, f, g }) => { const P1 = addP(S, addP(f, g)), P2 = addP(S, mulP(f, 2)); return [truthArrow(P1, P2, 'u = −1'), truthPoint(P2, 'end')]; },
+  // Leg 2 = f − g: drawn as the drift f (violet) then −g (blue), so the end is S + 2f.
+  reveal: ({ S, f, g }) => {
+    const P1 = addP(S, addP(f, g)), Q = addP(P1, f), P2 = addP(S, mulP(f, 2)), side = mulP([-g[1], g[0]], 0.25 / lenP(g));
+    return [arr(P1, Q, 'accent', undefined, 2.5), txt(addP(mulP(addP(P1, Q), 0.5), mulP(rotP(f, Math.PI / 2), 0.4 / lenP(f))), 'f', 'accent', 15),
+      truthArrow(Q, P2), truthText(addP(mulP(addP(Q, P2), 0.5), addP(side, mulP(side, 0.6))), '−g', 15), truthPoint(P2), truthText([6.0, -2.8], 'S + 2f', 18)];
+  },
   hints: ({ S, f, g }) => {
     const P1 = addP(S, addP(f, g)), P2 = addP(S, mulP(f, 2));
     return [

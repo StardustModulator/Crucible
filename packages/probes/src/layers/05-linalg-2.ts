@@ -157,7 +157,7 @@ const detPanels = defineProbe<{ a: number; b: number; A: Mx; B: Mx; show: boolea
     [note([DPX[0], -4.15], `det ${fx(b)}`), note([DPX[1], -4.15], `det ${fx(a)}`)],
   ],
   misconceptions: [
-    { test: (p, { a, b }) => p === a + b, hint: () => [note([DPX[2], 1.6], 'scales multiply')] },
+    { test: (p, { a, b }) => a + b !== a * b && p === a + b, hint: () => [note([DPX[2], 1.6], 'scales multiply')] },
     { test: (p, { a, b }) => p === -a * b, hint: () => [note([DPX[2], 1.6], 'count the flips')] },
   ],
 });
@@ -881,7 +881,11 @@ const sameDet = defineProbe<{ A: Mx; options: number[] }, number[]>({
     options: r.shuffle([0, 1, 2, 3]),
   }),
   scene: ({ A }) => grid(2.6, unitSq(), ...square(A), txt([-1.5, 2.3], `det A = ${fx(det(A))}`), txt([-1.5, 1.9], 'red → green turn', 'fixed')),
-  widget: ({ A, options }) => ({ k: 'pick', tall: true, options: options.map((j) => { const c = sdCards(A)[j]!; return scene2([-4.5, -4.5, 4.5, 4.5], { k: 'grid', step: 1, role: 'fixed' }, shape(A, SQ, 'fixed', [0, 0], false, 1, true), ...square(c.M), txt([-3.1, 3.7], c.t, 'accent', 26)); }) }),
+  widget: ({ A, options }) => {
+    // one view for all four cards, just big enough for the largest parallelogram (2A)
+    const m = Math.max(2.2, ...sdCards(A).flatMap((c) => [ap(c.M, [1, 0]), ap(c.M, [0, 1]), ap(c.M, [1, 1])]).flat().map(Math.abs)) + 0.4;
+    return { k: 'pick', tall: true, options: options.map((j) => { const c = sdCards(A)[j]!; return scene2([-m, -m, m, m + 0.8], { k: 'grid', step: 1, role: 'fixed' }, shape(A, SQ, 'fixed', [0, 0], false, 1, true), ...square(c.M), txt([-m * 0.6, m + 0.35], c.t, 'accent', 26)); }) };
+  },
   truth: ({ options }) => options.map((j, k) => (SD_KEEP.includes(j) ? k : -1)).filter((k) => k >= 0),
   reveal: ({ A }) => {
     const d = Math.round(det(A));
@@ -1377,7 +1381,7 @@ const whichChanges = defineProbe<{ ci: number; bad: number; oks: number[]; optio
     [note([1.1, -1.8], 'undoable keeps rank')],
     [note([-1.1, -1.3], 'look for crushing')],
   ],
-  misconceptions: [{ test: (p, { options }) => options[p] !== 0, hint: () => [note([0, 1.85], 'that one can be undone')] }],
+  misconceptions: [{ test: (p, { options }) => options[p] !== 0, hint: () => [note([1.5, 1.85], 'that one can be undone')] }],
 });
 
 type ZCase = { cs: [V3, V3, V3]; rk: number; kind: number };

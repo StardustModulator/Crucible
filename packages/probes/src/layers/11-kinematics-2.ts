@@ -289,7 +289,7 @@ P.push(defineProbe<{ kinds: ApKind[] }, number[]>({
   truth: ({ kinds }) => kinds.map((k, i) => (onAx3(k) ? i : -1)).filter((i) => i >= 0),
   reveal: ({ kinds }) => [{ k: 'axis3', point: AE.e, dir: Y3, length: 2.6, role: 'truth' }, ...kinds.filter(onAx3).map((k) => pt3(AP_PT[k], 'truth', 0.11))],
   hints: () => [
-    [ring3(AE.e, 0.3), note3(ad3(AE.e, [0, 0, 0.55]), 'joint 3 turns here')],
+    [ring3(AE.e, 0.3), note3(ad3(AE.e, [0, 0, -0.5]), 'joint 3 turns here')],
     [{ k: 'path3', pts: circle3(AE.e, Y3, AE.w), role: 'hint' }, note3(ad3(AE.w, [0.2, 0, 0.4]), 'this one swings')],
     [note3([3.3, 0, 2.9], 'axis points stay')],
     [{ k: 'axis3', point: AE.e, dir: Y3, length: 2.6, role: 'hint' }, { k: 'path3', pts: circle3(AE.e, Y3, AE.t), role: 'hint' }],
@@ -349,11 +349,15 @@ P.push(defineProbe<{ nj: number; q: number[]; kind: ApC }, number>({
   },
   scene: ({ nj, q, kind }) => {
     const L = Array.from({ length: nj }, () => 7 / nj), pts = chain([0, 0], L, q), pp = kind === 'last' ? pts[nj - 1]! : kind === 'tip' ? pts[nj]! : mid(pts[nj - 1]!, pts[nj]!);
-    return scene2(fitView([...pts, [0, -0.5]], 1.0),
+    const v = fitView([...pts, [0, -0.5]], 1.0);
+    // the note goes in whichever corner is farthest from the arm
+    const corner = ([[0.17, 0.07], [0.83, 0.07], [0.17, 0.93], [0.83, 0.93]] as V2[]).map(([fx, fy]) => at(v, fx, fy))
+      .reduce((b, c) => (Math.min(...pts.map((p) => d2(p, c))) > Math.min(...pts.map((p) => d2(p, b))) ? c : b));
+    return scene2(v,
       armEl(pts, 'given', 12),
       ...pts.slice(0, nj).map((_, i) => txt(jointLabel(pts, i, 0.6), `θ${sub_(i + 1)}`, 17)),
       dot(pp, 'accent', 9), txt(ad(pp, [0.45, -0.45]), 'p', 20, 'accent'),
-      txt(ad(pts[nj]!, [0, 1.0]), 'all hinges ⊥ page', 14, 'fixed'));
+      txt(corner, 'all hinges ⊥ page', 14, 'fixed'));
   },
   widget: () => ({ k: 'count', max: 8, start: 0 }),
   truth: ({ nj, kind }) => (kind === 'last' ? nj - 1 : nj),
@@ -428,7 +432,7 @@ P.push(defineProbe<{ qk: QK; pk: PK }, number[]>({
       [ring(q, 0.45), ring(p, 0.45)],
       [note([-2.4, 4.4], 'q-axes keep distance', 14)],
       [note([-2.4, 3.6], 'drop axes through q', 14), note([-2.4, 3.0], 'drop axes through p', 14)],
-      [seg([-0.9, q[1]], [0.9, q[1]], 'hint', 3), ring(EA.s, 0.3), ring(EA.w, 0.3), note(ad(EA.w, [0.9, 0.9]), 'wrist axes meet', 13)],
+      [circ(EA.s, 0.3, 'hint'), dot(EA.s, 'hint', 4), note(ad(EA.s, [1.2, -0.6]), 'axis 2 ⊙', 13), ring(EA.w, 0.3), note([7.3, 2.6], 'wrist axes meet', 13)],
     ];
   },
   misconceptions: [
@@ -782,9 +786,9 @@ P.push(defineProbe<ZoneC, number[]>({
     const others = r.shuffle((['in', 'edge', 'axis', 'out'] as Zone[]).filter((z) => z !== N)).slice(0, 4 - k);
     return { N, cards: r.shuffle([...Array.from({ length: k }, () => N), ...others]).map((z) => ({ z, W: zoneW(r, z) })) };
   },
-  scene: ({ N }) => scene2([-6.2, -5.6, 11, 5.6], ...zoneBase(), txt([-1.1, 5.0], 'θ₁ axis', 14, 'fixed'), txt(pol(ZR + 0.7, 58 * DEG), 'reach limit', 14, 'fixed'), txt([0.6, -0.5], 'S', 16),
+  scene: ({ N }) => scene2([-6.2, -5.6, 11, 5.6], ...zoneBase(), txt([-1.1, 5.0], 'θ₁ axis', 14, 'fixed'), txt(pol(ZR + 0.7, 58 * DEG), 'reach limit', 14, 'fixed'), txt([-0.6, -0.6], 'S', 16),
     txt([8.2, 4.6], `${ZN[N]} solutions`, 22, 'accent'), txt([8.2, 3.8], 'target: full pose', 14, 'fixed')),
-  widget: ({ cards }) => ({ k: 'pick', options: cards.map(({ W }) => scene2([-8.1, -5.6, 8.1, 5.6], ...zoneBase(), armEl(zoneArm(W), 'given', 6), dot(W, 'accent', 10))) }),
+  widget: ({ cards }) => ({ k: 'pick', options: cards.map(({ W }) => scene2([-8.1, -5.6, 8.1, 5.6], ...zoneBase(), armEl(zoneArm(W), 'given', 9), dot(W, 'accent', 11))) }),
   truth: ({ N, cards }) => cards.map((c, i) => (c.z === N ? i : -1)).filter((i) => i >= 0),
   reveal: () => [truthText([8.2, 2.8], 'inside: 8', 17), truthText([8.2, 2.1], 'on limit: 4', 17), truthText([8.2, 1.4], 'on axis: ∞', 17), truthText([8.2, 0.7], 'outside: 0', 17)],
   hints: () => {
@@ -792,7 +796,7 @@ P.push(defineProbe<ZoneC, number[]>({
     return [
       [ring([0, 4.6], 0.4), ring(pol(ZR, -50 * DEG), 0.4), note([8.2, 2.8], 'axis, reach limit', 15)],
       [armEl([[0, 0], elbowOf([0, 0], CS.l1, CS.l2, Wi, 1)!, Wi], 'hint', 4, 0.8), armEl([[0, 0], elbowOf([0, 0], CS.l1, CS.l2, Wi, -1)!, Wi], 'hint', 4, 0.8), mark(Wi), note([8.2, 2.1], 'inside: 2 elbows', 15)],
-      [armEl([[0, 0], We], 'hint', 4, 0.8), mark(We), note([8.2, 1.4], 'limit: 1 elbow', 15), mark(Wa), ...turnArrow(Wa, 0.6, -PI * 0.9, PI * 0.6, 'hint'), note([8.2, 0.7], 'on axis: waist spins', 15)],
+      [armEl([[0, 0], We], 'hint', 4, 0.8), mark(We), note([8.2, 1.4], 'limit: 1 elbow', 15), mark(Wa), ...turnArrow(Wa, 0.6, -PI * 0.9, PI * 0.6, 'hint'), note([8.2, 0.7], 'axis: waist spins', 15)],
       [note([8.2, 0.0], 'elbows × 2 × 2', 15), note([8.2, -0.7], 'outside: no reach', 15)],
     ];
   },
@@ -801,6 +805,60 @@ P.push(defineProbe<ZoneC, number[]>({
     { test: (p, { N, cards }) => N === 'in' && p.some((i) => cards[i]!.z === 'edge'), hint: () => [note([8.2, -1.6], 'limit: elbows merge', 14)] },
     { test: (p, { N, cards }) => N === 'edge' && p.some((i) => cards[i]!.z === 'in'), hint: () => [note([8.2, -1.6], 'inside: two elbows', 14)] },
     { test: (p, { N, cards }) => N !== 'out' && p.some((i) => cards[i]!.z === 'out'), hint: () => [note([8.2, -1.6], 'arm falls short', 14)] },
+  ],
+}));
+
+// Steps 3–4 of the elbow arm: which point to push through the wrist. Axes 4 (forearm), 5 (sideways) and 6 (tool) meet at W.
+type WpK = 'w' | 'a6' | 'a6b' | 'a4' | 'a5' | 'gen';
+const A6: V3 = v3(normalize(df3(AE.t, AE.w)));
+const WP_PT: Record<WpK, V3> = {
+  w: AE.w, a6: ad3(AE.w, sc3(A6, 0.5)), a6b: ad3(AE.w, sc3(A6, -0.45)), a4: ad3(AE.w, sc3(FORE, 0.55)), a5: ad3(AE.w, sc3(Y3, 0.6)), gen: ad3(AE.w, [0.05, 0, 0.5]),
+};
+/** Label offsets: sideways from the axis each point sits on, so no letter lands on another point. */
+const WP_LBL: Record<WpK, V3> = { w: [-0.05, 0, -0.24], a6: sc3([0.868, 0, 0.496], 0.17), a6b: sc3([-0.868, 0, -0.496], 0.17), a4: [0, 0, 0.17], a5: [0.15, 0, 0.04], gen: [0.12, 0, 0.05] };
+const WP_AX: { n: number; dir: V3 }[] = [{ n: 4, dir: FORE }, { n: 5, dir: Y3 }, { n: 6, dir: A6 }];
+const onA6 = (k: WpK) => k === 'w' || k === 'a6' || k === 'a6b';
+const wpOk = (step: 3 | 4, k: WpK) => (step === 3 ? onA6(k) && k !== 'w' : !onA6(k));
+const WPV = cam(3.0, [2.75, 0.05, 1.35], -1.38, 0.32);
+P.push(defineProbe<{ step: 3 | 4; kinds: WpK[] }, number[]>({
+  id: 'kinematics.elbow-ik/wrist-point', concept: 'kinematics.elbow-ik', pattern: 'pick-picture', prompt: 'Pick points leaving only θ₄, θ₅.', difficulty: 3,
+  promptFor: ({ step }) => (step === 3 ? 'Pick points leaving only θ₄, θ₅.' : 'θ₄, θ₅ known: pick points giving θ₆.'),
+  generate: (r) => {
+    const step: 3 | 4 = r() < 0.5 ? 3 : 4;
+    return until(r, (r) => ({ step, kinds: r.shuffle(['w', 'a6', 'a6b', 'a4', 'a5', 'gen'] as WpK[]).slice(0, 4) }),
+      ({ kinds }) => kinds.some((k) => wpOk(step, k)) && kinds.some((k) => !wpOk(step, k)) && kinds.includes('w') === (step === 3 ? true : kinds.includes('w')));
+  },
+  scene: ({ kinds }) => scene3([
+    { k: 'arm3', joints: [AE.s, AE.e, AE.w, AE.t], role: 'fixed', width: 0.045 },
+    ...WP_AX.flatMap(({ n, dir }) => [{ k: 'axis3', point: AE.w, dir, length: 2.4, role: 'given', dash: true } as El3, t3(ad3(AE.w, sc3(dir, n === 6 ? 1.05 : 1.1)), `axis ${n}`)]),
+    ...kinds.flatMap((k, i) => [pt3(WP_PT[k], 'accent', 0.06), t3(ad3(WP_PT[k], WP_LBL[k]), LET[i]!, 'accent')]),
+  ], WPV),
+  widget: () => ({ k: 'pick', options: LET.map((l) => textCard(l, 40)) }),
+  truth: ({ step, kinds }) => kinds.map((k, i) => (wpOk(step, k) ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ step, kinds }) => [
+    { k: 'axis3', point: AE.w, dir: A6, length: 2.4, role: 'truth' },
+    ...kinds.filter((k) => wpOk(step, k)).map((k) => pt3(WP_PT[k], 'truth', 0.09)),
+    ...kinds.filter((k) => !onA6(k)).map((k) => ({ k: 'path3', pts: circle3(AE.w, A6, WP_PT[k]), role: 'truth' }) as El3),
+    t3([1.3, 0, 1.35], step === 3 ? 'on axis 6: θ₆ drops' : 'off axis 6: θ₆ moves', 'truth'),
+  ],
+  hints: ({ step, kinds }) => {
+    const off = kinds.filter((k) => !onA6(k));
+    return step === 3 ? [
+      [ring3(AE.w, 0.14), note3([1.3, 0, 1.35], 'axes meet here')],
+      [...off.slice(0, 1).map((k) => ({ k: 'path3', pts: circle3(AE.w, A6, WP_PT[k]), role: 'hint' }) as El3), note3([1.3, 0, 1.18], 'θ₆ swings this')],
+      [{ k: 'axis3', point: AE.w, dir: A6, length: 2.4, role: 'hint' }, note3([1.3, 0, 1.01], 'on axis 6: θ₆ drops')],
+      [{ k: 'path3', pts: circle3(AE.w, FORE, WP_PT.a6), role: 'hint' }, { k: 'path3', pts: circle3(AE.w, Y3, WP_PT.a6), role: 'hint' }, note3([1.3, 0, 0.84], 'W: all three drop')],
+    ] : [
+      [ring3(AE.w, 0.14), note3([1.3, 0, 1.35], 'only θ₆ unknown')],
+      [{ k: 'axis3', point: AE.w, dir: A6, length: 2.4, role: 'hint' }, note3([1.3, 0, 1.18], 'θ₆ turns about this')],
+      [note3([1.3, 0, 1.01], 'axis points stay')],
+      [...off.map((k) => ({ k: 'path3', pts: circle3(AE.w, A6, WP_PT[k]), role: 'hint' }) as El3), note3([1.3, 0, 0.84], 'moving point shows θ₆')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { step, kinds }) => step === 3 && p.some((i) => kinds[i] === 'w'), hint: () => [note3([1.3, 0, 0.67], 'W: nothing left')] },
+    { test: (p, { step, kinds }) => step === 3 && p.some((i) => !onA6(kinds[i]!)), hint: ({ kinds }) => [...kinds.filter((k) => !onA6(k)).map((k) => ({ k: 'path3', pts: circle3(AE.w, A6, WP_PT[k]), role: 'hint' }) as El3), note3([1.3, 0, 0.67], 'θ₆ still moves it')] },
+    { test: (p, { step, kinds }) => step === 4 && p.some((i) => onA6(kinds[i]!)), hint: () => [note3([1.3, 0, 0.67], 'θ₆ cannot move it')] },
   ],
 }));
 
@@ -965,6 +1023,42 @@ interface DetC { v: V2; u1: V2; lam: number; xs: number }
 const DCO: V2 = [0, 0], DCV: View = [-6.6, -3.6, 7.0, 3.6], DCG: View = [-6.4, -3.4, 3.6, 3.4];
 const dcU = (d: DetC, x: number): V2 => ad(sc(d.v, d.lam), sc(d.u1, x - d.xs));
 const dcTicks = (d: DetC) => [-3, -2, -1, 0, 1, 2, 3].filter((x) => inView(ad(DCO, dcU(d, x)), DCG, 0));
+// A small change in the coefficients lifts det A(x) a little. A steep crossing barely moves; a flat one slides far.
+interface Rdr { rs: number; m: number; rf: number; a: number; eps: number; sg: number }
+const rdF = (d: Rdr) => (x: number) => d.a * (x - d.rf) ** 3, rdS = (d: Rdr) => (x: number) => d.m * (x - d.rs);
+const rdNew = (d: Rdr) => d.rf + Math.cbrt((-d.sg * d.eps) / d.a);
+P.push(defineProbe<Rdr, number>({
+  id: 'kinematics.dialytic-elimination/root-drift', concept: 'kinematics.dialytic-elimination', pattern: 'set-value', prompt: 'After the lift, where is the flat root?', difficulty: 4,
+  generate: (r) => until(r, (r) => ({ rs: r.pick([-2.5, -2, 2, 2.5]), m: r.sign() * r.pick([2, 3]), rf: r.pick([-1.5, -1, -0.5, 0.5, 1, 1.5]), a: r.sign() * r.pick([0.15, 0.2, 0.3]), eps: r.pick([0.25, 0.35]), sg: r.sign() }),
+    (d) => Math.abs(d.rs - d.rf) >= 2.5 && Math.abs(rdNew(d)) <= 3.2 && Math.abs(rdNew(d) - d.rs) >= 1),
+  scene: (d) => scene2([-4.4, -2.4, 4.4, 2.6], grid(1, 1), ...clipCurve(rdS(d), -3.6, 3.6, 2.3, 'given', 3), ...clipCurve(rdF(d), -3.6, 3.6, 2.3, 'given', 3),
+    txt([d.rs + 1.4 / d.m + 0.7, 1.4], 'steep', 15), txt([d.rf, d.a * d.sg > 0 ? -1.5 : 1.5], 'flat', 15),
+    arrow([-4.7, d.sg > 0 ? 1.2 : 1.9], [-4.7, d.sg > 0 ? 1.2 + d.eps * 2 : 1.9 - d.eps * 2], 'accent', undefined, 3), txt([-4.7, 2.3], `both ${d.sg > 0 ? 'up' : 'down'} ${n(d.eps)}`, 14, 'accent')),
+  widget: () => ({ k: 'value', min: -4, max: 4, step: 0.05, display: 'slider' }),
+  truth: (d) => cl(rdNew(d)),
+  tolerance: 0.15,
+  live: (_d, v) => [seg([v, -0.6], [v, 0.6], 'pred', 2.5), dot([v, 0], 'pred', 6)],
+  reveal: (d) => {
+    const x = rdNew(d), xs = d.rs - (d.sg * d.eps) / d.m, lf = (t: number) => rdF(d)(t) + d.sg * d.eps;
+    return [...clipCurve(lf, -3.6, 3.6, 2.3, 'truth', 2), truthPoint(c2([x, 0])), truthText([x, d.a * d.sg > 0 ? 0.6 : -0.6], `moved ${n(Math.abs(x - d.rf))}`, 15),
+      truthText([d.rs, d.m * d.sg > 0 ? -0.6 : 0.6], `moved ${n(Math.abs(xs - d.rs), 2)}`, 14)];
+  },
+  hints: (d) => {
+    const xs = d.rs - (d.sg * d.eps) / d.m;
+    return [
+      [ring([d.rf, 0], 0.4), note([-4.7, 0.7], 'flat crossing', 13)],
+      [...clipCurve((t) => rdS(d)(t) + d.sg * d.eps, -3.6, 3.6, 2.3, 'hint', 2), mark([xs, 0]), note([-4.7, 0.1], 'steep: barely moves', 13)],
+      [seg([-3.6, -d.sg * d.eps], [3.6, -d.sg * d.eps], 'hint', 1.5, true), note([-4.7, -0.5], `new root: p = ${d.sg > 0 ? '−' : '+'}${n(d.eps)}`, 13)],
+      [...clipCurve((t) => rdF(d)(t) + d.sg * d.eps, -3.6, 3.6, 2.3, 'hint', 2), note([-4.7, -1.1], 'flat: slides far', 13)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, d) => Math.abs(v - d.rf) < 0.15, hint: () => [note([-4.7, -1.8], 'the root must move', 14)] },
+    { test: (v, d) => Math.abs(v - d.rf) <= d.eps + 0.1 && Math.abs(v - rdNew(d)) > 0.3, hint: () => [note([-4.7, -1.8], 'flat: shift grows', 14)] },
+    { test: (v, d) => Math.abs(v - (2 * d.rf - rdNew(d))) < 0.2, hint: () => [note([-4.7, -1.8], 'other way', 14)] },
+  ],
+}));
+
 P.push(defineProbe<DetC, number>({
   id: 'kinematics.dialytic-elimination/det-collapse', concept: 'kinematics.dialytic-elimination', pattern: 'set-value', prompt: 'Which x₁ makes det A vanish?', difficulty: 3,
   generate: (r) => until(r, (r) => {
@@ -1146,31 +1240,54 @@ P.push(defineProbe<{ shown: number[] }, number[]>({
 }));
 
 const rootsF = (rs: readonly number[]) => (t: number) => { const p = rs.reduce((a, r0) => a * (t - r0), 1); return Math.sign(p) * Math.abs(p) ** (1 / rs.length) * 1.5; };
-P.push(defineProbe<{ rs: number[] }, number>({
+/** The root curve with dips: near each d the curve is squeezed toward the axis (to height ±0.3) but never crosses it. */
+const dipF = (rs: readonly number[], dips: readonly number[]) => {
+  const f = rootsF(rs), depth = dips.map((d) => Math.min(1, 0.3 / Math.abs(f(d))));
+  return (t: number) => dips.reduce((y, d, j) => y * (1 - (1 - depth[j]!) * Math.exp(-(((t - d) / 0.2) ** 2))), f(t));
+};
+const CP_SLOTS = Array.from({ length: 11 }, (_, i) => -2.5 + 0.5 * i);
+P.push(defineProbe<{ rs: number[]; dips: number[] }, number>({
   id: 'kinematics.general-6r-ik/count-poses', concept: 'kinematics.general-6r-ik', pattern: 'count', prompt: 'How many arm poses does this give?', difficulty: 3,
-  generate: (r) => until(r, (r) => {
+  generate: (r) => {
     const k = r.pick([2, 4, 6, 8]);
-    return { rs: Array.from({ length: k }, () => cl(r.uniform(-2.8, 2.8))).sort((a, b) => a - b) };
-  }, ({ rs }) => rs.every((x, i) => i === 0 || x - rs[i - 1]! > 0.55)),
-  scene: ({ rs }) => scene2([-3.6, -2.6, 3.6, 3], { k: 'numberline', from: -3, to: 3, step: 0.5, role: 'fixed', labels: false },
-    { k: 'curve', f: rootsF(rs), from: -3.2, to: 3.2, role: 'given', width: 3 }, txt([-2.3, 2.6], 'p(t), degree 16', 17), txt([2.0, 2.6], 't = tan(θ/2)', 15, 'fixed')),
+    return until(r, (r) => {
+      const idx = r.shuffle(CP_SLOTS.map((_, i) => i)).slice(0, k).sort((a, b) => a - b);
+      const rs = idx.map((i) => cl(CP_SLOTS[i]! + r.uniform(-0.1, 0.1)));
+      // dips sit on free slots, at least one slot away from every root, where the curve is tall enough to squeeze
+      const free = CP_SLOTS.filter((x, i) => idx.every((j) => Math.abs(i - j) >= 2) && Math.abs(rootsF(rs)(x)) > 0.6);
+      return { rs, dips: r.shuffle(free).slice(0, Math.min(free.length, r.pick([1, 2]))).sort((a, b) => a - b) };
+    }, ({ dips }) => dips.length >= 1);
+  },
+  scene: ({ rs, dips }) => scene2([-3.6, -2.6, 3.6, 3], { k: 'numberline', from: -3, to: 3, step: 0.5, role: 'fixed', labels: false },
+    { k: 'curve', f: dipF(rs, dips), from: -3.2, to: 3.2, role: 'given', width: 3 }, txt([-2.3, 2.6], 'p(t), degree 16', 17), txt([2.0, 2.6], 't = tan(θ/2)', 15, 'fixed')),
   widget: () => ({ k: 'count', max: 16, start: 0 }),
   truth: ({ rs }) => rs.length,
-  reveal: ({ rs }) => [...rs.map((x) => truthPoint([x, 0])), truthText([0, -2.1], `${rs.length} real roots`, 20)],
-  hints: ({ rs }) => [
-    [ring([rs[0]!, 0], 0.3)],
-    [note([0, -1.6], 'real root = pose', 15)],
-    [note([0, -2.2], `between ${rs.length - 2} and ${rs.length + 2}`, 15)],
-    [mark([rs[0]!, 0]), mark([rs[1]!, 0])],
+  reveal: ({ rs, dips }) => [...rs.map((x) => truthPoint([x, 0])), ...dips.map((d) => truthText([d, dipF(rs, dips)(d) > 0 ? -0.45 : 0.45], 'no root', 14)), truthText([0, -2.1], `${rs.length} crossings: ${rs.length} poses`, 18)],
+  hints: ({ rs, dips }) => [
+    [ring([rs[0]!, 0], 0.3), note([0, -1.6], 'crossing = real root', 15)],
+    [note([0, -2.2], 'each root: pose', 15)],
+    [...dips.map((d) => ring([d, dipF(rs, dips)(d) / 2], 0.32)), ...dips.map((d) => note([d, dipF(rs, dips)(d) > 0 ? -0.5 : 0.5], 'no crossing', 13))],
+    [...rs.filter((x) => x < 0).map((x) => mark([x, 0])), note([-1.6, 1.9], `left half: ${rs.filter((x) => x < 0).length}`, 15)],
   ],
   misconceptions: [
-    { test: (v) => v === 16, hint: () => [note([0, 1.9], 'real roots only', 15)] },
-    { test: (v, { rs }) => v === rs.length / 2, hint: () => [note([0, 1.9], 'count every crossing', 15)] },
+    { test: (v) => v === 16, hint: () => [note([1.2, 1.9], 'real roots only', 15)] },
+    { test: (v, { rs, dips }) => v === rs.length + dips.length, hint: () => [note([1.2, 1.9], 'a dip is no root', 15)] },
+    { test: (v, { rs }) => v === rs.length / 2, hint: () => [note([1.2, 1.9], 'count every crossing', 15)] },
   ],
 }));
 
 type Ax = 'x' | 'y' | 'z';
 const AXV: Record<Ax, V3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+/** A camera that sees the turning axis nearly side-on, chosen from a few yaws and pitches. */
+const fcCam = (w: V3, cols: readonly V3[]) => {
+  const views = [0.4, 0.8, 1.1].flatMap((p) => [-0.8, -0.4, -1.2, 0, -1.6, 0.4, -2.0, 0.8, -2.4, 1.2, 1.6, 2.0].map((y) => [y, p] as const));
+  const dotC = ([y, p]: readonly [number, number], a: V3) => Math.abs(a[0] * Math.cos(p) * Math.cos(y) + a[1] * Math.cos(p) * Math.sin(y) + a[2] * Math.sin(p));
+  // the turning axis about 65° off the line of sight (long on screen, yet the other two arrows do not fold onto one line),
+  // and no frame arrow pointing at the viewer
+  const score = (v: readonly [number, number]) => Math.abs(dotC(v, w) - 0.42) + 2 * Math.max(0, Math.max(...cols.map((a) => dotC(v, a))) - 0.8);
+  const best = views.reduce((b, v) => (score(v) < score(b) - 0.05 ? v : b), views[0]!);
+  return cam(4.6, [0.4, 0.3, 1.0], best[0], best[1]);
+};
 const axR = (ax: Ax, a: number) => (ax === 'x' ? rotX(a) : ax === 'y' ? rotY(a) : rotZ(a));
 P.push(defineProbe<{ ax: Ax; yaw: number }, number[]>({
   id: 'kinematics.general-6r-ik/free-columns', concept: 'kinematics.general-6r-ik', pattern: 'pick-picture', prompt: 'θ₆ turns the frame. Pick what stays fixed.', difficulty: 3,
@@ -1184,7 +1301,8 @@ P.push(defineProbe<{ ax: Ax; yaw: number }, number[]>({
       { k: 'axis3', point: o, dir: w, length: 3.4, role: 'accent' },
       { k: 'path3', pts: Array.from({ length: 17 }, (_, i) => turn3(o, w, (1.5 * PI * i) / 16, ad3(o, ad3(sc3(w, 0.9), sc3(perp, 0.35))))), role: 'accent' },
       t3(ad3(o, sc3(w, 1.55)), 'θ₆ axis', 'accent'),
-    ], cam(4.6, [0.4, 0.3, 1.0], -0.8, 0.4));
+      ...(['x', 'y', 'z'] as Ax[]).map((a) => t3(ad3(o, sc3(mulV(R0, AXV[a]), 1.18)), a)),
+    ], fcCam(w, (['x', 'y', 'z'] as Ax[]).map((a) => v3(mulV(R0, AXV[a])))));
   },
   widget: () => ({ k: 'pick', options: ['x column', 'y column', 'z column', 'position'].map((s) => textCard(s, 26)) }),
   truth: ({ ax }) => [ax === 'x' ? 0 : ax === 'y' ? 1 : 2, 3],
@@ -1247,6 +1365,38 @@ P.push(defineProbe<{ opts: ArmT[] }, number>({
     [note([0, -1.8], opts.includes('g6') ? '16 vs 8 vs 2' : '8 vs 2', 15)],
   ],
   misconceptions: [{ test: (p, { opts }) => opts[p] === 'elbow' && opts.includes('g6'), hint: () => [note([-4, 1.5], 'wrist axes meet', 14)] }],
+}));
+
+// When do subproblems work? Only if some axes meet or run parallel; a general arm needs elimination.
+type WmA = ArmT | 'apart';
+const wmElim = (t: WmA) => t === 'g6' || t === 'apart';
+const wmPic = (t: WmA): El2[] => {
+  if (t === 'apart' || t === 'elbow') return [armEl(SIX.map((p) => sc(p, 0.85)), 'given', 12), ...wristAxes(sc(SIX[4]!, 0.85), 1.5, t === 'apart')];
+  // planar arms: every hinge axis is parallel (vertical for the SCARA, out of the page for the 2-link arm)
+  if (t === 'scara') return [...armPic(t, [0, 0], 1), seg([0, 2.2], [0, 3.9], 'accent', 2), seg([2.4, 2.2], [2.4, 3.9], 'accent', 2)];
+  if (t === 'two') return [...armPic(t, [0, 0], 1), ...([[0, 0], [1.6, 2.4]] as V2[]).flatMap((q) => [circ(q, 0.32, 'accent'), dot(q, 'accent', 3)])];
+  return armPic(t, [0, 0], 1);
+};
+P.push(defineProbe<{ elim: boolean; opts: WmA[] }, number[]>({
+  id: 'kinematics.general-6r-ik/which-method', concept: 'kinematics.general-6r-ik', pattern: 'pick-picture', prompt: 'Pick arms that need elimination.', difficulty: 3,
+  promptFor: ({ elim }) => (elim ? 'Pick arms that need elimination.' : 'Pick arms that subproblems solve.'),
+  generate: (r) => until(r, (r) => ({ elim: r() < 0.5, opts: r.shuffle(['g6', 'apart', 'elbow', 'scara', 'two'] as WmA[]).slice(0, 4) }), ({ opts }) => opts.some(wmElim) && opts.some((t) => !wmElim(t))),
+  scene: () => scene2([-6.5, -2.6, 6.5, 2.6], ...wristAxes([-3, 0.2], 1.6, false), ...wristAxes([3, 0.2], 1.6, true),
+    txt([-3, -1.7], 'axes meet', 16), txt([3, -1.7], 'axes apart', 16), txt([0, 2.2], 'orange = joint axes', 14, 'fixed')),
+  widget: ({ opts }) => ({ k: 'pick', options: opts.map((t) => scene2([-1.0, -0.8, 6.8, 4.3], ...wmPic(t))) }),
+  truth: ({ elim, opts }) => opts.map((t, i) => (wmElim(t) === elim ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ elim }) => [truthText([0, -2.3], elim ? 'none meet: eliminate' : 'meet or parallel', 17)],
+  hints: () => [
+    [ring([-3, 0.2], 0.7), ring([3, 0.2], 1.0), note([0, 1.4], 'look at axes', 14)],
+    [note([-3, -2.3], 'meet: split off', 15)],
+    [note([0, -1.0], 'parallel: planar', 15)],
+    [note([3, -2.3], 'apart: no shortcut', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { elim, opts }) => elim && p.some((i) => opts[i] === 'elbow'), hint: () => [note([-3, 1.5], 'wrist axes meet', 14)] },
+    { test: (p, { elim, opts }) => elim && p.some((i) => opts[i] === 'scara' || opts[i] === 'two'), hint: () => [note([-3, 1.5], 'parallel axes: planar', 14)] },
+    { test: (p, { elim, opts }) => !elim && p.some((i) => wmElim(opts[i]!)), hint: () => [note([3, 1.5], 'no axes meet', 14)] },
+  ],
 }));
 
 P.push(defineProbe<{ apart: boolean }, number>({
@@ -1866,6 +2016,150 @@ P.push(defineProbe<{ th0: number; dl: number }, number>({
     { test: (p, { th0, dl }) => angleDiff(p, f4Pose(th0).psi + dl) < 6 * DEG, hint: () => [note([6.6, -1.0], 'not same turn', 14)] },
     { test: (p, { th0 }) => angleDiff(p, f4Pose(th0).psi) < 5 * DEG, hint: () => [note([6.6, -1.0], 'rocker must move', 14)] },
   ],
+}));
+
+// The four bars by role: input (driven by the motor), coupler (joins the two moving hinges), output, and the ground as bar 4.
+type NbName = 'input' | 'coupler' | 'output' | 'ground';
+interface Nb { th: number; mir: boolean; name: NbName; tilt: number; dy: number }
+const nbBars = ({ th, mir, tilt, dy }: Nb): Record<NbName, [V2, V2]> => {
+  const p = f4Pose(th), m = (q: V2): V2 => ad(rot(tilt * DEG, df(mir ? [F4.D[0] - q[0], q[1]] : q, [2.5, 0])), [2.5, dy]);
+  return { input: [m(F4.A), m(p.C)], coupler: [m(p.C), m(p.E)], output: [m(p.E), m(F4.D)], ground: [m(F4.A), m(F4.D)] };
+};
+const nbNearest = (q: V2, i: Nb): NbName => { const B = nbBars(i); return (Object.keys(B) as NbName[]).reduce((b, k) => (segDist(q, ...B[k]) < segDist(q, ...B[b]) ? k : b), 'input'); };
+const nbJudge = (q: V2, i: Nb) => { const B = nbBars(i), e = segDist(q, ...B[i.name]); return { ok: e <= 0.3 && nbNearest(q, i) === i.name, err: e }; };
+const NB_NOTE: Record<NbName, string> = { input: 'bar at motor', coupler: 'never touches ground', output: 'other grounded bar', ground: 'the dashed line' };
+P.push(defineProbe<Nb, V2>({
+  id: 'kinematics.four-bar/name-the-bars', concept: 'kinematics.four-bar', pattern: 'place-point', prompt: 'Tap the named bar.', difficulty: 1,
+  promptFor: ({ name }) => `Tap the ${name} bar.`,
+  generate: (r) => until(r, (r) => ({ th: cl(r.pick([60, 75, 90, 105, 120, 135]) * DEG), mir: r() < 0.5, name: r.pick<NbName>(['input', 'coupler', 'output', 'ground']), tilt: r.pick([-12, -6, 0, 6, 12]), dy: r.pick([-0.6, 0, 0.6]) }),
+    (i) => { const [a, b] = nbBars(i)[i.name], t = mid(a, b); return !nbJudge(ad(t, [1.5, -1.5]), i).ok; }),
+  scene: (i) => {
+    const B = nbBars(i);
+    return scene2([-3.4, -1.5, 8.4, 4.7], ...groundPivot(B.ground[0]), ...groundPivot(B.ground[1]), seg(B.ground[0], B.ground[1], 'fixed', 2, true),
+      barEl(...B.input), barEl(...B.coupler), barEl(...B.output), ...[B.input[0], B.coupler[0], B.coupler[1], B.output[1]].map((q) => hingeEl(q)),
+      ...motorEl(B.input[0]), txt(ad(B.input[0], [0, -0.75]), 'motor', 13, 'accent'), txt([6.8, 4.1], `find: ${i.name}`, 20, 'accent'));
+  },
+  widget: () => ({ k: 'point', start: [-2.6, 3.9] as V2, snap: 0.05 }),
+  truth: (i) => { const [a, b] = nbBars(i)[i.name]; return c2(mid(a, b)); },
+  judge: (q, i) => nbJudge(q, i),
+  reveal: (i) => { const B = nbBars(i); return (Object.keys(B) as NbName[]).map((k) => truthText(ad(mid(...B[k]), k === 'ground' ? [0, -0.5] : [0, 0.45]), k, 15)); },
+  hints: (i) => {
+    const B = nbBars(i);
+    return [
+      [ring(B.input[0], 0.5), note([6.8, 3.4], 'motor drives input', 14)],
+      [ring(B.ground[0], 0.4), ring(B.ground[1], 0.4), note([6.8, 2.8], 'touches ground?', 14)],
+      [ring(B.coupler[0], 0.35), ring(B.coupler[1], 0.35), note([6.8, 2.2], 'coupler joins both', 14)],
+      [note([6.8, 1.6], NB_NOTE[i.name], 14), note([6.8, 1.0], 'ground is bar 4', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => i.name === 'ground' && nbNearest(q, i) !== 'ground', hint: () => [note([6.8, 0.2], 'ground is bar 4', 14)] },
+    { test: (q, i) => i.name === 'input' && nbNearest(q, i) === 'output', hint: () => [note([6.8, 0.2], 'input carries the motor', 14)] },
+    { test: (q, i) => i.name === 'output' && nbNearest(q, i) === 'input', hint: () => [note([6.8, 0.2], 'output is driven', 14)] },
+    { test: (q, i) => i.name === 'coupler' && nbNearest(q, i) !== 'coupler', hint: () => [note([6.8, 0.2], 'coupler touches no ground', 14)] },
+  ],
+}));
+
+// The book-style reference pose: both chains upright, ground hinges at (−r, 0) and (r, h), coupler hinges above them.
+interface Rf { r: number; h: number; l1: number; l2: number }
+const rfHinges = ({ r, h, l1, l2 }: Rf): V2[] => [[-r, 0], [-r, l1], [r, h], [r, h + l2]];
+const rfEls = (f: Rf, role: R2 = 'given'): El2[] => { const H = rfHinges(f); return [...groundPivot(H[0]!), ...groundPivot(H[2]!), barEl(H[0]!, H[1]!, role), barEl(H[1]!, H[3]!, role), barEl(H[2]!, H[3]!, role), ...H.map((q) => hingeEl(q, role))]; };
+P.push(defineProbe<Rf & { k: number }, V2>({
+  id: 'kinematics.four-bar/hinge-twist', concept: 'kinematics.four-bar', pattern: 'place-point', prompt: 'Place v of the marked hinge’s twist.', difficulty: 3,
+  generate: (r) => ({ r: r.pick([1, 1.5, 2]), h: r.pick([-1, -0.5, 0.5, 1]), l1: r.pick([2, 2.5, 3]), l2: r.pick([1.5, 2, 2.5]), k: r.int(0, 3) }),
+  scene: (f) => {
+    const q = rfHinges(f)[f.k]!;
+    return scene2([-5.5, -3.2, 6, 4.6], grid(1, 1), ...rfEls(f), dot([0, 0], 'given', 6), txt([-0.35, -0.4], 'S', 15),
+      circ(q, 0.3, 'accent'), txt(ad(q, [q[0] < 0 ? -0.6 : 0.6, 0.35]), 'q', 18, 'accent'), txt([3.9, 4.0], 'ξ = (v, 1)', 17), txt([3.9, 3.3], 'ω out of page', 13, 'fixed'));
+  },
+  widget: () => ({ k: 'point', start: [-4.5, -2.5] as V2, snap: 0.5 }),
+  truth: (f) => { const q = rfHinges(f)[f.k]!; return c2([q[1], -q[0]]); },
+  tolerance: 0.25,
+  reveal: (f) => { const q = rfHinges(f)[f.k]!, v: V2 = [q[1], -q[0]]; return [arrow([0, 0], v, 'truth', undefined, 3), truthPoint(c2(v), `v = (${n(v[0])}, ${n(v[1])})`)]; },
+  hints: (f) => {
+    const q = rfHinges(f)[f.k]!, a = ang(q);
+    return [
+      [ring(q, 0.45), note([3.9, 2.6], `q = (${n(q[0])}, ${n(q[1])})`, 14)],
+      [arrow([0, 0], q, 'hint', undefined, 2.5), note([3.9, 2.0], 'v = −ω × q', 14)],
+      [...turnArrow([0, 0], 0.9, a, a - PI / 2, 'hint', '−90°'), note([3.9, 1.4], 'turn q clockwise', 14)],
+      [note([3.9, 0.8], 'v = (q_y, −q_x)', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, f) => { const q = rfHinges(f)[f.k]!; return d2(p, [-q[1], q[0]]) < 0.3; }, hint: () => [note([3.9, 0.0], 'turn the other way', 14)] },
+    { test: (p, f) => d2(p, rfHinges(f)[f.k]!) < 0.3, hint: () => [note([3.9, 0.0], 'v is not q', 14)] },
+  ],
+}));
+
+// Both chains carry the same coupler, so its turn is the sum of the angles along either chain.
+interface Cs4 extends Rf { th11: number }
+const csPose = (f: Cs4) => {
+  const H = rfHinges(f), b = d2(H[1]!, H[3]!), P1 = ad(H[0]!, rot(f.th11 * DEG, df(H[1]!, H[0]!)));
+  const X = circX(P1, b, H[2]!, f.l2), P2 = X.length ? X.reduce((best, x) => (d2(x, H[3]!) < d2(best, H[3]!) ? x : best)) : null;
+  if (!P2) return null;
+  const phi = wrapDeg((ang(df(P2, P1)) - ang(df(H[3]!, H[1]!))) / DEG), t21 = wrapDeg((ang(df(P2, H[2]!)) - ang(df(H[3]!, H[2]!))) / DEG);
+  const a11 = Math.round(f.th11), a12 = Math.round(phi - f.th11), a21 = Math.round(t21);
+  return { H, P1, P2, phi, a11, a12, a21, a22: a11 + a12 - a21 };
+};
+P.push(defineProbe<Cs4, number>({
+  id: 'kinematics.four-bar/coupler-angle-sum', concept: 'kinematics.four-bar', pattern: 'set-value', prompt: 'Set θ₂₂ so both chains agree.', difficulty: 3,
+  generate: (r) => until(r, (r) => ({ r: r.pick([1.5, 2]), h: r.pick([-0.5, 0, 0.5]), l1: r.pick([2.5, 3]), l2: r.pick([2, 2.5]), th11: r.sign() * r.pick([20, 30, 40]) }),
+    (f) => { const c = csPose(f); return !!c && Math.abs(c.phi) >= 8 && Math.abs(c.a12) >= 8 && Math.abs(c.a21) >= 8 && Math.abs(c.a22) >= 8 && Math.abs(c.a22) <= 80 && c.a22 !== c.a12; }),
+  scene: (f) => {
+    const c = csPose(f)!, [G1, , G2] = c.H;
+    return scene2([-5.5, -1.6, 6.5, 5.2], ...rfEls(f, 'fixed').map((e) => ({ ...e, role: 'fixed' as const })),
+      barEl(G1!, c.P1), barEl(c.P1, c.P2), barEl(G2!, c.P2), hingeEl(c.P1), hingeEl(c.P2),
+      txt(jointLabel([G1!, c.P1, c.P2], 0, 1.0), `θ₁₁ = ${dg(c.a11)}`, 14), txt(jointLabel([G1!, c.P1, c.P2], 1, 1.0), `θ₁₂ = ${dg(c.a12)}`, 14),
+      txt(jointLabel([G2!, c.P2, c.P1], 0, 1.0), `θ₂₁ = ${dg(c.a21)}`, 14), txt(jointLabel([G2!, c.P2, c.P1], 1, 1.0), 'θ₂₂ = ?', 14, 'accent'), txt([4.6, 4.7], 'grey: reference pose', 13, 'fixed'));
+  },
+  widget: () => ({ k: 'value', min: -90, max: 90, step: 1, display: 'slider' }),
+  truth: (f) => csPose(f)!.a22,
+  tolerance: 2,
+  // the coupler heading that chain 2 would give with this θ₂₂
+  live: (f, v) => { const c = csPose(f)!, H = c.H, a = ang(df(H[3]!, H[1]!)) + (c.a21 + v) * DEG; return [arrow(c.P2, ad(c.P2, pol(1.4, a)), 'pred', undefined, 3)]; },
+  reveal: (f) => { const c = csPose(f)!, a0 = ang(df(c.H[3]!, c.H[1]!)); return [seg(c.P1, ad(c.P1, pol(1.3, a0)), 'truth', 1.5, true), arcEl(c.P1, 1.0, a0, a0 + c.phi * DEG, 'truth'), truthText([4.6, 3.9], `φ = ${dg(c.a11 + c.a12)}`, 17), truthText([4.6, 3.2], `θ₂₂ = ${dg(c.a22)}`, 17)]; },
+  hints: (f) => {
+    const c = csPose(f)!, a0 = ang(df(c.H[3]!, c.H[1]!));
+    return [
+      [ring(c.P1, 0.4), ring(c.P2, 0.4), note([4.6, 3.9], 'one coupler turn', 14)],
+      [seg(c.P1, ad(c.P1, pol(1.3, a0)), 'hint', 1.5, true), arcEl(c.P1, 1.0, a0, a0 + c.phi * DEG, 'hint', 'φ'), note([4.6, 3.2], 'φ from reference', 14)],
+      [note([4.6, 2.5], 'φ = θ₁₁ + θ₁₂', 14)],
+      [note([4.6, 1.8], 'θ₂₂ = φ − θ₂₁', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, f) => { const c = csPose(f)!; return Math.abs(v - (c.a11 + c.a12 + c.a21)) <= 2; }, hint: () => [note([4.6, 1.1], 'subtract θ₂₁', 14)] },
+    { test: (v, f) => Math.abs(v - csPose(f)!.a12) <= 2, hint: () => [note([4.6, 1.1], 'chains turn differently', 14)] },
+  ],
+}));
+
+// The reference pose (all θ = 0) must already close the loop: both chains end on the coupler's hinges.
+interface Ch { r: number; h: number; l1: number; l2: number; offs: number[] }
+const chPose = (f: Ch, k: number) => {
+  const H = rfHinges(f), b = d2(H[1]!, H[3]!), o = f.offs[k]!;
+  // chain 2 leans by o degrees; the coupler keeps its length and its home heading from hinge 1
+  const top = ad(H[2]!, rot(o * DEG, df(H[3]!, H[2]!))), cEnd = ad(H[1]!, sc(df(H[3]!, H[1]!), 1));
+  return { H, top, cEnd, b, gap: d2(top, cEnd) };
+};
+P.push(defineProbe<Ch, number>({
+  id: 'kinematics.four-bar/closed-home', concept: 'kinematics.four-bar', pattern: 'pick-picture', prompt: 'Which pose can be the reference pose?', difficulty: 2,
+  generate: (r) => {
+    const f = { r: r.pick([1.5, 2]), h: r.pick([-0.5, 0.5, 1]), l1: r.pick([2.5, 3]), l2: r.pick([2, 2.5]) };
+    return { ...f, offs: r.shuffle([0, r.pick([-25, -20]), r.pick([15, 20]), r.pick([30, 35, -35])]) };
+  },
+  scene: (f) => { const H = rfHinges(f); return scene2([-6, -2.4, 6, 2.4], ...lenBar([-4.6, 1.4], f.l1, `chain 1: ${n(f.l1)}`, 'given', 14), ...lenBar([-4.6, 0.2], f.l2, `chain 2: ${n(f.l2)}`, 'given', 14),
+    ...lenBar([0.8, 1.4], d2(H[1]!, H[3]!), `coupler: ${n(d2(H[1]!, H[3]!))}`, 'given', 14), txt([2.5, -1.2], 'θ = 0 everywhere', 15, 'fixed')); },
+  widget: (f) => ({ k: 'choice', options: f.offs.map((_, k) => { const c = chPose(f, k); return scene2([-3.4, -1.6, 3.4, 4.4], ...groundPivot(c.H[0]!), ...groundPivot(c.H[2]!),
+    barEl(c.H[0]!, c.H[1]!), barEl(c.H[1]!, c.cEnd), barEl(c.H[2]!, c.top), hingeEl(c.H[0]!), hingeEl(c.H[1]!), hingeEl(c.H[2]!), hingeEl(c.top), hingeEl(c.cEnd)); }) }),
+  truth: (f) => f.offs.indexOf(0),
+  reveal: () => [truthText([2.5, -1.9], 'loop closes here', 16)],
+  hints: () => [
+    [note([2.5, -1.9], 'check coupler ends', 14)],
+    [note([-3.0, -1.2], 'ends on hinges?', 14)],
+    [note([-3.0, -1.9], 'gap: not a pose', 14)],
+    [note([2.5, 2.2], 'θ = 0 must close', 14)],
+  ],
+  misconceptions: [{ test: (p, f) => f.offs[p] !== 0, hint: () => [note([-3.0, 2.2], 'coupler end floats', 14)] }],
 }));
 
 type FV = 'plain' | 'extra' | 'cut' | 'weld';

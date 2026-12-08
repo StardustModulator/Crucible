@@ -1791,32 +1791,57 @@ P.push(defineProbe<{ R: number; s: number }, number>({
   ],
 }));
 
-type MoveCase = 'plane' | 'cylAlong' | 'eq' | 'cylAround' | 'lat45';
-const MOVE_ANS: Record<MoveCase, number> = { plane: 0, cylAlong: 0, eq: 1, cylAround: 1, lat45: 3 };
+type MoveCase = 'plane' | 'polar' | 'cylAlong' | 'eq' | 'cylAround' | 'lat45';
+const MOVE_ANS: Record<MoveCase, number> = { plane: 0, polar: 2, cylAlong: 0, eq: 1, cylAround: 1, lat45: 3 };
 const TURN_TXT = ['no turning', 'tips only', 'spins only', 'tips and spins'];
+/** Projection, walk curve (t in 0..1, world point) and the chart's frame (x along the first chart line, z the normal) for each walk. */
+const moveJ = (kind: MoveCase): Pj => (kind === 'plane' || kind === 'polar' ? PJ([0, -0.2], 1.6) : kind === 'cylAlong' || kind === 'cylAround' ? PJ([0, -2.0], 1.3) : PJ([0, 0], 2.0));
+const moveAt = (kind: MoveCase, t: number): { p: V3; x: V3; z: V3 } => {
+  const a = (d: number): V3 => [Math.cos(d * D), Math.sin(d * D), 0];
+  switch (kind) {
+    case 'plane': return { p: [-1 + 2 * t, -0.5 + 1.3 * t, 0], x: [1, 0, 0], z: [0, 0, 1] };
+    case 'polar': { const d = -40 + 140 * t; return { p: mul3(a(d), 1.1), x: a(d), z: [0, 0, 1] }; }
+    case 'cylAlong': return { p: [Math.cos(25 * D), Math.sin(25 * D), 0.5 + 2 * t], x: [-Math.sin(25 * D), Math.cos(25 * D), 0], z: a(25) };
+    case 'cylAround': { const d = -20 + 100 * t; return { p: add3(a(d), [0, 0, 1.5]), x: [0, 0, 1], z: a(d) }; }
+    default: { const la = kind === 'eq' ? 0 : 45, lo = -10 + 100 * t; return { p: ballPt(1, la, lo), x: [-Math.sin(lo * D), Math.cos(lo * D), 0], z: ballPt(1, la, lo) }; }
+  }
+};
+const moveFrame = (kind: MoveCase, t: number, role: Role, labels = true): El2[] => {
+  const j = moveJ(kind), { p, x, z } = moveAt(kind, t), L = kind === 'eq' || kind === 'lat45' ? 0.32 : 0.5;
+  return [arr(pp(j, p), pp(j, add3(p, mul3(x, L))), role, labels ? 'x' : undefined, 2.4), arr(pp(j, p), pp(j, add3(p, mul3(z, L))), role, labels ? 'z' : undefined, 2.4)];
+};
 P.push(defineProbe<{ kind: MoveCase; order: number[] }, number>({
   id: 'contact.frame-velocity-on-surface/how-it-turns', concept: 'contact.frame-velocity-on-surface', pattern: 'pick-picture', prompt: 'How does the frame turn on this walk?', difficulty: 3,
-  generate: (r) => ({ kind: r.pick(['plane', 'cylAlong', 'eq', 'cylAround', 'lat45'] as const), order: r.shuffle([0, 1, 2, 3]) }),
+  generate: (r) => ({ kind: r.pick(['plane', 'polar', 'cylAlong', 'eq', 'cylAround', 'lat45'] as const), order: r.shuffle([0, 1, 2, 3]) }),
   scene: ({ kind }) => {
+    const j = moveJ(kind);
     let els: El2[] = [];
-    if (kind === 'plane') { const j = PJ([0, -0.2], 1.6); els = [poly([pp(j, [-1.6, -1.6, 0]), pp(j, [1.6, -1.6, 0]), pp(j, [1.6, 1.6, 0]), pp(j, [-1.6, 1.6, 0])], 'given', true, 2, true), arr(pp(j, [-1, -0.5, 0]), pp(j, [1, 0.8, 0]), 'accent', 'walk')]; }
-    else if (kind === 'cylAlong' || kind === 'cylAround') { const j = PJ([0, -2.0], 1.3); els = [...cylinder(j, 1, 0, 3, 'given'), ...(kind === 'cylAlong' ? [arr(pp(j, [Math.cos(25 * D), Math.sin(25 * D), 0.5]), pp(j, [Math.cos(25 * D), Math.sin(25 * D), 2.5]), 'accent', 'walk')] : arc3(j, [0, 0, 1.5], 1, -20, 80, 'accent', 'walk'))]; }
-    else { const j = PJ([0, 0], 2.0), la = kind === 'eq' ? 0 : 45; els = [...globe(j, 1, [-45, 0, 45], [0, 45, 90, 135], 'fixed', 36), ...curve3(j, (t) => ballPt(1, la, t), -30, 70, 16, 'accent', undefined, 3.5), arr(pp(j, ballPt(1, la, 62)), pp(j, ballPt(1, la, 72)), 'accent', 'walk')]; }
-    const name: Record<MoveCase, string> = { plane: 'plane, straight', cylAlong: 'along a cylinder', eq: 'ball equator', cylAround: 'around a cylinder', lat45: 'ball, latitude 45°' };
-    return scene2([-7, -2.8, 7, 3.2], ...els, txt([-4.8, 2.6], name[kind], 'given', 17));
+    if (kind === 'plane') els = [poly([pp(j, [-1.6, -1.6, 0]), pp(j, [1.6, -1.6, 0]), pp(j, [1.6, 1.6, 0]), pp(j, [-1.6, 1.6, 0])], 'given', true, 2, true),
+      ...[-0.8, 0, 0.8].flatMap((k) => [seg(pp(j, [k, -1.6, 0]), pp(j, [k, 1.6, 0]), 'fixed', 1), seg(pp(j, [-1.6, k, 0]), pp(j, [1.6, k, 0]), 'fixed', 1)]),
+      arr(pp(j, [-1, -0.5, 0]), pp(j, [1, 0.8, 0]), 'accent', 'walk')];
+    else if (kind === 'polar') els = [poly([pp(j, [-1.8, -1.8, 0]), pp(j, [1.8, -1.8, 0]), pp(j, [1.8, 1.8, 0]), pp(j, [-1.8, 1.8, 0])], 'given', true, 2, true),
+      ...[0.55, 1.65].flatMap((rr) => curve3(j, (t) => [rr * Math.cos(t * D), rr * Math.sin(t * D), 0], 0, 360, 36, 'fixed', undefined, 1)),
+      ...[0, 45, 90, 135, 180, 225, 270, 315].map((d) => seg(pp(j, [0, 0, 0]), pp(j, [1.75 * Math.cos(d * D), 1.75 * Math.sin(d * D), 0]), 'fixed', 1)),
+      ...arc3(j, [0, 0, 0], 1.1, -40, 100, 'accent', 'walk')];
+    else if (kind === 'cylAlong' || kind === 'cylAround') els = [...cylinder(j, 1, 0, 3, 'given'), ...(kind === 'cylAlong' ? [arr(pp(j, moveAt(kind, 0).p), pp(j, moveAt(kind, 1).p), 'accent', 'walk')] : arc3(j, [0, 0, 1.5], 1, -20, 80, 'accent', 'walk'))];
+    else { const la = kind === 'eq' ? 0 : 45; els = [...globe(j, 1, [-45, 0, 45], [0, 45, 90, 135], 'fixed', 36), ...curve3(j, (t) => ballPt(1, la, t), -10, 90, 16, 'accent', undefined, 3.5), arr(pp(j, ballPt(1, la, 82)), pp(j, ballPt(1, la, 92)), 'accent', 'walk')]; }
+    const name: Record<MoveCase, string> = { plane: 'plane, square chart', polar: 'plane, polar chart', cylAlong: 'along a cylinder', eq: 'ball equator', cylAround: 'around a cylinder', lat45: 'ball, latitude 45°' };
+    return scene2([-7, -2.8, 7, 3.2], ...els, ...moveFrame(kind, 0, 'given'), txt([-4.8, 2.6], name[kind], 'given', 17), txt([-4.8, 2.0], 'frame at start', 'given', 14));
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(TURN_TXT[k]!, 20)) }),
   truth: ({ kind, order }) => order.indexOf(MOVE_ANS[kind]),
-  reveal: ({ kind }) => [truthText([4.6, -2.3], TURN_TXT[MOVE_ANS[kind]]!, 20)],
+  reveal: ({ kind }) => [...[0.5, 1].flatMap((t) => moveFrame(kind, t, 'truth', t === 1)), truthText([4.6, -2.3], TURN_TXT[MOVE_ANS[kind]]!, 20)],
   hints: ({ kind }) => [
     [box([-4.8, 2.6], 4.4, 0.6)],
-    [note([4.6, 2.6], 'tip: K ≠ 0 that way', 15)],
-    [note([4.6, 2.0], 'spin: T ≠ 0', 15)],
-    [note([4.6, 1.4], kind === 'plane' || kind === 'cylAlong' ? 'path stays straight' : kind === 'lat45' ? 'small circle' : 'great circle', 15)],
+    [note([4.6, 2.6], 'tip: z leans over', 15)],
+    [note([4.6, 2.0], 'spin: x turns about z', 15)],
+    [...moveFrame(kind, 1, 'hint', false), note([4.6, 1.4], kind === 'plane' || kind === 'cylAlong' ? 'path stays straight' : kind === 'polar' ? 'x follows the ray' : kind === 'lat45' ? 'small circle' : kind === 'eq' ? 'great circle' : 'circle round axis', 15)],
   ],
   misconceptions: [
     { test: (p, { kind, order }) => kind === 'lat45' && order[p] === 1, hint: () => [note([0, -2.5], 'off the equator: spins', 15)] },
-    { test: (p, { kind, order }) => (kind === 'eq' || kind === 'cylAround') && order[p] === 3, hint: () => [note([0, -2.5], 'great circles: no spin', 15)] },
+    { test: (p, { kind, order }) => kind === 'eq' && order[p] === 3, hint: () => [note([0, -2.5], 'great circles: no spin', 15)] },
+    { test: (p, { kind, order }) => kind === 'cylAround' && order[p] === 3, hint: () => [note([0, -2.5], 'x stays axial', 15)] },
+    { test: (p, { kind, order }) => kind === 'polar' && order[p] === 0, hint: () => [note([0, -2.5], 'chart lines curve', 15)] },
   ],
 }));
 
@@ -1826,12 +1851,19 @@ P.push(defineProbe<{ R: number }, number[]>({
   scene: ({ R }) => {
     const j = PJ([-3.6, -0.6], 1.0), c0: V3 = [Math.cos(25 * D), Math.sin(25 * D), 0.2], c1: V3 = [Math.cos(25 * D), Math.sin(25 * D), 2.0];
     return scene2([-6.6, -1.0, 6.6, 3.6], ...cylinder(j, 1, 0, 2.6, 'given'), arr(pp(j, c0), pp(j, c1), 'accent', '1'), ...arc3(j, [0, 0, 2.0], 1, 25, 110, 'accent', '2'),
-      txt([-3.6, -0.8], `radius ${n(R)}, speed 1`, 'given', 14),
+      txt([-3.6, 3.2], `radius ${n(R)}, speed 1`, 'given', 14),
       ...plotAxes(0.5, 5.5, 0, 2.4, 't', 'tip rate', [[0.5, '0'], [3, '1'], [5.5, '2']], [[0.5, '0.5'], [1, '1'], [2, '2']]),
       seg([3, 0], [3, 2.4], 'fixed', 1, true), txt([1.75, 2.6], 'along', 'given', 13), txt([4.25, 2.6], 'around', 'given', 13));
   },
   widget: () => ({ k: 'sketch', from: 0.5, to: 5.5, samples: 21, yMin: 0, yMax: 2.4 }),
   truth: ({ R }) => samples((x) => (x < 3 - 1e-9 ? 0 : 1 / R), 0.5, 5.5, 21),
+  // The jump sample (x = 3) is free; each phase must sit at its own level (a step one sample late still passes).
+  judge: (p, { R }) => {
+    const t = samples((x) => (x < 3 - 1e-9 ? 0 : 1 / R), 0.5, 5.5, 21), mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+    const idx = t.map((_, i) => i).filter((i) => i !== 10), rms = Math.sqrt(mean(idx.map((i) => (p[i]! - t[i]!) ** 2)));
+    const a = mean(p.slice(0, 10)), b = mean(p.slice(11));
+    return { ok: a < 0.15 && Math.abs(b - 1 / R) < 0.2 && rms <= 0.25 * Math.max(1, 1 / R), err: rms };
+  },
   reveal: ({ R }) => [poly([[0.5, 0], [3, 0], [3, 1 / R], [5.5, 1 / R]], 'truth', false, 3)],
   hints: ({ R }) => [
     [ring([1.75, 0], 0.4)],
@@ -1894,25 +1926,29 @@ P.push(defineProbe<{ R: number; s: number; th0: number }, V2>({
   ],
   misconceptions: [
     { test: (q, { R, s, th0 }) => dst(q, mulP(u2(th0 - (s / R) / D), R)) < 0.25, hint: () => [note([0, -2.9], 'follow the s arrow', 15)] },
-    { test: (q, { R, s, th0 }) => R !== 1 && dst(q, mulP(u2(th0 + s / D), R)) < 0.25, hint: () => [note([0, -2.9], 'α_f is a length, not an angle', 15)] },
+    { test: (q, { R, s, th0 }) => R !== 1 && dst(q, mulP(u2(th0 + s / D), R)) < 0.25, hint: () => [note([0, -2.9], 'here α_f is a length', 15)] },
   ],
 }));
 
+const CE_C: V2 = [0, -0.6], CE_R = 1.1, CE_DIRS = [90, 150, 30];
 P.push(defineProbe<{ N: number; planar: boolean }, number>({
   id: 'contact.contact-coordinates/count-eta', concept: 'contact.contact-coordinates', pattern: 'count', prompt: 'How many numbers describe these contacts?', difficulty: 2,
   generate: (r) => ({ N: r.pick([1, 2, 3]), planar: r() < 0.3 }),
   scene: ({ N, planar }) => {
-    const j = PJ([0, -0.4], 1.6);
-    const tips: V2[] = [[0, 1.3], [-1.5, 0.2], [1.5, 0.2]];
-    return scene2([-6.6, -3.0, 6.6, 3.2], planar ? rect(-1.8, -1.2, 1.8, 0.4, 'given') : poly([pp(j, [-1, -1, -0.6]), pp(j, [1, -1, -0.6]), pp(j, [1, 1, -0.6]), pp(j, [-1, 1, -0.6])], 'given', true, 2, true),
-      ...(planar ? [circ([0, 1.0], 0.6, 'fixed', true), pt([0, 0.4], 'accent', undefined, 6)] : tips.slice(0, N).flatMap((t) => [circ(addP(t, [0, 0.3]), 0.45, 'fixed', true), pt(addP(t, [0, -0.15]), 'accent', undefined, 6)])),
-      ...(!planar ? globe(PJ([0, -0.2], 1.1), 1, [0], [0, 90], 'fixed', 24) : []),
+    // Each fingertip touches the ball's outline: tip centre at distance R + r along its direction, dot at the touch point.
+    const tips = CE_DIRS.slice(0, N).flatMap((a): El2[] => {
+      const t = addP(CE_C, mulP(u2(a), CE_R + 0.45));
+      return [seg(addP(t, mulP(u2(a), 0.4)), addP(t, mulP(u2(a), 1.3)), 'fixed', 6), circ(t, 0.45, 'fixed', true), pt(addP(CE_C, mulP(u2(a), CE_R)), 'accent', undefined, 6)];
+    });
+    return scene2([-6.6, -3.0, 6.6, 3.2], ...(planar ? [rect(-1.8, -1.2, 1.8, 0.4, 'given'), circ([0, 1.0], 0.6, 'fixed', true), pt([0, 0.4], 'accent', undefined, 6)]
+      : [...globe(PJ(CE_C, CE_R), 1, [0], [0, 90], 'fixed', 24), ...tips]),
       txt([-4.8, 2.6], planar ? 'disk on block' : `${N} round fingertip${N > 1 ? 's' : ''}`, 'given', 16),
       txt([4.8, 2.6], 'η = (α_f, α_o, ψ)', 'accent', 18), txt([4.8, 1.9], planar ? 'in the plane' : 'on a ball', 'given', 15));
   },
   widget: () => ({ k: 'count', max: 16, start: 0 }),
   truth: ({ N, planar }) => (planar ? 2 : 5 * N),
-  reveal: ({ N, planar }) => [truthText([4.8, -2.3], planar ? '1 + 1 = 2' : `${N} × 5 = ${5 * N}`, 22)],
+  reveal: ({ N, planar }) => [...(planar ? [] : CE_DIRS.slice(0, N).map((a) => txt(addP(CE_C, mulP(u2(a + 22), CE_R + 0.45)), '5', 'truth', 18))),
+    truthText([4.8, -2.3], planar ? '1 + 1 = 2' : `${N} × 5 = ${5 * N}`, 22)],
   hints: ({ planar }) => [
     [box([4.8, 2.6], 3.4, 0.6)],
     [note([4.8, 1.2], planar ? 'arc lengths only' : 'α: a chart point', 15)],
@@ -2002,6 +2038,38 @@ P.push(defineProbe<{ r1: number; r2: number; psi: 0 | 90; order: number[] }, num
   ],
   misconceptions: [
     { test: (p, { psi, order }) => order[p] === (psi === 0 ? 2 : 3), hint: () => [note([0, -2.9], 'turn the object by ψ first', 15)] },
+  ],
+}));
+
+// Contact travel on the finger per radian rolled is 1/(K_f + K̃_o): a cup (K̃_o = −1/ρ_o) close to the finger's size sends it up without bound.
+const NM_X = (m: number) => 0.5 + ((m - 1.2) / 3.8) * 5;           // object radius ρ_o = m ρ_f → page x
+const nmTravel = (rf: number, cup: boolean) => (m: number) => 1 / (1 / rf + (cup ? -1 : 1) / (m * rf));
+const nmPage = (rf: number, cup: boolean) => (x: number) => (nmTravel(rf, cup)(1.2 + ((x - 0.5) / 5) * 3.8) * 0.65) / rf;
+P.push(defineProbe<{ rf: number; cup: boolean }, number[]>({
+  id: 'contact.relative-curvature/near-match-sketch', concept: 'contact.relative-curvature', pattern: 'sketch-curve', prompt: 'Sketch the contact travel per radian rolled.', difficulty: 3,
+  generate: (r) => ({ rf: r.pick([0.5, 1]), cup: r() < 0.7 }),
+  scene: ({ rf, cup }) => {
+    const c: V2 = [-4.4, 1.0], ro = 1.5, rF = 0.75;
+    return scene2([-6.6, -1.3, 6.6, 4.8],
+      ...(cup ? [arcE([c[0], c[1] + ro], ro, 200, 340, 'fixed'), circ([c[0], c[1] + rF], rF, 'given', true)] : [circ([c[0], c[1] - ro], ro, 'fixed', true), circ([c[0], c[1] + rF], rF, 'given', true)]),
+      pt(c, 'accent', undefined, 5), txt([-4.4, 3.4], `finger ρ_f = ${n(rf)}`, 'given', 15), txt([-4.4, 4.1], cup ? 'inside a cup' : 'on a ball', 'accent', 18),
+      ...plotAxes(0.5, 5.5, 0, 4.2, '', 'travel', [1.2, 2, 3, 4, 5].map((m): [number, string] => [NM_X(m), n(m * rf)]), [1, 2, 4, 6].map((k): [number, string] => [k * 0.65, n(k * rf)])),
+      txt([3, -0.8], 'object radius ρ_o', 'fixed', 14), txt([3, 4.6], 'per radian rolled', 'given', 14));
+  },
+  widget: () => ({ k: 'sketch', from: 0.5, to: 5.5, samples: 21, yMin: 0, yMax: 4.2 }),
+  truth: ({ rf, cup }) => samples(nmPage(rf, cup), 0.5, 5.5, 21),
+  // The ball curve is nearly flat and low, so it needs a tighter band than the steep cup curve.
+  judge: (p, { rf, cup }) => { const t = samples(nmPage(rf, cup), 0.5, 5.5, 21), rms = Math.sqrt(t.reduce((s2, v, i) => s2 + (p[i]! - v) ** 2, 0) / t.length); return { ok: rms <= (cup ? 0.45 : 0.12), err: rms }; },
+  reveal: ({ rf, cup }) => [graph(nmPage(rf, cup), 0.5, 5.5, 'truth', 40, false, 3), truthText([3.6, 3.4], cup ? 'blows up near ρ_f' : 'stays below ρ_f', 16)],
+  hints: ({ rf, cup }) => [
+    [mark([NM_X(2), nmPage(rf, cup)(NM_X(2))], n(nmTravel(rf, cup)(2)))],
+    [mark([NM_X(4), nmPage(rf, cup)(NM_X(4))], n(nmTravel(rf, cup)(4)))],
+    [...(cup ? [seg([NM_X(1), 0], [NM_X(1), 4.2], 'hint', 1.5, true), note([1.4, 3.0], 'cup matches ball', 14)] : [note([2.2, 2.4], 'curvatures add', 14)])],
+    [note([4.0, 2.4], cup ? 'K → 0: travel blows up' : 'K > 1/ρ_f: travel < ρ_f', 14)],
+  ],
+  misconceptions: [
+    { test: (p, { cup }) => cup && p[0]! < 2.5, hint: () => [note([3, 3.9], 'smaller K, more travel', 15)] },
+    { test: (p, { cup }) => !cup && p[0]! > 1.3, hint: () => [note([3, 3.9], 'a ball adds curvature', 15)] },
   ],
 }));
 
@@ -2170,14 +2238,17 @@ P.push(defineProbe<{ R: number }, number[]>({
 const COMP = ['v_x', 'v_y', 'v_z', 'ω_x', 'ω_y', 'ω_z'];
 P.push(defineProbe<{ vx: number; vy: number; w: number; c: number }, number>({
   id: 'contact.contact-velocity-parts/puck', concept: 'contact.contact-velocity-parts', pattern: 'set-value', prompt: 'Set this part of the puck’s velocity.', difficulty: 2,
-  generate: (r) => ({ vx: r.pick([-2, -1, 1, 2]), vy: r.pick([-1, 1, 2]), w: r.pick([-1.5, 1, 2]), c: r.pick([0, 1, 5, 5, 2, 3]) }),
+  generate: (r) => ({ vx: r.pick([-2, -1, 1, 2]), vy: r.pick([-1, 1, 2]), w: r.pick([-1.5, 1, 2]), c: r.pick([0, 1, 2, 3, 4, 5, 5]) }),
   scene: ({ vx, vy, w, c }) => scene2([-6.6, -3.2, 6.6, 3.2], { k: 'grid', step: 1, role: 'fixed' }, circ([0, 0], 1.0, 'given', true),
     arr([0, 0], [1.6, 0], 'x', 'x', 2.5), arr([0, 0], [0, 1.6], 'y', 'y', 2.5), txt([-0.35, -0.35], 'z ⊙', 'z', 14),
-    arr([0, 0], [vx, vy], 'accent', 'v', 3.5), ...spin([0, 0], w, 'accent', `ω = ${n(w)}`, 1.3),
+    arr([0, 0], [vx, vy], 'accent', 'v', 3.5), ...spin([0, 0], w, 'accent', `|ω| = ${n(Math.abs(w))}`, 1.3),
     txt([-4.8, 2.6], 'top view, puck', 'given', 16), txt([-4.8, 2.0], 'z: up, out', 'given', 14), txt([4.8, 2.6], `${COMP[c]} = ?`, 'accent', 24)),
   widget: () => ({ k: 'value', min: -3, max: 3, step: 0.5, start: 3, display: 'slider' }),
   truth: ({ vx, vy, w, c }) => [vx, vy, 0, 0, 0, w][c]!,
-  reveal: ({ vx, vy, w }) => [truthText([4.8, -2.4], `(${vx}, ${vy}, 0, 0, 0, ${n(w)})`, 18)],
+  reveal: ({ vx, vy, w }) => [vx, vy, 0, 0, 0, w].flatMap((v, i): El2[] => {
+    const x0 = -6.3 + i * 2.1, role: Role = v === 0 ? 'fixed' : 'truth';
+    return [rect(x0, -3.0, x0 + 1.9, -2.2, role, false), txt([x0 + 0.95, -2.6], `${COMP[i]} = ${n(v)}`, role, 15)];
+  }),
   hints: ({ c }) => [
     [box([4.8, 2.6], 2.6, 0.7)],
     [note([4.8, 1.8], c < 3 ? 'a sliding part' : 'a turning part', 15)],
@@ -2187,6 +2258,8 @@ P.push(defineProbe<{ vx: number; vy: number; w: number; c: number }, number>({
   misconceptions: [
     { test: (p, { vx, vy, c }) => (c === 0 && p === vy) || (c === 1 && p === vx), hint: () => [note([0, -2.8], 'x and y swapped', 15)] },
     { test: (p, { w, c }) => c === 5 && p === -w, hint: () => [note([0, -2.8], 'counter-clockwise is +', 15)] },
+    { test: (p, { w, c }) => (c === 3 || c === 4) && p === w, hint: () => [note([0, -2.8], 'flat spin: about z', 15)] },
+    { test: (p, { vx, vy, c }) => c === 2 && p !== 0 && (p === vx || p === vy), hint: () => [note([0, -2.8], 'v_z: off the table', 15)] },
   ],
 }));
 
@@ -2219,6 +2292,8 @@ P.push(defineProbe<{ m: Motion; order: Motion[] }, number>({
   ],
 }));
 
+/** The bottom point's two velocity parts: +v carried by the centre, −ωR from the turning. */
+const slipParts = (V: number, wR: number, role: Role): El2[] => [arr([-1, 0.3], [-1 + V * 0.8, 0.3], role, 'v', 2.5), ...(wR > 0 ? [arr([-1, 0.6], [-1 - wR * 0.8, 0.6], role, '−ωR', 2.5)] : [])];
 P.push(defineProbe<{ V: number; R: number; w: number }, number>({
   id: 'contact.contact-velocity-parts/slip-speed', concept: 'contact.contact-velocity-parts', pattern: 'set-value', prompt: 'How fast does the touch point slide?', difficulty: 3,
   generate: (r) => { for (;;) { const V = r.pick([1, 2, 3]), R = r.pick([0.5, 1]), w = r.pick([0, 1, 2, 4]); if (Math.abs(V - w * R) <= 3 && V - w * R !== 0) return { V, R, w }; } },
@@ -2230,12 +2305,12 @@ P.push(defineProbe<{ V: number; R: number; w: number }, number>({
   },
   widget: () => ({ k: 'value', min: -3, max: 3, step: 0.25, start: 0, display: 'slider' }),
   truth: ({ V, R, w }) => cl(V - w * R),
-  reveal: ({ V, R, w }) => [truthArrow([-1, 0.15], [-1 + (V - w * R) * 0.8, 0.15], `${n(V - w * R)}`)],
+  reveal: ({ V, R, w }) => [...slipParts(V, w * R, 'truth'), truthArrow([-1, 1.05], [-1 + (V - w * R) * 0.8, 1.05], `slide ${n(V - w * R)}`)],
   hints: ({ V, R, w }) => [
     [ring([-1, 0], 0.4)],
-    [note([4.8, 2.0], 'centre speed + spin', 15)],
-    [note([4.8, 1.4], 'spin drags bottom', 14)],
-    [note([4.8, 0.8], `ωR = ${n(w * R)}`, 16)],
+    [slipParts(V, w * R, 'hint')[0]!, note([4.8, 2.0], 'centre carries it', 15)],
+    [...slipParts(V, w * R, 'hint').slice(1), note([4.8, 1.4], w > 0 ? 'spin drags bottom' : 'no spin here', 14)],
+    [...(w > 0 ? [nudge([-1 + V * 0.8, 0.75], [-1 + (V - w * R) * 0.8, 0.75], 'tip to tail')] : []), note([4.8, 0.8], `${V} − ${n(w * R)}`, 16)],
   ],
   misconceptions: [
     { test: (p, { V }) => p === V, hint: () => [note([0, -0.9], 'the turning drags it back', 15)] },
@@ -2243,6 +2318,70 @@ P.push(defineProbe<{ V: number; R: number; w: number }, number>({
   ],
 }));
 
+// The same ω splits differently at different contacts: along the contact normal it is spin, across it is rolling.
+const SS_C: V2 = [-1.0, 0.6], SS_R = 1.4, SS_CARD = ['spin ω_z', 'rolling ω_x, ω_y', 'both'];
+const ssParts = (wa: number, ca: number) => { const along = Math.cos((wa - ca) * D); return { along, ans: Math.abs(along) < 1e-6 ? 1 : Math.abs(Math.abs(along) - 1) < 1e-6 ? 0 : 2 }; };
+P.push(defineProbe<{ wa: number; ca: number; order: number[] }, number>({
+  id: 'contact.contact-velocity-parts/same-spin-two-contacts', concept: 'contact.contact-velocity-parts', pattern: 'pick-picture', prompt: 'What does this spin do at the contact?', difficulty: 3,
+  generate: (r) => ({ wa: r.pick([90, 0]), ca: r.pick([270, 0, 180, 315, 225]), order: r.shuffle([0, 1, 2]) }),
+  scene: ({ wa, ca }) => {
+    const k = addP(SS_C, mulP(u2(ca), SS_R)), t = u2(ca + 90), nn = u2(ca);
+    return scene2([-6.6, -1.8, 6.6, 3.8], seg(addP(k, mulP(t, -2.2)), addP(k, mulP(t, 2.2)), 'fixed', 3),
+      ...[-1.6, -0.8, 0, 0.8, 1.6].map((d) => seg(addP(k, mulP(t, d)), addP(addP(k, mulP(t, d - 0.25)), mulP(nn, 0.3)), 'fixed', 1.2)),
+      circ(SS_C, SS_R, 'given', true), arr(addP(SS_C, mulP(u2(wa), -0.6)), addP(SS_C, mulP(u2(wa), 1.1)), 'accent', 'ω', 3.5), pt(k, 'accent', 'contact', 6),
+      txt([4.4, 3.2], 'side view', 'given', 15), txt([4.4, 2.6], 'ω fixed in space', 'given', 14));
+  },
+  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(SS_CARD[k]!, 22)) }),
+  truth: ({ wa, ca, order }) => order.indexOf(ssParts(wa, ca).ans),
+  reveal: ({ wa, ca }) => {
+    const { along } = ssParts(wa, ca), nn = u2(ca + 180), w = u2(wa), ac = subP(w, mulP(nn, dotP(w, nn)));
+    return [...(Math.abs(along) > 1e-6 ? [arr(SS_C, addP(SS_C, mulP(nn, 1.1 * dotP(w, nn))), 'truth', 'spin part', 2.5)] : []),
+      ...(Math.hypot(ac[0], ac[1]) > 1e-6 ? [arr(SS_C, addP(SS_C, mulP(ac, 1.1)), 'truth', 'rolling part', 2.5)] : []),
+      truthText([4.4, -1.2], SS_CARD[ssParts(wa, ca).ans]!, 18)];
+  },
+  hints: ({ ca }) => [
+    [ring(addP(SS_C, mulP(u2(ca), SS_R)), 0.4)],
+    [arr(addP(SS_C, mulP(u2(ca), SS_R)), addP(SS_C, mulP(u2(ca), SS_R - 1.0)), 'hint', 'n'), note([4.4, 1.6], 'contact normal n', 14)],
+    [note([4.4, 1.0], 'split ω: along, across n', 14)],
+    [note([4.4, 0.4], 'along n: spin', 14), note([4.4, -0.2], 'across n: rolling', 14)],
+  ],
+  misconceptions: [
+    { test: (p, { wa, ca, order }) => order[p] === 0 && ssParts(wa, ca).ans !== 0 && wa === 90, hint: () => [note([0, 3.3], 'spin is about the normal', 15)] },
+    { test: (p, { wa, ca, order }) => order[p] !== 2 && ssParts(wa, ca).ans === 2, hint: () => [note([0, 3.3], 'tilted normal: two parts', 15)] },
+  ],
+}));
+
+// Slip at a wall contact: the ball's touching point moves with the centre plus ω × p, along the wall.
+const WS_C: V2 = [-1.5, 0], WS_R = 1.5, WS_S = 0.8;
+const WS_K: V2 = [WS_C[0] + WS_R, 0];
+const wsParts = (V: number, wR: number, role: Role): El2[] => [
+  ...(V !== 0 ? [arr(addP(WS_K, [0.35, 0]), addP(WS_K, [0.35, V * WS_S]), role, 'v', 2.5)] : []),
+  arr(addP(WS_K, [0.35 + (V !== 0 ? 0.5 : 0), 0]), addP(WS_K, [0.35 + (V !== 0 ? 0.5 : 0), wR * WS_S]), role, 'ω × p', 2.5)];
+P.push(defineProbe<{ V: number; w: number; R: number }, V2>({
+  id: 'contact.contact-velocity-parts/wall-slip', concept: 'contact.contact-velocity-parts', pattern: 'place-vector', prompt: 'Draw the slip of the touching point.', difficulty: 3,
+  generate: (r) => { for (;;) { const V = r.pick([-1, 0, 1, 1.5]), w = r.pick([-2, -1, 1, 2]), R = r.pick([0.5, 1]); const sl = V + w * R; if (sl !== 0 && Math.abs(sl) <= 3 && (V !== 0 || r() < 0.5)) return { V, w, R }; } },
+  scene: ({ V, w, R }) => scene2([-6.6, -3.2, 6.6, 3.2], seg([WS_K[0], -3], [WS_K[0], 3], 'fixed', 3),
+    ...[-2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.4].map((y) => seg([WS_K[0], y], [WS_K[0] + 0.3, y - 0.25], 'fixed', 1.2)),
+    circ(WS_C, WS_R, 'given', true), pt(WS_C, 'given', undefined, 3), pt(WS_K, 'accent', undefined, 6),
+    ...(V !== 0 ? [arr(WS_C, addP(WS_C, [0, V * WS_S]), 'accent', `centre v = ${n(V)}`)] : [txt(addP(WS_C, [0, -0.45]), 'centre still', 'accent', 14)]),
+    ...spin(WS_C, w, 'accent', `|ω| = ${n(Math.abs(w))}`, 0.7),
+    txt([-5.2, 2.7], 'top view', 'given', 16), txt([-5.2, 2.1], `radius ${n(R)}`, 'given', 15), txt([4.6, 2.7], 'wall', 'fixed', 16), seg([4.2, -2.6], [4.2 + WS_S, -2.6], 'given', 3), txt([4.2 + WS_S / 2, -2.25], 'speed 1', 'given', 13)),
+  widget: () => ({ k: 'vector', from: WS_K, start: addP(WS_K, [1.2, -0.9]), snap: 0.05 }),
+  truth: ({ V, w, R }) => clP(addP(WS_K, [0, (V + w * R) * WS_S])),
+  tolerance: 0.2,
+  reveal: ({ V, w, R }) => [...wsParts(V, w * R, 'truth'), truthArrow(WS_K, addP(WS_K, [0, (V + w * R) * WS_S]), `slip ${n(V + w * R)}`)],
+  hints: ({ V, w, R }) => [
+    [ring(WS_K, 0.4)],
+    [...wsParts(V, w * R, 'hint').slice(0, V !== 0 ? 1 : 0), note([4.6, 1.2], V !== 0 ? 'centre carries it' : 'centre stays put', 14)],
+    [...wsParts(V, w * R, 'hint').slice(V !== 0 ? 1 : 0), note([4.6, 0.6], w > 0 ? '⟲ moves p up' : '⟳ moves p down', 14)],
+    [note([4.6, 0.0], `${n(V)} + ${n(w * R)}`, 16), note([4.6, -0.6], 'along the wall', 14)],
+  ],
+  misconceptions: [
+    { test: (q, { V }) => V !== 0 && dst(q, addP(WS_K, [0, V * WS_S])) < 0.2, hint: () => [note([0, -2.8], 'the spin moves p too', 15)] },
+    { test: (q, { V, w, R }) => dst(q, addP(WS_K, [0, (V - w * R) * WS_S])) < 0.2, hint: () => [note([0, -2.8], 'check the spin direction', 15)] },
+    { test: (q) => Math.abs(q[1]) < 0.2 && Math.abs(q[0] - WS_K[0]) > 0.4, hint: () => [note([0, -2.8], 'slip lies along the wall', 15)] },
+  ],
+}));
 // ═════════════ 21. pure rolling and pure sliding ═════════════
 const ROLL_CASES: [number, number][] = [[2, 2], [1, 1], [1.5, 1.5], [2, 0], [0, 2], [2, 1], [1, 2]];
 P.push(defineProbe<{ cases: number[] }, number[]>({
@@ -2294,7 +2433,7 @@ P.push(defineProbe<{ mode: 'slide' | 'roll'; comps: number[] }, number[]>({
     return { mode, comps: r.shuffle([...r.shuffle(zero).slice(0, a), ...r.shuffle(free).slice(0, 4 - a)]) };
   },
   scene: ({ mode }) => scene2([-6.6, -1.4, 6.6, 3.6], rect(-5, -1.0, 5, 0, 'fixed'), circ([0, 1.2], 1.2, 'given', true),
-    ...(mode === 'slide' ? [arr([1.4, 1.2], [3.0, 1.2]), arr([1.4, 0.5], [3.0, 0.5])] : [...curl([0, 1.2], 1.55, 150, 40), arr([1.6, 1.2], [2.8, 1.2])]),
+    ...(mode === 'slide' ? [arr([1.4, 1.2], [3.0, 1.2]), arr([1.4, 0.5], [3.0, 0.5])] : [...curl([0, 1.2], 1.55, 150, 40), arr([1.6, 1.2], [2.8, 1.2], 'accent', 'centre'), pt([0, 0], 'accent', 'contact', 6)]),
     txt([-4.2, 3.0], mode === 'slide' ? 'pure sliding' : 'pure rolling', 'accent', 22), txt([4.2, 3.0], '(v_x, v_y, v_z, ω_x, ω_y, ω_z)', 'given', 15)),
   widget: ({ comps }) => ({ k: 'pick', options: comps.map((c) => textCard(COMP[c]!, 30)) }),
   truth: ({ mode, comps }) => comps.map((c, i) => ((mode === 'slide' ? [2, 3, 4, 5] : [0, 1, 2, 5]).includes(c) ? i : -1)).filter((i) => i >= 0),
@@ -2302,7 +2441,7 @@ P.push(defineProbe<{ mode: 'slide' | 'roll'; comps: number[] }, number[]>({
   hints: ({ mode }) => [
     [box([-4.2, 3.0], 3.6, 0.7)],
     [note([4.2, 2.3], 'v_z = 0 always', 15)],
-    [note([4.2, 1.7], mode === 'slide' ? 'no turning' : 'no slide, spin', 14)],
+    [note([4.2, 1.7], mode === 'slide' ? 'no turning' : 'contact point: v = 0', 14)],
     [note([4.2, 1.1], mode === 'slide' ? 'every ω is zero' : 'only ω_x, ω_y free', 14)],
   ],
   misconceptions: [
@@ -2318,7 +2457,7 @@ P.push(defineProbe<{ V: number; w: number; R: number; on: 'block' | 'finger' }, 
   scene: ({ V, w, R, on }) => {
     const c: V2 = [-1.5, 1.5];
     return scene2([-6.6, -1.6, 6.6, 4.0], rect(-6.2, -1.2, 6.2, 0, 'fixed'), circ(c, 1.5, 'given', true), pt([-1.5, 0], 'accent', undefined, 6),
-      V > 0 ? arr(c, addP(c, [V * 0.9 + 0.3, 0]), 'accent', `v = ${n(V)}`) : txt(addP(c, [0.8, 0.3]), 'v = 0', 'accent', 15),
+      V > 0 ? arr(c, addP(c, [V * 0.9 + 0.3, 0]), 'accent', `centre v = ${n(V)}`) : txt(addP(c, [0.8, 0.3]), 'centre v = 0', 'accent', 15),
       ...(w > 0 ? curl(c, 1.85, 150, 40, 'accent', `ω = ${w} ⟳`) : []), txt([-1.5, 3.7], w === 0 ? 'ω = 0' : '', 'accent', 15),
       txt([4.4, 3.4], `finger radius ${n(R)}`, 'given', 15), txt([4.4, 2.8], 'for 2 seconds', 'given', 15), txt([4.4, 2.0], `on the ${on}?`, 'accent', 20));
   },
@@ -2332,37 +2471,90 @@ P.push(defineProbe<{ V: number; w: number; R: number; on: 'block' | 'finger' }, 
     [note([4.4, 0.1], on === 'block' ? 'distance = v t' : 'arc = ω R t', 16)],
   ],
   misconceptions: [
-    { test: (p, { V, w, R, on }) => on === 'finger' && w * R !== V && Math.abs(p - 2 * V) < 0.13, hint: () => [note([0, -0.6], 'sliding leaves finger point', 15)] },
+    { test: (p, { V, w, R, on }) => on === 'finger' && w * R !== V && Math.abs(p - 2 * V) < 0.13, hint: () => [note([0, -0.6], 'flat block: finger point stays', 15)] },
     { test: (p, { V, w, R, on }) => on === 'block' && w * R !== V && Math.abs(p - 2 * w * R) < 0.13, hint: () => [note([0, -0.6], 'block: follow the centre', 15)] },
   ],
 }));
 
-P.push(defineProbe<{ f: number }, number[]>({
+// Contact travel = angle rolled / (K_f + K̃_o); page height = travel × DC_SY.
+const DC_SY = 0.65, DC_F: [number, string][] = [[3, '× 3'], [2, '× 2'], [1.5, '× 1.5'], [0.5, '× 1/2'], [1 / 3, '× 1/3']];
+const dcTravel = (f: number) => (x: number) => (((x - 0.5) / 5) * 2 * DC_SY) / f;
+P.push(defineProbe<{ f: number; fl: string }, number[]>({
   id: 'contact.contact-equations/double-curvature', concept: 'contact.contact-equations', pattern: 'sketch-curve', prompt: 'Sketch the contact travel for the new curvature.', difficulty: 3,
-  generate: (r) => ({ f: r.pick([2, 0.5]) }),
-  scene: ({ f }) => scene2([-6.6, -0.9, 6.6, 4.6],
-    circ([-5.4, 1.6], 0.7, 'fixed', true), circ([-2.6, 1.6], f === 2 ? 0.35 : 1.4, 'given', true), txt([-5.4, 0.2], 'before', 'fixed', 14), txt([-2.6, 0.2], 'now', 'given', 14),
-    txt([-3.4, 4.0], f === 2 ? 'K_f + K̃_o doubled' : 'K_f + K̃_o halved', 'accent', 18),
-    ...plotAxes(0.5, 5.5, 0, 4.2, 'angle rolled', 'travel', [[0.5, '0'], [3, '1'], [5.5, '2']], [[1, '1'], [2, '2'], [4, '4']]),
-    graph((x) => ((x - 0.5) / 5) * 2, 0.5, 5.5, 'fixed', 12, true, 2), txt([4.4, 1.0], 'before', 'fixed', 13)),
+  generate: (r) => { const [f, fl] = r.pick(DC_F); return { f, fl }; },
+  scene: ({ f, fl }) => {
+    const rn = 0.7 / f;
+    return scene2([-6.6, -1.3, 6.6, 4.6],
+      circ([-5.7, 1.6], 0.7, 'fixed', true), circ([-2.5, 1.6], rn, 'given', true), txt([-5.7, 0.5], 'before', 'fixed', 14), txt([-2.5, 1.6 - rn - 0.35], 'now', 'given', 14),
+      txt([-3.6, 4.2], `K_f + K̃_o ${fl}`, 'accent', 18),
+      ...plotAxes(0.5, 5.5, 0, 4.2, '', 'travel', [[0.5, '0'], [3, '1'], [5.5, '2']], [[DC_SY, '1'], [2 * DC_SY, '2'], [4 * DC_SY, '4'], [6 * DC_SY, '6']]),
+      txt([3, -0.8], 'angle rolled (rad)', 'fixed', 14),
+      graph(dcTravel(1), 0.5, 5.5, 'fixed', 12, true, 2), txt([4.6, 2 * DC_SY + 0.1], 'before', 'fixed', 13));
+  },
   widget: () => ({ k: 'sketch', from: 0.5, to: 5.5, samples: 21, yMin: 0, yMax: 4.2 }),
-  truth: ({ f }) => samples((x) => (((x - 0.5) / 5) * 2) / f, 0.5, 5.5, 21),
-  reveal: ({ f }) => [graph((x) => (((x - 0.5) / 5) * 2) / f, 0.5, 5.5, 'truth', 12, false, 3), truthText([3, 4.4], f === 2 ? 'half the travel' : 'double the travel', 16)],
+  truth: ({ f }) => samples(dcTravel(f), 0.5, 5.5, 21),
+  // A straight line through 0 with the right end height; a flat line or the old line fails even when the new one is low.
+  judge: (p, { f }) => {
+    const t = samples(dcTravel(f), 0.5, 5.5, 21), rms = Math.sqrt(t.reduce((s2, v, i) => s2 + (p[i]! - v) ** 2, 0) / t.length), end = t[20]!;
+    return { ok: rms <= 0.2 && Math.abs(p[20]! - end) <= 0.3 * end + 0.1, err: rms };
+  },
+  reveal: ({ f }) => [graph(dcTravel(f), 0.5, 5.5, 'truth', 12, false, 3), truthText([3, 4.4], f > 1 ? 'less travel' : 'more travel', 16), truthText([5.5, dcTravel(f)(5.5) + 0.35], n(2 / f), 16)],
   hints: ({ f }) => [
-    [ring([5.5, 2], 0.3)],
+    [ring([5.5, 2 * DC_SY], 0.3)],
     [note([3, 4.4], 'travel = angle / K', 15)],
-    [note([3, 3.8], f === 2 ? 'stiffer bend: less' : 'flatter: more', 15)],
-    [mark([5.5, 2 / f], `${n(2 / f)}`)],
+    [note([3, 3.8], f > 1 ? 'stiffer bend: less' : 'flatter: more', 15)],
+    [mark([5.5, dcTravel(f)(5.5)], `${n(2 / f)}`)],
   ],
   misconceptions: [
-    { test: (p, { f }) => Math.abs(p[20]! - 2 * f) < 0.4 && f !== 1, hint: () => [note([3, 3.2], 'more curvature: less travel', 15)] },
+    { test: (p, { f }) => Math.abs(p[20]! - 2 * f * DC_SY) < 0.3, hint: () => [note([3, 3.2], 'more curvature: less travel', 15)] },
+  ],
+}));
+
+// Sliding without turning around a curved object: the contact stays on the line of centres, so it moves on the finger too (arc ρ_f θ).
+const SO_O: V2 = [-0.6, -1.6], SO_K = 1.2;
+const soPose = ({ ro, rf, th, s, flat }: { ro: number; rf: number; th: number; s: number; flat: boolean }) => {
+  if (flat) { const y = -1.6 + rf * SO_K, c0: V2 = [-3.0, y], c1: V2 = [-3.0 + th / 20, y]; return { c0, c1, k0: addP(c0, [0, -rf * SO_K]), k1: addP(c1, [0, -rf * SO_K]), old1: addP(c1, [0, -rf * SO_K]) }; }
+  const L = (ro + rf) * SO_K, a1 = 90 - s * th, c0 = addP(SO_O, mulP(u2(90), L)), c1 = addP(SO_O, mulP(u2(a1), L));
+  return { c0, c1, k0: addP(SO_O, mulP(u2(90), ro * SO_K)), k1: addP(SO_O, mulP(u2(a1), ro * SO_K)), old1: addP(c1, [0, -rf * SO_K]) };
+};
+P.push(defineProbe<{ ro: number; rf: number; th: number; s: number; flat: boolean }, V2>({
+  id: 'contact.contact-equations/slide-over-ball', concept: 'contact.contact-equations', pattern: 'place-point', prompt: 'Mark the new contact on the finger.', difficulty: 3,
+  generate: (r) => ({ ro: r.pick([1, 1.5]), rf: r.pick([0.6, 0.9]), th: r.pick([30, 45, 60]), s: r.pick([1, -1]), flat: r() < 0.25 }),
+  scene: (i) => {
+    const { c0, c1, k0 } = soPose(i), R = i.rf * SO_K, mark0 = addP(c0, mulP(u2(135), R)), mark1 = addP(c1, mulP(u2(135), R));
+    return scene2([-6.6, -3.5, 6.6, 3.6],
+      ...(i.flat ? [rect(-6.2, -2.8, 4.4, -1.6, 'fixed')] : [circ(SO_O, i.ro * SO_K, 'fixed', true), pt(SO_O, 'fixed', undefined, 3)]),
+      circ(c0, R, 'given', false, true), seg(c0, mark0, 'given', 1.5, true), pt(k0, 'fixed', 'old contact', 5),
+      circ(c1, R, 'given', true), seg(c1, mark1, 'accent', 3), pt(c1, 'given', undefined, 3),
+      txt([4.6, 3.0], 'slides, no turning', 'accent', 17), txt([4.6, 2.4], 'mark keeps direction', 'given', 14),
+      txt([-4.8, 3.0], i.flat ? 'flat object' : `object ρ_o = ${n(i.ro)}`, 'fixed', 15), txt([-4.8, 2.4], `finger ρ_f = ${n(i.rf)}`, 'given', 15));
+  },
+  widget: () => ({ k: 'point', start: [4.8, -2.6], snap: 0.05 }),
+  truth: (i) => clP(soPose(i).k1),
+  tolerance: 0.2,
+  reveal: (i) => {
+    const { c1, k1, old1 } = soPose(i), a0 = -90, a1 = Math.atan2(k1[1] - c1[1], k1[0] - c1[0]) / D;
+    return [truthPoint(clP(k1), 'contact'), ...(i.flat ? [truthText([4.6, -2.2], 'same finger point', 16)]
+      : [arcE(c1, i.rf * SO_K + 0.2, Math.min(a0, a1), Math.max(a0, a1), 'truth', `ρ_f θ = ${n((i.rf * i.th * PI) / 180)}`), seg(old1, addP(old1, [0, -0.15]), 'truth', 2)])];
+  },
+  hints: (i) => {
+    const { c1, old1 } = soPose(i), O = i.flat ? addP(c1, [0, -i.rf * SO_K - 0.6]) : SO_O;
+    return [
+      [ring(c1, i.rf * SO_K + 0.3)],
+      [seg(O, c1, 'hint', 1.5, true), note([4.6, 1.6], 'line of centres', 14)],
+      [note([4.6, 1.0], 'contact lies here', 14)],
+      [mark(old1, 'old finger point'), note([4.6, 0.4], i.flat ? 'flat: point stays' : 'curved: point moves', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (q, i) => !i.flat && dst(q, soPose(i).old1) < 0.2, hint: () => [note([0, 3.1], 'the line of centres turned', 15)] },
   ],
 }));
 
 type PsiQ = 'psi' | 'stay' | 'break' | 'both';
 const PSIQ_ANS: Record<PsiQ, number> = { psi: 3, stay: 0, break: 2, both: 1 };
 const PSIQ_TXT: Record<PsiQ, string> = { psi: 'ψ changes', stay: 'finger point stays', break: 'contact breaks', both: 'moves on both' };
-const VEL_TILES = ['v_x', 'ω_x', 'v_z', 'ω_z'];
+const VEL_TILES = ['v_x', 'ω_y', 'v_z', 'ω_z'];
 P.push(defineProbe<{ q: PsiQ; order: number[] }, number>({
   id: 'contact.contact-equations/which-input', concept: 'contact.contact-equations', pattern: 'pick-picture', prompt: 'Which input causes this, by itself?', difficulty: 3,
   generate: (r) => ({ q: r.pick(['psi', 'stay', 'break', 'both'] as const), order: r.shuffle([0, 1, 2, 3]) }),
@@ -2373,7 +2565,8 @@ P.push(defineProbe<{ q: PsiQ; order: number[] }, number>({
         : q === 'break' ? [arr([0, 3.0], [0, 3.9], 'accent'), seg([-0.4, 0.1], [0.4, 0.1], 'accent', 2, true)]
           : [pt([-1.0, 0], 'fixed', undefined, 5), arr([-0.9, -0.4], [0.2, -0.4], 'accent'), arcE(c, 1.4, -120, -90, 'accent')];
     return scene2([-6.6, -1.4, 6.6, 4.2], rect(-5, -1.0, 5, 0, 'fixed'), circ(c, 1.4, 'given', true), ...eff, txt([-4.2, 3.6], PSIQ_TXT[q], 'accent', 20),
-      txt([4.2, 3.6], 'ball tip, block', 'given', 14));
+      txt([4.2, 3.6], 'ball tip, block', 'given', 14),
+      arr([-5.8, 1.2], [-4.9, 1.2], 'fixed', 'x', 2), arr([-5.8, 1.2], [-5.8, 2.1], 'fixed', 'z', 2), txt([-6.15, 0.85], 'y ⊗', 'fixed', 14));
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(VEL_TILES[k]!, 30)) }),
   truth: ({ q, order }) => order.indexOf(PSIQ_ANS[q]),
@@ -2382,7 +2575,7 @@ P.push(defineProbe<{ q: PsiQ; order: number[] }, number>({
     [box([-4.2, 3.6], 4.0, 0.6)],
     [note([4.2, 2.9], q === 'psi' ? 'a turn about n' : q === 'break' ? 'along the normal' : q === 'stay' ? 'no turning' : 'a rolling turn', 14)],
     [note([4.2, 2.3], q === 'psi' || q === 'both' ? 'it is an ω' : 'it is a v', 15)],
-    [note([4.2, 1.7], q === 'psi' || q === 'break' ? 'z: the normal' : 'x: in the table', 14)],
+    [note([4.2, 1.7], q === 'psi' || q === 'break' ? 'z: the normal' : q === 'both' ? 'y: into the page' : 'x: in the table', 14)],
   ],
   misconceptions: [
     { test: (p, { q, order }) => q === 'psi' && order[p] === 1, hint: () => [note([0, 3.9], 'rolling tips; spin turns ψ', 15)] },
@@ -2461,6 +2654,39 @@ P.push(defineProbe<{ r1: number; r2: number; w: number }, V2>({
   ],
 }));
 
+// The book's finger frame L_f has z into the object, so its y is the world y flipped; ω's components follow.
+const LF_O: V2 = [3.0, 0], LF_S = 0.8;
+P.push(defineProbe<{ wx: number; wy: number }, V2>({
+  id: 'contact.rolling-equations/finger-frame-omega', concept: 'contact.rolling-equations', pattern: 'place-point', prompt: 'Place ω in the finger’s contact frame.', difficulty: 3,
+  generate: (r) => ({ wx: r.pick([-2, -1, 1, 2]), wy: r.pick([-2, -1, 1, 2]) }),
+  scene: ({ wx, wy }) => {
+    const B: V2 = [-3.6, -0.2];
+    return scene2([-6.8, -3.2, 6.8, 3.4], circ(B, 1.6, 'given', true), pt(B, 'accent', 'contact', 6),
+      arr(addP(B, [-2.9, -2.4]), addP(B, [-2.0, -2.4]), 'fixed', 'x', 2), arr(addP(B, [-2.9, -2.4]), addP(B, [-2.9, -1.5]), 'fixed', 'y', 2), txt(addP(B, [-3.2, -2.75]), 'z ⊙', 'fixed', 13), txt(addP(B, [-2.4, -1.2]), 'world', 'fixed', 13),
+      arr(B, addP(B, [1.0, 0]), 'given', 'x', 2.5), arr(B, addP(B, [0, -1.0]), 'given', 'y', 2.5), txt(addP(B, [-0.45, 0.35]), 'z ⊗', 'given', 14), txt(addP(B, [1.2, -0.9]), 'L_f', 'given', 16),
+      txt([-3.6, 2.8], 'top view', 'given', 14), txt([-3.6, 2.2], `world ω = (${wx}, ${wy})`, 'accent', 18),
+      ...[-2, -1, 1, 2].flatMap((k): El2[] => [seg([LF_O[0] + k * LF_S, -2.4], [LF_O[0] + k * LF_S, 2.4], 'fixed', 1), seg([LF_O[0] - 2.4, k * LF_S], [LF_O[0] + 2.4, k * LF_S], 'fixed', 1)]),
+      arr([LF_O[0] - 2.5, 0], [LF_O[0] + 2.7, 0], 'fixed', 'ω_x in L_f', 1.5), arr([LF_O[0], -2.5], [LF_O[0], 2.7], 'fixed', 'ω_y in L_f', 1.5),
+      txt([LF_O[0] + LF_S, -0.3], '1', 'fixed', 12), txt([LF_O[0] - 0.25, LF_S], '1', 'fixed', 12));
+  },
+  widget: () => ({ k: 'point', start: [6.2, -2.8], snap: 0.05 }),
+  truth: ({ wx, wy }) => clP([LF_O[0] + wx * LF_S, -wy * LF_S]),
+  tolerance: 0.25,
+  reveal: ({ wx, wy }) => [truthPoint(clP([LF_O[0] + wx * LF_S, -wy * LF_S]), `(${wx}, ${-wy})`),
+    truthArrow([-3.6, -0.2], [-3.6 + wy * 0.5, -0.2 - wx * 0.5], 'contact moves'), truthText([3.0, -2.9], 'book: ρ(−ω_y, ω_x) in L_f', 14)],
+  hints: ({ wx, wy }) => [
+    [box([-3.6, 2.2], 3.4, 0.6)],
+    [note([3.0, 3.0], 'x axes agree', 14)],
+    [note([3.0, 2.5], 'y axes opposite', 14)],
+    [note([-0.4, -2.9], `ω_y: ${wy} → ${-wy}`, 15)],
+  ],
+  misconceptions: [
+    { test: (q, { wx, wy }) => dst(q, [LF_O[0] + wx * LF_S, wy * LF_S]) < 0.25, hint: () => [note([0, 3.0], 'L_f y points down', 15)] },
+    { test: (q, { wx, wy }) => dst(q, [LF_O[0] - wx * LF_S, wy * LF_S]) < 0.25, hint: () => [note([0, 3.0], 'x does not flip', 15)] },
+    { test: (q, { wx, wy }) => wx !== wy && dst(q, [LF_O[0] + wy * LF_S, wx * LF_S]) < 0.25, hint: () => [note([0, 3.0], 'components keep their axes', 15)] },
+  ],
+}));
+
 // ═════════════ 24. a ball rolling on a plane ═════════════
 P.push(defineProbe<{ R: number; th: number; ax: number }, V2>({
   id: 'contact.sphere-on-plane/new-contact', concept: 'contact.sphere-on-plane', pattern: 'place-point', prompt: 'Where is the new contact on the table?', difficulty: 3,
@@ -2533,6 +2759,34 @@ P.push(defineProbe<{ u: number; w: number }, number>({
   ],
 }));
 
+// The contact's longitude on the finger ball: arc speed ρ ω_x on a latitude circle of radius ρ cos u_f, so v̇_f = ω_x / cos u_f.
+P.push(defineProbe<{ rho: number; u: number; w: number }, number>({
+  id: 'contact.sphere-on-plane/ball-longitude', concept: 'contact.sphere-on-plane', pattern: 'set-value', prompt: 'How fast does the contact longitude change?', difficulty: 3,
+  generate: (r) => ({ rho: r.pick([1, 2]), u: r.pick([0, 30, 45, 60]), w: r.pick([1, 2]) }),
+  scene: ({ rho, u, w }) => {
+    const c = ballPt(1, u, 20), p = pp(GJ, c);
+    return scene2([-7, -3.2, 7, 3.4], ...globe(GJ, 1, [-60, -30, 0, 30, 60], [20, 60, 100, 140], 'fixed', 40),
+      ...curve3(GJ, (t) => ballPt(1, u, t), -60, 100, 40, 'accent', ballFront(GJ), 3), arr(p, pp(GJ, ballPt(1, u, 40)), 'accent', 'v'), pt(p, 'accent', 'contact', 7),
+      txt([-5, 2.6], `finger ball ρ = ${n(rho)}`, 'given', 16), txt([-5, 1.9], `contact u_f = ${u}°`, 'given', 16), txt([-5, 1.2], `ω_x = ${w}, ω_y = 0`, 'accent', 18),
+      txt([-5, -2.6], 'ball on a table', 'given', 14), txt([5, 2.6], 'v̇_f = ?', 'accent', 20), txt([5, 1.9], 'rad per second', 'given', 14));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 4.5, step: 0.05, start: 0, display: 'slider' }),
+  truth: ({ u, w }) => cl(w / Math.cos(u * D)),
+  tolerance: 0.05,
+  reveal: ({ u, w }) => [...stepRadius(u, 'dv', 'truth', 'radius ρ cos u_f'), truthText([5, -2.4], `${w} / cos ${u}° = ${n(w / Math.cos(u * D))}`, 18)],
+  hints: ({ rho, u, w }) => [
+    [ring(pp(GJ, ballPt(1, u, 20)), 0.35)],
+    [note([5, 1.2], `contact speed ρ ω_x = ${n(rho * w)}`, 14)],
+    [...stepRadius(u, 'dv', 'hint', 'radius ρ cos u_f'), note([5, 0.6], 'angle = speed / radius', 14)],
+    [note([5, 0.0], `ω_x / cos ${u}°`, 16)],
+  ],
+  misconceptions: [
+    { test: (p, { u, w }) => u !== 0 && Math.abs(p - w) < 0.05, hint: () => [note([2, -2.9], 'small circle: angle grows faster', 15)] },
+    { test: (p, { u, w }) => u !== 0 && Math.abs(p - w * Math.cos(u * D)) < 0.05, hint: () => [note([2, -2.9], 'divide by cos u_f', 15)] },
+    { test: (p, { rho, u, w }) => rho !== 1 && Math.abs(p - (rho * w) / Math.cos(u * D)) < 0.05, hint: () => [note([2, -2.9], 'ρ cancels out', 15)] },
+  ],
+}));
+
 // ═════════════ 25. rolling in the plane ═════════════
 P.push(defineProbe<{ R: number; th: number; on: 'disk' | 'line' }, number>({
   id: 'contact.planar-rolling/arc-lengths', concept: 'contact.planar-rolling', pattern: 'set-value', prompt: 'How far does the contact travel?', promptFor: ({ on }) => `Contact travel on the ${on}?`, difficulty: 2,
@@ -2600,13 +2854,22 @@ P.push(defineProbe<{ r1: number; r2: number; d: number }, number>({
 }));
 
 // ═════════════ 26. rolling to steer the contact ═════════════
-P.push(defineProbe<{ rx: number; ry: number; s: number; dir: number }, V2>({
+// Semi-axes (a along the normal, b along x, c along y) give the tip radii ρ_x = b²/a, ρ_y = c²/a.
+const SR_AXES: [number, number, number][] = [[2, 2, 1], [2, 1, 2], [1, 1, 1.5], [1, 1.5, 1], [0.5, 1, 0.5], [0.5, 0.5, 1]];
+P.push(defineProbe<{ rx: number; ry: number; s: number; dir: number; ax: [number, number, number] | null }, V2>({
   id: 'contact.steer-contact/steer-rates', concept: 'contact.steer-contact', pattern: 'place-vector', prompt: 'Draw the rolling rates that steer the contact.', difficulty: 4,
-  generate: (r) => { for (;;) { const rx = r.pick([0.5, 1, 2]), ry = r.pick([0.5, 1, 2]), s = r.pick([1, 2]), dir = r.pick([0, 90, 180, 270]); if (s / (dir % 180 === 0 ? rx : ry) <= 2.5 && rx !== ry) return { rx, ry, s, dir }; } },
-  scene: ({ rx, ry, s, dir }) => {
+  generate: (r) => {
+    for (;;) {
+      const ax = r() < 0.5 ? r.pick(SR_AXES) : null, rx = ax ? cl((ax[1] * ax[1]) / ax[0]) : r.pick([0.5, 1, 2]), ry = ax ? cl((ax[2] * ax[2]) / ax[0]) : r.pick([0.5, 1, 2]), s = r.pick([1, 2]), dir = r.pick([0, 90, 180, 270]);
+      if (s / (dir % 180 === 0 ? rx : ry) <= 2.5 && rx !== ry) return { rx, ry, s, dir, ax };
+    }
+  },
+  scene: ({ rx, ry, s, dir, ax }) => {
     const B: V2 = [-3.6, 0], O: V2 = [3.2, 0];
     return scene2([-6.8, -3.2, 6.8, 3.4], rect(-6.2, -2.4, -1.0, 2.4, 'fixed'), poly(Array.from({ length: 40 }, (_, i) => addP(B, [rx * 0.45 * Math.cos(i * PI / 20), ry * 0.45 * Math.sin(i * PI / 20)])), 'given', true, 2, true),
-      pt(B, 'accent', undefined, 6), arr(B, addP(B, mulP(u2(dir), 1.6)), 'accent', `speed ${s}`), txt([-3.6, 2.9], `ρ_x = ${n(rx)}, ρ_y = ${n(ry)}`, 'given', 15),
+      pt(B, 'accent', undefined, 6), arr(B, addP(B, mulP(u2(dir), 1.6)), 'accent', `speed ${s}`),
+      txt([-3.6, 2.9], ax ? `a = ${n(ax[0])}, b = ${n(ax[1])}, c = ${n(ax[2])}` : `ρ_x = ${n(rx)}, ρ_y = ${n(ry)}`, 'given', 15), ...(ax ? [txt([-3.6, -2.75], 'semi-axes: a normal, b x, c y', 'given', 12)] : []),
+      txt([-5.4, 2.0], 'top view, z up', 'given', 13), arr([-5.9, 1.2], [-5.1, 1.2], 'fixed', 'x', 2), arr([-5.9, 1.2], [-5.9, 2.0 - 0.3], 'fixed', 'y', 2),
       ...[-2, -1, 1, 2].flatMap((k): El2[] => [seg([O[0] + k, -2.6], [O[0] + k, 2.6], 'fixed', 1), seg([O[0] - 2.6, k], [O[0] + 2.6, k], 'fixed', 1)]),
       arr([O[0] - 2.6, 0], [O[0] + 2.8, 0], 'fixed', 'ω_x', 1.5), arr([O[0], -2.6], [O[0], 2.8], 'fixed', 'ω_y', 1.5), txt([O[0], 3.1], 'rolling rates', 'given', 15));
   },
@@ -2614,11 +2877,11 @@ P.push(defineProbe<{ rx: number; ry: number; s: number; dir: number }, V2>({
   truth: ({ rx, ry, s, dir }) => { const t = u2(dir); return clP([3.2 + (-s * t[1]) / ry, (s * t[0]) / rx]); },
   tolerance: 0.2,
   reveal: ({ rx, ry, s, dir }) => { const t = u2(dir); return [truthArrow([3.2, 0], clP([3.2 + (-s * t[1]) / ry, (s * t[0]) / rx]), 'ω')]; },
-  hints: ({ rx, ry, s, dir }) => [
+  hints: ({ rx, ry, s, dir, ax }) => [
     [ring([-3.6, 0], 0.5)],
     [note([3.2, -2.9], dir % 180 === 0 ? 'along x: use ω_y' : 'along y: use ω_x', 14)],
     [note([-3.6, -2.9], 'v = (ρ_x ω_y, −ρ_y ω_x)', 14)],
-    [note([-3.6, -2.3], dir % 180 === 0 ? `ω_y = ${n(s)}/${n(rx)}` : `|ω_x| = ${n(s)}/${n(ry)}`, 14)],
+    [note([-3.6, -2.3], dir % 180 === 0 ? `ω_y = ${n(s)}/${n(rx)}` : `|ω_x| = ${n(s)}/${n(ry)}`, 14), ...(ax ? [note([-3.6, -1.7], `ρ_x = b²/a = ${n(rx)}, ρ_y = c²/a = ${n(ry)}`, 13)] : [])],
   ],
   misconceptions: [
     { test: (q, { rx, ry, s, dir }) => { const t = u2(dir); return dst(q, [3.2 + (s * t[1]) / ry, (-s * t[0]) / rx]) < 0.2; }, hint: () => [note([0, 3.1], 'right-hand rule: flip it', 15)] },
@@ -2669,6 +2932,32 @@ P.push(defineProbe<{ q: SteerQ; order: number[] }, number>({
   ],
 }));
 
+// An ellipsoid fingertip touching at the tip of semi-axis a: in a cut with the other semi-axis w, the tip's radius is w²/a.
+const ER_T: V2 = [-2.0, -2.6], ER_K = 0.8;
+P.push(defineProbe<{ a: number; w: number; cut: 'x' | 'y' }, number>({
+  id: 'contact.steer-contact/ellipsoid-radii', concept: 'contact.steer-contact', pattern: 'set-value', prompt: 'Set the tip radius in this cut.', difficulty: 3,
+  generate: (r) => { for (;;) { const a = r.pick([1, 1.5, 2]), w = r.pick([1, 1.5, 2]); if (w !== a && (w * w) / a <= 3) return { a, w, cut: r.pick(['x', 'y'] as const) }; } },
+  scene: ({ a, w, cut }) => scene2([-6.8, -3.2, 6.8, 3.6], seg([ER_T[0] - 3, ER_T[1]], [ER_T[0] + 3, ER_T[1]], 'fixed', 2.5), ellCut(ER_T, w, a, ER_K), pt(ER_T, 'accent', 'tip', 7),
+    seg([ER_T[0], ER_T[1] + a * ER_K], [ER_T[0] + w * ER_K, ER_T[1] + a * ER_K], 'given', 1.5), txt([ER_T[0] + (w * ER_K) / 2, ER_T[1] + a * ER_K + 0.3], `${cut === 'x' ? 'b' : 'c'} = ${n(w)}`, 'given', 15),
+    seg(ER_T, [ER_T[0], ER_T[1] + a * ER_K], 'given', 1.5), txt([ER_T[0] - 0.6, ER_T[1] + (a * ER_K) / 2], `a = ${n(a)}`, 'given', 15),
+    txt([4.4, 2.9], cut === 'x' ? 'x–z cut' : 'y–z cut', 'given', 17), txt([4.4, 2.2], `ρ_${cut} = ?`, 'accent', 22), txt([4.4, 1.5], 'fingertip on a table', 'given', 14)),
+  widget: () => ({ k: 'value', min: 0.2, max: 3.2, step: 0.05, start: 0.2, display: 'slider' }),
+  truth: ({ a, w }) => cl((w * w) / a),
+  tolerance: 0.05,
+  live: (_, p) => [circ([ER_T[0], ER_T[1] + p * ER_K], p * ER_K, 'pred', false, true)],
+  reveal: ({ a, w, cut }) => [circ([ER_T[0], ER_T[1] + ((w * w) / a) * ER_K], ((w * w) / a) * ER_K, 'truth'), truthText([4.4, -1.6], `ρ = ${cut === 'x' ? 'b' : 'c'}²/a = ${n((w * w) / a)}`, 18)],
+  hints: ({ a, w, cut }) => [
+    [ring(ER_T, 0.4)],
+    [note([4.4, 0.8], 'hug the tip', 15)],
+    [note([4.4, 0.2], `tip radius ${cut === 'x' ? 'b' : 'c'}²/a`, 15)],
+    [note([4.4, -0.4], `${n(w)}² / ${n(a)}`, 16)],
+  ],
+  misconceptions: [
+    { test: (p, { w }) => Math.abs(p - w) < 0.05, hint: () => [note([0, 3.2], 'the cut is not a circle', 15)] },
+    { test: (p, { a, w }) => Math.abs(p - (a * a) / w) < 0.05, hint: () => [note([0, 3.2], 'square the side axis', 15)] },
+  ],
+}));
+
 // ═════════════ 27. surfaces as level sets ═════════════
 const tipAt = (a: number, b: number, k: number): V2 => ([[a, 0], [0, b], [-a, 0], [0, -b]] as V2[])[k]!;
 P.push(defineProbe<{ a: number; b: number; k: number }, V2>({
@@ -2697,22 +2986,22 @@ P.push(defineProbe<{ a: number; b: number; k: number }, V2>({
   ],
 }));
 
-P.push(defineProbe<{ ang: number; order: number[] }, number>({
+P.push(defineProbe<{ ang: number; inward: boolean; order: number[] }, number>({
   id: 'contact.level-set-surfaces/gradient-on-ball', concept: 'contact.level-set-surfaces', pattern: 'pick-picture', prompt: 'Which way does ∇h point here?', difficulty: 1,
-  generate: (r) => ({ ang: r.pick([90, 45, 0, 135, -30]), order: r.shuffle([0, 1, 2, 3]) }),
-  scene: ({ ang }) => scene2([-6.6, -3.0, 6.6, 3.2], circ([0, 0], 2.0, 'given', true), pt([0, 0], 'given', undefined, 3), pt(mulP(u2(ang), 2), 'accent', undefined, 8),
-    txt([-4.6, 2.6], 'h = |p|² − ρ²', 'given', 15), txt([4.6, 2.6], 'side view', 'given', 15)),
+  generate: (r) => ({ ang: r.pick([90, 45, 0, 135, -30]), inward: r() < 0.4, order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ ang, inward }) => scene2([-6.6, -3.0, 6.6, 3.2], circ([0, 0], 2.0, 'given', true), pt([0, 0], 'given', undefined, 3), pt(mulP(u2(ang), 2), 'accent', undefined, 8),
+    txt([-4.6, 2.6], inward ? 'h = ρ² − |p|²' : 'h = |p|² − ρ²', 'accent', 17), txt([4.6, 2.6], 'side view', 'given', 15)),
   widget: ({ ang, order }) => ({ k: 'choice', options: order.map((k) => { const p = mulP(u2(ang), 0.9), d = [0, 180, 90, -90][k]!; return card([-1.8, -1.6, 1.8, 1.6], circ([0, 0], 0.9, 'given', true), arr(p, addP(p, mulP(u2(ang + d), 0.6)), 'accent', undefined, 3.5)); }) }),
-  truth: ({ order }) => order.indexOf(0),
-  reveal: ({ ang }) => [truthArrow(mulP(u2(ang), 2), mulP(u2(ang), 3.0), '∇h = 2p')],
-  hints: ({ ang }) => [
+  truth: ({ inward, order }) => order.indexOf(inward ? 1 : 0),
+  reveal: ({ ang, inward }) => [truthArrow(mulP(u2(ang), 2), mulP(u2(ang), inward ? 1.0 : 3.0), inward ? '∇h = −2p' : '∇h = 2p')],
+  hints: ({ ang, inward }) => [
     [ring(mulP(u2(ang), 2), 0.4)],
-    [note([4.6, 1.9], 'h grows outside', 15)],
-    [note([4.6, 1.3], '∇h = (2x, 2y, 2z)', 15)],
-    [seg([0, 0], mulP(u2(ang), 2), 'hint', 1.5, true)],
+    [note([4.6, 1.9], '∇h: towards bigger h', 15)],
+    [note([4.6, 1.3], inward ? 'centre: h = ρ²' : 'far away: h large', 15)],
+    [seg([0, 0], mulP(u2(ang), 2), 'hint', 1.5, true), note([4.6, 0.7], inward ? 'h grows inside' : 'h grows outside', 15)],
   ],
   misconceptions: [
-    { test: (p, { order }) => order[p] === 1, hint: () => [note([0, -2.7], 'h increases outward', 15)] },
+    { test: (p, { inward, order }) => order[p] === (inward ? 0 : 1), hint: () => [note([0, -2.7], 'check the sign of h', 15)] },
     { test: (p, { order }) => order[p] === 2 || order[p] === 3, hint: () => [note([0, -2.7], 'gradient ⟂ the surface', 15)] },
   ],
 }));
@@ -2862,23 +3151,44 @@ P.push(defineProbe<{ b: number; m: number }, number[]>({
   ],
 }));
 
-const RC_OPTS = ['g_oc', 'chart c', 'ball radius ρ', 'friction μ'];
-P.push(defineProbe<{ order: number[] }, number>({
-  id: 'contact.contact-frame-from-chart/what-to-recompute', concept: 'contact.contact-frame-from-chart', pattern: 'pick-picture', prompt: 'What must be recomputed as the contact moves?', difficulty: 2,
-  generate: (r) => ({ order: r.shuffle([0, 1, 2, 3]) }),
-  scene: () => scene2([-6.6, -2.6, 6.6, 3.2], ...globe(PJ([-2.6, 0], 2.0), 1, [-30, 0, 30, 60], [0, 45, 90, 135], 'fixed', 36),
-    ...curve3(PJ([-2.6, 0], 2.0), (t) => ballPt(1, t, 20), 0, 40, 10, 'accent', undefined, 3.5), arr(pp(PJ([-2.6, 0], 2.0), ballPt(1, 36, 20)), pp(PJ([-2.6, 0], 2.0), ballPt(1, 42, 20)), 'accent', 'α moves'),
-    txt([3.6, 2.4], 'g_oc = (R(α), c(α))', 'given', 18), txt([3.6, 1.6], 'columns c_u, c_v, n', 'given', 15)),
-  widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(RC_OPTS[k]!, 22)) }),
-  truth: ({ order }) => order.indexOf(0),
-  reveal: () => [truthText([3.6, -1.6], 'only g_oc', 22)],
-  hints: () => [
-    [box([3.6, 2.4], 4.6, 0.7)],
-    [note([3.6, 0.8], 'depends on α?', 15)],
-    [note([3.6, 0.2], 'shape data fixed', 15)],
-    [note([3.6, -0.4], 'the frame follows α', 15)],
+type ChainMove = 'held' | 'carried' | 'both';
+const WR_TXT: Record<ChainMove, string> = { held: 'held; tip rolls', carried: 'carried, no rolling', both: 'carried while rolling' };
+const WR_ANS: Record<ChainMove, number[]> = { held: [2], carried: [1], both: [1, 2] };
+const WR_LINKS = ['g_sp', 'g_po', 'g_oc'];
+const WR_P: V2 = [-5.0, -2.4], WR_S: V2 = [-3.6, -1.9], WR_RO = 1.2, WR_RT = 0.35;
+/** One pose of the chain: object centre O and the contact angle on the object (degrees, from O). */
+const wrPose = (m: ChainMove, after: boolean): { O: V2; a: number } => {
+  const O: V2 = after && m !== 'held' ? [1.3, 0.9] : [0.6, 0.0];
+  return { O, a: after && m !== 'carried' ? 140 : 175 };
+};
+const wrChain = (m: ChainMove, after: boolean, labels: boolean): El2[] => {
+  const { O, a } = wrPose(m, after), role: Role = after ? 'given' : 'fixed', C = addP(O, mulP(u2(a), WR_RO)), T = addP(O, mulP(u2(a), WR_RO + WR_RT));
+  const elbow = addP(mulP(addP(WR_S, T), 0.5), mulP(u2(Math.atan2(T[1] - WR_S[1], T[0] - WR_S[0]) / D + 90), 0.7));
+  return [circ(O, WR_RO, role, after, !after), poly([WR_S, elbow, T], role, false, after ? 4 : 2, false, !after), circ(T, WR_RT, role, after, !after),
+    ...(labels ? [frm(O[0], O[1], 0, 'given', 'O', 0.45), frm(C[0], C[1], (a + 180) * D, 'accent', 'C', 0.35)] : [])];
+};
+P.push(defineProbe<{ m: ChainMove; order: number[] }, number[]>({
+  id: 'contact.contact-frame-from-chart/what-to-recompute', concept: 'contact.contact-frame-from-chart', pattern: 'pick-picture', prompt: 'Which links change in this motion?', difficulty: 3,
+  generate: (r) => ({ m: r.pick(['held', 'carried', 'both'] as const), order: r.shuffle([0, 1, 2]) }),
+  scene: ({ m }) => scene2([-6.8, -3.2, 6.8, 3.4], rect(-6.4, -3.0, -2.8, -1.9, 'fixed'), frm(WR_P[0], WR_P[1], 0, 'given', 'P', 0.6), frm(WR_S[0], WR_S[1], 0, 'given', 'S', 0.5),
+    ...wrChain(m, false, false), ...wrChain(m, true, true),
+    txt([4.6, 2.9], WR_TXT[m], 'accent', 18), txt([4.6, 2.3], 'dashed: before', 'fixed', 14), txt([4.6, 1.7], 'chain S → P → O → C', 'given', 14)),
+  widget: ({ order }) => ({ k: 'pick', options: order.map((k) => textCard(WR_LINKS[k]!, 30)) }),
+  truth: ({ m, order }) => order.map((k, i) => (WR_ANS[m].includes(k) ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ m }) => {
+    const { O, a } = wrPose(m, true), C = addP(O, mulP(u2(a), WR_RO));
+    return [...(WR_ANS[m].includes(1) ? [seg(WR_P, O, 'truth', 2.5)] : []), ...(WR_ANS[m].includes(2) ? [seg(O, C, 'truth', 2.5)] : []),
+      truthText([4.6, -2.4], WR_ANS[m].map((k) => WR_LINKS[k]).join(', '), 22)];
+  },
+  hints: ({ m }) => [
+    [box([4.6, 2.9], 4.2, 0.6)],
+    [note([4.6, 1.0], 'S bolted to palm', 14)],
+    [note([4.6, 0.4], m === 'held' ? 'O did not move' : 'O moved with palm?', 14)],
+    [note([4.6, -0.2], m === 'held' ? 'only C moved on O' : m === 'carried' ? 'O moved, C stayed' : 'O and C moved', 14)],
   ],
   misconceptions: [
-    { test: (p, { order }) => order[p] === 1, hint: () => [note([0, -2.3], 'the chart is a fixed recipe', 15)] },
+    { test: (p, { order }) => p.some((i) => order[i] === 0), hint: () => [note([0, 3.0], 'S is bolted to P', 15)] },
+    { test: (p, { m, order }) => m === 'carried' && p.some((i) => order[i] === 2), hint: () => [note([0, 3.0], 'same touching point on O', 15)] },
+    { test: (p, { m, order }) => m === 'held' && p.some((i) => order[i] === 1), hint: () => [note([0, 3.0], 'the object stayed put', 15)] },
   ],
 }));
