@@ -45,6 +45,8 @@ export interface ProbeDef<I = any, P extends Prediction = any> {
   concept: string;
   pattern: Pattern;
   prompt?: string;                  // ≤ 8 words; defaults to the pattern's prompt
+  /** Optional per-instance prompt (≤ 8 words), e.g. "fewest" vs "most"; `prompt` stays the listing text. */
+  promptFor?(i: I): string;
   difficulty: 1 | 2 | 3 | 4 | 5;
   generate(r: Rng): I;
   /** The stage at cause-progress t ∈ [0, 1]; t = 1 is the settled state shown while predicting. */
@@ -109,5 +111,5 @@ export function judge<I>(probe: ProbeDef<I, any>, i: I, p: Prediction): Judged {
   }
 }
 
-export const promptOf = (p: ProbeDef) => p.prompt ?? PATTERNS[p.pattern];
+export const promptOf = (p: ProbeDef, i?: unknown) => (i !== undefined && p.promptFor ? p.promptFor(i) : p.prompt ?? PATTERNS[p.pattern]);
 export { maxAbsDiff };

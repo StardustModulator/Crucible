@@ -132,6 +132,7 @@ function check(p: ProbeDef) {
     const tag = `${p.id} seed ${seed}`;
     const i = p.generate(rng(seed));
     expect(JSON.stringify(p.generate(rng(seed))), `${tag}: generate not deterministic`).toBe(JSON.stringify(i));
+    if (p.promptFor) expect(words(promptOf(p, i)), `${tag}: prompt "${promptOf(p, i)}" > 8 words`).toBeLessThanOrEqual(8);
     const sc = p.scene(i, 1), sc0 = p.scene(i, 0);
     expect(finite(sc), `${tag}: non-finite number in scene at`).toBe(null);
     expect(finite(sc0), `${tag}: non-finite number in scene(t=0) at`).toBe(null);
