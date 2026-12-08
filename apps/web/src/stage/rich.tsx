@@ -1,5 +1,5 @@
 // Light math markup in stage text: x_1, R_{ab}, x^2, e^{tA} → real sub/superscripts.
-// Dot accents (θ̇, θ̈) are drawn by hand: most UI fonts place combining dots beside the letter, not above it.
+// Accents (θ̇, θ̈, ξ̂, σ̄, x̃) are drawn by hand: most UI fonts place combining dots beside the letter, not above it.
 import type { JSX } from 'react';
 
 type Part = { t: string; k: 'n' | 'sub' | 'sup' };
@@ -17,9 +17,9 @@ function parts(s: string): Part[] {
   return out;
 }
 
-// a base letter followed by a combining dot (U+0307) or two dots (U+0308)
-const ACC = /(\P{M})([̇̈])/gu;
-const MARK: Record<string, string> = { '̇': '˙', '̈': '¨' };
+// a base letter followed by a combining hat, tilde, bar, dot or two dots
+const ACC = /(\P{M})([\u0302\u0303\u0304\u0305\u0307\u0308])/gu;
+const MARK: Record<string, string> = { '\u0302': '\u02c6', '\u0303': '\u02dc', '\u0304': '\u00af', '\u0305': '\u00af', '\u0307': '\u02d9', '\u0308': '\u00a8' }; // hat, tilde, bar, bar, dot, two dots
 type Run = { t: string; mark?: string };
 function runs(s: string): Run[] {
   const out: Run[] = []; let last = 0;
@@ -31,7 +31,7 @@ function runs(s: string): Run[] {
   if (last < s.length) out.push({ t: s.slice(last) });
   return out;
 }
-const has = (s: string) => /[_^̇̈]/.test(s);
+const has = (s: string) => /[_^\u0302\u0303\u0304\u0305\u0307\u0308]/.test(s);
 
 /** SVG <text> children. Dots are centred over the letter by an estimated glyph width. */
 export function svgRich(s: string | undefined): string | JSX.Element[] | undefined {
