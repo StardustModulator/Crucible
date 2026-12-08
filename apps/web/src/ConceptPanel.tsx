@@ -1,5 +1,7 @@
 import { byId, dependents, ancestors, pathFromRoot, depth, LAYER_TITLES } from './data.ts';
 import { useLearner, probesOf } from './store/learner.ts';
+import { byId as probeById } from '@crucible/probes';
+import { promptOf, unaided } from '@crucible/engine';
 
 const STATUS: Record<string, string> = { locked: 'Locked', frontier: 'Ready to learn', learned: 'Learned', mastered: 'Mastered', soon: 'Coming soon' };
 
@@ -28,6 +30,7 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
   const unlocks = dependents.get(id) ?? [];
   const st = learner.states.get(id);
   const nProbes = probesOf(id).length;
+  const solved = new Set(learner.attempts.filter(unaided).map((a) => a.probe));
   return (
     <aside className="panel">
       <div className={`status-row st-${st?.status ?? 'locked'}`}>
@@ -40,8 +43,14 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
       <p className="gist">{c.gist}</p>
 
       <section>
-        <div className="eyebrow">Prediction tasks</div>
-        <ol className="probes">{c.probes.map((p, i) => <li key={i}>{p}</li>)}</ol>
+        <div className="eyebrow">Prediction tasks ({nProbes})</div>
+        {nProbes === 0 ? <span className="root">Coming soon.</span> :
+          <ol className="probes">{probesOf(id).map((pid) => {
+            const p = probeById.get(pid)!, done = solved.has(pid), open = st?.status !== 'locked';
+            return <li key={pid} className={done ? 'done' : ''}>
+              {open ? <a href={`#/practice/${pid}`}>{promptOf(p)}</a> : <span>{promptOf(p)}</span>}{done && <span className="tick"> ✓</span>}
+            </li>;
+          })}</ol>}
       </section>
 
       {c.book.length > 0 && (

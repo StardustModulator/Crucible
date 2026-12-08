@@ -1,5 +1,6 @@
 // One prediction: see the setup → move the ? → Check → hints until right (or Show answer).
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { htmlRich } from '../stage/rich.tsx';
 import { AttemptRunner, promptOf, type Attempt, type El, type Prediction, type Task } from '@crucible/engine';
 import { byId as probeById } from '@crucible/probes';
 import { Stage } from '../stage/Stage.tsx';
@@ -96,7 +97,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
     <div className={`probe phase-${phase}`}>
       <header className="probe-head">
         <div className="eyebrow">{task.kind === 'review' ? '↻ Review · ' : task.kind === 'detour' ? '↓ Warm-up · ' : ''}{LAYER_TITLES[concept.layer]} · {concept.title}</div>
-        <h1 className="prompt">{promptOf(probe)}</h1>
+        <h1 className="prompt">{htmlRich(promptOf(probe))}</h1>
       </header>
       <div className={`probe-stage ${shake ? 'shake' : ''}`} key={`stage-${shake}`}>
         <Stage scene={scene} overlays={overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished} />

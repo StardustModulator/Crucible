@@ -1,6 +1,7 @@
 // Prediction widgets that live below the stage (DOM): slider value, count stepper,
 // picture choice (mini stages), order tiles. In-stage widgets live in Stage2D / Stage3D.
 import type { Widget, Prediction, Scene } from '@crucible/engine';
+import { htmlRich } from './rich.tsx';
 import { rotX, rotY, rotZ, mul, rotOf, transOf, homog, type Mat } from '@crucible/math';
 import { Stage } from './Stage.tsx';
 
@@ -12,7 +13,7 @@ export const hasTools = (w: Widget) => w.k === 'frame3';
 interface Props { widget: Widget; value: Prediction | null; onChange: (p: Prediction) => void; locked: boolean; truth?: Prediction | null }
 
 const fmt = (x: number, step: number) => {
-  const d = Math.max(0, Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)));
+  const d = Math.min(4, (String(step).split('.')[1] ?? '').length); // as many decimals as the step has (0.25 → 2)
   return x.toFixed(d).replace(/^-0(\.0*)?$/, '0');
 };
 
@@ -76,7 +77,7 @@ export function DomWidget({ widget, value, onChange, locked, truth }: Props) {
         {ord.map((t, i) => (
           <li key={t} className="w-tile">
             <span className="w-num">{i + 1}</span>
-            <span className="w-text">{widget.tiles[t]}</span>
+            <span className="w-text">{htmlRich(widget.tiles[t])}</span>
             <button disabled={locked || i === 0} onClick={() => move(i, -1)} aria-label="up">↑</button>
             <button disabled={locked || i === ord.length - 1} onClick={() => move(i, 1)} aria-label="down">↓</button>
           </li>

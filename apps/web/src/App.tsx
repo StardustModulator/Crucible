@@ -58,7 +58,11 @@ export function App() {
   let body: React.ReactNode;
   switch (page) {
     case 'learn': body = <Session key="learn" />; break;
-    case 'practice': { const t = arg && byId.has(arg) ? practiceTask(arg) : null; body = t ? <Session key={`p-${arg}`} start={t} /> : <Missing />; break; }
+    case 'practice': { // #/practice/<concept>[/<probe-name>]
+      const one = arg && route[2] ? `${arg}/${route[2]}` : null;
+      const t = arg && byId.has(arg) ? (one && probeById.has(one) ? { probe: one, concept: arg, kind: 'new' as const } : practiceTask(arg)) : null;
+      body = t ? <Session key={`p-${arg}-${route[2] ?? ''}`} start={t} /> : <Missing />; break;
+    }
     case 'probe': { // preview one probe with a fixed seed (no progress is saved)
       const pid = `${arg}/${route[2] ?? ''}`, p = probeById.get(pid), seed = Number(route[3] ?? 1);
       body = p ? <div className="session solo"><ProbeView key={`${pid}:${seed}`} task={{ probe: p.id, concept: p.concept, kind: 'new' }} seed={seed} onFinish={() => {}} onNext={() => { location.hash = `#/probe/${p.id}/${seed + 1}`; }} /></div> : <Missing />;

@@ -1,6 +1,7 @@
 // The 3D stage (z up): renders El3 elements and the 3D prediction widgets
 // (point3: drag along axes; frame3: drag + rotate a frame with an on-screen gizmo).
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { htmlRich } from './rich.tsx';
 import { OrbitControls, Line, PivotControls, Grid } from '@react-three/drei';
 import { Matrix4, Vector3, Quaternion } from 'three';
 import { useMemo, useRef, type RefObject } from 'react';
@@ -40,7 +41,7 @@ export function Stage3D({ scene, overlays = [], widget, value, onChange, locked,
         <OrbitControls target={target as unknown as [number, number, number]} makeDefault enablePan={false} enabled={!compact} />
         <Projector items={all} spans={spans} />
       </Canvas>
-      <div className="labels3" aria-hidden>{all.map((l, i) => <span key={`${i}:${l.text}`} ref={(el) => { spans.current[i] = el; }} className={l.cls}>{l.text}</span>)}</div>
+      <div className="labels3" aria-hidden>{all.map((l, i) => <span key={`${i}:${l.text}`} ref={(el) => { spans.current[i] = el; }} className={l.cls}>{htmlRich(l.text)}</span>)}</div>
     </div>
   );
 }

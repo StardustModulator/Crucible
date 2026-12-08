@@ -1,6 +1,7 @@
 // The 2D stage: renders a declarative scene (world coordinates, y up) and the in-stage
 // prediction widgets (drag point / vector / frame / angle / number-line value / interval / sketch).
 import { useLayoutEffect, useRef, useState, type PointerEvent as RPE, type JSX } from 'react';
+import { svgRich } from './rich.tsx';
 import type { El2, Scene2, Widget, Pose2, Prediction } from '@crucible/engine';
 import { clamp, round } from '@crucible/math';
 
@@ -56,7 +57,7 @@ const niceStep = (span: number) => { const raw = span / 10, p = 10 ** Math.floor
 function Label({ at, text, v, role, size = 13, dx = 8, dy = -8 }: { at: V2; text?: string; v: View; role?: string; size?: number; dx?: number; dy?: number }) {
   if (!text) return null;
   const [x, y] = v.S(at);
-  return <text x={x + dx} y={y + dy} className={`lbl r-${role ?? 'given'}`} fontSize={size}>{text}</text>;
+  return <text x={x + dx} y={y + dy} className={`lbl r-${role ?? 'given'}`} fontSize={size}>{svgRich(text)}</text>;
 }
 
 function Element({ e, v }: { e: El2; v: View }) {
@@ -139,14 +140,14 @@ function Element({ e, v }: { e: El2; v: View }) {
       return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={cls(e, 'stroke')} strokeWidth={7} strokeLinecap="butt" />
         <circle cx={a[0]} cy={a[1]} r={7} className={cls(e, e.openA ? 'openend' : 'dot')} /><circle cx={b[0]} cy={b[1]} r={7} className={cls(e, e.openB ? 'openend' : 'dot')} /></g>;
     }
-    case 'text': { const [x, y] = v.S(e.at); return <text x={x} y={y} className={`lbl big r-${e.role ?? 'given'}`} style={{ fontSize: e.size ?? 20 }} textAnchor="middle" dominantBaseline="middle" opacity={op}>{e.text}</text>; }
+    case 'text': { const [x, y] = v.S(e.at); return <text x={x} y={y} className={`lbl big r-${e.role ?? 'given'}`} style={{ fontSize: e.size ?? 20 }} textAnchor="middle" dominantBaseline="middle" opacity={op}>{svgRich(e.text)}</text>; }
     case 'matrix': {
       // columns widen to fit their longest entry; font follows the cell size
       const c = e.cell ?? 34, rows = e.rows, [x, y] = v.S(e.at), h = rows.length * c, fs = Math.max(11, Math.min(22, (15 * c) / 34));
       const txt = (val: number | string) => (typeof val === 'number' ? fmt(val) : val);
       const ncol = rows[0]?.length ?? 1;
-      const cw = Array.from({ length: ncol }, (_, j) => Math.max(c * 1.4, ...rows.map((r) => String(txt(r[j] ?? '')).length * fs * 0.55 + 6)));
-      const cx = cw.map((_, j) => cw.slice(0, j).reduce((a, b) => a + b, 0) + cw[j]! / 2), w = cw.reduce((a, b) => a + b, 0);
+      const cw = Array.from({ length: ncol }, (_, j) => Math.max(c * 1.4, ...rows.map((r) => String(txt(r[j] ?? '')).length * fs * 0.62 + fs * 0.9)));
+      const pad = 8, cx = cw.map((_, j) => pad + cw.slice(0, j).reduce((a, b) => a + b, 0) + cw[j]! / 2), w = cw.reduce((a, b) => a + b, 0) + 2 * pad;
       return <g opacity={op} className={`matrix r-${e.role ?? 'given'}`}>
         <path d={`M${x + 6},${y} h-6 v${h} h6 M${x + w - 6},${y} h6 v${h} h-6`} className="bracket" />
         {rows.map((r, i) => r.map((val, j) => <text key={`${i}${j}`} x={x + cx[j]!} y={y + (i + 0.62) * c} textAnchor="middle" className="cellnum" style={{ fontSize: fs }}>{txt(val)}</text>))}
@@ -164,7 +165,7 @@ function Frame2({ pose, len, role, label, v, op = 1, dash }: { pose: Pose2; len:
     <line x1={o[0]} y1={o[1]} x2={xa[0]} y2={xa[1]} strokeWidth={3} className={`stroke r-${tint ?? 'x'}`} markerEnd={`url(#ah-${tint ?? 'x'})`} />
     <line x1={o[0]} y1={o[1]} x2={ya[0]} y2={ya[1]} strokeWidth={3} className={`stroke r-${tint ?? 'y'}`} markerEnd={`url(#ah-${tint ?? 'y'})`} />
     <circle cx={o[0]} cy={o[1]} r={4.5} className={`dot r-${role ?? 'given'}`} />
-    {label && <text x={o[0] - 10} y={o[1] + 18} className={`lbl r-${role ?? 'given'}`} textAnchor="end" fontSize={14}>{label}</text>}
+    {label && <text x={o[0] - 10} y={o[1] + 18} className={`lbl r-${role ?? 'given'}`} textAnchor="end" fontSize={14}>{svgRich(label)}</text>}
   </g>;
 }
 
