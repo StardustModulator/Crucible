@@ -2543,7 +2543,7 @@ P.push(defineProbe<AlI, number>({
     const paths: El2[] = i.rule === 'rate' ? [poly(armLap(i.sc).path1, 'truth', 2), poly(armLap(i.sc).path2, 'truth', 2), pt(armLap(i.sc).path2[0]!, 'fixed', 'start', 5)]
       : i.rule === 'rate2' ? [poly(arm2Lap(i.sc).path, 'truth', 2, false, true)] : [];
     return [...paths, { k: 'arm', pts: end, role: 'truth', width: 6, opacity: 0.8 },
-      truthText([5.6, -0.4], i.rule === 'rate' ? 'joints drifted' : 'joints repeat', 18), truthText([5.6, -1.0], i.rule === 'rate' ? 'elbow path open' : 'elbow path closed', 14)];
+      truthText([5.6, -0.4], i.rule === 'rate' ? 'joints drifted' : 'joints repeat', 18), truthText([5.6, -1.0], i.rule === 'rate' ? 'elbow path open' : i.rule === 'rate2' ? 'elbow swings back' : 'elbow path closed', 14)];
   },
   hints: (i) => [
     [box([5.6, 2.4], 2.8, 0.8)],

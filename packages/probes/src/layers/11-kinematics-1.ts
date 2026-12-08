@@ -2966,30 +2966,33 @@ const p3Sweep = defineProbe<{ q: number[]; opts: SweepCard[]; answer: number }, 
 });
 
 /** Middle stage of the sweep: θ₂ and θ₃ together (θ₁ held) fill a ring about joint 2 with radii L₂ − L₃ and L₂ + L₃. */
+const T23_L = [3, 1.6, 0.8];
+/** View around joint 2's ring (radius up to L₂ + L₃) and the base. */
+const t23View = (q: readonly number[]) => { const j2 = chain(T23_L, q).pts[1]!, R = T23_L[1]! + T23_L[2]! + 0.3; return viewOf([[R, R], [-R, -R], addP(j2, [R, R]), addP(j2, [-R, -R])], 0.2, 6, 6); };
 type Sweep23 = 'ok' | 'disk' | 'base' | 'j3';
 const sweep23El = (m: Sweep23, q: readonly number[], role: Role = 'accent'): El2[] => {
-  const c = chain(P3_L, q), j2 = c.pts[1]!, r0 = P3_L[1]! - P3_L[2]!, r1 = P3_L[1]! + P3_L[2]!;
-  return m === 'ok' ? sector(j2, r0, r1, 0, 360, role, 36) : m === 'disk' ? sector(j2, 0, r1, 0, 360, role, 36) : m === 'base' ? sector([0, 0], r0, r1, 0, 360, role, 36) : [circ(c.pts[2]!, P3_L[2]!, role)];
+  const c = chain(T23_L, q), j2 = c.pts[1]!, r0 = T23_L[1]! - T23_L[2]!, r1 = T23_L[1]! + T23_L[2]!;
+  return m === 'ok' ? sector(j2, r0, r1, 0, 360, role, 36) : m === 'disk' ? sector(j2, 0, r1, 0, 360, role, 36) : m === 'base' ? sector([0, 0], r0, r1, 0, 360, role, 36) : [circ(c.pts[2]!, T23_L[2]!, role)];
 };
 const p3Sweep23 = defineProbe<{ q: number[]; opts: Sweep23[]; answer: number }, number>({
   id: 'kinematics.planar-3link-workspace/theta23-sweep', concept: 'kinematics.planar-3link-workspace', pattern: 'pick-picture', prompt: 'θ₂ and θ₃ sweep. Which region?', difficulty: 3,
   generate: (r) => { const s = shuffled<Sweep23>(r, 'ok', ['disk', 'base', 'j3']); return { q: [r.pick([20, 40, 60, 90, 120]), -r.pick([40, 60, 80]), r.pick([-30, 30])], opts: s.options, answer: s.answer }; },
-  scene: ({ q }) => { const c = chain(P3_L, q); return scene2([-4.8, -4.8, 4.8, 4.8], grid(1), arm(c.pts), ...curl(c.pts[1]!, 0.5, c.head - 60, c.head + 40, 'accent', 'θ₂'), ...curl(c.pts[2]!, 0.45, c.head - 40, c.head + 60, 'accent', 'θ₃'), txt([-2.8, 4.3], `L = ${P3_L.join(', ')}`, 'given', 16)); },
-  widget: ({ q, opts }) => ({ k: 'choice', options: opts.map((m) => card([-4.8, -4.8, 4.8, 4.8], ...sweep23El(m, q), arm(chain(P3_L, q).pts, 'fixed', { opacity: 0.6 }))) }),
+  scene: ({ q }) => { const c = chain(T23_L, q), v = t23View(q); return scene2(v, grid(1), arm(c.pts), ...curl(c.pts[1]!, 0.5, c.head - 60, c.head + 40, 'accent', 'θ₂'), ...curl(c.pts[2]!, 0.45, c.head - 40, c.head + 60, 'accent', 'θ₃'), txt([v[0] + 1.4, v[3] - 0.4], `L = ${T23_L.join(', ')}`, 'given', 16)); },
+  widget: ({ q, opts }) => ({ k: 'choice', options: opts.map((m) => card(t23View(q), ...sweep23El(m, q), arm(chain(T23_L, q).pts, 'fixed', { opacity: 0.6 }))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ q }) => { const j2 = chain(P3_L, q).pts[1]!; return [...sweep23El('ok', q, 'truth'), truthText([2.6, -4.3], `${P3_L[1]! - P3_L[2]!} ≤ r ≤ ${P3_L[1]! + P3_L[2]!}`, 16), pt(j2, 'truth', undefined, 6)]; },
+  reveal: ({ q }) => { const j2 = chain(T23_L, q).pts[1]!; const v = t23View(q); return [...sweep23El('ok', q, 'truth'), truthText([v[2] - 1.4, v[1] + 0.4], `${T23_L[1]! - T23_L[2]!} ≤ r ≤ ${T23_L[1]! + T23_L[2]!}`, 16), pt(j2, 'truth', undefined, 6)]; },
   hints: ({ q }) => {
-    const c = chain(P3_L, q), j2 = c.pts[1]!, h1 = q[0]!;
+    const c = chain(T23_L, q), j2 = c.pts[1]!, h1 = q[0]!, v = t23View(q);
     return [
       [ring(j2, 0.45)],
-      [arm(chain([P3_L[1]!, P3_L[2]!], [h1, 0], j2).pts, 'hint', { opacity: 0.55 }), note([0, -4.3], 'stretched: farthest', 14)],
-      [arm(chain([P3_L[1]!, P3_L[2]!], [h1 + 120, 180], j2).pts, 'hint', { opacity: 0.55 }), note([0, -3.8], 'folded: nearest', 14)],
-      [circ(j2, P3_L[1]! + P3_L[2]!, 'hint', true), circ(j2, P3_L[1]! - P3_L[2]!, 'hint', true)],
+      [arm(chain([T23_L[1]!, T23_L[2]!], [h1, 0], j2).pts, 'hint', { opacity: 0.55 }), note([v[0] + 1.6, v[1] + 0.9], 'stretched: farthest', 14)],
+      [arm(chain([T23_L[1]!, T23_L[2]!], [h1 + 120, 180], j2).pts, 'hint', { opacity: 0.55 }), note([v[0] + 1.6, v[1] + 0.4], 'folded: nearest', 14)],
+      [circ(j2, T23_L[1]! + T23_L[2]!, 'hint', true), circ(j2, T23_L[1]! - T23_L[2]!, 'hint', true)],
     ];
   },
   misconceptions: [
-    { test: (p, { opts }) => opts[p] === 'disk', hint: () => [note([2, 4.3], 'link 3 cannot shrink')] },
-    { test: (p, { opts }) => opts[p] === 'base', hint: () => [note([2, 4.3], 'joint 1 holds still')] },
+    { test: (p, { opts }) => opts[p] === 'disk', hint: ({ q }) => { const v = t23View(q); return [note([v[2] - 1.6, v[3] - 0.4], 'link 3 cannot shrink')]; } },
+    { test: (p, { opts }) => opts[p] === 'base', hint: ({ q }) => { const v = t23View(q); return [note([v[2] - 1.6, v[3] - 0.4], 'joint 1 holds still')]; } },
   ],
 });
 const p3Annulus = defineProbe<{ L: number[] }, [number, number]>({
@@ -3034,8 +3037,8 @@ const p3Ring = defineProbe<{ L: number[]; opts: RingCard[]; answer: number }, nu
     return [
       [ring(c.tip, 0.5)],
       [circ(c.pts[2]!, L[2]!, 'hint', true), note(addP(c.pts[2]!, [0, -L[2]! - 0.4]), 'tool circle', 14)],
-      [circ([0, 0], L[0]! + L[1]!, 'hint', true), circ([0, 0], L[0]! - L[1]!, 'hint', true), note([0, -5.4], 'wrist ring', 14)],
-      [note([0, -4.9], `each edge ${L[2]} inward`)],
+      [circ([0, 0], L[0]! + L[1]!, 'hint', true), circ([0, 0], L[0]! - L[1]!, 'hint', true), note([-4.4, -5.4], 'wrist ring', 14)],
+      [note([3.6, -5.4], `each edge ${L[2]} inward`, 15)],
     ];
   },
   misconceptions: [

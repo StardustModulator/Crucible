@@ -254,9 +254,11 @@ const mvNumbers = defineProbe<{ A: M2; v: V2 }, V2>({
   widget: () => ({ k: 'vector', from: [0, 0], snap: 0.5 }),
   truth: ({ A, v }) => ap(A, v),
   reveal: ({ A, v }) => {
-    const s1 = sc(colv(A, 0), v[0]), t = ap(A, v);
-    return [...(v[0] !== 0 ? [arrow([0, 0], s1, 'truth', `${n(v[0])}·col 1`, { width: 2, dash: true })] : []),
-      ...(v[1] !== 0 ? [arrow(s1, t, 'truth', `${n(v[1])}·col 2`, { width: 2, dash: true })] : []), truthArrow([0, 0], t, 'Av'), truthPoint(t)];
+    const s1 = sc(colv(A, 0), v[0]), t = ap(A, v), s2 = minus(t, s1);
+    // leg labels sit beside the middle of each leg, on the side away from the answer arrow
+    return [...(v[0] !== 0 ? [arrow([0, 0], s1, 'truth', undefined, { width: 2, dash: true }), truthText(sideOf(sc(s1, 0.5), s1, t, 0.45), `${n(v[0])}·col 1`, 15)] : []),
+      ...(v[1] !== 0 ? [arrow(s1, t, 'truth', undefined, { width: 2, dash: true }), truthText(sideOf(plus(s1, sc(s2, 0.5)), s2, minus([0, 0], s1), 0.45), `${n(v[1])}·col 2`, 15)] : []),
+      truthArrow([0, 0], t, 'Av'), truthPoint(t)];
   },
   hints: ({ A, v }) => [
     [cellBox(P0, 0, 0, 1, 0), ring(cellC(P1, 0, 0), 0.35)],
@@ -493,7 +495,7 @@ const ncSquare = defineProbe<{ s: number; t: number; p: V2 }, V2>({
   id: 'linalg.non-commuting/swap-order', concept: 'linalg.non-commuting', pattern: 'place-point', prompt: 'Swap the order: where does p go?', difficulty: 2,
   generate: (r) => until(() => ({ s: r.int(0, 3), t: r.int(0, 1), p: r.pick<V2>([[1, 1], [1, 0], [0, 1], [2, 1], [1, 2]]) }), ({ s, t, p }) => {
     const S = SH[s]!.M, T = TU[t]!.M, a = ap(mul(T, S), p), b = ap(mul(S, T), p);
-    return d2(a, b) > 0.5 && inView(a) && inView(b) && d2(b, p) > 0.3 && d2(b, ap(T, p)) > 0.5;
+    return d2(a, b) > 0.5 && inView(a) && inView(b) && d2(b, p) > 0.3 && d2(b, ap(T, p)) > 0.5 && d2(a, ap(T, p)) > 0.5;
   }, { s: 0, t: 0, p: [1, 1] }),
   scene: ({ s, t, p }) => {
     const S = SH[s]!.M, T = TU[t]!.M, TS = mul(T, S);
@@ -1609,7 +1611,7 @@ const trOther = defineProbe<{ d1: V2; d2: V2; l1: number; l2: number }, V2>({
   }, ({ d1, d2, l1, l2 }) => {
     const A = fromEig(d1, d2, l1, l2), t = sc(d2, l2);
     // v₂ is never an axis arrow, so Av₂ is not just a column of A to copy
-    return d2[0] !== 0 && d2[1] !== 0 && Math.abs(cross2(d1, d2)) === 1 && lineDiff(ang(d1), ang(d2)) > 30 * DEG && l1 + l2 !== 0 && inView(sc(d1, l1), 4.4, 3.3) && inView(t, 4.4, 3.3)
+    return d2[0] !== 0 && d2[1] !== 0 && l1 !== 1 && Math.abs(cross2(d1, d2)) === 1 && lineDiff(ang(d1), ang(d2)) > 30 * DEG && l1 + l2 !== 0 && inView(sc(d1, l1), 4.4, 3.3) && inView(t, 4.4, 3.3)
       && d2v(t, sc(d1, l1)) > 0.8 && d2v(t, d2) > 0.8 && A.flat().every((x) => Math.abs(x - Math.round(x)) < 1e-9 && Math.abs(x) <= 6);
   }, { d1: [1, 1], d2: [1, 2], l1: 2, l2: -1 }),
   scene: ({ d1, d2, l1, l2 }) => mapScene(

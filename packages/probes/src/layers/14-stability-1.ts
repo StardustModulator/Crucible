@@ -19,7 +19,7 @@ const pt = (at: V2, role: Role = 'given', size = 6, label?: string): El2 => ({ k
 const poly = (pts: readonly V2[], role: Role = 'given', width = 2, ex: Ex & { closed?: boolean; fill?: boolean } = {}): El2 => ({ k: 'polyline', pts, role, width, ...ex });
 const area = (pts: readonly V2[], role: Role = 'accent', opacity = 0.3): El2 => ({ k: 'polyline', pts, role, width: 1.5, closed: true, fill: true, opacity });
 const circ = (c: V2, r: number, role: Role = 'given', ex: Ex & { fill?: boolean; label?: string } = {}): El2 => ({ k: 'circle', c, r, role, ...ex });
-const fld = (f: F2, step = 1, ex: Ex & { scale?: number; region?: Box4; role?: Role } = {}): El2 => ({ k: 'field', f, step, role: 'fixed', ...ex });
+const fld = (f: F2, step = 1, ex: Ex & { scale?: number; region?: Box4; role?: Role; ticks?: boolean } = {}): El2 => ({ k: 'field', f, step, role: 'fixed', ...ex });
 /** Direction-only field with readable shafts (for small cards): every arrow 0.7·step long. */
 const dirFld = (f: F2, step: number, ex: Ex & { region?: Box4; role?: Role } = {}): El2 =>
   fld((p) => { const d = f(p), m = Math.hypot(d[0], d[1]); return m < 1e-9 ? [0, 0] : [d[0] / m, d[1] / m]; }, step, { scale: 0.7 * step, ...ex });
@@ -348,23 +348,38 @@ const uprightNudge = defineProbe<UpI, number[]>({
 interface DhI { th0: number; b: number }
 const DH_S = 3, DH_T = 4, DH_Y = 3, DH_VIEW: Box4 = [-5, -3.2, 13.6, 3.6];
 const dhTruth = ({ th0, b }: DhI) => every(simStates(([th, om]) => [om!, -G * Math.sin(th!) - b * om!], [th0, 0], DH_T, 800), 31).map((x) => DH_Y * x[0]!);
+/** Judged on shape, not exact timing: starts at θ₀, crosses 0 at least twice, each swing smaller, nearly still in the last second. */
+const dhShape = (p: number[], i: DhI) => {
+  const y0 = DH_Y * i.th0, e = rms(p, dhTruth(i));
+  const sig = p.filter((y) => Math.abs(y) > 0.06), flips = sig.slice(1).filter((y, k) => Math.sign(y) !== Math.sign(sig[k]!)).length;
+  const lobes: number[] = []; let cur = 0, sgn = 0;
+  for (const y of sig) { if (Math.sign(y) !== sgn) { if (sgn) lobes.push(cur); cur = 0; sgn = Math.sign(y); } cur = Math.max(cur, Math.abs(y)); }
+  lobes.push(cur);
+  const shrinking = lobes.every((L, k) => k === 0 || L <= lobes[k - 1]! + 0.1);
+  const tail = Math.max(...p.slice(Math.round(30 * (1 - 1 / DH_T))).map(Math.abs));
+  const ok = Math.abs(p[0]! - y0) <= 0.3 && flips >= 2 && shrinking && tail < 0.35 * Math.abs(y0);
+  return { ok, err: e };
+};
 const dampedHanging = defineProbe<DhI, number[]>({
   id: 'stability.pendulum-equilibria/damped-hanging', concept: 'stability.pendulum-equilibria', pattern: 'sketch-curve', prompt: 'Damped, hanging, nudged: sketch θ(t).', difficulty: 2,
   generate: (r) => ({ th0: r.sign() * r.pick([0.5, 0.7, 0.8]), b: r.pick([1, 1.5]) }),
   scene: (i) => scene2(DH_VIEW,
     ...tAxes(DH_T * DH_S, -2.8, 2.8, 't', 'θ', intTicks(DH_T, DH_S)),
     ...yTicks([[1.5, '0.5'], [-1.5, '−0.5']]),
-    ...pendIcon([-3, 1.6], i.th0), txt([-3, -0.4], 'released', 14, 'accent'), txt([-3, -1.1], `b = ${n(i.b)}`, 14),
-    pt([0, DH_Y * i.th0], 'accent', 7)),
+    ...pendIcon([-3, 1.6], i.th0), txt([-3, -0.4], 'released', 14, 'accent'), txt([-3, -1.1], `b = ${n(i.b)}`, 14), txt([-3, -1.8], 'L = 1 m', 14),
+    pt([0, DH_Y * i.th0], 'accent', 7),
+    // one full swing of a 1 m pendulum takes about 2 s: a timing reference with no formula
+    seg([0, 3.1], [2 * DH_S, 3.1], 'fixed', 1.5), seg([0, 2.95], [0, 3.25], 'fixed', 1.5), seg([2 * DH_S, 2.95], [2 * DH_S, 3.25], 'fixed', 1.5),
+    txt([DH_S, 3.4], 'one swing ≈ 2 s', 13, 'fixed')),
   widget: () => ({ k: 'sketch', from: 0, to: DH_T * DH_S, samples: 31, yMin: -2.7, yMax: 2.7 }),
   truth: dhTruth,
-  judge: sketchJudge(dhTruth, 0.45),
+  judge: dhShape,
   reveal: (i) => [poly(xsOf(0, 12, 31).map((X, k): V2 => [X, dhTruth(i)[k]!]), 'truth', 3), truthText([9, 2.2], 'swings die out', 15)],
   hints: (i) => {
     const w = Math.sqrt(G), y0 = DH_Y * i.th0, env = (X: number) => Math.abs(y0) * Math.exp((-i.b * X) / DH_S / 2);
     return [
       [ring([0, y0], 0.45)],
-      [nudge([0.3, y0], [1.4, -y0 * 0.6], 'swings back')],
+      [nudge([0.3, y0], [3 * 1.02, -y0 * 0.6], 'swings back')],
       [...plot(env, 0, 12, DH_VIEW, 'hint', 2, { dash: true }), ...plot((X) => -env(X), 0, 12, DH_VIEW, 'hint', 2, { dash: true })],
       [mark([(PI / w) * DH_S, -y0 * Math.exp((-i.b * PI) / w / 2)], 'half swing')],
     ];
@@ -416,6 +431,8 @@ const largestDelta = defineProbe<LdI, number>({
   widget: (i) => ({ k: 'value', min: 0, max: i.eps, step: 0.1, start: i.eps, display: 'numberline' }),
   truth: (i) => Number((i.eps / i.k).toFixed(1)),
   tolerance: 0.1,
+  // the δ disc and the orbit through (δ, 0) follow the handle: the orbit pokes out of ε once δ is too big
+  live: (i, p) => p > 0.05 ? [circ([0, 0], p, 'pred', { dash: true }), ...clipPts(ellipsePts([0, 0], p, p * i.k, 0, 96), LD_VIEW, 'pred', 1.5, { opacity: 0.6 })] : [],
   reveal: (i) => [circ([0, 0], i.eps / i.k, 'truth'), poly(ellipsePts([0, 0], i.eps / i.k, i.eps), 'truth', 2.5), truthPoint([0, i.eps], 'touches ε'), truthText([i.eps / i.k / 2, -0.5], `δ = ${n(i.eps / i.k)}`, 16)],
   hints: (i) => [
     [ring([0, i.eps], 0.5), note([2.2, i.eps - 0.2], 'tallest point', 14)],
@@ -1033,11 +1050,13 @@ const whichLevel = defineProbe<LvI, number>({
   reveal: (i) => levelEls(LV[i.v]!.V, 1, 9, 'truth', 3, {}, [-5, -2.8, 5, 2.8]).concat([truthText([3.3, -2.3], 'V = 1', 18)]),
   hints: (i) => {
     const V = LV[i.v]!.V, onX = V([9, 0]) >= 1, onY = V([0, 9]) >= 1;
-    const cx = onX ? levelPieces((p) => V(p), 1, 9, 4)[0]?.[0] : undefined;
+    // where V = 1 crosses each axis, by bisection along that axis
+    const cross = (u: V2) => { let lo = 0, hi = 9; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (V([m * u[0], m * u[1]]) < 1) lo = m; else hi = m; } return (lo + hi) / 2; };
+    const cx = onX ? cross([1, 0]) : 0, cy = onY ? cross([0, 1]) : 0;
     return [
       [box([-3, 2.3], 4.4, 0.8)],
       [note([-3, 1.5], onX ? 'y = 0: solve x' : 'y = 0: never 1', 14)],
-      [...(onY ? [mark([0, Math.sqrt(1 / Math.max(1e-6, V([0, 1]) > 0 ? V([0, 1]) : 1))])] : []), ...(cx ? [mark(cx)] : []), note([3.3, 1.5], 'axis crossings', 14)],
+      [...(onY ? [mark([0, cy]), mark([0, -cy])] : []), ...(onX ? [mark([cx, 0]), mark([-cx, 0])] : []), note([3.3, 1.5], 'axis crossings', 14)],
       [note([-3, -2.3], onX && onY ? 'closed loop' : 'open: rays miss 1', 14)],
     ];
   },
@@ -1083,7 +1102,9 @@ const pickDecrescent = defineProbe<DeI, number[]>({
     txt([3.1, DE_SY0 + 1.5], 'c(t) = V(1, t)', 12, 'fixed'), txt([2.35, DE_SY0 - 0.3], 't → 12', 11, 'fixed')); },
   widget: (i) => ({ k: 'pick', options: i.ids.map((j) => deCard(DE_POOL[j]!.f)) }),
   truth: (i) => i.ids.map((j, k) => (DE_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
-  reveal: () => [truthText([2.6, 3.4], 'strip stays capped', 15)],
+  reveal: (i) => [truthText([2.6, 3.4], 'strip stays capped', 15),
+    // 1.5x²/(1+t) passes the cap but has no floor: decrescent, yet not lpdf
+    ...(i.ids.includes(4) ? [truthText([-2.6, 1.0], '1.5x²/(1+t): no floor', 12)] : [])],
   hints: () => [
     [ring([0, DE_SY0 + 0.9], 1.2)],
     [note([2.6, 3.4], 'lower strips: c(t)', 15)],
@@ -1094,6 +1115,50 @@ const pickDecrescent = defineProbe<DeI, number[]>({
     { test: (p, i) => p.some((k) => !DE_POOL[i.ids[k]!]!.ok), hint: () => [note([-2.6, 2.4], 'that strip keeps rising', 14)] },
     { test: (p, i) => i.ids.some((j, k) => j === 4 && !p.includes(k)), hint: () => [note([-2.6, 2.4], 'falling with t is fine', 14)] },
     { test: (p, i) => i.ids.some((j, k) => j === 2 && !p.includes(k)), hint: () => [note([-2.6, 1.7], 'a bounded wiggle is fine', 14)] },
+  ],
+});
+
+// ═════════════════════════ stability.lpdf (time-varying) ═════════════════════════
+// V(x, t) must stay above ONE fixed bowl α(‖x‖) for every t ≥ 0. Each card: V at t = 0, 2, π, 9 (bolder = later)
+// and the strip c(t) = V(1, t): a floor shows as a strip that never sinks to 0.
+const LT_POOL: { f: (x: number, t: number) => number; ok: boolean }[] = [
+  { f: (x, t) => ((1 + Math.exp(-t)) * x * x) / 2, ok: true },
+  { f: (x, t) => ((2 + Math.sin(2 * t)) * x * x) / 2.5, ok: true },
+  { f: (x, t) => ((1 + t) * x * x) / 2, ok: true },
+  { f: (x, t) => (1.5 * x * x) / (1 + t), ok: false },
+  { f: (x, t) => Math.exp(-t / 2) * x * x, ok: false },
+  { f: (x, t) => (x * x * (1 + Math.cos(t))) / 2, ok: false },
+];
+const LT_TS = [0, 2, PI, 9];
+const ltEls = (f: (x: number, t: number) => number, b: Box4 = DE_MINI): El2[] => [
+  seg([-2.2, 0], [2.2, 0], 'fixed', 1), seg([0, -0.3], [0, 4.1], 'fixed', 1),
+  ...LT_TS.flatMap((t, k) => plot((x) => f(x, t), -2.2, 2.2, b, 'given', 1.2 + 0.6 * k, { opacity: 0.35 + 0.2 * k }, 40)),
+  ...deStripAxes(), ...deStrip((t) => f(1, t), 'given', {}, 2),
+  ...LT_TS.map((t, k): El2 => ({ k: 'point', at: [DE_SX(t), DE_SY0 + DE_SH * Math.min(3, f(1, t))], role: 'given', size: 3 + k, opacity: 0.45 + 0.18 * k })),
+];
+const LT_EX = (x: number, t: number) => ((1.5 + Math.cos(t)) * x * x) / 2;
+const LT_VIEW: Box4 = [-6.4, -3.2, 6.4, 4.6];
+interface LtI { ids: number[] }
+const pickTimeBowls = defineProbe<LtI, number[]>({
+  id: 'stability.lpdf/pick-time-bowls', concept: 'stability.lpdf', pattern: 'pick-picture', prompt: 'Pick every V(x,t) staying above one bowl.', difficulty: 3,
+  generate: (r) => ({ ids: pickCards(r, LT_POOL.map((d) => d.ok)) }),
+  scene: () => scene2(LT_VIEW, ...ltEls(LT_EX, LT_VIEW),
+    txt([-4.4, 3.9], '(1.5 + cos t)x²/2', 15), txt([-4.4, 3.2], 't = 0, 2, π, 9', 13, 'fixed'), txt([-4.4, 2.6], 'bold = later t', 13, 'fixed'),
+    txt([4.2, DE_SY0 + 1.3], 'c(t) = V(1, t)', 12, 'fixed'), txt([2.5, DE_SY0 - 0.3], 't → 12', 11, 'fixed')),
+  widget: (i) => ({ k: 'pick', options: i.ids.map((j) => scene2(DE_MINI, ...ltEls(LT_POOL[j]!.f))) }),
+  truth: (i) => i.ids.map((j, k) => (LT_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [...plot((x) => 0.2 * x * x, -2.2, 2.2, LT_VIEW, 'truth', 2.5, { dash: true }),
+    seg([-2.1, DE_SY0 + DE_SH * 0.2], [2.1, DE_SY0 + DE_SH * 0.2], 'truth', 2, { dash: true }), truthText([4.4, 1.2], 'floor α = 0.2x²', 14), truthText([4.4, 0.5], 'strip stays above', 14)],
+  hints: () => [
+    [ring([0.6, 0.15], 0.7), note([4.4, 3.4], 'boldest = latest', 14)],
+    [note([4.4, 2.7], 'one floor, every t', 14)],
+    [...plot((x) => 0.2 * x * x, -2.2, 2.2, LT_VIEW, 'hint', 2.5, { dash: true }), seg([-2.1, DE_SY0 + DE_SH * 0.2], [2.1, DE_SY0 + DE_SH * 0.2], 'hint', 2, { dash: true }), note([4.4, 2.0], 'dashed: a floor', 14)],
+    [note([4.4, -0.4], 'strip sinks to 0?', 14), note([4.4, -1.1], 'then: no floor', 14)],
+  ],
+  misconceptions: [
+    { test: (p, i) => p.some((k) => i.ids[k] === 3 || i.ids[k] === 4), hint: () => [note([-4.4, 1.6], 'flattens toward 0 later', 14)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 5), hint: () => [note([-4.4, 1.6], 'flat at t = π', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => j === 2 && !p.includes(k)), hint: () => [note([-4.4, 0.9], 'growing stays above', 14)] },
   ],
 });
 
@@ -1349,25 +1414,72 @@ const PP_POOL: { V: (x: number) => number; D: (x: number) => number; ok: boolean
 ];
 const PP_MINI: Box4 = [-2.6, -2.5, 2.4, 2.7];
 const ppCard = (j: number): Scene2 => { const c = PP_POOL[j]!, top: Box4 = [-2.2, 0.1, 2.2, 2.65], bot: Box4 = [-2.2, -2.45, 2.2, -0.15];
-  return scene2(PP_MINI, seg([-2.1, 0.3], [2.1, 0.3], 'fixed', 1), seg([-2.1, -1.3], [2.1, -1.3], 'fixed', 1), seg([0, 0.15], [0, 2.6], 'fixed', 1), seg([0, -2.4], [0, -0.2], 'fixed', 1),
+  // the shaded band |x| ≤ 1 is "near 0": only there do the two tests have to pass
+  const band = (y0: number, y1: number): El2[] => [area([[-1, y0], [1, y0], [1, y1], [-1, y1]], 'accent', 0.22),
+    seg([-1, y0], [-1, y1], 'accent', 1, { dash: true }), seg([1, y0], [1, y1], 'accent', 1, { dash: true })];
+  return scene2(PP_MINI, ...band(0.15, 2.6), ...band(-2.4, -0.2), seg([-2.1, 0.3], [2.1, 0.3], 'fixed', 1), seg([-2.1, -1.3], [2.1, -1.3], 'fixed', 1), seg([0, 0.15], [0, 2.6], 'fixed', 1), seg([0, -2.4], [0, -0.2], 'fixed', 1),
     txt([-2.35, 1.6], 'V', 14), txt([-2.35, -0.6], 'V̇', 14), ...plot((x) => 0.3 + 0.55 * c.V(x), -1.9, 1.9, top, 'given', 2.5, {}, 40), ...plot((x) => -1.3 + 0.55 * c.D(x), -1.9, 1.9, bot, 'accent', 2.5, {}, 40)); };
 interface PpairI { ids: number[] }
 const pickPairs = defineProbe<PpairI, number[]>({
   id: 'stability.lyapunov-direct/pick-pairs', concept: 'stability.lyapunov-direct', pattern: 'pick-picture', prompt: 'Pick every (V, V̇) pair that proves stability.', difficulty: 3,
   generate: (r) => ({ ids: pickCards(r, PP_POOL.map((c) => c.ok)) }),
-  scene: () => scene2([-4, -2, 4, 2], txt([0, 1.1], 'V: bowl at 0', 20), txt([0, 0.1], 'V̇ ≤ 0 near 0', 20, 'accent'), txt([0, -1.0], '⇒ stable', 20)),
+  scene: () => scene2([-4, -2, 4, 2], txt([0, 1.1], 'V: bowl at 0', 20), txt([0, 0.1], 'V̇ ≤ 0 near 0', 20, 'accent'), txt([0, -1.0], '⇒ stable', 20),
+    area([[2.6, 0.95], [3.2, 0.95], [3.2, 1.55], [2.6, 1.55]], 'accent', 0.22), txt([2.9, 0.6], 'band: near 0', 12, 'accent')),
   widget: (i) => ({ k: 'pick', options: i.ids.map(ppCard) }),
   truth: (i) => i.ids.map((j, k) => (PP_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
   reveal: () => [truthText([0, -1.8], 'both tests pass', 16)],
   hints: () => [
     [box([0, 1.1], 3.6, 0.7), box([0, 0.1], 3.6, 0.7)],
     [note([-2.8, -1.6], 'top: bowl?', 14)],
-    [note([2.8, -1.6], 'bottom: never above 0', 13)],
-    [note([0, 1.8], 'V̇ = 0 is allowed', 14)],
+    [note([2.8, -1.6], 'in band: V̇ ≤ 0?', 13)],
+    [note([0, 1.8], 'V̇ = 0 is allowed', 14), note([-2.8, 1.8], 'outside band: ignore', 13)],
   ],
   misconceptions: [
     { test: (p, i) => i.ids.some((j, k) => j === 1 && !p.includes(k)), hint: () => [note([0, -1.6], 'V̇ ≡ 0 still works', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => j === 3 && !p.includes(k)), hint: () => [note([0, -1.6], 'only near 0 counts', 14)] },
     { test: (p, i) => p.some((k) => !PP_POOL[i.ids[k]!]!.ok), hint: () => [note([0, -1.6], 'one test fails there', 14)] },
+  ],
+});
+
+// ẋ = −x with V(x, t) = (1 + t)x² ≥ x² (a bowl, but no cap: it steepens with t). The trap argument certifies the
+// δ with (1 + t₀)δ² = ε²: start under the level ε² of today's bowl and V (so x²) stays under ε². That δ sinks as t₀
+// grows; a capped (decrescent) V gives one δ for every t₀, which is what uniform stability needs.
+interface DvI { eps: number; t0: number }
+const DV_VIEW: Box4 = [-1.0, -1.2, 13.0, 4.4];
+const dvY = (i: DvI) => (v: number) => (3 * v) / (i.eps * i.eps);
+const dvDelta = (i: DvI) => i.eps / Math.sqrt(1 + i.t0);
+/** Reveal inset: δ against t₀ ∈ [0, 16], at X ∈ [7.6, 12.4], height 3 = ε. */
+const DV_IX = (t: number) => 7.6 + (4.8 * t) / 16, DV_IY = (d: number, eps: number) => (3 * d) / eps;
+const deltaVsStart = defineProbe<DvI, number>({
+  id: 'stability.lyapunov-direct/delta-vs-start', concept: 'stability.lyapunov-direct', pattern: 'set-value', prompt: 'Set the δ this V certifies at t₀.', difficulty: 3,
+  generate: (r) => ({ eps: r.pick([1.5, 2, 2.4]), t0: r.pick([1, 3, 8, 15]) }),
+  scene: (i) => { const Y = dvY(i), e = i.eps; return scene2(DV_VIEW,
+    arr([-0.2, 0], [3.3, 0], 'fixed', 1.5), arr([0, -0.2], [0, 4.1], 'fixed', 1.5), txt([3.3, -0.45], 'x', 14, 'fixed'), txt([-0.45, 4.0], 'V', 14, 'fixed'),
+    seg([0, 3], [3.2, 3], 'accent', 2, { dash: true }), txt([3.75, 3], 'level ε²', 13, 'accent'),
+    seg([e, -0.15], [e, 0.15], 'accent', 2), txt([e, -0.5], 'ε', 16, 'accent'),
+    ...plot((x) => Y(x * x), 0, 3.2, DV_VIEW, 'fixed', 1.8, { dash: true }), txt([Math.min(3, e + 0.35), Math.min(3.9, Y((e + 0.3) ** 2))], 'x²', 13, 'fixed'),
+    ...plot((x) => Y((1 + i.t0) * x * x), 0, 3.2, [-1, -1, 3.3, 4.2], 'given', 3), txt([1.0, 3.9], `V(x, t₀)`, 14),
+    txt([5.4, 3.8], 'ẋ = −x', 16), txt([5.4, 3.1], 'V = (1 + t)x²', 16), txt([5.4, 2.4], `t₀ = ${i.t0}`, 18, 'accent'), txt([5.4, 1.7], `ε = ${n(i.eps)}`, 16, 'accent'),
+    txt([5.4, 1.0], 'δ this V proves', 13)); },
+  widget: () => ({ k: 'value', min: 0, max: 3.2, step: 0.01, start: 0, display: 'numberline' }),
+  truth: (i) => Number(dvDelta(i).toFixed(2)),
+  tolerance: 0.06,
+  live: (i, p) => p > 0.02 ? [seg([p, 0], [p, Math.min(4.2, dvY(i)((1 + i.t0) * p * p))], 'pred', 1.5, { dash: true }), pt([p, Math.min(4.2, dvY(i)((1 + i.t0) * p * p))], 'pred', 5)] : [],
+  reveal: (i) => { const d = dvDelta(i), e = i.eps; return [
+    seg([d, 0], [d, 3], 'truth', 2, { dash: true }), truthPoint([d, 3]), truthText([d, -0.95], `δ = ${n(d)}`, 14),
+    arr([7.6, 0], [12.7, 0], 'fixed', 1.2), arr([7.6, 0], [7.6, 3.4], 'fixed', 1.2), txt([12.6, -0.4], 't₀', 13, 'fixed'), txt([7.25, 3], 'ε', 13, 'fixed'), txt([7.25, 3.5], 'δ', 13, 'fixed'),
+    ...plot((X) => DV_IY(e / Math.sqrt(1 + ((X - 7.6) * 16) / 4.8), e), 7.6, 12.4, DV_VIEW, 'truth', 2.5),
+    seg([7.6, 3], [12.4, 3], 'given', 2, { dash: true }), txt([11.2, 3.35], 'V = x²: flat', 12),
+    truthPoint([DV_IX(i.t0), DV_IY(d, e)]), truthText([10.4, 1.6], 'no cap: δ sinks', 13)]; },
+  hints: (i) => { const d = dvDelta(i); return [
+    [ring([i.eps, 3], 0.35), note([i.eps + 0.2, 2.45], 'x² = ε² here', 12)],
+    [note([1.6, -0.6], 'start under level', 13)],
+    [bracket(Math.max(0, d - 0.3), d + 0.3), note([1.6, 3.5], 'bowl meets level', 13)],
+    [note([5.4, 0.3], `(1 + ${i.t0})δ² = ${n(i.eps * i.eps)}`, 14)],
+  ]; },
+  misconceptions: [
+    { test: (p, i) => i.t0 > 0 && Math.abs(p - i.eps) < 0.08, hint: () => [note([5.4, -0.5], 'V is steeper at t₀', 14)] },
+    { test: (p, i) => i.t0 > 0 && Math.abs(p - i.eps / (1 + i.t0)) < 0.06, hint: () => [note([5.4, -0.5], 'V grows like x²', 14)] },
   ],
 });
 
@@ -1408,65 +1520,88 @@ const sketchVFall = defineProbe<RaI, number[]>({
   ],
 });
 
-// Which V̇ sign map proves convergence?
-type MapK = 'strict' | 'line' | 'wedge' | 'core';
+// Which V̇ sign map proves convergence? Three encodings: V̇ < 0 violet, V̇ = 0 white cut-out or a thick black line
+// (labelled 0), V̇ > 0 dark grey (labelled +). The right card is either strict everywhere, or strict near 0 with a
+// V̇ = 0 ring far out (local convergence is still proved), so it is not always the blank disc.
+type MapK = 'strict' | 'localStrict' | 'line' | 'wedge' | 'core';
 interface MpI { order: MapK[]; ang: number }
 const MP_MINI: Box4 = [-3, -2.7, 3, 2.7];
 const mapEls = (k: MapK, ang: number): El2[] => {
-  const u: V2 = [Math.cos(ang), Math.sin(ang)];
-  return [area(circlePts([0, 0], 2.5, 48), 'accent', 0.35), poly(circlePts([0, 0], 2.5, 48), 'accent', 1.5),
-    ...(k === 'line' ? [seg([-2.5 * u[0], -2.5 * u[1]], [2.5 * u[0], 2.5 * u[1]], 'given', 4)] : []),
-    ...(k === 'wedge' ? [area([[0, 0], ...xsOf(ang - 0.35, ang + 0.35, 8).map((a): V2 => [2.5 * Math.cos(a), 2.5 * Math.sin(a)])], 'fixed', 0.9)] : []),
-    ...(k === 'core' ? [area(circlePts([0, 0], 0.8, 32), 'given', 0.55)] : []),
+  const u: V2 = [Math.cos(ang), Math.sin(ang)], disc = circlePts([0, 0], 2.5, 48);
+  const lbl = (at: V2, t: string): El2 => txt(at, t, 15, 'given');
+  return [
+    // fills are soft in the renderer: stacking copies makes V̇ < 0 a clear violet and V̇ > 0 a dark grey
+    ...[0, 1].map((): El2 => (k === 'core' ? { k: 'polyline', pts: disc, closed: true, fill: true, role: 'accent', opacity: 1, width: 1.5, holes: [circlePts([0, 0], 0.8, 32)] } : area(disc, 'accent', 1))),
+    poly(disc, 'accent', 1.5),
+    ...(k === 'line' ? [seg([-2.5 * u[0], -2.5 * u[1]], [2.5 * u[0], 2.5 * u[1]], 'given', 4), lbl([1.6 * u[0] - 0.35 * u[1], 1.6 * u[1] + 0.35 * u[0]], '0')] : []),
+    ...(k === 'localStrict' ? [{ k: 'circle', c: [0, 0], r: 2.05, role: 'given', width: 4 } as El2, lbl([1.65 * Math.cos(ang + 0.5), 1.65 * Math.sin(ang + 0.5)], '0')] : []),
+    ...(k === 'wedge' ? [...[0, 1, 2, 3, 4].map(() => area([[0, 0], ...xsOf(ang - 0.35, ang + 0.35, 8).map((a): V2 => [2.5 * Math.cos(a), 2.5 * Math.sin(a)])], 'given', 1)), txt([2.75 * u[0], clamp(2.75 * u[1], -2.45, 2.45)], '+', 22, 'given')] : []),
+    ...(k === 'core' ? [poly(circlePts([0, 0], 0.8, 32), 'given', 2), lbl([0.35, 0.3], '0')] : []),
     pt([0, 0], 'given', 4)];
 };
 const pickMap = defineProbe<MpI, number>({
   id: 'stability.lyapunov-asymptotic/pick-map', concept: 'stability.lyapunov-asymptotic', pattern: 'pick-picture', prompt: 'Which V̇ map proves convergence to 0?', difficulty: 3,
-  generate: (r) => ({ order: r.shuffle(['strict', 'line', 'wedge', 'core'] as MapK[]), ang: r.pick([0, 30, 60, 90, 120, 150]) * DEG }),
-  scene: () => scene2([-4, -2, 4, 2], area([[-3.4, 0.9], [-2.8, 0.9], [-2.8, 1.5], [-3.4, 1.5]], 'accent', 0.5), txt([-1.6, 1.2], 'V̇ < 0', 16),
-    seg([-3.4, 0], [-2.8, 0], 'given', 4), txt([-1.6, 0], 'V̇ = 0', 16), area([[-3.4, -1.5], [-2.8, -1.5], [-2.8, -0.9], [-3.4, -0.9]], 'fixed', 0.9), txt([-1.6, -1.2], 'V̇ > 0', 16),
+  generate: (r) => ({ order: r.shuffle([r.pick(['strict', 'localStrict'] as MapK[]), 'line', 'wedge', 'core']), ang: r.pick([0, 30, 60, 90, 120, 150]) * DEG }),
+  scene: () => scene2([-4, -2, 4, 2],
+    ...[0, 1].map(() => area([[-3.4, 0.9], [-2.8, 0.9], [-2.8, 1.5], [-3.4, 1.5]], 'accent', 1)), txt([-1.6, 1.2], 'V̇ < 0', 16),
+    poly([[-3.4, -0.3], [-2.8, -0.3], [-2.8, 0.3], [-3.4, 0.3]], 'given', 1.5, { closed: true }), seg([-3.4, 0], [-2.8, 0], 'given', 4), txt([-3.1, 0.15], '0', 12), txt([-1.6, 0], 'V̇ = 0', 16),
+    ...[0, 1, 2, 3, 4].map(() => area([[-3.4, -1.5], [-2.8, -1.5], [-2.8, -0.9], [-3.4, -0.9]], 'given', 1)), txt([-2.55, -1.0], '+', 16), txt([-1.6, -1.2], 'V̇ > 0', 16),
     txt([2.2, 0.4], 'V: a bowl', 18), txt([2.2, -0.5], 'near 0', 14)),
   widget: (i) => ({ k: 'choice', options: i.order.map((k) => scene2(MP_MINI, ...mapEls(k, i.ang))) }),
-  truth: (i) => i.order.indexOf('strict'),
-  reveal: () => [truthText([2.2, 1.4], 'V̇ < 0 off 0', 16)],
+  truth: (i) => i.order.findIndex((k) => k === 'strict' || k === 'localStrict'),
+  reveal: (i) => [truthText([2.2, 1.4], i.order.includes('strict') ? 'V̇ < 0 off 0' : 'V̇ < 0 near 0', 16)],
   hints: () => [
     [ring([-3.1, 1.2], 0.5)],
     [note([2.2, 1.4], 'strictly < 0', 15)],
-    [note([2.2, -1.2], 'except at 0 itself', 14)],
-    [note([2.2, -1.8], 'V̇ = 0 spots can trap', 13)],
+    [note([2.2, -1.2], 'near 0, except 0', 14)],
+    [note([2.2, -1.8], 'zeros near 0 trap', 13)],
   ],
   misconceptions: [
-    { test: (p, i) => i.order[p] === 'line' || i.order[p] === 'core', hint: () => [note([0, 1.9], 'V̇ = 0 there: may stall', 14)] },
+    { test: (p, i) => i.order[p] === 'line' || i.order[p] === 'core', hint: () => [note([0, 1.9], 'V̇ = 0 near 0: may stall', 14)] },
     { test: (p, i) => i.order[p] === 'wedge', hint: () => [note([0, 1.9], 'V̇ > 0 there', 14)] },
   ],
 });
 
 // ═════════════════════════ stability.lyapunov-global ═════════════════════════
-// Match each row of conditions to its conclusion.
+// Match each row of conditions to its conclusion. Rows 0–3 are the four rows of the table of conclusions; a fifth
+// row misses one needed test (no bowl, or no V̇ condition) and buys nothing. Its ✓ count equals that of a real row,
+// so counting ✓ cannot order the tiles: the learner must know which condition buys which conclusion.
 const LG_COLS = ['V lpdf', 'V̇ ≤ 0', 'decrescent', '−V̇ lpdf', 'pdf, all x'];
 const LG_ROWS = [[1, 1, 0, 0, 0], [1, 1, 1, 0, 0], [1, 1, 1, 1, 0], [1, 1, 1, 1, 1]];
-const LG_TILES = ['stable', 'uniformly stable', 'uniform asymptotic', 'global asymptotic'];
-interface LgI { rows: number[]; shown: number[] }
+/** Rows that miss a needed test: ✓ counts 2, 4, 3 collide with rows 0, 2, 1. */
+const LG_BAD = [[1, 0, 1, 0, 0], [0, 1, 1, 1, 1], [0, 1, 1, 0, 0]];
+const LG_TILES = ['stable', 'uniformly stable', 'uniform asymptotic', 'global uniform asymptotic', 'no conclusion'];
+const LG_SHORT = ['S', 'US', 'UAS', 'GUAS', 'none'];
+const LG_X = (j: number) => 2 + 1.9 * j;
+interface LgI { rows: number[]; shown: number[]; d: number }
+const lgRow = (i: LgI, c: number) => (c === 4 ? LG_BAD[i.d]! : LG_ROWS[c]!);
 const lgTruth = ({ rows, shown }: LgI) => rows.map((c) => shown.indexOf(c));
 const matchConclusions = defineProbe<LgI, number[]>({
-  id: 'stability.lyapunov-global/match-conclusions', concept: 'stability.lyapunov-global', pattern: 'order-steps', prompt: 'Order the conclusions to match rows 1–4.', difficulty: 3,
+  id: 'stability.lyapunov-global/match-conclusions', concept: 'stability.lyapunov-global', pattern: 'order-steps', prompt: 'Order the conclusions to match rows 1–5.', difficulty: 3,
   generate: (r) => {
-    for (;;) { const rows = r.shuffle([0, 1, 2, 3]), shown = scramble(r, 4); const t = lgTruth({ rows, shown }); if (t.some((x, k) => x !== k)) return { rows, shown }; }
+    const d = r.int(0, 2);
+    for (;;) { const rows = r.shuffle([0, 1, 2, 3, 4]), shown = scramble(r, 5); const t = lgTruth({ rows, shown, d }); if (t.some((x, k) => x !== k)) return { rows, shown, d }; }
   },
-  scene: ({ rows }) => scene2([-1.2, -0.6, 10.6, 5.6],
-    ...LG_COLS.map((c, j): El2 => txt([2 + 1.9 * j, 5.0], c, 13, 'fixed')),
-    ...rows.flatMap((c, k): El2[] => [txt([0, 4 - k], `${k + 1}`, 18), ...LG_ROWS[c]!.map((on, j): El2 => txt([2 + 1.9 * j, 4 - k], on ? '✓' : '·', on ? 22 : 18, on ? 'accent' : 'fixed'))]),
+  scene: (i) => scene2([-1.2, -2.0, 12.6, 5.6],
+    ...LG_COLS.map((c, j): El2 => txt([LG_X(j), 5.0], c, 13, 'fixed')),
+    ...i.rows.flatMap((c, k): El2[] => [txt([0, 4 - k], `${k + 1}`, 18), ...lgRow(i, c).map((on, j): El2 => txt([LG_X(j), 4 - k], on ? '✓' : '·', on ? 22 : 18, on ? 'accent' : 'fixed'))]),
     seg([-0.6, 4.55], [10.4, 4.55], 'fixed', 1)),
   widget: ({ shown }) => ({ k: 'order', tiles: shown.map((c) => LG_TILES[c]!) }),
   truth: lgTruth,
-  reveal: ({ rows }) => rows.map((c, k): El2 => truthText([10, 4 - k], ['S', 'US', 'UAS', 'GUAS'][c]!, 15)),
-  hints: ({ rows }) => [
-    [box([2 + 1.9 * 4, 2.5], 1.8, 4.6)],
-    [note([5.8, -0.2], 'more ✓ ⇒ stronger', 14)],
-    [ring([0, 4 - rows.indexOf(3)], 0.4), note([-0.6, 4.4 - rows.indexOf(3)], 'all ✓', 12)],
-    [ring([0, 4 - rows.indexOf(0)], 0.4), note([-0.6, 4.4 - rows.indexOf(0)], 'fewest', 12)],
+  reveal: ({ rows }) => rows.map((c, k): El2 => truthText([11.6, 4 - k], LG_SHORT[c]!, 15)),
+  hints: (i) => {
+    const kb = i.rows.indexOf(4), miss = lgRow(i, 4).findIndex((on, j) => j < 2 && !on);
+    return [
+      [box([5.8, 5.0], 10.4, 0.6)],
+      [box([LG_X(2), 2], 1.8, 5.0), note([LG_X(2), -0.6], 'decrescent ⇒ uniform', 13)],
+      [ring([LG_X(miss), 4 - kb], 0.4), note([LG_X(miss) + 1.6, 4.35 - kb], miss === 0 ? 'no bowl' : 'no V̇ test', 12)],
+      [box([LG_X(3), 2], 1.8, 5.0), note([LG_X(3) + 0.3, -1.1], 'strict ⇒ asymptotic', 13), note([LG_X(4) + 0.6, -1.6], 'all x ⇒ global', 13)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => p[i.rows.indexOf(4)] !== i.shown.indexOf(4), hint: () => [note([2.0, -1.6], 'a test missing: nothing follows', 14)] },
+    { test: (p, i) => p.every((x, k) => x === lgTruth(i)[4 - k]), hint: () => [note([2.0, -1.6], 'reversed: check row 1', 14)] },
   ],
-  misconceptions: [{ test: (p, i) => p.every((x, k) => x === lgTruth(i)[3 - k]), hint: () => [note([5.8, -0.5], 'reversed: check row 1', 14)] }],
 });
 
 // Which V's level sets are all closed (so the result is global)?
@@ -1758,7 +1893,7 @@ const lopsided = defineProbe<LoI, number[]>({
 
 // ═════════════════════════ stability.linearization-remainder ═════════════════════════
 const RM: { t: string; f: (x: number) => number }[] = [
-  { t: 'f = sin x', f: Math.sin }, { t: 'f = x + x²/4', f: (x) => x + (x * x) / 4 }, { t: 'f = arctan x', f: Math.atan }, { t: 'f = x − x³/8', f: (x) => x - (x ** 3) / 8 },
+  { t: 'f = sin x', f: Math.sin }, { t: 'f = x + x²/4', f: (x) => x + (x * x) / 4 }, { t: 'f = x + 1 − cos x', f: (x) => x + 1 - Math.cos(x) }, { t: 'f = x − x³/8', f: (x) => x - (x ** 3) / 8 },
 ];
 interface RmI { f: number }
 const RM_XS = 3, RM_YS = 1.5, RM_VIEW: Box4 = [-7, -3.6, 7, 3.8];
@@ -1791,24 +1926,75 @@ const ZM_JS: Mat[] = [[[1, 1], [0, -1]], [[-1, 2], [0, -1]], [[2, 0], [1, -1]], 
 const zmOpts = (J: Mat): Mat[] => [J, [[-J[0]![0]!, -J[0]![1]!], [-J[1]![0]!, -J[1]![1]!]], [[J[0]![0]!, J[1]![0]!], [J[0]![1]!, J[1]![1]!]], [[J[0]![0]!, -J[0]![1]!], [-J[1]![0]!, J[1]![1]!]]];
 const zmF = (J: Mat): F2 => ([x, y]) => { const l = linF(J)([x, y]); return [l[0] + 0.5 * y * y - 0.4 * x * x, l[1] + 0.6 * x * y + 0.3 * x * x]; };
 interface ZmI { J: number; order: number[] }
-const ZM_C: V2 = [-4.2, 0], ZM_C2: V2 = [4.2, 0];
+const ZM_C: V2 = [-4.2, 0], ZM_C2: V2 = [4.2, 0], ZM_BOX: Box4 = [1.6, -2.4, 6.8, 2.4];
+/** A linear field drawn around `c` inside box `b`: arrows with shafts. */
+const zmLin = (A: Mat, c: V2, b: Box4, role: Role): El2 => fld((p) => linF(A)([p[0] - c[0], p[1] - c[1]]), 0.8, { role, scale: 0.15, region: b });
+const zmCard = (A: Mat): Scene2 => scene2(MINI, seg([-3, 0], [3, 0], 'fixed', 1), seg([0, -3], [0, 3], 'fixed', 1),
+  fld(linF(A), 1.2, { role: 'fixed', scale: 0.4 }), ...([[2.2, 1.0], [-1.0, 2.2]] as V2[]).flatMap((s0) => trajEls(linF(A), s0, 4, MINI, 'given', 2.2, 80, 0.3)));
 const zoomLinear = defineProbe<ZmI, number>({
   id: 'stability.linearization-remainder/zoom-linear', concept: 'stability.linearization-remainder', pattern: 'pick-picture', prompt: 'Zoom in at 0. Which field remains?', difficulty: 3,
   generate: (r) => ({ J: r.int(0, 3), order: r.shuffle([0, 1, 2, 3]) }),
-  scene: (i) => scene2([-8, -3.4, 8, 3.4], fld((p) => zmF(ZM_JS[i.J]!)([p[0] - ZM_C[0], p[1] - ZM_C[1]]), 0.6, { role: 'given', opacity: 0.8, region: [-7.2, -3, -1.2, 3] }),
-    pt(ZM_C, 'accent', 5), circ(ZM_C, 0.6, 'accent', { dash: true }), txt([4.2, 1.6], 'ẋ = A x + (x², xy terms)', 15), txt([4.2, 0.6], 'zoom in at 0', 16, 'accent')),
-  widget: (i) => ({ k: 'choice', options: i.order.map((j) => scene2(MINI, seg([-3, 0], [3, 0], 'fixed', 1), seg([0, -3], [0, 3], 'fixed', 1), fld(linF(zmOpts(ZM_JS[i.J]!)[j]!), 0.75, { role: 'given' }))) }),
+  scene: (i) => scene2([-8, -3.8, 8, 3.8], fld((p) => zmF(ZM_JS[i.J]!)([p[0] - ZM_C[0], p[1] - ZM_C[1]]), 0.6, { role: 'given', opacity: 0.8, region: [-7.2, -3, -1.2, 3] }),
+    // a denser look right around 0 (still the full nonlinear field)
+    fld((p) => zmF(ZM_JS[i.J]!)([p[0] - ZM_C[0], p[1] - ZM_C[1]]), 0.4, { role: 'accent', scale: 0.12, region: [ZM_C[0] - 1.1, -1.1, ZM_C[0] + 1.1, 1.1] }),
+    pt(ZM_C, 'accent', 5), circ(ZM_C, 1.2, 'accent', { dash: true }), txt([4.2, 3.45], 'ẋ = A x + (x², xy terms)', 15), txt([-4.2, 3.45], 'zoom in at 0', 16, 'accent'),
+    poly([[ZM_BOX[0], ZM_BOX[1]], [ZM_BOX[2], ZM_BOX[1]], [ZM_BOX[2], ZM_BOX[3]], [ZM_BOX[0], ZM_BOX[3]]], 'fixed', 1, { closed: true, dash: true })),
+  widget: (i) => ({ k: 'choice', options: i.order.map((j) => zmCard(zmOpts(ZM_JS[i.J]!)[j]!)) }),
   truth: (i) => i.order.indexOf(0),
-  reveal: (i) => [{ k: 'matrix', at: [3.4, -0.6], rows: ZM_JS[i.J]!, cell: 30, role: 'truth' }, truthText([2.6, -1.0], 'A =', 15)],
+  reveal: (i) => [zmLin(ZM_JS[i.J]!, ZM_C2, ZM_BOX, 'truth'), { k: 'matrix', at: [-0.5, -1.6], rows: ZM_JS[i.J]!, cell: 26, role: 'truth' }, truthText([0.1, -0.4], 'A =', 15)],
   hints: (i) => [
-    [ring(ZM_C, 0.7)],
-    [note([4.2, -1.4], 'near 0: x² ≪ x', 15)],
-    [note([4.2, -2.2], 'match arrow directions', 14)],
-    [fld((p) => { const s = 0.05, q = zmF(ZM_JS[i.J]!)([(p[0] - ZM_C2[0]) * s, (p[1] - ZM_C2[1]) * s]); return [q[0] / s, q[1] / s]; }, 0.6, { role: 'hint', region: [1.6, -3, 6.8, 3] }), note([4.2, 3.1], '×20 zoom', 14)],
+    [ring(ZM_C, 1.3)],
+    [note([4.2, -2.75], 'near 0: x² ≪ x', 15)],
+    [note([-4.2, -3.45], 'match arrow directions', 14)],
+    [fld((p) => { const sc = 0.05, q = zmF(ZM_JS[i.J]!)([(p[0] - ZM_C2[0]) * sc, (p[1] - ZM_C2[1]) * sc]); return [q[0] / sc, q[1] / sc]; }, 0.8, { role: 'hint', scale: 0.15, region: ZM_BOX }), note([4.2, 2.75], '×20 zoom', 14)],
   ],
   misconceptions: [
-    { test: (p, i) => i.order[p] === 1, hint: () => [note([4.2, -3.0], 'arrows point the other way', 14)] },
-    { test: (p, i) => i.order[p] === 2 || i.order[p] === 3, hint: () => [note([4.2, -3.0], 'check the off-diagonal', 14)] },
+    { test: (p, i) => i.order[p] === 1, hint: () => [note([4.2, -3.45], 'arrows point the other way', 14)] },
+    { test: (p, i) => i.order[p] === 2 || i.order[p] === 3, hint: () => [note([4.2, -3.45], 'check the off-diagonal', 14)] },
+  ],
+});
+
+// Uniform in time: the leftover f₁(x, t) must shrink faster than ‖x‖ with ONE bound for every t. Each card plots the
+// ratio |f₁|/|x| against |x| ∈ (0, 1] at t = 0, 1, 5, 20 (bolder = later), clipped at 2.
+const UR_POOL: { t: string; f: (x: number, t: number) => number; ok: boolean }[] = [
+  { t: 'f₁ = x²', f: (x) => x * x, ok: true },
+  { t: 'f₁ = x² sin t', f: (x, t) => x * x * Math.sin(t), ok: true },
+  { t: 'f₁ = x²/(1+t)', f: (x, t) => (x * x) / (1 + t), ok: true },
+  { t: 'f₁ = t x²', f: (x, t) => t * x * x, ok: false },
+  { t: 'f₁ = x² e^t', f: (x, t) => x * x * Math.exp(t), ok: false },
+  { t: 'f₁ = x sin t', f: (x, t) => x * Math.sin(t), ok: false },
+];
+const UR_TS = [0, 1, 5, 20];
+const UR_MINI: Box4 = [-0.4, -0.4, 2.4, 2.75];
+/** Card geometry: |x| ∈ [0, 1] → X ∈ [0, 2]; ratio y ∈ [0, 2] → Y = y. */
+const urEls = (f: (x: number, t: number) => number, label: string | null): El2[] => [
+  arr([0, 0], [2.25, 0], 'fixed', 1), arr([0, 0], [0, 2.2], 'fixed', 1), txt([2.15, -0.25], '|x|', 11, 'fixed'),
+  ...UR_TS.flatMap((t, k) => plot((X) => Math.min(2.05, Math.abs(f(X / 2, t)) / Math.max(1e-9, X / 2)), 0.01, 2, [-0.1, -0.1, 2.3, 2.1], 'given', 1.2 + 0.6 * k, { opacity: 0.35 + 0.2 * k }, 40)),
+  ...(label ? [txt([1.1, 2.5], label, 13, 'accent')] : []),
+  pt([0, 0], 'given', 3),
+];
+const UR_EX = (x: number, t: number) => x * x * x * (1 + Math.exp(-t));
+const UR_VIEW: Box4 = [-2.6, -0.8, 6.6, 2.9];
+interface UrI { ids: number[] }
+const uniformRatio = defineProbe<UrI, number[]>({
+  id: 'stability.linearization-remainder/uniform-ratio', concept: 'stability.linearization-remainder', pattern: 'pick-picture', prompt: 'Pick every leftover that shrinks uniformly in t.', difficulty: 3,
+  generate: (r) => ({ ids: pickCards(r, UR_POOL.map((d) => d.ok)) }),
+  scene: () => scene2(UR_VIEW, ...urEls(UR_EX, 'f₁ = x³(1 + e^(−t))'),
+    txt([-1.4, 1.9], '|f₁| / |x|', 15), txt([-1.4, 1.2], 'up: ratio', 12, 'fixed'),
+    txt([4.6, 2.3], 't = 0, 1, 5, 20', 14, 'fixed'), txt([4.6, 1.7], 'bold = later t', 13, 'fixed'), txt([4.6, 1.0], 'clipped at 2', 12, 'fixed')),
+  widget: (i) => ({ k: 'pick', options: i.ids.map((j) => scene2(UR_MINI, ...urEls(UR_POOL[j]!.f, UR_POOL[j]!.t))) }),
+  truth: (i) => i.ids.map((j, k) => (UR_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
+  reveal: () => [...plot((X) => 2 * (X / 2) ** 2, 0, 2, UR_VIEW, 'truth', 2.5, { dash: true }), truthText([4.6, 0.3], 'one bound → 0', 14)],
+  hints: () => [
+    [ring([0, 0], 0.35), note([1.0, -0.5], '|x| → 0', 13)],
+    [note([4.6, -0.3], 'same bound, every t?', 13)],
+    [...plot((X) => 2 * (X / 2) ** 2, 0, 2, UR_VIEW, 'hint', 2.5, { dash: true }), note([3.0, 0.6], 'one curve above', 12)],
+    [note([4.6, -0.3 - 0.6], 'steepens with t: no', 13)],
+  ],
+  misconceptions: [
+    { test: (p, i) => p.some((k) => i.ids[k] === 3 || i.ids[k] === 4), hint: () => [note([-1.2, 0.4], 'steeper each t: not uniform', 13)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 5), hint: () => [note([-1.2, 0.4], 'ratio never reaches 0', 13)] },
+    { test: (p, i) => i.ids.some((j, k) => (j === 1 || j === 2) && !p.includes(k)), hint: () => [note([-1.2, -0.3], 'one curve bounds every t', 13)] },
   ],
 });
 
@@ -2031,14 +2217,14 @@ const largestLevel = defineProbe<LlI, number>({
 const OP_CASES: { K: number; B: [number, number] }[] = [{ K: 5, B: [2, 4] }, { K: 10, B: [2, 6] }, { K: 13, B: [4, 6] }, { K: 25, B: [6, 8] }, { K: 17, B: [2, 8] }];
 const poleOf = (K: number, B: number): V2 => [-B / 2, Math.sqrt(Math.max(0, K - (B * B) / 4))];
 interface OpI { c: number }
-const OP_VIEW: Box4 = [-6, -4.8, 3.5, 4.8];
+const OP_VIEW: Box4 = [-6, -5.6, 3.5, 5.6];
 const polesMove = defineProbe<OpI, V2>({
   id: 'stability.oscillator-poles/poles-move', concept: 'stability.oscillator-poles', pattern: 'place-point', prompt: 'B rises. Where does the top pole go?', difficulty: 3,
   generate: (r) => ({ c: r.int(0, OP_CASES.length - 1) }),
   scene: ({ c }) => { const C = OP_CASES[c]!, p = poleOf(C.K, C.B[0]); return scene2(OP_VIEW, { k: 'grid', step: 1, role: 'fixed', opacity: 0.5, labels: 1 },
-    txt([3.1, -0.4], 'Re', 13, 'fixed'), txt([0.5, 4.5], 'Im', 13, 'fixed'),
-    pt(p, 'given', 7), pt([p[0], -p[1]], 'given', 7), txt([p[0] - 0.9, p[1] + 0.35], `B = ${C.B[0]}`, 13),
-    txt([-4.4, 4.3], `M = 1, K = ${C.K}`, 16), txt([-4.4, 3.6], `B: ${C.B[0]} → ${C.B[1]}`, 18, 'accent')); },
+    txt([3.25, 0.35], 'Re', 13, 'fixed'), txt([0.5, 5.3], 'Im', 13, 'fixed'),
+    pt(p, 'given', 7), pt([p[0], -p[1]], 'given', 7), txt([p[0] + 0.5, p[1] + 0.35], `B = ${C.B[0]}`, 13),
+    txt([2.2, 4.3], `M = 1, K = ${C.K}`, 16), txt([2.2, 3.6], `B: ${C.B[0]} → ${C.B[1]}`, 18, 'accent')); },
   widget: () => ({ k: 'point', start: [1, 1], snap: 0.5 }),
   truth: ({ c }) => poleOf(OP_CASES[c]!.K, OP_CASES[c]!.B[1]),
   judge: (q, { c }) => { const p = poleOf(OP_CASES[c]!.K, OP_CASES[c]!.B[1]), e = Math.min(Math.hypot(q[0] - p[0], q[1] - p[1]), Math.hypot(q[0] - p[0], q[1] + p[1])); return { ok: e <= 0.3, err: e }; },
@@ -2047,7 +2233,7 @@ const polesMove = defineProbe<OpI, V2>({
     [ring(p, 0.45), ring([p[0], -p[1]], 0.45)],
     [nudge([p[0], p[1] + 0.6], [p[0] - 1, p[1] + 0.6], 'Re = −B/2')],
     [{ k: 'arc', c: [0, 0], r: R, a0: PI / 2, a1: 3 * PI / 2, role: 'hint' }, note([-R * 0.7 - 0.6, R * 0.7 + 0.3], `|λ| = √${C.K}`, 13)],
-    [seg([-C.B[1] / 2, -4.6], [-C.B[1] / 2, 4.6], 'hint', 2, { dash: true })],
+    [seg([-C.B[1] / 2, -5.4], [-C.B[1] / 2, 5.4], 'hint', 2, { dash: true })],
   ]; },
   misconceptions: [
     { test: (q, { c }) => q[0] > poleOf(OP_CASES[c]!.K, OP_CASES[c]!.B[0])[0] + 0.2, hint: () => [note([1.6, -4.3], 'more B: further left', 14)] },
@@ -2205,7 +2391,7 @@ const pickTilted = defineProbe<SpI, number>({
   id: 'stability.skewed-lyapunov/pick-tilted', concept: 'stability.skewed-lyapunov', pattern: 'pick-picture', prompt: 'Which level sets make V fall strictly?', difficulty: 3,
   generate: (r) => ({ order: r.shuffle(['upright', 'good', 'wrong', 'broken'] as SkK[]) }),
   scene: () => scene2([-4, -2, 4, 2], txt([0, 1.1], 'q̈ = −q − q̇', 22), txt([0, 0], 'V = E + ε q q̇', 20, 'accent'), txt([0, -1.1], 'flow crosses in', 15)),
-  widget: (i) => ({ k: 'choice', options: i.order.map((k) => scene2(SP_MINI, fld(skF(1, 1), 0.6, { role: 'given', opacity: 0.4, region: [-3.3, -2.5, 3.3, 2.5] }),
+  widget: (i) => ({ k: 'choice', options: i.order.map((k) => scene2(SP_MINI, fld(skF(1, 1), 0.8, { role: 'given', opacity: 0.5, scale: 0.35, region: [-3.3, -2.5, 3.3, 2.5] }),
     ...[0.6, 1.4, 2.4].flatMap((c) => levelEls(skV(1, SK_E[k]), c, 8, 'accent', 2, {}, SP_MINI)), pt([0, 0], 'given', 3))) }),
   truth: (i) => i.order.indexOf('good'),
   reveal: () => [truthText([0, -1.8], 'tilted with ε > 0', 16)],
@@ -2262,42 +2448,52 @@ const sketchSkew = defineProbe<SsI, number[]>({
 });
 
 // ═════════════════════════ stability.passive-spring-damper ═════════════════════════
-// Passive: the force always has the sign of the stretch, σ·g(σ) ≥ 0 (quadrants I and III).
+// Passive (near 0): inside a band |σ| ≤ σ₀ (here 2) the force has the sign of the stretch, σ·g(σ) > 0 for σ ≠ 0
+// (quadrants I and III, never on the axis). Outside the band nothing is asked.
+const PS_BAND = 2;
 const PS_POOL: { f: (s: number) => number; ok: boolean }[] = [
   { f: (s) => s ** 3 / 20, ok: true },
   { f: (s) => 1.5 * Math.tanh(s), ok: true },
-  { f: (s) => 0.8 * Math.sign(s) * Math.max(Math.abs(s) - 1, 0), ok: true },
+  { f: (s) => 0.8 * Math.sign(s) * Math.max(Math.abs(s) - 1, 0), ok: false },
   { f: (s) => (3 * s) / (1 + s * s), ok: true },
   { f: (s) => -s / 2, ok: false },
-  { f: (s) => s - s ** 3 / 8, ok: false },
+  { f: (s) => s - s ** 3 / 8, ok: true },
   { f: (s) => s / 2 + 0.8, ok: false },
-  { f: (s) => 1.2 * Math.sin(s), ok: false },
+  { f: (s) => 1.2 * Math.sin(s), ok: true },
+  { f: (s) => s ** 3 / 4 - s, ok: false },
+  { f: (s) => (s * s) / 2, ok: false },
+  { f: (s) => 0.6 * s, ok: true },
 ];
 const PS_MINI: Box4 = [-4.4, -2.7, 4.4, 2.7];
-const psCard = (f: (s: number) => number): Scene2 => scene2(PS_MINI, seg([-4.3, 0], [4.3, 0], 'fixed', 1), seg([0, -2.6], [0, 2.6], 'fixed', 1),
+const psBand = (y0: number, y1: number, role: Role = 'fixed'): El2[] => [area([[-PS_BAND, y0], [PS_BAND, y0], [PS_BAND, y1], [-PS_BAND, y1]], role, 0.14),
+  seg([-PS_BAND, y0], [-PS_BAND, y1], role, 1, { dash: true }), seg([PS_BAND, y0], [PS_BAND, y1], role, 1, { dash: true })];
+const psCard = (f: (s: number) => number): Scene2 => scene2(PS_MINI, ...psBand(-2.6, 2.6), seg([-4.3, 0], [4.3, 0], 'fixed', 1), seg([0, -2.6], [0, 2.6], 'fixed', 1),
   ...plot(f, -4.2, 4.2, PS_MINI, 'given', 3, {}, 80), txt([4.0, -0.45], 'σ', 13, 'fixed'));
 const PS_VIEW: Box4 = [-6, -3.4, 6, 3.4];
 interface PsI { ids: number[] }
 const pickPassive = defineProbe<PsI, number[]>({
   id: 'stability.passive-spring-damper/pick-passive', concept: 'stability.passive-spring-damper', pattern: 'pick-picture', prompt: 'Pick every passive spring force g(σ).', difficulty: 2,
   generate: (r) => ({ ids: pickCards(r, PS_POOL.map((d) => d.ok)) }),
-  scene: () => scene2(PS_VIEW, area([[0, 0], [4.6, 0], [4.6, 2.8], [0, 2.8]], 'accent', 0.15), area([[0, 0], [-4.6, 0], [-4.6, -2.8], [0, -2.8]], 'accent', 0.15),
+  scene: () => scene2(PS_VIEW, ...psBand(-3, 3), area([[0, 0], [PS_BAND, 0], [PS_BAND, 2.8], [0, 2.8]], 'accent', 0.3), area([[0, 0], [-PS_BAND, 0], [-PS_BAND, -2.8], [0, -2.8]], 'accent', 0.3),
     arr([-4.8, 0], [4.8, 0], 'fixed', 1.5), arr([0, -3], [0, 3], 'fixed', 1.5), txt([4.9, -0.4], 'σ', 15, 'fixed'), txt([0.6, 3.0], 'g', 15, 'fixed'),
-    txt([2.4, 1.5], 'σ·g ≥ 0', 18, 'accent'), txt([-2.4, -1.5], 'σ·g ≥ 0', 18, 'accent'), txt([-3.4, 2.4], 'stretch → pull back', 14)),
+    txt([1.0, 1.6], 'σ·g > 0', 16, 'accent'), txt([-1.0, -1.6], 'σ·g > 0', 16, 'accent'), pt([0, 0], 'given', 5),
+    txt([-4.0, 2.4], 'stretch → pull back', 14), txt([3.6, -2.6], 'band: |σ| ≤ 2', 14, 'fixed'), txt([3.6, 2.4], 'outside: free', 13, 'fixed')),
   widget: (i) => ({ k: 'pick', options: i.ids.map((j) => psCard(PS_POOL[j]!.f)) }),
   truth: (i) => i.ids.map((j, k) => (PS_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
-  reveal: () => [truthText([2.6, -2.2], 'shaded parts only', 16)],
+  reveal: () => [truthText([-3.6, -2.2], 'in band: σ·g > 0', 15)],
   hints: () => [
     [ring([0, 0], 0.6)],
-    [note([-3.4, 1.7], 'same sign as σ', 14)],
-    [area([[0, 0], [-4.6, 0], [-4.6, 2.8], [0, 2.8]], 'hint', 0.15), area([[0, 0], [4.6, 0], [4.6, -2.8], [0, -2.8]], 'hint', 0.15), note([-2.4, 1.0], 'never here', 14)],
-    [note([2.6, -1.2], 'check σ < 0 too', 14)],
+    [note([-4.0, 1.7], 'same sign as σ', 14)],
+    [area([[0, 0], [-PS_BAND, 0], [-PS_BAND, 2.8], [0, 2.8]], 'hint', 0.35), area([[0, 0], [PS_BAND, 0], [PS_BAND, -2.8], [0, -2.8]], 'hint', 0.35),
+      seg([-PS_BAND, 0], [PS_BAND, 0], 'hint', 4, { opacity: 0.5 }), note([-4.0, 1.0], 'never here', 14), note([-4.0, 0.4], 'not on axis', 13)],
+    [note([3.6, -1.9], 'check σ < 0 too', 14), note([3.6, 1.8], 'far out: ignore', 13)],
   ],
   misconceptions: [
-    { test: (p, i) => p.some((k) => i.ids[k] === 4), hint: () => [note([2.6, -2.8], 'pushes the wrong way', 14)] },
-    { test: (p, i) => p.some((k) => [5, 7].includes(i.ids[k]!)), hint: () => [note([2.6, -2.8], 'flips sign far out', 14)] },
-    { test: (p, i) => p.some((k) => i.ids[k] === 6), hint: () => [note([2.6, -2.8], 'wrong sign left of 0', 14)] },
-    { test: (p, i) => i.ids.some((j, k) => j === 2 && !p.includes(k)), hint: () => [note([2.6, -2.8], 'zero force is allowed', 14)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 2), hint: () => [note([0, -3.1], 'flat part: not passive', 14)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 4), hint: () => [note([0, -3.1], 'pushes the wrong way', 14)] },
+    { test: (p, i) => p.some((k) => i.ids[k] === 8), hint: () => [note([0, -3.1], 'wrong sign near 0', 14)] },
+    { test: (p, i) => p.some((k) => [6, 9].includes(i.ids[k]!)), hint: () => [note([0, -3.1], 'wrong sign left of 0', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => (j === 5 || j === 7) && !p.includes(k)), hint: () => [note([0, -3.1], 'only near 0 counts', 14)] },
   ],
 });
 
@@ -2306,7 +2502,7 @@ const SI_POOL: ((s: number) => number)[] = [
   (s) => s / 1.5,
   (s) => s ** 3 / 6,
   (s) => 1.5 * Math.tanh(s),
-  (s) => 1.2 * Math.sign(s) * Math.max(Math.abs(s) - 1, 0),
+  (s) => 1.2 * Math.sign(s) * Math.sqrt(Math.abs(s)),
   (s) => clamp(1.5 * s, -1.5, 1.5),
 ];
 interface SiI { j: number; k: number }
@@ -2324,6 +2520,8 @@ const sketchIntegral = defineProbe<SiI, number[]>({
     txt([-4, 5.2], 'V(σ) = ∫₀^σ g', 18, 'accent')),
   widget: () => ({ k: 'sketch', from: -6, to: 6, samples: 25, yMin: 0, yMax: 5 }),
   truth: siTruth,
+  // the overall shape (RMS) and the height at σ = ±2 (samples 4 and 20): a generic parabola fails the springs that saturate or start slowly
+  judge: (p, i) => { const T = siTruth(i), e = rms(p, T); return { ok: e <= 0.3 && Math.abs(p[4]! - T[4]!) <= 0.4 && Math.abs(p[20]! - T[20]!) <= 0.4, err: e }; },
   reveal: (i) => [poly(SI_XS.map((X, k): V2 => [X, siTruth(i)[k]!]), 'truth', 3), truthText([3.6, 5.2], 'a bowl at 0', 16)],
   hints: (i) => {
     const g = siG(i), pts: V2[] = xsOf(0, 3, 16).map((X): V2 => [X, g(X / 2)]);
@@ -2340,30 +2538,67 @@ const sketchIntegral = defineProbe<SiI, number[]>({
   ],
 });
 
-// V̇ = −x₂f(x₂): zero exactly where the damper force is zero (a dead zone) or x₂ = 0.
-interface VzI { d1: number; d2: number; c: number }
-const vzF = ({ d1, d2, c }: VzI) => (v: number) => (v > d2 ? c * (v - d2) : v < -d1 ? c * (v + d1) : 0);
-const VZ_VIEW: Box4 = [-6.8, -3.6, 6.8, 3.8];
-const vdotBand = defineProbe<VzI, [number, number]>({
-  id: 'stability.passive-spring-damper/vdot-zero-band', concept: 'stability.passive-spring-damper', pattern: 'mark-interval', prompt: 'Where along x₂ is V̇ = 0?', difficulty: 3,
-  generate: (r) => { for (;;) { const d1 = r.pick([0, 0.5, 1, 1.5]), d2 = r.pick([0, 0.5, 1, 1.5]); if (d1 + d2 >= 1) return { d1, d2, c: r.pick([0.8, 1.2]) }; } },
-  scene: (i) => scene2(VZ_VIEW, arr([-6.6, 0], [6.6, 0], 'fixed', 1.5), arr([0, -3.4], [0, 3.6], 'fixed', 1.5), txt([6.5, -0.45], 'x₂', 15, 'fixed'),
-    ...[-3, -2, -1, 1, 2, 3].map((s): El2 => txt([2 * s, -0.45], n(s), 12, 'fixed')),
-    ...plot((X) => vzF(i)(X / 2), -6, 6, VZ_VIEW, 'given', 3, {}, 120), txt([-4.4, -2.2], 'damper f(x₂)', 15),
-    txt([-3.6, 3.2], 'V̇ = −x₂ f(x₂)', 18, 'accent')),
-  widget: () => ({ k: 'interval', min: -6, max: 6, step: 0.5 }),
-  truth: (i) => [-2 * i.d1, 2 * i.d2],
-  tolerance: 0.25,
-  reveal: (i) => [{ k: 'interval', a: -2 * i.d1, b: 2 * i.d2, y: 0, role: 'truth' }, truthText([i.d2 - i.d1, 0.6], 'f = 0 here', 15)],
-  hints: (i) => [
-    [box([-3.6, 3.2], 4.2, 0.7)],
-    [note([3.4, 2.4], 'zero when f = 0', 14)],
-    [bracket(Math.max(-6, -2 * i.d1 - 1), Math.min(6, 2 * i.d2 + 1), 0)],
-    [mark([0, 0], 'x₂ = 0')],
-  ],
+// Spring g(x₁) = x₁ and damper f(x₂): V = x₁²/2 + x₂²/2, V̇ = −x₂ f(x₂). Where in the phase plane is V̇ = 0?
+// Half the dampers are passive (f = 0 only at 0: the whole x₁-axis); half have a dead zone (a horizontal band).
+// The damper graph is drawn sideways, x₂ up, so its flat part lines up with the phase plane.
+type VzK = 'line' | 'band' | 'yaxis' | 'origin';
+interface VzI { kind: number; c: number; d1: number; d2: number; order: VzK[] }
+const VZ_F = ['c x₂', 'x₂³/4', '1.5 tanh x₂'];
+const vzF = ({ kind, c, d1, d2 }: VzI) => (v: number) => {
+  if (kind === 3) return v > d2 ? c * (v - d2) : v < -d1 ? c * (v + d1) : 0;
+  return kind === 0 ? c * v : kind === 1 ? (v ** 3) / 4 : 1.5 * Math.tanh(v);
+};
+const vzBand = (i: VzI): [number, number] => (i.kind === 3 ? [-i.d1, i.d2] : [-1, 1]);
+const VZ_C: V2 = [-3.4, 0], VZ_B: Box4 = [-6.6, -3.2, -0.2, 3.2], VZ_DC: V2 = [3.6, 0];
+const vzField = (i: VzI): F2 => ([x1, x2]) => [x2, -vzF(i)(x2) - x1];
+/** One marked set on a phase plane centred at c (half-width 3). */
+const vzSet = (k: VzK, i: VzI, c: V2, role: Role): El2[] => {
+  const [lo, hi] = vzBand(i);
+  if (k === 'line') return [seg([c[0] - 3, c[1]], [c[0] + 3, c[1]], role, 5)];
+  if (k === 'yaxis') return [seg([c[0], c[1] - 3], [c[0], c[1] + 3], role, 5)];
+  if (k === 'origin') return [pt(c, role, 9)];
+  const pts: V2[] = [[c[0] - 3, c[1] + lo], [c[0] + 3, c[1] + lo], [c[0] + 3, c[1] + hi], [c[0] - 3, c[1] + hi]];
+  return [area(pts, role, 1), area(pts, role, 1), poly(pts, role, 2, { closed: true })];
+};
+const vzPlane = (i: VzI, c: V2, b: Box4, op = 0.7, card = false): El2[] => [
+  seg([b[0], c[1]], [b[2], c[1]], 'fixed', 1), seg([c[0], b[1]], [c[0], b[3]], 'fixed', 1),
+  card ? dirFld((p) => vzField(i)([p[0] - c[0], p[1] - c[1]]), 1, { role: 'fixed', opacity: op })
+    : fld((p) => vzField(i)([p[0] - c[0], p[1] - c[1]]), 0.8, { role: 'fixed', scale: 0.12, region: b, opacity: op }),
+];
+const vdotZeroSet = defineProbe<VzI, number>({
+  id: 'stability.passive-spring-damper/vdot-zero-set', concept: 'stability.passive-spring-damper', pattern: 'pick-picture', prompt: 'Where in the plane is V̇ = 0?', difficulty: 3,
+  generate: (r) => {
+    const kind = r.pick([0, 1, 2, 3, 3, 3]);
+    let d1 = 0, d2 = 0;
+    if (kind === 3) { d1 = r.pick([0.5, 1, 1.5]); d2 = r.pick([0.5, 1, 1.5]); }
+    return { kind, c: r.pick([0.8, 1.2]), d1, d2, order: r.shuffle(['line', 'band', 'yaxis', 'origin'] as VzK[]) };
+  },
+  scene: (i) => scene2([-6.8, -3.6, 6.8, 3.9], ...vzPlane(i, VZ_C, VZ_B),
+    ...[1, 2, 2.8].map((r0) => circ(VZ_C, r0, 'given', { dash: true, opacity: 0.5 })),
+    txt([VZ_C[0] + 3.0, -0.4], 'x₁', 13, 'fixed'), txt([VZ_C[0] + 0.45, 3.0], 'x₂', 13, 'fixed'),
+    // the damper, sideways: x₂ up, f(x₂) across
+    arr([VZ_DC[0] - 2.4, 0], [VZ_DC[0] + 2.6, 0], 'fixed', 1.2), arr([VZ_DC[0], -3.2], [VZ_DC[0], 3.2], 'fixed', 1.2), txt([VZ_DC[0] + 2.5, -0.4], 'f', 13, 'fixed'), txt([VZ_DC[0] + 0.45, 3.0], 'x₂', 13, 'fixed'),
+    ...clipPts(xsOf(-3, 3, 121).map((y): V2 => [VZ_DC[0] + 0.8 * vzF(i)(y), y]), [VZ_DC[0] - 2.4, -3.2, VZ_DC[0] + 2.4, 3.2], 'given', 3),
+    txt([VZ_DC[0] - 1.4, 2.4], i.kind === 3 ? 'damper f' : `f = ${VZ_F[i.kind]!.replace('c', n(i.c))}`, 13),
+    txt([0.9, 3.6], 'V̇ = −x₂ f(x₂)', 16, 'accent')),
+  widget: (i) => ({ k: 'choice', options: i.order.map((k) => scene2(MINI, ...vzPlane(i, [0, 0], MINI, 0.5, true), ...vzSet(k, i, [0, 0], 'accent'))) }),
+  truth: (i) => i.order.indexOf(i.kind === 3 ? 'band' : 'line'),
+  reveal: (i) => [...vzSet(i.kind === 3 ? 'band' : 'line', i, VZ_C, 'truth'),
+    ...[-2, -1, 1, 2].map((x1): El2 => truthArrow([VZ_C[0] + x1, 0], [VZ_C[0] + x1, -0.45 * x1])), truthText([VZ_C[0] - 1.6, -2.9], 'V̇ = 0 here', 14)],
+  hints: (i) => {
+    const [lo, hi] = vzBand(i);
+    return [
+      [box([0.9, 3.6], 3.4, 0.6)],
+      [note([0.9, -2.9], 'zero if x₂ f = 0', 13)],
+      [i.kind === 3 ? seg([VZ_DC[0], lo], [VZ_DC[0], hi], 'hint', 6, { opacity: 0.6 }) : ring(VZ_DC, 0.4), note([VZ_DC[0] + 1.6, -2.9], 'where is f = 0?', 13), ring([VZ_C[0] - 2, 0], 0.3), ring([VZ_C[0] + 2, 0], 0.3)],
+      [...[-2, -1, 1, 2].map((x1): El2 => nudge([VZ_C[0] + x1, 0], [VZ_C[0] + x1, -0.45 * x1])), note([VZ_C[0], -3.4], 'any x₁ works', 12)],
+    ];
+  },
   misconceptions: [
-    { test: ([lo, hi]) => hi - lo < 0.6, hint: () => [note([3.4, -2.6], 'flat damper too', 14)] },
-    { test: ([lo, hi], i) => lo < -2 * i.d1 - 0.9 || hi > 2 * i.d2 + 0.9, hint: () => [note([3.4, -2.6], 'there f ≠ 0', 14)] },
+    { test: (p, i) => i.order[p] === 'origin', hint: () => [note([0.9, -3.4], 'x₁ is free there', 14)] },
+    { test: (p, i) => i.order[p] === 'yaxis', hint: () => [note([0.9, -3.4], 'that is x₁ = 0', 14)] },
+    { test: (p, i) => i.kind !== 3 && i.order[p] === 'band', hint: () => [note([0.9, -3.4], 'f > 0 off 0', 14)] },
+    { test: (p, i) => i.kind === 3 && i.order[p] === 'line', hint: () => [note([0.9, -3.4], 'flat damper too', 14)] },
   ],
 });
 
@@ -2372,7 +2607,7 @@ const vdotBand = defineProbe<VzI, [number, number]>({
 interface CrI { a: number; th: number }
 const crF = ({ a }: CrI): F2 => ([x, y]) => { const r = Math.hypot(x, y); if (r < 1e-9) return [0, 0]; const rd = 0.5 * r * (1 - r / a); return [(rd * x) / r - y, (rd * y) / r + x]; };
 const crR = (a: number, r0: number, t: number) => a / (1 + (a / r0 - 1) * Math.exp(-0.5 * t));
-const CR_IN = 0.3, CR_TIN = 6, CR_TOUT = 3;
+const CR_IN = 0.3, CR_TIN = 10, CR_TOUT = 5;
 const CR_VIEW: Box4 = [-6.4, -5.2, 6.4, 5.2];
 const crPath = (i: CrI, r0: number, T: number, th: number) => flowPath(crF(i), [r0 * Math.cos(th), r0 * Math.sin(th)], T, 240);
 const cycleRadius = defineProbe<CrI, number>({
@@ -2395,7 +2630,9 @@ const cycleRadius = defineProbe<CrI, number>({
       [ring(pi, 0.45), ring(po, 0.45)],
       [note([-4.6, 3.8], 'squeezed between paths', 14)],
       [circ([0, 0], ri, 'hint', { dash: true }), circ([0, 0], ro, 'hint', { dash: true })],
-      [note([-4.6, -3.8], 'both close in', 14)],
+      // the radial speed ṙ along the +x axis: outward inside the cycle, inward outside, zero on it
+      [...xsOf(0.5, 4.5, 9).map((r0): El2 => { const rd = 0.5 * r0 * (1 - r0 / i.a), L = clamp(1.2 * rd, -0.9, 0.9); return Math.abs(L) < 0.05 ? pt([r0, 0.45], 'hint', 4) : arr([r0, 0.45], [r0 + L, 0.45], 'hint', 2.5); }),
+        note([-4.6, -3.8], 'ṙ along the x-axis', 14)],
     ];
   },
   misconceptions: [
@@ -2472,7 +2709,7 @@ const irInvariant = (pts: V2[] | null) => {
 };
 const IR_OK = IR_SHAPES.map((s) => irInvariant(s.pts));
 const irCard = (j: number): Scene2 => { const s = IR_SHAPES[j]!.pts;
-  return scene2(MINI, fld(IR_F, 0.6, { role: 'given', opacity: 0.4, region: [-2.9, -2.9, 2.9, 2.9] }),
+  return scene2(MINI, fld(IR_F, 0.8, { role: 'given', opacity: 0.5, scale: 0.35, region: [-2.9, -2.9, 2.9, 2.9] }),
     ...(s ? [area(s, 'accent', 0.3), poly(s, 'accent', 2, { closed: true })] : [pt([0, 0], 'accent', 9)])); };
 interface IrI { ids: number[] }
 const IR_VIEW: Box4 = [-4.6, -3.4, 4.6, 3.4];
@@ -2551,16 +2788,18 @@ const restEnd = defineProbe<ReI, V2>({
   scene: (i) => scene2(RE_VIEW, fld(reF(i), 0.65, { opacity: 0.5 }), ...axes2(RE_VIEW, 'q', 'q̇'),
     seg([-4.4, 0], [4.4, 0], 'accent', 3, { opacity: 0.6 }), txt([-3.6, -0.4], 'V̇ = 0', 14, 'accent'),
     ...trajEls(reF(i), [-i.qs, 2.6 * Math.sign(i.qs)], 1.3, RE_VIEW, 'given', 2.5, 60, 0.5), pt([-i.qs, 2.6 * Math.sign(i.qs)], 'given', 6),
-    txt([-2.6, 3.5], 'q̈ = −Kq − Bq̇ + F', 16), txt([2.8, 3.5], `K = ${i.K}, F = ${n(i.K * i.qs)}`, 16), txt([2.8, -3.5], 'V̇ = −Bq̇²', 15, 'accent')),
+    txt([-2.6, 3.5], 'q̈ = −Kq − Bq̇ + F', 16), txt([2.8, 3.5], `K = ${i.K}, F = ${n(i.K * i.qs)}`, 16), txt([2.8, -3.1], 'V̇ = −Bq̇²', 15, 'accent'), txt([2.8, -3.6], 'energy about rest', 12, 'accent')),
   widget: () => ({ k: 'point', start: [0, 0], snap: 0.1 }),
   truth: (i) => [i.qs, 0],
   tolerance: 0.25,
   reveal: (i) => [truthPoint([i.qs, 0], 'rest'), truthText([i.qs, -0.8], 'q = F/K', 16)],
   hints: (i) => [
-    [ring([i.qs > 0 ? -2 : 2, 0], 0.5)],
+    [box([-3.6, -0.4], 1.6, 0.6)],
     [note([-2.6, 2.8], 'stay on line', 14)],
-    [bracket(Math.max(-4.4, i.qs - 1), Math.min(4.4, i.qs + 1), 0)],
-    [nudge([0, 0], [0, i.qs > 0 ? 1 : -1], 'q̈ ≠ 0')],
+    [bracket(Math.max(-4.4, i.qs - 1), Math.min(4.4, i.qs + 1), 0), nudge([0, 0], [0, i.qs > 0 ? 1 : -1], 'q̈ ≠ 0')],
+    // on the line q̇ = 0 the flow is straight up or down, q̈ = −K(q − F/K): it vanishes only at one q
+    [...[-3, -2, -1, 0, 1, 2, 3].filter((q) => q !== 0).map((q): El2 => { const L = clamp(-0.3 * i.K * (q - i.qs), -1.5, 1.5); return Math.abs(L) < 0.05 ? pt([q, 0], 'hint', 5) : arr([q, 0], [q, L], 'hint', 2.5); }),
+      note([-2.6, -2.8], 'arrows: q̈ on line', 13)],
   ],
   misconceptions: [
     { test: (p) => Math.hypot(p[0], p[1]) < 0.4, hint: () => [note([-2.6, -3.5], 'F shifts the rest', 14)] },
@@ -2569,20 +2808,31 @@ const restEnd = defineProbe<ReI, V2>({
   ],
 });
 
-// LaSalle needs an autonomous system: slopes in each column of the (t, x) field must match.
-const LA_POOL: { g: (t: number, x: number) => number; ok: boolean }[] = [
+// LaSalle needs a system whose rule does not drift with t: autonomous (every column of the (t, x) slope field the
+// same) or periodic in t (the columns repeat; a version of the principle holds). A t-trend that never repeats rules it out.
+// Every card has V = x²/2 with V̇ ≤ 0 (no forcing: 0 stays a rest).
+const LA_POOL: { g: (t: number, x: number) => number; ok: boolean; per?: boolean }[] = [
   { g: (_t, x) => -x, ok: true },
   { g: (_t, x) => -(x ** 3), ok: true },
   { g: (_t, x) => -Math.sin(1.5 * x), ok: true },
   { g: (_t, x) => (-2 * x) / (1 + x * x), ok: true },
   { g: (t, x) => -x / (1 + t), ok: false },
-  { g: (t, x) => -(1 + 0.9 * Math.sin(1.5 * t)) * x, ok: false },
-  { g: (t, x) => -x + 0.8 * Math.sin(1.4 * t), ok: false },
+  { g: (t, x) => -(1 + 0.8 * Math.sin(3 * t)) * x, ok: true, per: true },
+  { g: (t, x) => -(1 + 0.6 * Math.cos(2.5 * t)) * x ** 3, ok: true, per: true },
   { g: (t, x) => -0.4 * t * x, ok: false },
+  { g: (t, x) => -x * Math.exp(-t / 3), ok: false },
+  { g: (t, x) => -(1 + t / 2) * x, ok: false },
 ];
 const LA_MINI: Box4 = [-0.4, -1.8, 6.4, 1.8];
+/** Solution of ẋ = g(t, x) from x(0) = x0 over t ∈ [0, 6]. */
+const laSol = (g: (t: number, x: number) => number, x0: number): V2[] => {
+  const N = 120, h = 6 / N, out: V2[] = [[0, x0]]; let x = [x0];
+  for (let k = 0; k < N; k++) { x = rk4((t, y) => [g(t, y[0]!)], k * h, x, h); out.push([(k + 1) * h, x[0]!]); }
+  return out;
+};
 const laCard = (j: number): Scene2 => { const g = LA_POOL[j]!.g; return scene2(LA_MINI, seg([0, 0], [6.2, 0], 'fixed', 1), seg([0, -1.6], [0, 1.6], 'fixed', 1),
-  fld(([t, x]) => { const d = g(t, x), m = Math.hypot(1, d); return [1 / m, d / m]; }, 0.6, { role: 'given', region: [0.3, -1.5, 6, 1.5] }), txt([6.1, -0.35], 't', 12, 'fixed')); };
+  fld(([t, x]) => [1, g(t, x)], 0.6, { role: 'fixed', ticks: true, region: [0.3, -1.5, 6, 1.5] }),
+  ...[1.2, -1.2].flatMap((x0) => clipPts(laSol(g, x0), LA_MINI, 'given', 2.2)), txt([6.1, -0.35], 't', 12, 'fixed')); };
 interface LaI { ids: number[] }
 const LA_VIEW: Box4 = [-1, -2.4, 8, 2.6];
 const pickApplies = defineProbe<LaI, number[]>({
@@ -2593,16 +2843,17 @@ const pickApplies = defineProbe<LaI, number[]>({
     txt([3.6, 2.3], 'example: ẋ = −0.7x', 17), txt([3.6, -2.0], 'each card: V̇ ≤ 0', 15, 'accent')),
   widget: (i) => ({ k: 'pick', options: i.ids.map(laCard) }),
   truth: (i) => i.ids.map((j, k) => (LA_POOL[j]!.ok ? k : -1)).filter((k) => k >= 0),
-  reveal: () => [truthText([5.6, 1.9], 'no t inside', 18)],
+  reveal: () => [truthText([5.6, 1.9], 't-free or periodic', 16)],
   hints: () => [
     [ring([3.5, 0], 0.5)],
-    [note([3.6, 0.9], 'needs ẋ = f(x)', 15)],
+    [note([3.6, 0.9], 'rule drifts with t?', 15)],
     [seg([1.2, -1.4], [1.2, 1.4], 'hint', 3), seg([4.8, -1.4], [4.8, 1.4], 'hint', 3), note([3.0, -0.6], 'compare columns', 14)],
-    [note([6.2, -0.6], 'columns must match', 14)],
+    [note([6.2, -0.6], 'match or repeat', 14)],
   ],
   misconceptions: [
-    { test: (p, i) => p.some((k) => !LA_POOL[i.ids[k]!]!.ok), hint: () => [note([3.6, 2.4], 'slopes change with t', 14)] },
-    { test: (p, i) => i.ids.some((j, k) => LA_POOL[j]!.ok && !p.includes(k)), hint: () => [note([3.6, 2.4], 'no t: it applies', 14)] },
+    { test: (p, i) => p.some((k) => !LA_POOL[i.ids[k]!]!.ok), hint: () => [note([3.6, 2.4], 't-trend never repeats', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => LA_POOL[j]!.per && !p.includes(k)), hint: () => [note([3.6, 2.4], 'periodic: a version holds', 14)] },
+    { test: (p, i) => i.ids.some((j, k) => LA_POOL[j]!.ok && !LA_POOL[j]!.per && !p.includes(k)), hint: () => [note([3.6, 2.4], 'no t: it applies', 14)] },
   ],
 });
 
@@ -2653,12 +2904,14 @@ const flatSpring = defineProbe<FsI, [number, number]>({
   widget: () => ({ k: 'interval', min: -6, max: 6, step: 0.5 }),
   truth: (i) => [2 * i.a, 2 * i.b],
   tolerance: 0.25,
-  reveal: (i) => [{ k: 'interval', a: 2 * i.a, b: 2 * i.b, y: 0, role: 'truth' }, truthText([i.a + i.b, 0.6], 'g = 0: stays', 15)],
+  reveal: (i) => [{ k: 'interval', a: 2 * i.a, b: 2 * i.b, y: 0, role: 'truth' }, truthText([i.a + i.b, 0.6], 'g = 0: stays', 15), truthText([i.a + i.b, 1.3], 'not passive', 14)],
   hints: (i) => [
     [ring([0, 0], 0.5)],
     [note([3.6, -1.6], 'needs g(x₁) = 0', 14)],
     [bracket(Math.max(-6, 2 * i.a - 1), Math.min(6, 2 * i.b + 1), 0)],
-    [mark([0, 0], '0 rests')],
+    // on the axis x₂ = 0 the flow is (0, −g(x₁)): zero-length exactly on the flat part
+    [...xsOf(-3, 3, 13).map((x1): El2 => { const L = -0.7 * fsG(i)(x1); return Math.abs(L) < 0.03 ? pt([2 * x1, 0], 'hint', 5) : arr([2 * x1, 0], [2 * x1, L], 'hint', 2.5); }),
+      note([3.6, -2.0], 'arrows: ẋ₂ on axis', 13)],
   ],
   misconceptions: [
     { test: ([lo, hi]) => hi - lo < 0.6, hint: () => [note([3.6, -2.6], 'whole flat part rests', 14)] },
@@ -2776,7 +3029,17 @@ const cubicSketch = defineProbe<CuI, number[]>({
     pt([0, CU_Y * i.x0], 'accent', 7, 'x₀'), txt([6, 6.6], i.s > 0 ? 'ẋ = x³' : 'ẋ = −x³', 22, 'accent')),
   widget: () => ({ k: 'sketch', from: 0, to: CU_S * CU_T, samples: 31, yMin: 0, yMax: 6 }),
   truth: cuTruth,
-  reveal: (i) => [poly(xsOf(0, CU_S * CU_T, 31).map((X, k): V2 => [X, cuTruth(i)[k]!]), 'truth', 3), truthText([9, 5.6], i.s > 0 ? 'blows up' : 'creeps to 0', 18)],
+  // the exact solution (not the clamped samples): x = ∞ at t* = 1/(2x₀²) for ẋ = x³, so it ends in an arrow, not a plateau;
+  // the other sign from the same x₀ is drawn dashed for contrast
+  reveal: (i) => {
+    const other: CuI = { s: -i.s, x0: i.x0 }, tStar = (c: CuI) => (c.s > 0 ? 1 / (2 * c.x0 * c.x0) : Infinity), B: Box4 = [0, -0.2, CU_S * CU_T, 6.6];
+    const curve = (c: CuI, role: Role, ex: Ex = {}) => plot((X) => CU_Y * cuX(c)(Math.min(X / CU_S, tStar(c) - 1e-6)), 0, Math.min(CU_S * CU_T, CU_S * tStar(c)), B, role, 3, ex, 400);
+    const up = (c: CuI, role: Role): El2[] => { const X = CU_S * tStar(c); return X < CU_S * CU_T ? [role === 'truth' ? truthArrow([X, 5.6], [X, 6.9]) : arr([X, 5.6], [X, 6.9], role, 2), txt([X + 0.7, 6.5], '→ ∞', 15, role)] : []; };
+    const lastPt = (c: CuI): V2 => { const X = Math.min(CU_S * CU_T, CU_S * tStar(c) - 0.6); return [X, Math.min(6, CU_Y * cuX(c)(X / CU_S))]; };
+    const lo = lastPt(other);
+    return [...curve(other, 'given', { dash: true, opacity: 0.7 }), ...up(other, 'given'), txt([Math.max(1.2, lo[0] - (other.s > 0 ? 1.2 : 2.4)), lo[1] + (other.s > 0 ? 0.2 : -0.45)], other.s > 0 ? 'ẋ = x³' : 'ẋ = −x³', 14),
+      ...curve(i, 'truth'), ...up(i, 'truth'), truthText([9, 5.6], i.s > 0 ? 'blows up' : 'creeps to 0', 18)];
+  },
   hints: (i) => [
     [ring([0, CU_Y * i.x0], 0.45)],
     [note([6, 5.4], i.s > 0 ? 'x³ > 0: rises' : '−x³ < 0: falls', 15)],
@@ -2863,11 +3126,11 @@ const amplitude = defineProbe<AmI, number[]>({
 export const probes = [
   shiftOrigin, shiftPlane, pickRests, restForAllT, uprightNudge, dampedHanging, pendPortrait, largestDelta, stableNotConv, asymNorm, pickBoth,
   leaveFastest, saddleDistance, pickDelta, whichVaries, basinsUniform, twoWell, pickGlobal, envelope, pickExp, farStart, fitRate,
-  pickBowls, lowerBound, pickUnbounded, whichLevel, pickDecrescent, upperBound, bandFalls, sketchVt, vdotValue, vdotWithTime,
-  whichPath, pickPairs, sketchVFall, pickMap, matchConclusions, closedLevels, whatFollows, twoBowls,
-  bandProbe, pickBound, gradientCone, setRate, lopsided, sketchRemainder, zoomLinear, eigBehavior, linearSketch, localOnly, nonlinearVerdict, pendBasin, largestLevel,
+  pickBowls, lowerBound, pickTimeBowls, pickUnbounded, whichLevel, pickDecrescent, upperBound, bandFalls, sketchVt, vdotValue, vdotWithTime,
+  whichPath, pickPairs, deltaVsStart, sketchVFall, pickMap, matchConclusions, closedLevels, whatFollows, twoBowls,
+  bandProbe, pickBound, gradientCone, setRate, lopsided, sketchRemainder, zoomLinear, uniformRatio, eigBehavior, linearSketch, localOnly, nonlinearVerdict, pendBasin, largestLevel,
   polesMove, sketchQ, criticalB, grazePoint, sketchEnergy, setEps, pickTilted, sketchSkew,
-  pickPassive, sketchIntegral, vdotBand, cycleRadius, pickLimit, pickRegions, pickSets, restEnd, pickApplies,
+  pickPassive, sketchIntegral, vdotZeroSet, cycleRadius, pickLimit, pickRegions, pickSets, restEnd, pickApplies,
   arrowOnLine, flatSpring, mayGo, largestC, epsDelta, cubicSketch, decides, amplitude,
 ];
 void solve; void eig2; void sum; void scramble; void truthArrow;

@@ -1932,7 +1932,8 @@ P.push(defineProbe<{ phi: number; s: number }, V2>({
     const e = Math.acos(Math.max(-1, Math.min(1, dotP(d, mulP(u2(phi), -s)) / L)));
     return { ok: e <= 10 * D, err: e };
   },
-  reveal: ({ phi, s }) => { const b = bobAt(phi); return [truthArrow(b, addP(b, mulP(u2(phi), -1.5 * s)), 'δq'), truthText([3.2, -1.9], 'also allowed', 18)]; },
+  // every multiple of the tangent is allowed (either way, any length): the whole dashed line, with the asked arrow on it
+  reveal: ({ phi, s }) => { const b = bobAt(phi); return [seg(addP(b, mulP(u2(phi), -2)), addP(b, mulP(u2(phi), 2)), 'truth', 2, true), truthArrow(b, addP(b, mulP(u2(phi), -1.5 * s)), 'δq'), truthText([3.2, -1.9], 'whole line allowed', 18)]; },
   hints: ({ phi }) => {
     const b = bobAt(phi);
     return [
@@ -1952,15 +1953,20 @@ P.push(defineProbe<{ phi: number; s: number }, V2>({
 type Fk = 'normal' | 'normal2' | 'grav' | 'along' | 'horiz' | 'slant';
 const FK_OK: Fk[] = ['normal', 'normal2'], FK_NO: Fk[] = ['grav', 'along', 'horiz', 'slant'];
 const fkVec = (k: Fk, al: number): V2 => ({ normal: mulP(u2(al + 90), 1.3), normal2: mulP(u2(al - 90), 1.0), grav: [0, -1.4], along: mulP(u2(al + 180), 1.2), horiz: [1.3, 0], slant: mulP(u2(al + 135), 1.3) } as Record<Fk, V2>)[k];
-P.push(defineProbe<{ al: number; kinds: Fk[] }, number[]>({
+P.push(defineProbe<{ al: number; flip: number; kinds: Fk[] }, number[]>({
   id: 'constraints.virtual-work/pick-zero', concept: 'constraints.virtual-work', pattern: 'pick-picture', prompt: 'Pick every force with zero virtual work.', difficulty: 2,
-  generate: (r) => { const a = r.int(1, 2); return { al: r.pick(TILTS), kinds: r.shuffle([...r.shuffle([...FK_OK]).slice(0, a), ...r.shuffle([...FK_NO]).slice(0, 4 - a)]) }; },
-  scene: ({ al }) => scene2([-5, -2.6, 5, 2.6], ...wireEls(al, 3), arr([0, 0], mulP(u2(al), 1.4), 'given', 'δq'), txt([3.4, 2.1], 'δW = F · δq', 'given', 20)),
-  widget: ({ al, kinds }) => ({ k: 'pick', options: kinds.map((k) => card([-2, -2, 2, 2], ...wireEls(al), arr([0, 0], mulP(u2(al), 0.9), 'given', 'δq', 2), arr([0, 0], fkVec(k, al), 'accent', 'F'))) }),
+  generate: (r) => {
+    const a = r.int(1, 2), al = r.pick(TILTS), flip = r.sign();
+    // a wrong card must be clearly off the normal: gravity only on a clear slope, the horizontal push only on a gentle one
+    const no = FK_NO.filter((k) => !(k === 'grav' && Math.abs(Math.sin(al * D)) < 0.5) && !(k === 'horiz' && Math.abs(Math.cos(al * D)) < 0.5));
+    return { al, flip, kinds: r.shuffle([...r.shuffle([...FK_OK]).slice(0, a), ...r.shuffle(no).slice(0, 4 - a)]) };
+  },
+  scene: ({ al, flip }) => scene2([-5, -2.6, 5, 2.6], ...wireEls(al, 3), arr([0, 0], mulP(u2(al), 1.4 * flip), 'given', 'δq'), txt([3.4, 2.1], 'δW = F · δq', 'given', 20)),
+  widget: ({ al, flip, kinds }) => ({ k: 'pick', options: kinds.map((k) => card([-2, -2, 2, 2], ...wireEls(al), arr([0, 0], mulP(u2(al), 0.9 * flip), 'given', 'δq', 2), arr([0, 0], fkVec(k, al), 'accent', 'F'))) }),
   truth: ({ kinds }) => kinds.map((k, i) => (FK_OK.includes(k) ? i : -1)).filter((i) => i >= 0),
   reveal: ({ al }) => [seg(mulP(u2(al + 90), -2), mulP(u2(al + 90), 2), 'truth', 3), truthText([3.4, -2.1], 'only ⊥ forces', 18)],
-  hints: ({ al }) => [
-    [ring(mulP(u2(al), 1.4), 0.4)],
+  hints: ({ al, flip }) => [
+    [ring(mulP(u2(al), 1.4 * flip), 0.4)],
     [note([-3.4, 2.1], 'F ⊥ δq ⇒ 0', 16)],
     [seg(mulP(u2(al + 90), -2.2), mulP(u2(al + 90), 2.2), 'hint', 2, true)],
     [note([-3.4, -2.1], 'wire force ⊥ wire', 16)],
@@ -1972,31 +1978,36 @@ P.push(defineProbe<{ al: number; kinds: Fk[] }, number[]>({
 }));
 
 const SLOPES: V2[] = [[2, 1], [1, 1], [3, 1], [1, 2], [3, 2]];
-P.push(defineProbe<{ dq: V2; s: number; w: number }, number>({
+/** gravity-uphill: δq goes up the slope (up = 1) or down it (up = −1); B is the bead, d the drawn δq. */
+type GU = { dq: V2; s: number; up: number; w: number };
+const guB = ({ s, up }: GU): V2 => [-s * up * 1.2, 4.8];
+const guD = ({ dq, s, up }: GU): V2 => [up * s * dq[0], up * dq[1]];
+const guW = (i: GU) => -i.w * guD(i)[1];
+P.push(defineProbe<GU, number>({
   id: 'constraints.virtual-work/gravity-uphill', concept: 'constraints.virtual-work', pattern: 'place-point', prompt: 'Place gravity’s virtual work on the line.', difficulty: 2,
-  generate: (r) => ({ dq: r.pick(SLOPES), s: r.sign(), w: r.int(1, 3) }),
-  scene: ({ dq, s, w }) => {
-    const B: V2 = [-s * 1.2, 4.8], d: V2 = [s * dq[0], dq[1]], u = unitP(d);
+  generate: (r) => ({ dq: r.pick(SLOPES), s: r.sign(), up: r.sign(), w: r.int(1, 3) }),
+  scene: (i) => {
+    const B = guB(i), d = guD(i), u = unitP(d), ext = Math.min(4.2, 3.3 / Math.abs(u[1]));
     return scene2([-10.8, -2.2, 10.8, 8.4], { k: 'numberline', from: -10, to: 10, step: 1, role: 'fixed' },
-      ...miniGrid(-5, 1.6, 5, 8.0), seg(addP(B, mulP(u, -3.5)), addP(B, mulP(u, 4.2)), 'given', 3), circ(B, 0.2, 'given', true),
-      arr(B, addP(B, d), 'given', 'δq'), arr(B, addP(B, [0, -w]), 'accent', `mg = ${w}`),
-      txt([7.6, 6.8], 'gravity’s δW', 'given', 18), txt([7.6, 6.0], 'uphill δq', 'given', 16));
+      ...miniGrid(-5, 1.6, 5, 8.0), seg(addP(B, mulP(u, -ext)), addP(B, mulP(u, ext)), 'given', 3), circ(B, 0.2, 'given', true),
+      arr(B, addP(B, d), 'given', 'δq'), arr(B, addP(B, [0, -i.w]), 'accent', `mg = ${i.w}`),
+      txt([7.6, 6.8], 'gravity’s δW', 'given', 18), txt([7.6, 6.0], i.up > 0 ? 'uphill δq' : 'downhill δq', 'given', 16));
   },
   widget: () => ({ k: 'value', min: -10, max: 10, step: 1, start: 0, display: 'numberline' }),
-  truth: ({ dq, w }) => -w * dq[1],
-  reveal: ({ dq, w }) => [truthPoint([-w * dq[1], 0], n(-w * dq[1])), truthText([7.6, 4.6], `(−${w})(${dq[1]}) = ${n(-w * dq[1])}`, 17)],
-  hints: ({ dq, s, w }) => {
-    const B: V2 = [-s * 1.2, 4.8];
+  truth: (i) => guW(i),
+  reveal: (i) => [truthPoint([guW(i), 0], n(guW(i))), truthText([7.6, 4.6], `(−${i.w})(${n(guD(i)[1])}) = ${n(guW(i))}`, 17)],
+  hints: (i) => {
+    const B = guB(i), d = guD(i), W = guW(i);
     return [
-      [ring(addP(B, [s * dq[0], dq[1]]), 0.4)],
-      [nudge([0, 1.1], [-3, 1.1], 'uphill: negative')],
-      [bracket(-w * dq[1] - 2, Math.min(0, -w * dq[1] + 2))],
-      [note([7.6, 4.6], `(0)(${n(s * dq[0])}) + (−${w})(${dq[1]})`, 15)],
+      [ring(addP(B, d), 0.4)],
+      [i.up > 0 ? nudge([0, 1.1], [-3, 1.1], 'uphill: negative') : nudge([0, 1.1], [3, 1.1], 'downhill: positive')],
+      [W < 0 ? bracket(W - 2, Math.min(0, W + 2)) : bracket(Math.max(0, W - 2), W + 2)],
+      [note([7.6, 4.6], `(0)(${n(d[0])}) + (−${i.w})(${n(d[1])})`, 15)],
     ];
   },
   misconceptions: [
-    { test: (p, { dq, w }) => p === w * dq[1], hint: () => [note([-7.6, 6.8], 'gravity resists going up')] },
-    { test: (p, { dq, w }) => dq[0] !== dq[1] && p === -w * dq[0], hint: () => [note([-7.6, 6.8], 'only the rise counts')] },
+    { test: (p, i) => p === -guW(i), hint: (i) => [note([-7.6, 6.8], i.up > 0 ? 'gravity resists going up' : 'gravity helps going down')] },
+    { test: (p, i) => i.dq[0] !== i.dq[1] && p === -i.w * guD(i)[0], hint: () => [note([-7.6, 6.8], 'only the rise counts')] },
   ],
 }));
 
@@ -2114,7 +2125,8 @@ P.push(defineProbe<{ cols: V2[]; pair: number }, number>({
     for (let t = 0; t < 60; t++) {
       pair = r.int(0, 2);
       const v: V2 = [r.int(-1, 1), r.int(-1, 1)], k = r.pick([2, -1, -2]), w: V2 = [r.int(-2, 2), r.int(-2, 2)];
-      if (lenP(v) === 0 || Math.abs(v[0] * w[1] - v[1] * w[0]) < 1) continue;
+      // the odd column must sit clearly off the parallel pair's line (at least 35°), so "parallel" is unmistakable
+      if (lenP(v) === 0 || lenP(w) === 0 || Math.abs(v[0] * w[1] - v[1] * w[0]) / (lenP(v) * lenP(w)) < Math.sin(35 * D)) continue;
       const [i, j] = PAIRS[pair]!, o = 3 - i - j;
       cols = [[0, 0], [0, 0], [0, 0]]; cols[i] = v; cols[j] = [v[0] * k, v[1] * k]; cols[o] = w;
       break;
@@ -2128,7 +2140,12 @@ P.push(defineProbe<{ cols: V2[]; pair: number }, number>({
     ...cols.map((c, k) => arr(SPL_C, addP(SPL_C, c), 'accent', `col ${k + 1}`, 2.5))),
   widget: () => ({ k: 'choice', options: PAIR_LBL.map((s) => textCard(s, 26)) }),
   truth: ({ pair }) => pair,
-  reveal: ({ pair }) => [truthText([-2.6, -2.3], `det = 0 for ${PAIR_LBL[pair]}`, 17)],
+  reveal: ({ cols, pair }) => {
+    const [i, j] = PAIRS[pair]!, u = unitP(cols[i]!);
+    return [seg(addP(SPL_C, mulP(u, -2.3)), addP(SPL_C, mulP(u, 2.3)), 'truth', 2, true),
+      truthArrow(SPL_C, addP(SPL_C, cols[i]!)), truthArrow(SPL_C, addP(SPL_C, cols[j]!)),
+      truthText([2.2, 2.5], 'parallel: det 0', 16), truthText([-2.6, -2.3], `det = 0 for ${PAIR_LBL[pair]}`, 17)];
+  },
   hints: ({ cols, pair }) => {
     const [i, j] = PAIRS[(pair + 1) % 3]!, a = cols[i]!, b = cols[j]!;
     return [
@@ -2589,12 +2606,63 @@ P.push(defineProbe<{ s: number; w: number; th0: number; C: V2 }, V2>({
 }));
 
 // ═════════════ 27. don't substitute constraints into L ═════════════
+/** Top view of the skate at c heading th (degrees) with its velocity arrow v along the blade. */
+const skatePic = (c: V2, th: number, L = 2.4, label = 'v'): El2[] => [blade(c, th, L), arr(addP(c, mulP(u2(th), L / 2 + 0.2)), addP(c, mulP(u2(th), L / 2 + 0.9)), 'given', label, 2.5)];
+type Bend = 'straight' | 'ccw' | 'cw';
+/** The heading angle θ: an arc from the x direction (0) to th, labelled with its value. */
+const headArc = (c: V2, th: number, r: number): El2[] => [arcE(c, r, Math.min(0, th), Math.max(0, th), 'given', `${th}°`)];
+/** A spin about c whose direction follows sgn(tq) (counter-clockwise when tq > 0) and whose sweep grows with |tq|; it starts just off the blade. */
+const fakeCurl = (c: V2, th: number, tq: number, r: number, role: Role, label?: string): El2[] => {
+  const sw = Math.min(150, 40 + 22 * Math.abs(tq)), a0 = th + (tq > 0 ? 20 : -20);
+  return curl(c, r, a0, a0 + Math.sign(tq) * sw, role, label);
+};
+const PR_C: V2 = [-2.6, 0];
+const FL_C: V2 = [-2.2, 0], FL_SC = 0.6;
+const flLc = ({ th, xd, m }: { th: number; xd: number; m: number }) => (0.5 * m * xd * xd) / Math.cos(th * D) ** 2;
+const FT_C: V2 = [0, 0.1];
+const ftT = ({ th, v, m }: { th: number; v: number; m: number }) => m * v * v * Math.tan(th * D);
+/** The L_c model bends the glide the way tan θ points (θ̈ ∝ tan θ); the real skate goes straight. */
+const lpBend = (th: number): Bend => (Math.tan(th * D) > 0 ? 'ccw' : 'cw');
+const LP_LEN = 2.6;
+/**
+ * A glide path from the origin at heading th: 'straight', or the L_c model (m/I = ½, speed 1, θ̇ = 0 at the start; the x
+ * momentum ẋ sec²θ = p is conserved, θ̈ = ½p² sin θ cos θ) integrated by RK4 until the heading has turned 45°, then scaled
+ * to arc length LP_LEN. The other bend is that path mirrored in the heading line.
+ */
+const lpPath = (th: number, k: Bend): V2[] => {
+  const u = u2(th);
+  if (k === 'straight') return Array.from({ length: 21 }, (_, i) => clP(mulP(u, (LP_LEN * i) / 20)));
+  const p = 1 / Math.cos(th * D), f = (s: number[]) => { const c = Math.cos(s[2]!), sn = Math.sin(s[2]!); return [p * c * c, p * sn * c, s[3]!, 0.5 * p * p * sn * c]; };
+  let s = [0, 0, th * D, 0], L = 0;
+  const pts: V2[] = [[0, 0]], dt = 0.02;
+  for (let i = 0; i < 1500 && Math.abs(s[2]! - th * D) < 45 * D; i++) {
+    const k1 = f(s), k2 = f(s.map((a, j) => a + (dt / 2) * k1[j]!)), k3 = f(s.map((a, j) => a + (dt / 2) * k2[j]!)), k4 = f(s.map((a, j) => a + dt * k3[j]!));
+    const nx = s.map((a, j) => a + (dt / 6) * (k1[j]! + 2 * k2[j]! + 2 * k3[j]! + k4[j]!));
+    L += Math.hypot(nx[0]! - s[0]!, nx[1]! - s[1]!); s = nx;
+    if (i % 4 === 3) pts.push([s[0]!, s[1]!]);
+  }
+  pts.push([s[0]!, s[1]!]);
+  const scaled = pts.map((q) => mulP(q, LP_LEN / (L || 1)));
+  return (k === lpBend(th) ? scaled : scaled.map((q) => subP(mulP(u, 2 * dotP(q, u)), q))).map(clP);
+};
+/** One card's path with an arrowhead at its end. */
+const lpEls = (th: number, k: Bend, role: Role): El2[] => {
+  const ps = lpPath(th, k), e = ps[ps.length - 1]!, d = subP(e, ps[ps.length - 3]!);
+  return [poly(ps, role, false, 3), arr(subP(e, mulP(unitP(d), 0.35)), e, role, undefined, 3)];
+};
+/** A square view holding all three paths. */
+const lpView = (th: number): [number, number, number, number] => {
+  const all = (['straight', 'ccw', 'cw'] as Bend[]).flatMap((k) => lpPath(th, k));
+  const xs = all.map((q) => q[0]), ys = all.map((q) => q[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, h = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 0.7;
+  return [cl(cx - h), cl(cy - h), cl(cx + h), cl(cy + h)];
+};
 const SAFE_TILES = ['L, no constraints', 'project on δq', 'add constraints', 'solve for q(t)'];
 P.push(defineProbe<{ shown: number[] }, number[]>({
   id: 'constraints.substitution-mistake/safe-order', concept: 'constraints.substitution-mistake', pattern: 'order-steps', prompt: 'Put the safe derivation in order.', difficulty: 2,
   generate: (r) => ({ shown: scramble(r, 4) }),
-  scene: () => scene2([-5, -2.4, 5, 2.4], ...ground(-4.6, -1.4, -1.4), circ([-3, -0.4], 1.0, 'given', true), seg([-3, -0.4], [-2.3, 0.3], 'given', 1.5), ...curl([-3, -0.4], 1.3, 150, 40),
-    txt([2.2, 1.2], 'rolling coin', 'given', 18), txt([2.2, 0.2], 'L = T − V', 'given', 20), txt([2.2, -0.8], 'safe order?', 'accent', 18)),
+  scene: () => scene2([-5, -2.4, 5, 2.4], ...skatePic([-3, -0.4], 25, 2.6),
+    txt([2.2, 1.2], 'ice skate', 'given', 18), txt([2.2, 0.2], 'L = T − V', 'given', 20), txt([2.2, -0.8], 'safe order?', 'accent', 18)),
   widget: ({ shown }) => ({ k: 'order', tiles: shown.map((k) => SAFE_TILES[k]!) }),
   truth: ({ shown }) => [0, 1, 2, 3].map((k) => shown.indexOf(k)),
   reveal: () => [truthText([2.2, -1.8], 'L → LdA → constraints', 16)],
@@ -2614,24 +2682,137 @@ const recCard = (k: Rec): Scene2 => card([-2.2, -1.9, 2.2, 1.9], ...REC[k].flatM
   const y = 1.25 - i * 1.25;
   return [poly(rectPts(-1.9, y - 0.36, 1.9, y + 0.36), 'fixed', false, 1.5, true), txt([0, y], s, 'given', 15), ...(i < 2 ? [arr([0, y - 0.38], [0, y - 0.86], 'fixed', undefined, 1.5)] : [])];
 }));
-P.push(defineProbe<{ kinds: Rec[] }, number[]>({
-  id: 'constraints.substitution-mistake/pick-recipes', concept: 'constraints.substitution-mistake', pattern: 'pick-picture', prompt: 'Pick every safe recipe for the coin.', difficulty: 3,
-  generate: (r) => { const a = r.int(1, 2); return { kinds: r.shuffle([...r.shuffle([...REC_OK]).slice(0, a), ...r.shuffle([...REC_NO]).slice(0, 4 - a)]) }; },
-  scene: () => scene2([-5, -2.2, 5, 2.2], txt([0, 0.9], 'rolling coin', 'given', 22), txt([0, -0.3], 'ṡ = −aᵀ(r) ṙ', 'accent', 20), txt([0, -1.3], 'safe recipes?', 'given', 16)),
+P.push(defineProbe<{ th: number; kinds: Rec[] }, number[]>({
+  id: 'constraints.substitution-mistake/pick-recipes', concept: 'constraints.substitution-mistake', pattern: 'pick-picture', prompt: 'Pick every safe recipe for the skate.', difficulty: 3,
+  generate: (r) => { const a = r.int(1, 2); return { th: r.pick([25, 35, -25, -35, 145, 155, -145, -155]), kinds: r.shuffle([...r.shuffle([...REC_OK]).slice(0, a), ...r.shuffle([...REC_NO]).slice(0, 4 - a)]) }; },
+  scene: ({ th }) => scene2([-5, -2.2, 5, 2.2], ...skatePic(PR_C, th, 2.4), txt([2.4, 0.6], 'ice skate', 'given', 22), txt([2.4, -0.3], 'ẏ = ẋ tan θ', 'accent', 20)),
   widget: ({ kinds }) => ({ k: 'pick', options: kinds.map(recCard) }),
   truth: ({ kinds }) => kinds.map((k, i) => (REC_OK.includes(k) ? i : -1)).filter((i) => i >= 0),
-  reveal: () => [truthText([0, -1.9], 'constraints last', 18)],
-  hints: () => [
-    [note([-3.3, 1.7], 'substitution drops terms', 14)],
-    [note([3.3, 1.7], 'Γ must appear', 15)],
-    [note([-3.3, -1.7], 'δq or Aᵀλ', 15)],
-    [note([3.3, -1.7], 'plain Lagrange ignores Γ', 14)],
+  reveal: () => [truthText([2.4, 1.5], 'constraints last', 18)],
+  hints: ({ th }) => [
+    [note([-2.6, 1.85], 'substitution adds terms', 14)],
+    // the torque L_c invents, m v² tan θ (m = v = 1 here): it spins the blade the way tan θ points
+    fakeCurl(PR_C, th, Math.tan(th * D), 0.95, 'hint', 'fake spin'),
+    [arr(PR_C, addP(PR_C, mulP(u2(th + 90), 1.1)), 'hint', 'Aᵀλ', 2.5)],
+    [note([2.4, -1.2], 'plain Lagrange ignores Γ', 14)],
   ],
   misconceptions: [
-    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'subst' || kinds[i] === 'lcsim'), hint: () => [note([0, 1.9], 'L_c drops real terms')] },
-    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'plain'), hint: () => [note([0, 1.9], 'plain Lagrange ignores Γ')] },
-    { test: (p, { kinds }) => kinds.some((k, i) => REC_OK.includes(k) && !p.includes(i)), hint: () => [note([0, 1.9], 'multipliers are safe too')] },
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'subst' || kinds[i] === 'lcsim'), hint: () => [note([0, -1.9], 'L_c adds fake torque')] },
+    { test: (p, { kinds }) => p.some((i) => kinds[i] === 'plain'), hint: () => [note([0, -1.9], 'plain Lagrange ignores Γ')] },
+    { test: (p, { kinds }) => kinds.some((k, i) => REC_OK.includes(k) && !p.includes(i)), hint: () => [note([0, -1.9], 'multipliers are safe too')] },
   ],
+}));
+
+// The ice skate q = (x, y, θ), L = ½m(ẋ² + ẏ²) + ½Iθ̇², constraint ẏ = ẋ tan θ (free r = (x, θ), dependent s = y).
+// Substituting gives L_c = ½m ẋ² sec²θ + ½Iθ̇², whose θ equation reads Iθ̈ = τ + m ẋ² sec²θ tan θ = τ + m v² tan θ
+// (v = ẋ sec θ the speed along the blade). Lagrange–d'Alembert gives Iθ̈ = τ: the row (sin θ, −cos θ, 0) has no θ part.
+P.push(defineProbe<{ th: number; xd: number; m: number }, number>({
+  id: 'constraints.substitution-mistake/form-lc', concept: 'constraints.substitution-mistake', pattern: 'set-value', prompt: 'Set the value of the substituted Lagrangian.', difficulty: 2,
+  generate: (r) => {
+    let c = { th: 45, xd: 1, m: 1 };
+    for (let t = 0; t < 60; t++) {
+      c = { th: r.pick([45, 60, 120, 135, -45, -60, -120, -135]), xd: r.pick([1, 1.5, 2]), m: r.pick([1, 2]) };
+      if (flLc(c) <= 9) break;
+    }
+    return c;
+  },
+  scene: (i) => {
+    const { th, xd, m } = i, sc = FL_SC;
+    return scene2([-5, -3, 5, 3], seg(addP(FL_C, mulP(u2(th), -2.4)), addP(FL_C, mulP(u2(th), 2.4)), 'fixed', 1.5, true), blade(FL_C, th, 2.0),
+      ...headArc(FL_C, th, 1.2), arr(FL_C, addP(FL_C, [xd * sc, 0]), 'accent', `ẋ = ${n(xd)}`),
+      txt([2.6, 2.3], 'L = ½m(ẋ² + ẏ²) + ½Iθ̇²', 'given', 15), txt([2.6, 1.5], 'ẏ = ẋ tan θ', 'accent', 17),
+      txt([2.6, 0.7], `m = ${m}`, 'given', 17), txt([2.6, -0.1], 'θ̇ = 0', 'given', 17), txt([2.6, -2.3], 'L_c = ?', 'given', 18));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.25, start: 10, display: 'slider' }),
+  truth: (i) => cl(flLc(i)),
+  reveal: (i) => {
+    const { th, xd, m } = i, sc = FL_SC, yd = xd * Math.tan(th * D), tip = addP(FL_C, [xd * sc, 0]);
+    return [truthArrow(tip, addP(tip, [0, yd * sc]), `ẏ = ${n(cl(yd))}`), truthArrow(FL_C, addP(FL_C, [xd * sc, yd * sc]), 'v'),
+      truthText([2.6, -1.0], `ẏ² = ${n(cl(yd * yd))}`, 17), truthText([2.6, -1.7], `½·${m}·${n(cl(xd * xd + yd * yd))} = ${n(cl(flLc(i)))}`, 17)];
+  },
+  hints: (i) => {
+    const { th, xd } = i, sc = FL_SC, yd = xd * Math.tan(th * D), tip = addP(FL_C, [xd * sc, 0]);
+    return [
+      [box([2.6, 2.3], 4.2, 0.6)],
+      [arr(tip, addP(tip, [0, Math.sign(yd) * 0.8]), 'hint', 'ẏ ≠ 0', 2.5)],
+      [note([-2.6, -2.5], `tan θ = ${n(cl(Math.tan(th * D)))}`, 16)],
+      [note([-2.6, 2.5], `ẋ² + ẏ² = ${n(cl(xd * xd + yd * yd))}`, 16)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { xd, m }) => Math.abs(p - 0.5 * m * xd * xd) < 0.13, hint: () => [note([0, -2.6], 'ẏ is not zero')] },
+    { test: (p, i) => Math.abs(p - 2 * flLc(i)) < 0.13, hint: () => [note([0, -2.6], 'keep the ½')] },
+    { test: (p, { th, xd, m }) => Math.abs(Math.abs(Math.tan(th * D)) - 1) > 1e-6 && Math.abs(p - 0.5 * m * xd * xd * (1 + Math.abs(Math.tan(th * D)))) < 0.13, hint: () => [note([0, -2.6], 'square ẏ = ẋ tan θ')] },
+  ],
+}));
+
+P.push(defineProbe<{ th: number; v: number; m: number }, number>({
+  id: 'constraints.substitution-mistake/skate-fake-torque', concept: 'constraints.substitution-mistake', pattern: 'set-value', prompt: 'Set the torque substitution wrongly adds.', difficulty: 3,
+  generate: (r) => {
+    let c = { th: 45, v: 1, m: 1 };
+    for (let t = 0; t < 60; t++) {
+      c = { th: r.pick([30, 45, 60, 120, 135, 150, -30, -45, -60, -120, -135, -150]), v: r.pick([1, 2]), m: r.pick([1, 2]) };
+      if (Math.abs(ftT(c)) <= 7.5) break;
+    }
+    return c;
+  },
+  scene: ({ th, v, m }) => scene2([-4.6, -3, 4.6, 3], seg(addP(FT_C, [-2.2, 0]), addP(FT_C, [2.2, 0]), 'fixed', 1.2, true), ...skatePic(FT_C, th, 2.4, `v = ${v}`),
+    ...headArc(FT_C, th, 0.7), txt([-3.3, 2.5], `m = ${m}`, 'given', 18), txt([3.3, 2.5], 'ẏ = ẋ tan θ', 'accent', 17),
+    txt([0, -2.6], 'L_c → Iθ̈ = τ + ?', 'given', 17)),
+  widget: () => ({ k: 'value', min: -8, max: 8, step: 0.1, start: -8, display: 'slider' }),
+  tolerance: 0.12,
+  truth: (i) => cl(ftT(i)),
+  live: ({ th }, p) => (Math.abs(p) < 0.05 ? [] : fakeCurl(FT_C, th, p, 1.5, 'pred')),
+  reveal: (i) => [...fakeCurl(FT_C, i.th, ftT(i), 1.5, 'truth', n(cl(ftT(i)))), truthText([-3.1, -1.6], 'true torque: 0', 16),
+    truthText([3.1, -1.6], `${i.m} · ${i.v * i.v} · (${n(cl(Math.tan(i.th * D)))})`, 16)],
+  hints: (i) => [
+    [ring(FT_C, 0.6)],
+    [note([-3.1, -1.6], 'L_c = ½m ẋ² sec²θ', 15)],
+    [note([3.1, -1.6], '∂L_c/∂θ = m v² tan θ', 15)],
+    [note([3.3, 1.8], `tan θ = ${n(cl(Math.tan(i.th * D)))}`, 15), note([-3.3, 1.8], `m v² = ${i.m * i.v * i.v}`, 15)],
+  ],
+  misconceptions: [
+    { test: (p) => Math.abs(p) < 0.15, hint: () => [note([0, 2.0], 'L_c keeps a fake term')] },
+    { test: (p, i) => Math.abs(p + ftT(i)) < 0.15, hint: () => [note([0, 2.0], 'sign follows tan θ')] },
+    { test: (p, i) => Math.abs(Math.abs(Math.tan(i.th * D)) - 1) > 1e-6 && Math.abs(Math.abs(p) - i.m * i.v * i.v) < 0.15, hint: () => [note([0, 2.0], 'times tan θ')] },
+    { test: (p, i) => Math.abs(p - ftT(i) * Math.cos(i.th * D) ** 2) < 0.15, hint: () => [note([0, 2.0], 'ẋ sec θ = v')] },
+  ],
+}));
+
+P.push(defineProbe<{ th: number; lc: boolean; options: Bend[]; answer: number }, number>({
+  id: 'constraints.substitution-mistake/lc-path', concept: 'constraints.substitution-mistake', pattern: 'pick-picture', prompt: 'Which path does the skate glide?', difficulty: 3,
+  generate: (r) => {
+    const th = r.pick([20, 30, 40, -20, -30, -40, 140, 150, 160, -140, -150, -160]), lc = r() < 0.5, b = lpBend(th);
+    const all: Bend[] = ['straight', 'ccw', 'cw'], ans: Bend = lc ? b : 'straight';
+    return { th, lc, ...shuffled(r, ans, all.filter((k) => k !== ans)) };
+  },
+  promptFor: ({ lc }) => (lc ? 'Which path does the substituted model give?' : 'Which path does the real skate glide?'),
+  scene: ({ th, lc }) => {
+    const side = Math.cos(th * D) > 0 ? -3.0 : 3.0;
+    return scene2([-5, -3.2, 5, 3.2], seg([-2.2, 0], [2.2, 0], 'fixed', 1.2, true), ...skatePic([0, 0], th, 1.2, 'v'), ...headArc([0, 0], th, 0.5),
+      txt([side, 2.3], 'θ̇ = 0 now', 'given', 16), txt([side, 1.5], 'no push', 'given', 16), txt([side, -1.5], 'ẏ = ẋ tan θ', 'accent', 17),
+      txt([side, -2.3], lc ? 'model: L_c' : 'real skate', 'accent', 18));
+  },
+  widget: ({ th, options }) => ({ k: 'choice', tall: true, options: options.map((k) => card(lpView(th), blade([0, 0], th, 0.9, 'fixed'), ...lpEls(th, k, 'accent'))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ th, lc }) => {
+    const b = lpBend(th), ans: Bend = lc ? b : 'straight', other: Bend = lc ? 'straight' : b;
+    const pa = lpPath(th, ans), po = lpPath(th, other);
+    const out = (q: V2) => addP(q, mulP(unitP(q), 0.55));
+    return [poly(po, 'fixed', false, 2, false, true), txt(out(po[po.length - 1]!), lc ? 'true glide' : 'spurious turn', 'fixed', 14),
+      poly(pa, 'truth', false, 3), truthText(out(pa[pa.length - 1]!), lc ? 'L_c model' : 'true glide', 16)];
+  },
+  hints: ({ th, lc }) => [
+    [ring([0, 0], 0.6)],
+    [note([0, 2.8], lc ? 'L_c adds torque' : 'ice pushes sideways', 15)],
+    lc ? [arcE([0, 0], 0.6, Math.min(0, th), Math.max(0, th), 'hint'), note([0, -2.8], 'Iθ̈ = m v² tan θ', 15)]
+      : [arr([0, 0], mulP(u2(th + 90), 1.2), 'hint', 'Aᵀλ', 2.5), rightMark([0, 0], u2(th), u2(th + 90), 0.25)],
+    lc ? fakeCurl([0, 0], th, Math.tan(th * D), 1.1, 'hint', 'fake spin') : [note([0, -2.8], 'no torque: Iθ̈ = 0', 15)],
+  ],
+  misconceptions: [{ test: (p, { answer }) => p !== answer, hint: ({ th, lc, options }, p) => {
+    const k = options[p as number]!;
+    return [note([0, 2.2], lc ? (k === 'straight' ? 'L_c keeps a fake term' : 'sign follows tan θ') : (k === lpBend(th) ? 'that is the L_c model' : 'nothing turns the blade'), 16)];
+  } }],
 }));
 
 // ═════════════ 28. the spurious terms of substitution ═════════════
@@ -2672,6 +2853,9 @@ P.push(defineProbe<{ p: number; q: number; s: number; t: number }, number>({
   ],
 }));
 
+// The error axis has a fixed scale (ticks every 2 from −6 to 6, drawn at EVP_SC scene units per error unit), so the
+// height of the line at ∂L/∂ṡ = ±2 must be worked out from curl·ṙ₂, not read off a tick placed at the answer.
+const EVP_SC = 2.5 / 6.5;
 P.push(defineProbe<{ c: number; rd: number }, number[]>({
   id: 'constraints.spurious-terms/error-vs-p', concept: 'constraints.spurious-terms', pattern: 'sketch-curve', prompt: 'Sketch the error as ∂L/∂ṡ slides.', difficulty: 3,
   generate: (r) => {
@@ -2679,27 +2863,74 @@ P.push(defineProbe<{ c: number; rd: number }, number[]>({
     for (let t = 0; t < 40; t++) { c = r.pick([-3, -2, -1, 1, 2, 3]); rd = r.pick([-1, 1, 2]); if (Math.abs(c * rd) <= 3) break; }
     return { c, rd };
   },
-  scene: ({ c, rd }) => {
-    const k = c * rd, sc = 2.5 / (2 * Math.abs(k) + 1);
-    return scene2([-6, -3.2, 6, 3.4],
-      arr([-2.2, 0], [2.5, 0], 'fixed', undefined, 1.5), arr([0, -2.7], [0, 2.9], 'fixed', undefined, 1.5),
-      ...[-2, -1, 1, 2].flatMap((x) => [seg([x, -0.07], [x, 0.07], 'fixed', 1.5), txt([x, -0.35], String(x), 'fixed', 13)]),
-      ...[-2, 2].flatMap((y) => [seg([-0.07, y * sc * Math.abs(k)], [0.07, y * sc * Math.abs(k)], 'fixed', 1.5), txt([-0.45, y * sc * Math.abs(k)], n(y * Math.abs(k)), 'fixed', 13)]),
-      txt([2.9, -0.4], '∂L/∂ṡ', 'given', 15), txt([0.7, 3.1], 'error', 'given', 15),
-      txt([-4.3, 2.4], `curl = ${n(c)}`, 'accent', 17), txt([-4.3, 1.7], `ṙ₂ = ${n(rd)}`, 'accent', 17), txt([4.3, 2.4], 'error =', 'given', 15), txt([4.3, 1.8], '(∂L/∂ṡ)·curl·ṙ₂', 'given', 14));
-  },
+  scene: ({ c, rd }) => scene2([-6, -3.2, 6, 3.4],
+    ...[-6, -4, -2, 2, 4, 6].map((y) => seg([-2, y * EVP_SC], [2, y * EVP_SC], 'fixed', 0.7)),
+    arr([-2.2, 0], [2.5, 0], 'fixed', undefined, 1.5), arr([0, -2.7], [0, 2.9], 'fixed', undefined, 1.5),
+    ...[-2, -1, 1, 2].flatMap((x) => [seg([x, -0.07], [x, 0.07], 'fixed', 1.5), txt([x, -0.35], String(x), 'fixed', 13)]),
+    ...[-6, -4, -2, 2, 4, 6].flatMap((y) => [seg([-0.07, y * EVP_SC], [0.07, y * EVP_SC], 'fixed', 1.5), txt([-0.45, y * EVP_SC], n(y), 'fixed', 13)]),
+    txt([2.9, -0.4], '∂L/∂ṡ', 'given', 15), txt([0.7, 3.1], 'error', 'given', 15),
+    txt([-4.3, 2.4], `curl = ${n(c)}`, 'accent', 17), txt([-4.3, 1.7], `ṙ₂ = ${n(rd)}`, 'accent', 17), txt([4.3, 2.4], 'error =', 'given', 15), txt([4.3, 1.8], '(∂L/∂ṡ)·curl·ṙ₂', 'given', 14)),
   widget: () => ({ k: 'sketch', from: -2, to: 2, samples: 25, yMin: -2.5, yMax: 2.5 }),
-  truth: ({ c, rd }) => { const k = c * rd, sc = 2.5 / (2 * Math.abs(k) + 1); return Array.from({ length: 25 }, (_, i) => cl(sc * k * (-2 + (4 * i) / 24))); },
-  reveal: ({ c, rd }) => { const k = c * rd, sc = 2.5 / (2 * Math.abs(k) + 1); return [seg([-2, -2 * sc * k], [2, 2 * sc * k], 'truth', 3), truthText([4.3, -1.6], `slope ${n(k)}`, 17)]; },
-  hints: ({ c, rd }) => { const k = c * rd, sc = 2.5 / (2 * Math.abs(k) + 1); return [
+  // RMS 0.6 error units: a hand-drawn correct line passes, a slope off by one (RMS ≈ 1.15) does not
+  tolerance: 0.6 * EVP_SC,
+  truth: ({ c, rd }) => Array.from({ length: 25 }, (_, i) => cl(EVP_SC * c * rd * (-2 + (4 * i) / 24))),
+  reveal: ({ c, rd }) => { const k = c * rd; return [seg([-2, -2 * EVP_SC * k], [2, 2 * EVP_SC * k], 'truth', 3), truthText([4.3, -1.6], `slope ${n(k)}`, 17)]; },
+  hints: ({ c, rd }) => { const k = c * rd; return [
     [ring([0, 0], 0.35)],
     [note([4.3, 0.9], 'error ∝ ∂L/∂ṡ', 15)],
     [mark([0, 0], 'zero at 0')],
-    [mark([1, sc * k], `(1, ${n(k)})`)],
+    [mark([1, EVP_SC * k], `(1, ${n(k)})`)],
   ]; },
   misconceptions: [
-    { test: (v, { c, rd }) => (v[24]! - v[0]!) * c * rd < -0.5, hint: () => [note([-4.3, -1.6], 'check the sign of curl·ṙ₂')] },
+    { test: (v, { c, rd }) => (v[24]! - v[0]!) * c * rd < -0.5 * EVP_SC, hint: () => [note([-4.3, -1.6], 'check the sign of curl·ṙ₂')] },
     { test: (v) => Math.max(...v) - Math.min(...v) < 0.4, hint: () => [note([-4.3, -1.6], 'it scales with ∂L/∂ṡ')] },
+    { test: (v, { c, rd }) => { const s = (v[24]! - v[0]!) / (4 * EVP_SC); return Math.abs(c * rd) > 1 && Math.abs(Math.abs(s) - Math.abs(c)) < 0.4 && Math.abs(c) !== Math.abs(c * rd); }, hint: () => [note([-4.3, -1.6], 'times ṙ₂ too')] },
+  ],
+}));
+
+// The upright rolling disk, q = (x, y, θ, φ), ẋ = ρ cos θ φ̇, ẏ = ρ sin θ φ̇, so a_x = (0, −ρ cos θ), a_y = (0, −ρ sin θ) over
+// r = (θ, φ). In the θ equation the x part of the spurious term is mẋ·(∂a_θ/∂φ − ∂a_φ/∂θ)·φ̇ = mẋ(−ρ sin θ)φ̇ = −mρ² sin θ cos θ φ̇²,
+// the y part mẏ(ρ cos θ)φ̇ = +mρ² sin θ cos θ φ̇²: they cancel, so for this disk L_c happens to give the right equations.
+type DC = { th: number; pd: number; ask: 'x' | 'y' | 'tot' };
+const DC_C: V2 = [-2.4, 3.6], DC_SC = 1.0;
+const dcParts = ({ th, pd }: DC): V2 => { const k = Math.sin(th * D) * Math.cos(th * D) * pd * pd; return [cl(-k), cl(k)]; };
+const dcTruth = (i: DC) => { const [xp, yp] = dcParts(i); return i.ask === 'x' ? xp : i.ask === 'y' ? yp : cl(xp + yp); };
+P.push(defineProbe<DC, number>({
+  id: 'constraints.spurious-terms/disk-cancels', concept: 'constraints.spurious-terms', pattern: 'place-point', prompt: 'Place the fake torque substitution adds.', difficulty: 3,
+  generate: (r) => ({ th: r.pick([30, 45, 60, 120, 135, 150]), pd: r.pick([1, 2]), ask: r.pick(['x', 'y', 'tot'] as DC['ask'][]) }),
+  promptFor: ({ ask }) => (ask === 'tot' ? 'Place the total fake torque on θ.' : `Place the fake torque from ${ask} alone.`),
+  scene: ({ th, pd, ask }) => {
+    const c = Math.cos(th * D) * pd * DC_SC, sn = Math.sin(th * D) * pd * DC_SC;
+    return scene2([-5.5, -1.4, 5.5, 6.6], { k: 'numberline', from: -4, to: 4, step: 1, role: 'fixed' },
+      ...diskTop(DC_C, th, 1.0), seg(addP(DC_C, [-1.6, 0]), addP(DC_C, [1.6, 0]), 'fixed', 1.2, true), arcE(DC_C, 0.55, 0, th, 'given', `${th}°`),
+      arr(DC_C, addP(DC_C, [c, 0]), 'accent', 'ẋ', 2.5), arr(DC_C, addP(DC_C, [0, sn]), 'accent', 'ẏ', 2.5),
+      txt([2.6, 5.8], 'ẋ = ρ cos θ φ̇', 'accent', 17), txt([2.6, 5.1], 'ẏ = ρ sin θ φ̇', 'accent', 17),
+      txt([2.6, 4.3], `φ̇ = ${pd}`, 'given', 17), txt([2.6, 3.6], 'm = ρ = 1', 'given', 17),
+      txt([2.6, 2.7], ask === 'tot' ? 'x part + y part' : `${ask} part only`, 'given', 16), txt([2.6, 1.9], 'L_c: θ equation', 'given', 15));
+  },
+  widget: () => ({ k: 'value', min: -4, max: 4, step: 0.05, start: 3.5, display: 'numberline' }),
+  tolerance: 0.12,
+  truth: (i) => dcTruth(i),
+  reveal: (i) => {
+    const [xp, yp] = dcParts(i);
+    return [truthArrow([0, 0.55], [xp, 0.55], 'x part'), truthArrow([xp, 1.05], [cl(xp + yp), 1.05], 'y part'), truthPoint([dcTruth(i), 0], n(dcTruth(i))),
+      truthText([-3.6, 1.3], 'they cancel', 16), truthText([-3.6, 0.7], 'disk: L_c works', 15)];
+  },
+  hints: (i) => {
+    const { th, pd, ask } = i, xp = dcParts(i)[0], c = cl(Math.cos(th * D)), sn = cl(Math.sin(th * D));
+    const factors = [note([-4.2, 6.1], `x: ${n(cl(c * pd))} · (${n(-sn)}) · ${pd}`, 14), note([-4.2, 5.5], `y: ${n(cl(sn * pd))} · ${n(c)} · ${pd}`, 14)];
+    return [
+      [ring(DC_C, 1.2)],
+      // each dependent coordinate s adds (∂L/∂ṡ)·curl·φ̇ with ∂L/∂ṡ = mṡ
+      [note([-2.4, 1.6], 'part = mṡ · curl · φ̇', 15)],
+      ask === 'tot' ? factors : [bracket(cl(dcTruth(i) - 0.5), cl(dcTruth(i) + 0.5))],
+      ask === 'tot' ? [arr([0, 0.55], [xp, 0.55], 'hint', 'x part', 2.5), note([3.6, 1.0], 'now add y', 14)] : factors,
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => i.ask !== 'tot' && Math.abs(p + dcTruth(i)) < 0.15, hint: () => [note([0, -1.0], 'mind the curl sign')] },
+    { test: (p, i) => i.ask !== 'tot' && Math.abs(p) < 0.15, hint: () => [note([0, -1.0], 'one part alone ≠ 0')] },
+    { test: (p, i) => i.ask === 'tot' && Math.abs(Math.abs(p) - Math.abs(dcParts(i)[0])) < 0.15, hint: () => [note([0, -1.0], 'the other part cancels it')] },
   ],
 }));
 

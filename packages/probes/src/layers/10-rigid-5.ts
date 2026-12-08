@@ -1136,13 +1136,15 @@ const dualOf = defineProbe<{ mode: 'turn' | 'slide'; order: DwKind[] }, number>(
   misconceptions: [{ test: (p, { mode, order }) => order[p] === (mode === 'turn' ? 'moment' : 'force'), hint: () => [note([0, -1.0], 'turn ↔ force', 15)] }],
 });
 
-const mpZ0 = (h: number) => (h > 0 ? 0.2 : 2.6);
+// The helix shows at most 1.8 of rise so it stays on screen; a sinking one starts high and ends just above the floor.
+const mpS = (h: number) => Math.min(2 * PI, 1.8 / Math.abs(h));
+const mpZ0 = (h: number) => (h > 0 ? 0.2 : 0.2 + Math.abs(h) * mpS(h));
 const pushMoment = defineProbe<{ h: number; M: number }, number>({
   id: 'rigid.twist-wrench-duality/motion-to-push', concept: 'rigid.twist-wrench-duality', pattern: 'set-value', prompt: 'Same screw, as a push: moment along it?', difficulty: 3,
   generate: (r) => ({ h: r.pick([0.25, 0.5, 1, -0.5, -0.25]), M: r.pick([2, 4]) }),
   scene: ({ h, M }) => {
     // The helix rises h per radian (drawn to scale), for as many radians as fit on screen.
-    const z0 = mpZ0(h), R0 = 1.1, S = Math.min(2 * PI, 2.4 / Math.abs(h));
+    const z0 = mpZ0(h), R0 = 1.1, S = mpS(h);
     const pts: V3[] = Array.from({ length: 49 }, (_, k) => { const s = (k / 48) * S; return [R0 * Math.cos(s), R0 * Math.sin(s), z0 + h * s] as V3; });
     const g0 = homog(rotZ(0), [R0, 0, z0]), g1 = homog(rotZ(1), [R0 * Math.cos(1), R0 * Math.sin(1), z0 + h]);
     return scene3([floor(4), AX3([0, 0, 0.8], [0, 0, 1], 'accent', 4.5), { k: 'path3', pts, role: 'fixed' }, F3(g0, 'fixed', undefined, 0.35), F3(g1, 'given', undefined, 0.35),
@@ -1402,7 +1404,7 @@ const pitchRecip = defineProbe<{ h1: number; tilt: boolean; d: number }, number>
       AX3(add3(q2, sc3(w2, 0.8)), w2, 'accent', 4.5), A3(add3(q2, sc3(w2, 1.6)), add3(q2, sc3(w2, 2.3)), 'accent', 'S₂'),
       S3([0, 0, 0], q2, 'fixed', true), T3([d / 2, 0, -0.35], `q₂ = (${d}, 0, 0)`), T3([-0.6 * d, 0, 2.6], `h₁ = ${n(h1)}`), T3([1.6 * d, 0, 2.2], 'h₂ = ?', 'accent'),
       T3([1.6 * d, 0, 1.7], tilt ? 'ω₂ = (0, .71, .71)' : 'ω₂ = (0, 0, 1)', 'accent'), T3([0.6, 0, 0.15], 'x'), T3([0, 0.6, 0.15], 'y')],
-    { distance: 6.5, target: [d / 2, 0, 1], yaw: -1.35, pitch: 0.3 });
+    { distance: 6.8, target: [d / 2, 0, 1], yaw: -0.85, pitch: 0.32 });
   },
   widget: () => ({ k: 'value', min: -2.5, max: 2.5, step: 0.25, start: 0, display: 'slider' }),
   truth: ({ h1, tilt, d }) => {
@@ -1418,11 +1420,11 @@ const pitchRecip = defineProbe<{ h1: number; tilt: boolean; d: number }, number>
       T3([d / 2, 0, -0.9], tilt ? `${n(h1)} ${d > 0 ? '+' : '−'} 1 + h₂ = 0` : `${n(h1)} + h₂ = 0`, 'truth')];
   },
   hints: ({ h1, tilt, d }) => {
-    const q2: V3 = [d, 0, 0];
+    const q2: V3 = [d, 0, 0], w2: V3 = tilt ? [0, Math.SQRT1_2, Math.SQRT1_2] : [0, 0, 1];
     return [
-      [ring3([0, 0, 1.2], 0.3), ring3([d, 0, 1.2], 0.3), note3([d / 2, 0, 2.3], 'need zero power')],
+      [ring3([0, 0, 1.2], 0.3), ring3(add3(q2, sc3(w2, 1.2)), 0.3), note3([d / 2, 0, 2.3], 'need zero power')],
       [nudge3(q2, [d, d, 0], 'swing'), ...(h1 !== 0 ? [nudge3(q2, [d, 0, h1], 'climb h₁')] : [note3([d, 0, -0.4], 'no climb')])],
-      [note3([d / 2, 0, -0.9], tilt ? 'f feels both' : 'swing ⟂ f'), note3([1.6 * d, 0, 0.9], 'moment = h₂ f')],
+      [note3([d / 2, 0, -0.9], tilt ? 'f feels both' : 'swing ⟂ f'), note3([1.6 * d, 0, 2.6], 'moment = h₂ f')],
       [note3([d / 2, 0, -1.4], tilt ? `h₁ ${d > 0 ? '+' : '−'} 1 + h₂` : 'h₁ + h₂'), note3([d / 2, 0, -1.8], 'must be 0')],
     ];
   },
@@ -2428,10 +2430,10 @@ const whichFixed = defineProbe<FwI, number[]>({
     [note3([0, 0, 1.6], 'shift: v gains q×ω')],
   ],
   misconceptions: [
-    { test: (p, { opts }) => p.some((m) => opts[m] === 4), hint: () => [note3([0, 0, -0.4], 'v·v needs origin')] },
-    { test: (p, { opts }) => p.some((m) => opts[m] === 3 || opts[m] === 5), hint: () => [note3([0, 0, -0.4], 'v changes with origin')] },
-    { test: (p, { opts }) => opts.some((j, m) => j === 1 && !p.includes(m)), hint: () => [note3([0, 0, -0.4], 'turning keeps ω₁·ω₂')] },
-    { test: (p, { opts }) => opts.some((j, m) => j === 2 && !p.includes(m)), hint: () => [note3([0, 0, -0.4], 'v₁·ω₁ is pitch-like')] },
+    { test: (p, { opts }) => p.some((m) => opts[m] === 4), hint: () => [note3([0, 0, 2.9], 'v·v needs origin')] },
+    { test: (p, { opts }) => p.some((m) => opts[m] === 3 || opts[m] === 5), hint: () => [note3([0, 0, 2.9], 'v changes with origin')] },
+    { test: (p, { opts }) => opts.some((j, m) => j === 1 && !p.includes(m)), hint: () => [note3([0, 0, 2.9], 'turning keeps ω₁·ω₂')] },
+    { test: (p, { opts }) => opts.some((j, m) => j === 2 && !p.includes(m)), hint: () => [note3([0, 0, 2.9], 'v₁·ω₁ is pitch-like')] },
   ],
 });
 
@@ -2718,17 +2720,17 @@ const tiltSpan = defineProbe<{ mode: TiMode; order: number[] }, number>({
   scene: ({ mode }, t) => {
     const h3 = tiltHinge(mode, t);
     return scene3([floor(5), { k: 'plane3', point: [0, 0, 1.3], normal: [0, 1, 0], size: 4.6, role: 'fixed', opacity: 0.1 }, ...hgEls([CP_HS[0]!, CP_HS[1]!]),
-      S3([1.5, 0, -0.2], [1.5, 0, 2.6], 'fixed', true), ...hgEls([h3]).map((e) => (e.k === 'text3' ? { ...e, text: '3' } : e)), T3([-2.2, 0, 3], TI_CAP[mode], 'given')],
-    { distance: 8.4, target: [0.3, 0, 1.1], yaw: -0.6, pitch: 0.4 });
+      S3([1.5, 0, -0.2], [1.5, 0, 2.6], 'fixed', true), ...hgEls([h3]).map((e) => (e.k === 'text3' ? { ...e, text: '3' } : e)), T3([-3.3, 0, 1.8], TI_CAP[mode], 'given')],
+    { distance: 9.2, target: [0.3, 0, 1.4], yaw: -0.6, pitch: 0.4 });
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map((j) => card([-3, -1.4, 3, 1.4], T([0, 0], TI_OPTS[j]!, 26))) }),
   truth: ({ mode, order }) => order.indexOf(spanOf([CP_HS[0]!, CP_HS[1]!, tiltHinge(mode, 1)]) === 3 ? 0 : 1),
   reveal: ({ mode }) => [T3([0, 0, -0.5], `span ${spanOf([CP_HS[0]!, CP_HS[1]!, tiltHinge(mode, 1)])}`, 'truth')],
   hints: ({ mode }) => [
     [ring3(tiltHinge(mode, 1).q, 0.3)],
-    [note3([0, 0, 3.2], 'coplanar? still parallel?')],
+    [note3([3.0, 0, 2.4], 'coplanar? still parallel?')],
     [note3([0, 0, -0.5], 'span: 2 or 3')],
-    [note3([0, 0, 2.8], 'both kept: 2')],
+    [note3([3.0, 0, 2.0], 'both kept: 2')],
   ],
   misconceptions: [{ test: (p, { order }) => order[p] === 2, hint: () => [note3([0, 0, -0.9], 'never below two')] }],
 });
@@ -3001,10 +3003,12 @@ type HwcMode = 'slideS' | 'turnS' | 'turnB' | 'moveB';
 const HWC_OPTS = ['nothing changes', 'only τ changes', 'only f changes', 'both change'];
 const HWC_TRUTH: Record<HwcMode, number> = { slideS: 0, turnB: 0, moveB: 1, turnS: 2 };
 const HWC_F: V2 = [-0.5, 1.4];
+/** Where B's origin moves (in B's own axes: back and down), so the lever to the push visibly turns. */
+const mvB = (tb: number) => rot2v([-0.7, -1.0], tb * DEG);
 const hwcPoses = (mode: HwcMode, tb: number, t: number) => {
   const p: V2 = [0.6, -0.2], s0: V2 = [-3.4, -2.2];
   const sPose = mode === 'slideS' ? { x: s0[0] + 2 * t, y: s0[1] + 0.6 * t, t: 0 } : mode === 'turnS' ? { x: s0[0], y: s0[1], t: 60 * DEG * t } : { x: s0[0], y: s0[1], t: 0 };
-  const bPose = mode === 'turnB' ? { x: p[0], y: p[1], t: (tb + 90 * t) * DEG } : mode === 'moveB' ? { x: p[0] - 1.3 * t * Math.cos(tb * DEG), y: p[1] - 1.3 * t * Math.sin(tb * DEG), t: tb * DEG } : { x: p[0], y: p[1], t: tb * DEG };
+  const bPose = mode === 'turnB' ? { x: p[0], y: p[1], t: (tb + 90 * t) * DEG } : mode === 'moveB' ? { x: p[0] + t * mvB(tb)[0], y: p[1] + t * mvB(tb)[1], t: tb * DEG } : { x: p[0], y: p[1], t: tb * DEG };
   return { p, s0, sPose, bPose, a: add2(p, rot2v([1.4, 0.2], tb * DEG)) };
 };
 const wrenchWhich = defineProbe<{ mode: HwcMode; tb: number; order: number[] }, number>({
@@ -3017,7 +3021,7 @@ const wrenchWhich = defineProbe<{ mode: HwcMode; tb: number; order: number[] }, 
       { k: 'body', pose: { t: tb * DEG, x: p[0], y: p[1] }, shape: BODY_SH, role: 'fixed' },
       ...(mode === 'slideS' || mode === 'turnS' ? [frame(s0[0], s0[1], 0, 'fixed', undefined, 0.8)] : [frame(p[0], p[1], tb * DEG, 'fixed', undefined, 0.7)]),
       frame(sPose.x, sPose.y, sPose.t, 'given', 'S', 0.9), frame(bPose.x, bPose.y, bPose.t, 'given', 'B', 0.7),
-      force(a, HWC_F, 'accent', 'push f'), { k: 'point', at: a, role: 'given' },
+      force(sub2(a, HWC_F), HWC_F, 'accent', 'push f'), { k: 'point', at: a, role: 'given' },
       T([0, 2.8], HFD_CAP[mode], 20), T([-2.6, 2.1], 'Fʰ = (f, τ)', 15));
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map((j) => card([-3, -1.4, 3, 1.4], T([0, 0], HWC_OPTS[j]!, 26))) }),
@@ -3025,7 +3029,7 @@ const wrenchWhich = defineProbe<{ mode: HwcMode; tb: number; order: number[] }, 
   reveal: ({ mode, tb }) => {
     const { p, bPose, a } = hwcPoses(mode, tb, 1), b1: V2 = [bPose.x, bPose.y];
     return [truthText([0, -2.8], mode === 'slideS' ? 'S’s place: ignored' : mode === 'turnB' ? 'B’s axes: ignored' : mode === 'turnS' ? 'f turns, τ ∥ ẑ' : 'new lever, new τ', 18),
-      ...(mode === 'moveB' ? [A(p, a, 'truth', undefined, 2), A(b1, a, 'truth', 'lever', 2)] : [])];
+      ...(mode === 'moveB' ? [A(p, a, 'truth', undefined, 2), A(b1, a, 'truth', undefined, 2), T(add2(mul2(add2(b1, a), 0.5), [0.3, -0.45]), 'new lever', 14, 'truth')] : [])];
   },
   hints: ({ mode, tb }) => {
     const { p, s0, bPose, a } = hwcPoses(mode, tb, 1);
@@ -3033,13 +3037,14 @@ const wrenchWhich = defineProbe<{ mode: HwcMode; tb: number; order: number[] }, 
       [mode === 'slideS' || mode === 'turnS' ? ring(s0, 0.7) : ring(p, 0.7)],
       [note([0, -2.2], 'τ about B’s origin')],
       [note([0, -2.8], 'axes: those of S')],
-      mode === 'moveB' ? [seg([bPose.x, bPose.y], a, 'hint', true, 2, 'lever'), seg(p, a, 'hint', true, 1.5)]
+      mode === 'moveB' ? [seg([bPose.x, bPose.y], a, 'hint', true, 2), seg(p, a, 'hint', true, 1.5), note(add2(mul2(add2([bPose.x, bPose.y], a), 0.5), [0.3, -0.45]), 'lever', 14)]
         : mode === 'turnS' ? [note([2.6, 2.1], 'τ ∥ ẑ: turn-proof', 14)]
           : [note([2.6, 2.1], mode === 'slideS' ? 'S’s place: unused' : 'B’s axes: unused', 14)],
     ];
   },
   misconceptions: [
     { test: (x, { mode, order }) => mode === 'moveB' && (order[x] === 2 || order[x] === 3), hint: () => [note([2.5, -2.2], 'f just slides', 14)] },
+    { test: (x, { mode, order }) => mode === 'moveB' && order[x] === 0, hint: () => [note([2.5, -2.2], 'lever to push changed', 14)] },
     { test: (x, { mode, order }) => mode === 'turnS' && (order[x] === 1 || order[x] === 3), hint: () => [note([2.5, -2.2], 'τ ∥ ẑ: turning keeps it', 14)] },
     { test: (x, { mode, order }) => (mode === 'slideS' || mode === 'turnB') && order[x] !== 0, hint: () => [note([2.5, -2.2], 'that frame part is unused', 14)] },
   ],
