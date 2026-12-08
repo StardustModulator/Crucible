@@ -363,7 +363,14 @@ const spareArrow = defineProbe<{ angs: number[] }, number[]>({
   widget: ({ angs }) => ({ k: 'pick', options: angs.map((_, k) => card([-1.8, -1.9, 1.8, 1.8], circ([0, 0], 1.4, 'fixed'),
     ...fan(angs.filter((__, j) => j !== k), 1.4, 'accent'), seg([0, 0], mulP(u(angs[k]!), 1.4), 'fixed', 1.5, true), txt([0, -1.65], `drop v_${k + 1}`, 'given', 14))) }),
   truth: ({ angs }) => removable(angs),
-  reveal: ({ angs }) => removable(angs).map((k) => arr([0, 0], mulP(u(angs[k]!), 2.2), 'truth', `v_${k + 1}`, 3)),
+  reveal: ({ angs }) => removable(angs).flatMap((k, idx) => {
+    // dropping v_k merges the two gaps beside it; it is spare when that merged gap stays under 180°
+    const others = angs.filter((_, j) => j !== k).map((a) => ((a % 360) + 360) % 360), ak = ((angs[k]! % 360) + 360) % 360;
+    const prev = Math.max(...others.map((a) => (a < ak ? a : a - 360))), next = Math.min(...others.map((a) => (a > ak ? a : a + 360)));
+    const R = 0.8 + 0.35 * idx;
+    return [arr([0, 0], mulP(u(angs[k]!), 2.2), 'truth', `v_${k + 1}`, 3), arcE([0, 0], R, prev, next, 'truth'),
+      truthText(addP(mulP(u(ak), R + 0.3), mulP(u(ak + 90), 0.5)), `${next - prev}° < 180°`, 14)];
+  }),
   hints: ({ angs }) => {
     const s = [...angs].sort((a, b) => a - b);
     return [
@@ -566,15 +573,22 @@ const slabScene = (s: Slab, cone2 = true) => {
     cone2 && coneA([9.2, 4.0], [0, 1], s.half, 0.8), cone2 && txt([9.2, 3.6], 'cone 2 shape', 'fixed', 13),
     txt([1.6, 4.7], `μ = ${n(Math.tan(s.half * D), 2)}`, 'accent', 20));
 };
+/** Where a chord from finger 1 lands on the bottom face when it sits at angle a (degrees) from straight down. */
+const slabLand = (s: Slab, a: number) => s.x1 + s.H * Math.tan(a * D);
+/** The two limits on finger 2's spot: cone 1 (around finger 1's tilted normal) and cone 2 (straight up at finger 2). */
+const slabLimits = (s: Slab) => ({ c1: [slabLand(s, s.beta - s.half), slabLand(s, s.beta + s.half)] as [number, number], c2: [slabLand(s, -s.half), slabLand(s, s.half)] as [number, number] });
 const slabHints = (s: Slab): [El2[], El2[], El2[], El2[]] => {
-  const p1: V2 = [s.x1, s.H], [lo, hi] = slabRange(s);
+  const p1: V2 = [s.x1, s.H], { c1, c2 } = slabLimits(s);
+  const lab = (x: number, t: string, dy: number) => note([Math.max(0.4, Math.min(9.6, x)), dy], t, 14);
   return [
     [ring(addP(p1, mulP(slabN1(s), 0.9)), 0.8)],
-    [nudge(addP(p1, mulP(slabN1(s), 0.3)), addP(p1, mulP(slabN1(s), 2.2)), 'along cone 1')],
-    [bracket(Math.max(0, lo - 0.8), Math.min(10, hi + 0.8))],
-    [seg(p1, [s.x1 + s.H * Math.tan((s.beta - s.half) * D), 0], 'hint', 2, true), seg(p1, [s.x1 + s.H * Math.tan((s.beta + s.half) * D), 0], 'hint', 2, true), note([6.5, 4.7], 'and cone 2 up', 15)],
+    [nudge(addP(p1, mulP(slabN1(s), 0.3)), addP(p1, mulP(slabN1(s), 2.0)), 'along cone 1'), note([6.6, 4.7], 'cone 2 opens up', 15)],
+    [seg(p1, [c1[0], 0], 'hint', 2.5), seg(p1, [c1[1], 0], 'hint', 2.5), lab(c1[0], 'cone 1', -1.25), lab(c1[1], 'cone 1', -1.25)],
+    [seg(p1, [c2[0], 0], 'hint', 2, true), seg(p1, [c2[1], 0], 'hint', 2, true), lab(c2[0], 'cone 2', -1.75), lab(c2[1], 'cone 2', -1.75), note([6.6, 4.2], 'keep both', 15)],
   ];
 };
+/** Finger 2's cone (opening up) at x on the bottom face, plus the chord to finger 1 (follows the learner's spot). */
+const slabLive = (s: Slab, x: number): El2[] => [coneA([x, 0], [0, 1], s.half, 1.4, 'pred'), seg([s.x1, s.H], [x, 0], 'pred', 1.5, true)];
 const slideFinger2 = defineProbe<Slab, number>({
   id: 'grasp.antipodal-grasp/slide-finger-2', concept: 'grasp.antipodal-grasp', pattern: 'place-point', prompt: 'Where can finger 2 close the grasp?', difficulty: 2,
   generate: genSlab,
@@ -582,6 +596,7 @@ const slideFinger2 = defineProbe<Slab, number>({
   widget: (s) => ({ k: 'value', min: 0, max: 10, step: 0.1, start: s.x1 < 5 ? 9.5 : 0.5, display: 'numberline' }),
   truth: (s) => { const [lo, hi] = slabRange(s); return cl(Math.round(((lo + hi) / 2) * 10) / 10); },
   judge: (v, s) => { const [lo, hi] = slabRange(s); const e = v < lo ? lo - v : v > hi ? v - hi : 0; return { ok: v > lo + 0.02 && v < hi - 0.02, err: e }; },
+  live: (s, v) => slabLive(s, v),
   reveal: (s) => { const [lo, hi] = slabRange(s), m = (lo + hi) / 2; return [{ k: 'interval', a: lo, b: hi, y: 0, role: 'truth' }, seg([s.x1, s.H], [m, 0], 'truth', 2, true), truthText([m, -1.6], 'both cones', 16)]; },
   hints: slabHints,
   misconceptions: [
@@ -596,7 +611,12 @@ const farEdge = defineProbe<Slab, [number, number]>({
   widget: () => ({ k: 'interval', min: 0, max: 10, step: 0.1 }),
   truth: (s) => { const [lo, hi] = slabRange(s); return [cl(Math.round(lo * 10) / 10), cl(Math.round(hi * 10) / 10)]; },
   tolerance: 0.3,
-  reveal: (s) => { const [lo, hi] = slabRange(s); return [{ k: 'interval', a: lo, b: hi, y: 0, role: 'truth' }, seg([s.x1, s.H], [lo, 0], 'truth', 1.5, true), seg([s.x1, s.H], [hi, 0], 'truth', 1.5, true)]; },
+  live: (s, [a, b]) => [...slabLive(s, a), ...slabLive(s, b)],
+  reveal: (s) => {
+    const [lo, hi] = slabRange(s), who = (b: number) => (s.beta === 0 ? 'both cones' : b > 0 ? 'cone 1' : 'cone 2');
+    return [{ k: 'interval', a: lo, b: hi, y: 0, role: 'truth' }, seg([s.x1, s.H], [lo, 0], 'truth', 1.5, true), seg([s.x1, s.H], [hi, 0], 'truth', 1.5, true),
+      truthText([Math.max(0.6, lo - 0.3), -1.5], who(s.beta), 14), truthText([Math.min(9.4, hi + 0.3), -1.95], who(-s.beta), 14)];
+  },
   hints: slabHints,
   misconceptions: [
     { test: ([a, b], s) => { const l = s.x1 + s.H * Math.tan((s.beta - s.half) * D), h = s.x1 + s.H * Math.tan((s.beta + s.half) * D); return s.beta !== 0 && Math.abs(a - l) < 0.3 && Math.abs(b - h) < 0.3; }, hint: () => [note([5, 4.7], 'cone 2 must hold too', 15)] },
@@ -625,23 +645,81 @@ const narrowMu = defineProbe<Quad, number>({
   widget: () => ({ k: 'value', min: 0, max: 1.2, step: 0.01, start: 1.2, display: 'slider' }),
   truth: muStar,
   tolerance: 0.035,
-  reveal: (q) => { const { p1, n1, p2, n2 } = quadP(q), m = muStar(q); return [coneMu(p1, n1, m, 1.6, 'truth'), coneMu(p2, n2, m, 1.6, 'truth'), truthText([-3.6, -2.6], `μ = ${n(m, 2)}`, 22)]; },
+  live: (q, m) => { const { p1, n1, p2, n2 } = quadP(q); return m > 0.005 ? [coneMu(p1, n1, m, 2.2, 'pred'), coneMu(p2, n2, m, 2.2, 'pred')] : []; },
+  reveal: (q) => {
+    const { p1, n1, p2, n2, a1, a2 } = quadP(q), m = muStar(q);
+    return [coneMu(p1, n1, m, 2.2, 'truth'), coneMu(p2, n2, m, 2.2, 'truth'), truthText([-3.4, -2.6], `μ = tan ${Math.round(Math.max(a1, a2))}° = ${n(m, 2)}`, 20)];
+  },
   hints: (q) => {
     const { p1, n1, p2, n2, a1, a2 } = quadP(q), d = subP(p2, p1);
     const big = a1 > a2 ? p1 : p2;
-    const arcAt = (p: V2, nn: V2, dd: V2) => { const a = angOf(nn), b = angOf(dd), lo = Math.min(a, a + wrapD(b - a)), hi = Math.max(a, a + wrapD(b - a)); return arcE(p, 0.9, lo, hi, 'hint'); };
+    const arcAt = (p: V2, nn: V2, dd: V2) => { const a = angOf(nn), b = angOf(dd), lo = Math.min(a, a + wrapD(b - a)), hi = Math.max(a, a + wrapD(b - a)); return arcE(p, 1.5, lo, hi, 'hint'); };
+    const side = (p: V2, nn: V2, dd: V2): V2 => addP(p, mulP(unitP(addP(unitP(nn), unitP(dd))), 1.5));
+    const labAt = (p: V2, nn: V2, dd: V2, a: number) => { const s = side(p, nn, dd), off = dd[0] * nn[1] - dd[1] * nn[0] > 0 ? 0.55 : -0.55; return note([s[0] + off, s[1]], `${Math.round(a)}°`, 15); };
     return [
       [ring(big, 0.6)],
-      [arcAt(p1, n1, d), arcAt(p2, n2, mulP(d, -1))],
-      [note([-3.3, 2.7], 'wider tilt wins', 15)],
-      [note([-3.3, 2.7], 'wider tilt wins', 15), note([0, 2.7], `tilts ${Math.round(a1)}°, ${Math.round(a2)}°`, 15)],
+      [arcAt(p1, n1, d), arcAt(p2, n2, mulP(d, -1)), note([-3.3, 2.7], 'chord vs normal', 15)],
+      [labAt(p1, n1, d, a1), labAt(p2, n2, mulP(d, -1), a2), note([-3.3, 2.2], 'wider tilt wins', 15)],
+      [note([0.4, 2.7], `μ = tan ${Math.round(Math.max(a1, a2))}°`, 16)],
     ];
   },
   misconceptions: [
     { test: (v, q) => { const { a1, a2 } = quadP(q); return Math.abs(v - Math.tan(Math.min(a1, a2) * D)) < 0.035; }, hint: () => [note([0, 2.7], 'the other cone fails', 15)] },
   ],
 });
-P.push(slideFinger2, farEdge, narrowMu);
+
+// A smooth blob whose outline is r(φ) about its centre; fingers sit at polar angles a and b (degrees, on the number line).
+interface Blob { p2: number; p3: number; a: number; b: number }
+const BL_C: V2 = [180, 125], BL_R = 62, BL_HALF = 5;
+const blR = (i: { p2: number; p3: number }, f: number) => BL_R * (1 + 0.15 * Math.cos((2 * f + i.p2) * D) + 0.08 * Math.cos((3 * f + i.p3) * D));
+const blRd = (i: { p2: number; p3: number }, f: number) => BL_R * (-0.3 * Math.sin((2 * f + i.p2) * D) - 0.24 * Math.sin((3 * f + i.p3) * D)); // dr/dφ (per radian)
+const blP = (i: { p2: number; p3: number }, f: number): V2 => addP(BL_C, mulP(u(f), blR(i, f)));
+/** Inward unit normal of the outline at φ. */
+const blN = (i: { p2: number; p3: number }, f: number): V2 => { const r = blR(i, f), rd = blRd(i, f), c = Math.cos(f * D), s = Math.sin(f * D); return mulP(unitP([r * c + rd * s, r * s - rd * c]), -1); };
+/** How far (degrees) the chord a→b leans off the worse of the two inward normals. */
+const blTilt = (i: { p2: number; p3: number }, a: number, b: number) => { const d = subP(blP(i, b), blP(i, a)); return Math.max(angBetween(d, blN(i, a)), angBetween(mulP(d, -1), blN(i, b))); };
+const genBlob1 = (r: Rng): Blob => {
+  const p2 = r.int(0, 23) * 15, p3 = r.int(0, 23) * 15;
+  let best = [0, 180], dmax = 0;
+  for (let a = 0; a < 360; a++) for (let b = a + 90; b < Math.min(360, a + 271); b++) { const dd = dst(blP({ p2, p3 }, a), blP({ p2, p3 }, b)); if (dd > dmax) { dmax = dd; best = [a, b]; } }
+  return { p2, p3, a: best[0]!, b: best[1]! };
+};
+// Every smooth body has a second double normal (its narrowest pair), also a valid answer; keep it well away from a quarter-turn shift of the farthest pair.
+const genBlob = (r: Rng): Blob => until(r, genBlob1, (i) => (i.b + 90 <= 360 ? blTilt(i, i.a + 90, i.b + 90) : blTilt(i, i.a - 90, i.b - 90)) > 8, 20);
+const farthestPair = defineProbe<Blob, [number, number]>({
+  id: 'grasp.antipodal-grasp/farthest-pair', concept: 'grasp.antipodal-grasp', pattern: 'mark-interval', prompt: 'Place two fingers that close for any μ.', difficulty: 3,
+  generate: genBlob,
+  scene: (i) => scene2([-30, -70, 390, 230], { k: 'numberline', from: 0, to: 360, step: 30, role: 'fixed' },
+    poly(Array.from({ length: 90 }, (_, k) => blP(i, k * 4)), 'given', true, 2), pt(BL_C, 'fixed', undefined, 3),
+    ...[0, 90, 180, 270].map((a) => seg(addP(BL_C, mulP(u(a), 6)), addP(BL_C, mulP(u(a), 14)), 'fixed', 1)),
+    ...[0, 90, 180, 270].map((a) => txt(addP(BL_C, mulP(u(a), 98)), `${a}°`, 'fixed', 13)),
+    txt([20, 215], `μ = tan ${BL_HALF}°`, 'accent', 18), txt([335, 215], 'smooth body', 'given', 15), txt([180, -45], 'finger angles φ', 'fixed', 14)),
+  widget: () => ({ k: 'interval', min: 0, max: 360, step: 1 }),
+  truth: (i) => [i.a, i.b],
+  judge: ([a, b], i) => { const t = Math.abs(b - a) < 20 ? 90 : blTilt(i, a, b); return { ok: t < BL_HALF, err: t }; },
+  live: (i, [a, b]) => {
+    if (Math.abs(b - a) < 2) return [pt(blP(i, a), 'pred', undefined, 6)];
+    const pa = blP(i, a), pb = blP(i, b);
+    return [seg(pa, pb, 'pred', 1.5, true), seg(pa, addP(pa, mulP(blN(i, a), 40)), 'pred', 2.5), seg(pb, addP(pb, mulP(blN(i, b), 40)), 'pred', 2.5),
+      pt(pa, 'pred', undefined, 6), pt(pb, 'pred', undefined, 6)];
+  },
+  reveal: (i) => {
+    const pa = blP(i, i.a), pb = blP(i, i.b);
+    return [seg(pa, pb, 'truth', 3), seg(subP(pa, mulP(blN(i, i.a), 25)), pa, 'truth', 2, true), seg(subP(pb, mulP(blN(i, i.b), 25)), pb, 'truth', 2, true),
+      { k: 'interval', a: i.a, b: i.b, y: 0, role: 'truth' }, truthText([335, 185], 'farthest pair', 16)];
+  },
+  hints: (i) => [
+    [ring(BL_C, 30), note([335, 185], 'cones nearly lines', 14)],
+    [nudge(BL_C, addP(BL_C, mulP(u(i.a), 55)), 'stretch apart'), nudge(BL_C, addP(BL_C, mulP(u(i.b), 55)))],
+    [arcE(BL_C, 88, i.a - 15, i.a + 15, 'hint'), arcE(BL_C, 88, i.b - 15, i.b + 15, 'hint'), bracket(Math.max(0, i.a - 15), i.a + 15), bracket(i.b - 15, Math.min(360, i.b + 15))],
+    [note([335, 160], 'farthest apart:', 14), note([335, 140], 'normals on chord', 14)],
+  ],
+  misconceptions: [
+    { test: ([a, b], i) => Math.abs(b - a - 180) <= 4 && blTilt(i, a, b) >= BL_HALF, hint: () => [note([180, 212], 'centre line isn’t enough', 15)] },
+    { test: ([a, b], i) => Math.abs(b - a) < 120 && blTilt(i, a, b) >= BL_HALF, hint: () => [note([180, 212], 'go to opposite sides', 15)] },
+  ],
+});
+P.push(slideFinger2, farEdge, narrowMu, farthestPair);
 
 // ═════════════ 6. antipodal test as inequalities ═════════════
 interface Ineq { x1: number; x2: number; beta: number; half: number }
@@ -654,6 +732,8 @@ const ineqGeo = (q: Ineq) => {
   return { p1, n1, p2, n2, d, e1p, e1m, e2p, e2m, vals };
 };
 const INEQ_TXT = ['e_1^− × d', 'd × e_1^+', 'e_2^− × (−d)', '(−d) × e_2^+'];
+/** A label spot beside the middle of segment a→b, `off` to its left. */
+const midOff = (a: V2, b: V2, off: number): V2 => addP(lerpP(a, b, 0.5), mulP(perpP(unitP(subP(b, a))), off));
 const ineqScene = (q: Ineq, cones = false) => {
   const g = ineqGeo(q), t = Math.tan(q.beta * D), L = 1.5;
   return scene2([-4.6, -3, 4.6, 3.2],
@@ -662,7 +742,7 @@ const ineqScene = (q: Ineq, cones = false) => {
     ...finger(g.p1, g.n1, 'fixed', 0.15, 0.7), ...finger(g.p2, g.n2, 'fixed', 0.15, 0.7),
     !cones && arr(g.p1, addP(g.p1, mulP(unitP(g.e1p), L)), 'fixed', 'e_1^+', 2), !cones && arr(g.p1, addP(g.p1, mulP(unitP(g.e1m), L)), 'fixed', 'e_1^−', 2),
     !cones && arr(g.p2, addP(g.p2, mulP(unitP(g.e2p), L)), 'fixed', 'e_2^+', 2), !cones && arr(g.p2, addP(g.p2, mulP(unitP(g.e2m), L)), 'fixed', 'e_2^−', 2),
-    arr(g.p1, g.p2, 'accent', 'd', 2.5), pt(g.p1, 'given', 'p_1', 5), pt(g.p2, 'given', 'p_2', 5),
+    arr(g.p1, g.p2, 'accent', undefined, 2.5), txt(midOff(g.p1, g.p2, 0.32), 'd', 'accent', 16), pt(g.p1, 'given', 'p_1', 5), pt(g.p2, 'given', 'p_2', 5),
     txt([3.6, 2.8], `μ = ${n(Math.tan(q.half * D), 2)}`, 'accent', 18));
 };
 const INEQ_ALL: Ineq[] = [];
@@ -677,14 +757,26 @@ const crossSigns = defineProbe<{ q: Ineq; order: number[] }, number[]>({
   scene: ({ q }) => ineqScene(q),
   widget: ({ order }) => ({ k: 'pick', options: order.map((k) => textCard(INEQ_TXT[k]!, 22)) }),
   truth: ({ q, order }) => order.map((k, i) => (ineqGeo(q).vals[k]! > 0 ? i : -1)).filter((i) => i >= 0),
-  reveal: ({ q }) => { const g = ineqGeo(q); return [truthText([-3.3, 2.8], g.vals.every((x) => x > 0) ? 'all + : closed' : 'a − : not closed', 18), truthArrow(g.p1, g.p2, 'd')]; },
+  reveal: ({ q }) => {
+    const g = ineqGeo(q), md = mulP(g.d, -1);
+    // each product a × b drawn as the turn from a to b: counter-clockwise (+) or clockwise (−)
+    const turns: [V2, V2, V2, number][] = [[g.p1, g.e1m, g.d, 0.75], [g.p1, g.d, g.e1p, 1.15], [g.p2, g.e2m, md, 0.75], [g.p2, md, g.e2p, 1.15]];
+    return [
+      truthText([-3.3, 2.8], g.vals.every((x) => x > 0) ? 'all + : closed' : 'a − : not closed', 18),
+      truthArrow(g.p1, g.p2), arr(g.p2, subP(g.p2, mulP(unitP(g.d), 1.5)), 'truth', undefined, 2),
+      ...turns.flatMap(([c, a, b, r], k): El2[] => {
+        const a0 = angOf(a), a1 = a0 + wrapD(angOf(b) - a0);
+        return [...curl(c, r, a0, a1, 'truth'), truthText(addP(c, mulP(u((a0 + a1) / 2), r + (k % 2 ? 0.75 : 0.55))), g.vals[k]! > 0 ? '+' : '−', 18)];
+      }),
+    ];
+  },
   hints: ({ q }) => {
-    const g = ineqGeo(q);
+    const g = ineqGeo(q), m2 = subP(g.p2, mulP(unitP(g.d), 1.5));
     return [
       [ring(lerpP(g.p1, g.p2, 0.5), 0.5)],
       [note([-3.2, 2.8], 'a × b > 0:', 15), note([-3.2, 2.35], 'b turns ccw', 15)],
       [...curl(g.p1, 0.8, angOf(g.e1m), angOf(g.e1m) + 30, 'hint')],
-      [arr(g.p2, subP(g.p2, mulP(unitP(g.d), 1.5)), 'hint', '−d', 2.5)],
+      [arr(g.p2, m2, 'hint', undefined, 2.5), note(midOff(g.p2, m2, 0.32), '−d', 15)],
     ];
   },
   misconceptions: [
@@ -721,25 +813,26 @@ const whichEdge = defineProbe<{ q: Ineq; order: number[] }, number>({
   ],
 });
 
+const NP_L = 1.8;
 const drawNperp = defineProbe<{ c: V2; a: number }, V2>({
   id: 'grasp.antipodal-inequalities/draw-n-perp', concept: 'grasp.antipodal-inequalities', pattern: 'place-vector', prompt: 'Draw n⊥, n turned a quarter turn.', difficulty: 1,
   generate: (r) => ({ c: [r.int(-1, 1), r.int(-1, 1)], a: r.int(0, 23) * 15 }),
   scene: ({ c, a }) => scene2([-4.5, -3.2, 4.5, 3.2], grid(1),
-    seg(addP(c, mulP(u(a + 90), 3)), addP(c, mulP(u(a - 90), 3)), 'fixed', 2, true),
-    arr(c, addP(c, mulP(u(a), 2)), 'accent', 'n', 3), pt(c, 'given', undefined, 6), txt([-3.2, 2.8], 'turn ccw', 'given', 16)),
+    seg(addP(c, mulP(u(a + 90), 2.6)), addP(c, mulP(u(a - 90), 2.6)), 'fixed', 2, true),
+    arr(c, addP(c, mulP(u(a), NP_L)), 'accent', 'n', 3), pt(c, 'given', undefined, 6), txt([-3.4, 2.8], 'turn ccw', 'given', 16)),
   widget: ({ c, a }) => ({ k: 'vector', from: c, start: addP(c, mulP(u(a - 45), 1)), snap: 0.1 }),
-  truth: ({ c, a }) => clP(addP(c, mulP(u(a + 90), 2))),
+  truth: ({ c, a }) => clP(addP(c, mulP(u(a + 90), NP_L))),
   tolerance: 0.3,
-  reveal: ({ c, a }) => [truthArrow(c, addP(c, mulP(u(a + 90), 2)), 'n^⊥')],
+  reveal: ({ c, a }) => [truthArrow(c, addP(c, mulP(u(a + 90), NP_L)), 'n^⊥'), ...curl(c, 0.9, a, a + 90, 'truth')],
   hints: ({ c, a }) => [
-    [ring(addP(c, mulP(u(a), 2)), 0.4)],
-    [...curl(c, 1.2, a, a + 80, 'hint')],
-    [seg(c, addP(c, mulP(u(a + 90), 2.6)), 'hint', 2, true)],
-    [note(addP(c, mulP(u(a + 45), 2.6)), 'same length', 15)],
+    [ring(addP(c, mulP(u(a), NP_L)), 0.4)],
+    [...curl(c, 1.1, a, a + 35, 'hint'), note([3.4, 2.8], 'ccw = left turn', 15)],
+    [ring(addP(c, mulP(u(a + 90), NP_L)), 0.35), ring(addP(c, mulP(u(a - 90), NP_L)), 0.35), note([3.4, 2.3], 'one of these', 15)],
+    [note([3.4, 1.8], 'same length', 15), note([3.4, 1.3], 'left of n', 15)],
   ],
   misconceptions: [
-    { test: (p, { c, a }) => dst(p, addP(c, mulP(u(a - 90), 2))) < 0.4, hint: ({ c }) => [note(addP(c, [0, -2.5]), 'counter-clockwise, not clockwise', 15)] },
-    { test: (p, { c, a }) => dst(p, addP(c, mulP(u(a + 90), 1))) < 0.3 || dst(p, addP(c, mulP(u(a + 90), 3))) < 0.3, hint: ({ c }) => [note(addP(c, [0, -2.5]), 'keep n’s length', 15)] },
+    { test: (p, { c, a }) => dst(p, addP(c, mulP(u(a - 90), NP_L))) < 0.4, hint: () => [note([0, -2.85], 'counter-clockwise, not clockwise', 15)] },
+    { test: (p, { c, a }) => dst(p, addP(c, mulP(u(a + 90), 0.9))) < 0.3 || dst(p, addP(c, mulP(u(a + 90), 2.7))) < 0.3, hint: () => [note([0, -2.85], 'keep n’s length', 15)] },
   ],
 });
 P.push(crossSigns, whichEdge, drawNperp);
@@ -1133,7 +1226,8 @@ const allowedVel = defineProbe<{ beta: number }, V2>({
   reveal: ({ beta }) => [truthArrow([0, 0], mulP(u(beta), 2), 'slide'), truthArrow([0, 0], mulP(u(beta + 180), 2))],
   hints: ({ beta }) => [
     [ring([0, 0], 0.5)],
-    [nudge(mulP(u(beta + 90), 0.3), mulP(u(beta - 90), 1.2), 'no pushing in')],
+    [nudge(mulP(u(beta - 90), 0.15), mulP(u(beta - 90), 1.5)), ...[45, -45].map((k) => seg(addP(mulP(u(beta - 90), 0.85), mulP(u(beta - 90 + k), 0.35)), subP(mulP(u(beta - 90), 0.85), mulP(u(beta - 90 + k), 0.35)), 'hint', 3)),
+      note(addP(mulP(u(beta - 90), 0.85), mulP(u(beta), 1.6)), 'no pushing in', 15)],
     [seg(mulP(u(beta), -3), mulP(u(beta), 3), 'hint', 2, true)],
     [note(addP(mulP(u(beta), 2.4), [0, 0.6]), 'along the face', 15)],
   ],
@@ -1236,7 +1330,7 @@ const whichFrame = defineProbe<{ mover: 'joint' | 'object'; order: number[] }, n
   widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(['F_i', 'C_i', 'both', 'neither'][k]!, 26)) }),
   truth: ({ mover, order }) => order.indexOf(mover === 'joint' ? 0 : 1),
   reveal: ({ mover }) => {
-    if (mover === 'object') return [oFrame([0.8, 0.2], 'C_i', 0.9, 0, 'truth'), truthText([2.6, -1.4], 'C rides object', 16)];
+    if (mover === 'object') return [oFrame([0.8, 0.2], '', 0.9, 0, 'truth'), arr([0.15, 0.2], [0.7, 0.2], 'truth', undefined, 2), truthText([2.6, -1.4], 'C rides object', 16)];
     const ik = twoLinkIK(1.8, 1.8, 0 - FK_BASE[0], 0.2 - FK_BASE[1], true)!, fk = planarFK([1.8, 1.8], [ik[0] + 0.25, ik[1]], FK_BASE);
     return [oFrame(fk.tip, 'F_i', 0.7, 135 * D + 0.25, 'truth'), truthText([-3.2, 0.6], 'F rides finger', 16)];
   },
@@ -1427,7 +1521,7 @@ const fcScene = (i: FC, mode: 'turn' | 'slide') => {
     poly([[-3.8, 0], [3.8, 0], [3.8, -2.6], [-3.8, -2.6]], 'given'),
     ...(mode === 'turn' ? [oFrame(FC_O(i), 'O', 0.5), ...spin(FC_O(i), i.w, 'accent', `ω = ${n(i.w)}`, 0.6)] : [arr([-2.6, -1.3], addP([-2.6, -1.3], mulP(i.v, 1.4)), 'accent', `v = ${vt(i.v)}`, 3)]),
     armEl([S, addP(c, [0, 0.12])], 'given', 10), 
-    seg([S[0], 0], [c[0], 0], 'fixed', 1, true), txt([(S[0] + c[0]) / 2, -0.3], `${n(i.dx)}`, 'fixed', 13),
+    seg([S[0], 0], [c[0], 0], 'fixed', 1, true), seg([S[0], 0], S, 'fixed', 1, true), txt([(S[0] + c[0]) / 2, 0.3], `${n(i.dx)}`, 'fixed', 13),
     txt([-3.6, 2.6], 'frictionless tip', 'given', 15), txt([3.4, 2.6], mode === 'turn' ? 'rad/s' : 'm/s', 'fixed', 13));
 };
 const fcHints = (i: FC, vo: V2): [El2[], El2[], El2[], El2[]] => {
@@ -1459,7 +1553,7 @@ const jointRate = defineProbe<FC, number>({
 
 const slideRate = defineProbe<FC, number>({
   id: 'grasp.finger-constraint/sliding-object', concept: 'grasp.finger-constraint', pattern: 'set-value', prompt: 'Which joint rate keeps the tip in contact?', difficulty: 2,
-  generate: (r) => { const g = genFC(r), tang = r() < 0.5; return { ...g, v: tang ? [r.pick([-1, -0.5, 0.5, 1]), 0] as V2 : [r.pick([-0.5, 0, 0.5]), r.pick([-1, -0.5, 0.5, 1])] as V2 }; },
+  generate: (r) => { const g = genFC(r), tang = r() < 0.25; return { ...g, v: tang ? [r.pick([-1, -0.5, 0.5, 1]), 0] as V2 : [r.pick([-0.5, 0, 0.5]), r.pick([-1, -0.5, 0.5, 1])] as V2 }; },
   scene: (i) => fcScene(i, 'slide'),
   widget: () => ({ k: 'value', min: -1.5, max: 1.5, step: 0.05, start: 1.5, display: 'slider' }),
   truth: (i) => cl(i.v[1] / i.dx),
@@ -1470,6 +1564,57 @@ const slideRate = defineProbe<FC, number>({
     { test: (v, i) => i.v[1] === 0 && Math.abs(v) > 0.03, hint: () => [note([0, 2.6], 'sliding along is allowed', 15)] },
     { test: (v, i) => i.v[1] !== 0 && Math.abs(v) < 0.03, hint: () => [note([0, 2.6], 'the face moves up/down', 15)] },
     { test: (v, i) => i.v[1] !== 0 && Math.abs(v + i.v[1] / i.dx) < 0.035, hint: () => [note([0, 2.6], 'tip moves the same way', 15)] },
+  ],
+});
+
+/** Solve a·c1 + b·c2 = rhs (2×2, Cramer). */
+const solve2 = (c1: V2, c2: V2, rhs: V2): [number, number] => { const d = cr2(c1, c2); return [cr2(rhs, c2) / d, cr2(c1, rhs) / d]; };
+// A two-link finger touches the top face (y = 0) of a body turning about O; the contact may stick (friction) or slide (frictionless).
+interface FT { ox: number; cx: number; w: number; fr: boolean; side: 1 | -1 }
+const FT_L: [number, number] = [1.7, 1.5];
+const ftGeo = (i: FT) => {
+  const O: V2 = [i.ox, -1.2], c: V2 = [i.cx, 0], B: V2 = [i.cx - i.side * 2.1, 2.0];
+  const q = twoLinkIK(FT_L[0], FT_L[1], c[0] - B[0], c[1] - B[1], i.side < 0)!, pts = planarFK(FT_L, q, B).points as V2[];
+  const v = wx(i.w, subP(c, O)), j1 = perpP(subP(c, pts[0]!)), j2 = perpP(subP(c, pts[1]!)), [t1, t2] = solve2(j1, j2, v);
+  return { O, c, B, pts, v, j1, j2, t1, t2 };
+};
+const ftOk = (i: FT, p: V2) => { const g = ftGeo(i), d = subP(p, g.c); return i.fr ? dst(d, g.v) <= 0.3 : Math.abs(d[1] - g.v[1]) <= 0.2; };
+const frictionTip = defineProbe<FT, V2>({
+  id: 'grasp.finger-constraint/friction-tip', concept: 'grasp.finger-constraint', pattern: 'place-vector', prompt: 'Draw a tip velocity that keeps this contact.', difficulty: 3,
+  generate: (r) => until(r, (rr) => ({ ox: rr.int(-3, 3) * 0.5, cx: rr.int(-4, 4) * 0.5, w: rr.pick([-1, -0.75, -0.5, 0.5, 0.75, 1]), fr: rr() < 0.65, side: rr.pick([1, -1] as const) }), (i) => {
+    const g = ftGeo(i), e = addP(g.c, g.v);
+    return Math.abs(i.cx - i.ox) >= 0.5 && g.pts.every((p) => p[0] > -4.6 && p[0] < 4.6) && g.pts[1]![1] > 0.4 && Math.abs(cr2(g.j1, g.j2)) > 0.8
+      && e[0] > -4.6 && e[0] < 4.6 && e[1] > -2.8 && e[1] < 2.9 && Math.abs(g.t1) <= 2 && Math.abs(g.t2) <= 2;
+  }),
+  scene: (i) => {
+    const g = ftGeo(i);
+    return scene2([-5, -3, 5, 3.2], grid(1), poly([[-4.2, 0], [4.2, 0], [4.2, -2.7], [-4.2, -2.7]], 'given'), oFrame(g.O, 'O', 0.45), ...spin(g.O, i.w, 'accent', `ω = ${n(i.w)}`, 0.55, [i.cx > i.ox ? -1.3 : 1.3, -0.75]),
+      seg(g.O, g.c, 'fixed', 1.5, true), armEl(g.pts, 'given', 10), ...(i.fr ? [coneA(g.c, [0, -1], 30, 0.9)] : []), pt(g.c, 'accent', undefined, 5),
+      txt([-3.4, 2.85], i.fr ? 'contact with friction' : 'frictionless tip', 'given', 15), txt([3.4, 2.85], 'm/s; grid 1 m', 'fixed', 13));
+  },
+  widget: (i) => { const g = ftGeo(i); return { k: 'vector', from: g.c, start: addP(g.c, [i.side * 0.6, -Math.sign(g.v[1]) * 1.1]), snap: 0.1 }; },
+  truth: (i) => { const g = ftGeo(i); return clP(addP(g.c, g.v)); },
+  judge: (p, i) => { const g = ftGeo(i), d = subP(p, g.c); return { ok: ftOk(i, p), err: i.fr ? dst(d, g.v) : Math.abs(d[1] - g.v[1]) }; },
+  reveal: (i) => {
+    const g = ftGeo(i), a1 = mulP(g.j1, g.t1), tip = addP(g.c, g.v);
+    if (!i.fr) return [truthArrow(g.c, tip), seg([-4.4, tip[1]], [4.4, tip[1]], 'truth', 1.5, true), truthText([3.2, tip[1] + (tip[1] > 2 ? -0.35 : 0.35)], 'any tip here', 15)];
+    return [truthArrow(g.c, tip, 'tip = object'), arr(g.c, addP(g.c, a1), 'truth', undefined, 1.5), arr(addP(g.c, a1), tip, 'truth', undefined, 1.5),
+      truthText(addP(g.B, [0, 0.45]), `θ̇_1 = ${n(g.t1, 2)}`, 14), truthText(addP(g.pts[1]!, [i.side * 0.9, 0.3]), `θ̇_2 = ${n(g.t2, 2)}`, 14)];
+  },
+  hints: (i) => {
+    const g = ftGeo(i);
+    return [
+      [ring(g.c, 0.45)],
+      [note([-3.4, 2.35], i.fr ? 'stuck: no sliding' : 'sliding is free', 15), nudge(g.c, addP(g.c, mulP(unitP(g.v), 0.8)), 'object point')],
+      [seg(g.O, g.c, 'hint', 3), note([3.4, 2.35], 'v = ω × r', 15)],
+      i.fr ? [arr(g.c, addP(g.c, [g.v[0], 0]), 'hint', 'sideways', 2.5), arr(g.c, addP(g.c, [0, g.v[1]]), 'hint', 'up/down', 2.5)]
+        : [arr(g.c, addP(g.c, [0, g.v[1]]), 'hint', 'match this', 2.5), note([3.4, 1.85], 'sideways: free', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => { const g = ftGeo(i), d = subP(p, g.c); return i.fr && Math.abs(d[1] - g.v[1]) <= 0.2 && Math.abs(d[0] - g.v[0]) > 0.3; }, hint: () => [note([0, 2.35], 'friction: match sideways too', 15)] },
+    { test: (p, i) => { const g = ftGeo(i); return dst(subP(p, g.c), mulP(g.v, -1)) < 0.35; }, hint: () => [note([0, 2.35], 'check the turn direction', 15)] },
+    { test: (p, i) => { const g = ftGeo(i); return lenP(subP(p, g.c)) < 0.3; }, hint: () => [note([0, 2.35], 'the contact point moves', 15)] },
   ],
 });
 
@@ -1499,7 +1644,7 @@ const orderTransforms = defineProbe<{ c: number; shown: number[] }, number[]>({
     { test: (p, { c, shown }) => CHAINS[c]!.tiles[shown[p[0]!]!] === CHAINS[c]!.tiles[2], hint: () => [note([0, -1.6], 'that one ends the chain', 15)] },
   ],
 });
-P.push(jointRate, orderTransforms, slideRate);
+P.push(jointRate, orderTransforms, slideRate, frictionTip);
 
 // ═════════════ 14. hand Jacobian J_h ═════════════
 const HAND_ANG: Record<number, number[]> = { 2: [180, 0], 3: [210, 330, 90], 4: [200, 340, 60, 120] };
@@ -1919,13 +2064,18 @@ const tPlane = (): El2[] => [
   txt(addP(TT_O, [2.3, -0.35]), 'τ_1', 'fixed', 15), txt(addP(TT_O, [0.4, 2.4]), 'τ_2', 'fixed', 15),
   ...[-2, 2].flatMap((k) => [txt(addP(TT_O, [k, -0.3]), String(k / TT_S), 'fixed', 12), txt(addP(TT_O, [-0.3, k]), String(k / TT_S), 'fixed', 12)]),
 ];
+/** The 1 m world grid, kept left of the τ plane so the two grids never overlap. */
+const ttWorldGrid = (): El2[] => [
+  ...[-5, -4, -3, -2, -1, 0].map((x) => seg([x, -3], [x, 3], 'fixed', 0.6)),
+  ...[-3, -2, -1, 0, 1, 2, 3].map((y) => seg([-5.5, y], [0.4, y], 'fixed', 0.6)),
+];
 const twoTorques = defineProbe<TT, V2>({
   id: 'grasp.contact-joint-torques/two-torques', concept: 'grasp.contact-joint-torques', pattern: 'place-point', prompt: 'Place (τ₁, τ₂) that makes this push.', difficulty: 3,
   generate: (r) => until(r, (rr) => ({ d1: rr.pick([[1, 2], [2, 2], [0, 2], [2, 1], [1, 3]] as V2[]), d2: rr.pick([[2, 0], [1, -1], [2, 1], [1, 1], [2, -1]] as V2[]), f: rr.pick([[1, 0], [-1, 0], [0, 1], [0, -1]] as V2[]) }),
     (i) => { const g = ttGeo(i); return g.t1 !== g.t2 && (g.t1 !== 0 || g.t2 !== 0) && Math.abs(g.t1) <= 4 && Math.abs(g.t2) <= 4 && g.tip[0] <= 0.2; }),
   scene: (i) => {
     const g = ttGeo(i), face = addP(g.tip, mulP(i.f, 0.12)), side = perpP(i.f);
-    return scene2([-5.5, -3, 5.5, 3], grid(1), armEl([TT_J1, g.j2, g.tip], 'given', 11),
+    return scene2([-5.5, -3, 5.5, 3], ...ttWorldGrid(), armEl([TT_J1, g.j2, g.tip], 'given', 11),
       poly([addP(face, mulP(side, 0.7)), addP(face, mulP(side, -0.7)), addP(addP(face, mulP(side, -0.7)), mulP(i.f, 0.6)), addP(addP(face, mulP(side, 0.7)), mulP(i.f, 0.6))], 'fixed', true, 1.5),
       arr(subP(g.tip, mulP(i.f, 1.1)), subP(g.tip, mulP(i.f, 0.15)), 'accent', '1 N push', 3),
       txt(addP(TT_J1, [-0.5, -0.5]), '1', 'fixed', 13), txt(addP(g.j2, [-0.4, 0.3]), '2', 'fixed', 13),
@@ -1934,7 +2084,12 @@ const twoTorques = defineProbe<TT, V2>({
   widget: () => ({ k: 'point', start: TT_O, snap: 0.25 }),
   truth: (i) => { const g = ttGeo(i); return clP(addP(TT_O, [g.t1 * TT_S, g.t2 * TT_S])); },
   tolerance: 0.2,
-  reveal: (i) => { const g = ttGeo(i); return [truthPoint(addP(TT_O, [g.t1 * TT_S, g.t2 * TT_S]), `(${g.t1}, ${g.t2})`)]; },
+  reveal: (i) => {
+    const g = ttGeo(i), foot = (p: V2) => addP(g.tip, mulP(i.f, dotP(subP(p, g.tip), i.f))), P = addP(TT_O, [g.t1 * TT_S, g.t2 * TT_S]);
+    return [truthPoint(P, `(${g.t1}, ${g.t2})`), seg(TT_J1, foot(TT_J1), 'truth', 3), seg(g.j2, foot(g.j2), 'truth', 3),
+      txt(addP(TT_J1, [0.5, 0.45]), `τ_1 = ${n(g.t1)}`, 'truth', 14), txt(addP(g.j2, [0.55, 0.45]), `τ_2 = ${n(g.t2)}`, 'truth', 14),
+      seg([P[0], TT_O[1]], P, 'truth', 1.5, true), seg([TT_O[0], P[1]], P, 'truth', 1.5, true)];
+  },
   hints: (i) => {
     const g = ttGeo(i), foot = (p: V2) => addP(g.tip, mulP(i.f, dotP(subP(p, g.tip), i.f)));
     return [
@@ -1959,7 +2114,7 @@ const doubleForce = defineProbe<{ k: number; j: number }, number[]>({
     ...[1, 2, 3, 4].map((x) => txt([x, -0.25], String(x), 'fixed', 12)), ...[-2, -1, 1, 2].map((y) => txt([-0.3, y], String(y * 2), 'fixed', 12)),
     ...[1, 2, 3, 4].map((x) => seg([x, -2.2], [x, 2.2], 'fixed', 0.5)),
     pt([1, 0.5 * k], 'accent', `at 1 N: ${n(k)}`, 7),
-    armEl([[-2.6, -1.4], [-1.9, -0.2], [-1.0, -0.5]], 'fixed', 7), arr([-1.6, -0.9], [-1.05, -0.55], 'accent', undefined, 2.5), circ(j === 1 ? [-2.6, -1.4] : [-1.9, -0.2], 0.16, 'accent'), txt(j === 1 ? [-2.6, -1.85] : [-1.9, 0.25], `joint ${j}`, 'accent', 13)),
+    txt([-1.6, 1.4], `joint ${j}`, 'accent', 16), txt([-1.6, 0.9], 'same push line', 'fixed', 13), txt([-1.6, 0.45], 'only size grows', 'fixed', 13)),
   widget: () => ({ k: 'sketch', from: 0, to: 4, samples: 21, yMin: -2.2, yMax: 2.2 }),
   truth: ({ k }) => samples((x) => 0.5 * k * x, 0, 4, 21),
   tolerance: 0.2,
@@ -2200,9 +2355,9 @@ const cmClosed = (i: CM) => cmAlpha(i) < i.half;
 const cmManip = (i: CM) => i.j[0] >= 2 && i.j[1] >= 2;
 const cmCat = (i: CM) => (cmClosed(i) ? (cmManip(i) ? 0 : 1) : cmManip(i) ? 2 : 3);
 const CM_OPTS = ['both', 'closure only', 'manipulable only', 'neither'];
-const genCM = (r: Rng, cat: number): CM => {
+const genCM = (r: Rng, cat: number, stuck: [number, number][] = [[1, 1], [1, 2], [2, 1]]): CM => {
   const closed = cat <= 1, manip = cat % 2 === 0;
-  return until(r, (rr) => { const [half, d] = rr.pick(CM_GEO); return { d, half, y0: rr.pick([-0.2, 0, 0.2]), j: manip ? [2, 2] : rr.pick([[1, 1], [1, 2], [2, 1]] as [number, number][]) }; },
+  return until(r, (rr) => { const [half, d] = rr.pick(CM_GEO); return { d, half, y0: rr.pick([-0.2, 0, 0.2]), j: manip ? [2, 2] : rr.pick(stuck) }; },
     (i) => cmClosed(i) === closed && cmManip(i) === manip && Math.abs(i.y0) + Math.abs(i.d) / 2 <= CM_H - 0.15);
 };
 const cmContacts = (i: CM): [V2, V2] => [[-CM_W, i.y0 - i.d / 2], [CM_W, i.y0 + i.d / 2]];
@@ -2226,6 +2381,18 @@ const cmHints = (i: CM): [El2[], El2[], El2[], El2[]] => {
     [note([0, -2.5], `chord tilt ${Math.round(cmAlpha(i))}°`, 15), note([3.6, 2.6], 'joints per tip?', 14)],
   ];
 };
+/** Why the grasp has or lacks each property, in truth blue: the cones (whole when the chord fits, else the edge it crosses) and each one-joint tip's single direction. */
+const cmWhy = (i: CM): El2[] => {
+  const [p1, p2] = cmContacts(i), sg = Math.sign(i.d) || 1, out: El2[] = [seg(p1, p2, 'truth', 3, true)];
+  if (cmClosed(i)) out.push(coneA(p1, [1, 0], i.half, 1.2, 'truth'), coneA(p2, [-1, 0], i.half, 1.2, 'truth'));
+  else out.push(seg(p1, addP(p1, mulP(u(sg * i.half), 1.5)), 'truth', 3.5), seg(p2, addP(p2, mulP(u(180 + sg * i.half), 1.5)), 'truth', 3.5));
+  ([[p1, [-1, 0], i.j[0]], [p2, [1, 0], i.j[1]]] as [V2, V2, number][]).forEach(([p, o, j]) => {
+    if (j > 1) return;
+    const ch = chainTo(p, o, 1), d = unitP(perpP(subP(ch[1]!, ch[0]!)));
+    out.push(arr(p, addP(p, mulP(d, 0.8)), 'truth', undefined, 2.5), arr(p, subP(p, mulP(d, 0.8)), 'truth', undefined, 2.5));
+  });
+  return out;
+};
 const cmScene = (i: CM) => scene2([-5, -3, 5, 3], ...cmEls(i), txt([-3.8, 2.6], `cone ${i.half}°`, 'accent', 16), txt([0, 1.75], 'planar, hard tips', 'fixed', 13));
 const bothOrNot = defineProbe<CM, number>({
   id: 'grasp.closure-vs-manipulable/which-properties', concept: 'grasp.closure-vs-manipulable', pattern: 'pick-picture', prompt: 'Which properties does this grasp have?', difficulty: 2,
@@ -2233,7 +2400,7 @@ const bothOrNot = defineProbe<CM, number>({
   scene: cmScene,
   widget: () => ({ k: 'choice', options: CM_OPTS.map((s) => textCard(s, 22)) }),
   truth: cmCat,
-  reveal: (i) => { const [p1, p2] = cmContacts(i); return [seg(p1, p2, 'truth', 3, true), truthText([0, -2.4], CM_OPTS[cmCat(i)]!, 22)]; },
+  reveal: (i) => [...cmWhy(i), truthText([0, -2.4], CM_OPTS[cmCat(i)]!, 22)],
   hints: cmHints,
   misconceptions: [
     { test: (p, i) => (p <= 1) !== cmClosed(i), hint: (i) => [note([0, -2.9], cmClosed(i) ? 'chord stays inside both' : 'the chord leaves the cones', 15)] },
@@ -2244,11 +2411,20 @@ const bothOrNot = defineProbe<CM, number>({
 const FIXES = ['add a joint', 'raise μ', 'squeeze harder', 'longer links'];
 const fixGrasp = defineProbe<{ g: CM; order: number[] }, number>({
   id: 'grasp.closure-vs-manipulable/fix-it', concept: 'grasp.closure-vs-manipulable', pattern: 'pick-picture', prompt: 'Which change gives this grasp both properties?', difficulty: 2,
-  generate: (r) => ({ g: genCM(r, r.pick([1, 2])), order: r.shuffle([0, 1, 2, 3]) }),
+  // a closed but stuck grasp has exactly one one-joint finger, so one added joint fixes it
+  generate: (r) => ({ g: genCM(r, r.pick([1, 2]), [[1, 2], [2, 1]]), order: r.shuffle([0, 1, 2, 3]) }),
   scene: ({ g }) => cmScene(g),
   widget: ({ order }) => ({ k: 'choice', options: order.map((k) => textCard(FIXES[k]!, 22)) }),
   truth: ({ g, order }) => order.indexOf(cmClosed(g) ? 0 : 1),
-  reveal: ({ g }) => [truthText([0, -2.4], cmClosed(g) ? 'stuck: add a joint' : 'slips: raise μ', 20)],
+  reveal: ({ g }) => {
+    const [p1, p2] = cmContacts(g);
+    if (cmClosed(g)) {
+      const left = g.j[0] < 2, p = left ? p1 : p2, o: V2 = left ? [-1, 0] : [1, 0];
+      return [armEl(chainTo(p, o, 2), 'truth', 8), truthText(addP(p, [left ? -1.9 : 1.9, -1.6]), '+1 joint', 15), truthText([0, -2.4], 'stuck: add a joint', 20)];
+    }
+    const wide = Math.ceil(cmAlpha(g)) + 8;
+    return [seg(p1, p2, 'truth', 3, true), coneA(p1, [1, 0], wide, 1.2, 'truth'), coneA(p2, [-1, 0], wide, 1.2, 'truth'), truthText([0, -2.4], `slips: cone to ${wide}°`, 20)];
+  },
   hints: ({ g }) => cmHints(g),
   misconceptions: [
     { test: (p, { order }) => order[p] === 2, hint: () => [note([0, -2.9], 'squeezing leaves cones unchanged', 15)] },
@@ -2263,13 +2439,14 @@ const tgCard = (t: TG, half: number): Scene2 => {
   const s = 0.9, [p1, n1] = triEdge(t.g[0], t.g[1]), [p2, n2] = triEdge(t.g[2], t.g[3]);
   const ch = (p: V2, nIn: V2, j: number): V2[] => { const o = mulP(nIn, -1), tt = perpP(nIn), P2 = mulP(p, s);
     return j > 1 ? [addP(P2, addP(mulP(o, 1.1), mulP(tt, 0.5))), addP(P2, addP(mulP(o, 0.6), mulP(tt, -0.28))), P2] : [addP(P2, addP(mulP(o, 1.1), mulP(tt, 0.28))), P2]; };
-  return card([-3.7, -2.25, 3.7, 2.35], poly(TRI.map((p) => mulP(p, s)), 'given'), coneA(mulP(p1, s), n1, half, 0.8), coneA(mulP(p2, s), n2, half, 0.8),
+  return card([-3.7, -2.25, 3.7, 2.35], poly(TRI.map((p) => mulP(p, s)), 'given'), coneA(mulP(p1, s), n1, half, 1.2), coneA(mulP(p2, s), n2, half, 1.2),
     seg(mulP(p1, s), mulP(p2, s), 'accent', 2, true), armEl(ch(p1, n1, t.j[0]), 'fixed', 7), armEl(ch(p2, n2, t.j[1]), 'fixed', 7));
 };
 const triPick = defineProbe<{ half: number; ts: TG[] }, number[]>({
   id: 'grasp.closure-vs-manipulable/triangle-hands', concept: 'grasp.closure-vs-manipulable', pattern: 'pick-picture', prompt: 'Pick every grasp that is closed and manipulable.', difficulty: 3,
   generate: (r) => {
-    const half = r.pick([35, 40]), good = r.shuffle(GRIP_POOL.filter((g) => gripMargin(g, half) > 3)), bad = r.shuffle(GRIP_POOL.filter((g) => gripMargin(g, half) < -6));
+    // cones wide enough that every good chord sits ≥ 8° inside and every bad one ≥ 10° outside: judgeable by eye on a card
+    const half = r.pick([40, 45]), good = r.shuffle(GRIP_POOL.filter((g) => gripMargin(g, half) > 8)), bad = r.shuffle(GRIP_POOL.filter((g) => gripMargin(g, half) < -10));
     const one = (): [number, number] => r.pick([[1, 1], [1, 2], [2, 1]] as [number, number][]);
     const cats = r.shuffle(['both', 'cl', 'ma', 'no']); if (r() < 0.4) cats[cats.indexOf('no')] = 'both';
     const ts = cats.map((c, k): TG => ({ g: c === 'both' || c === 'cl' ? good[k]! : bad[k]!, j: c === 'both' || c === 'ma' ? [2, 2] : one() }));

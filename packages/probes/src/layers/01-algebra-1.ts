@@ -682,7 +682,7 @@ const coordPlace = defineProbe<{ x: number; y: number }, V2>({
   reveal: ({ x, y }) => [truthArrow([0, 0], [x, 0]), truthArrow([x, 0], [x, y]), truthPoint([x, y], `(${n(x)}, ${n(y)})`)],
   hints: ({ x, y }) => [
     [ring([0, 0])],
-    [nudge([0, -1.5], [Math.sign(x) * 2, -1.5]), note([Math.sign(x) * 1.4, -1.0], x > 0 ? 'right first' : 'left first')],
+    [nudge([0, -1.5], [Math.sign(x) * 2, -1.5]), note([-Math.sign(x) * 1.3, -1.5], x > 0 ? 'right first' : 'left first')],
     [seg([x, -6.5], [x, 6.5], 'hint', true)],
     [nudge([0, 0], [x, 0], n(x)), nudge([x, 0], [x, Math.sign(y) * 1.2], y > 0 ? 'then up' : 'then down')],
   ],

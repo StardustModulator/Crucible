@@ -96,6 +96,8 @@ function curveP(p: Plot, f: (t: number) => number, t0: number, t1: number, role:
   flush();
   return out;
 }
+/** The default sketch test (RMS within tol, in scene y units). */
+const judgeSketchRms = (p: readonly number[], t: readonly number[], tol: number) => { const err = Math.sqrt(p.reduce((s, x, k) => s + (x - t[k]!) ** 2, 0) / p.length); return { ok: err <= tol, err }; };
 const skW = (p: Plot, N = 31) => ({ k: 'sketch' as const, from: p.X(p.x0), to: p.X(p.x1), samples: N, yMin: p.Y(p.lo), yMax: p.Y(p.hi) });
 const skT = (p: Plot, f: (t: number) => number, N = 31) =>
   Array.from({ length: N }, (_, k) => cl(clamp(p.Y(f(p.x0 + ((p.x1 - p.x0) * k) / (N - 1))), p.Y(p.lo), p.Y(p.hi))));
@@ -130,12 +132,14 @@ function sim(f: (t: number, x: number[]) => number[], x0: number[], T: number, N
 }
 
 // ── tendon fingers: a straight finger along +x, joints at o + (k L, 0), pulley radii r[k] ──
-interface Fing { o: V2; L: number; r: readonly number[] }
+/** gap: palm face to first joint (default 0.55); pass max drawn radius + 0.3 for big pulleys. */
+interface Fing { o: V2; L: number; r: readonly number[]; gap?: number }
+const gapOf = (f: Fing) => f.gap ?? 0.55;
 const jx = (f: Fing, k: number) => f.o[0] + k * f.L;
 const jp = (f: Fing, k: number): V2 => [jx(f, k), f.o[1]];
 function fingerEls(f: Fing, role: Role = 'given', labels = true, palm = true): El2[] {
   const J = f.r.length, out: El2[] = [];
-  if (palm) out.push(rect(f.o[0] - 1.6, f.o[1] - 1.1, f.o[0] - 0.55, f.o[1] + 1.1, 'fixed', true));
+  if (palm) out.push(rect(f.o[0] - gapOf(f) - 1.05, f.o[1] - 1.1, f.o[0] - gapOf(f), f.o[1] + 1.1, 'fixed', true));
   for (let k = 0; k < J; k++) out.push(seg(jp(f, k), k === J - 1 ? [jx(f, J) - f.L * 0.15, f.o[1]] : jp(f, k + 1), role, 7));
   for (let k = 0; k < J; k++) out.push(circ(jp(f, k), f.r[k]!, 'fixed', true), circ(jp(f, k), f.r[k]!, role, false, false, 2), pt(jp(f, k), role, undefined, 3));
   if (labels) for (let k = 0; k < J; k++) out.push(txt([jx(f, k), f.o[1] - Math.max(...f.r) - 0.55], `J${k + 1}`, 'fixed', 13));
@@ -144,14 +148,14 @@ function fingerEls(f: Fing, role: Role = 'given', labels = true, palm = true): E
 /** A tendon from the palm over joints 0..end−1 (sides: +1 top, −1 bottom), ending on link end−1. */
 function tendonPts(f: Fing, sides: readonly number[], end: number, lane = 0): V2[] {
   const ys = (k: number) => f.o[1] + sides[k]! * (f.r[k]! + lane);
-  const pts: V2[] = [[f.o[0] - 1.1, ys(0)]];
+  const pts: V2[] = [[f.o[0] - gapOf(f) - 0.55, ys(0)]];
   for (let k = 0; k < end; k++) pts.push([jx(f, k), ys(k)]);
   pts.push([jx(f, end - 1) + f.L * 0.55, f.o[1] + sides[end - 1]! * 0.16]);
   return pts.map(clP);
 }
 function tendonEls(f: Fing, sides: readonly number[], end: number, role: Role = 'accent', lane = 0, label?: string, width = 2.5): El2[] {
   const pts = tendonPts(f, sides, end, lane), last = pts[pts.length - 1]!;
-  return [poly(pts, role, width), pt(last, role, undefined, 5), ...(label ? [txt([f.o[0] - 2.0, pts[0]![1]], label, role, 14)] : [])];
+  return [poly(pts, role, width), pt(last, role, undefined, 5), ...(label ? [txt([f.o[0] - gapOf(f) - 1.45, pts[0]![1]], label, role, 14)] : [])];
 }
 /** Torque on joint k from pulling a tendon with tension f: + (counter-clockwise) when it runs over the top. */
 const tendonTorque = (fg: Fing, sides: readonly number[], end: number, k: number, f = 1) => (k < end ? sides[k]! * fg.r[k]! * f : 0);
@@ -610,17 +614,19 @@ P.push(defineProbe<CmI, V2>({
 }));
 
 interface CtI2 { r: number[]; s: number[]; f: number; s2: number[] }
-const CT_F = (i: CtI2): Fing => ({ o: [-12.6, 0], L: 3.5, r: i.r.map((x) => x * 0.75) });
+// Pulleys drawn at 0.75 × r; the palm sits clear of the biggest one (gap = biggest drawn radius + 0.3).
+const CT_F = (i: CtI2): Fing => { const r = i.r.map((x) => x * 0.75); return { o: [-11.9, 0], L: 3.3, r, gap: Math.max(0.55, Math.max(...r) + 0.3) }; };
 P.push(defineProbe<CtI2, V2>({
   id: 'constraints.coupling-matrix/pull-one', concept: 'constraints.coupling-matrix', pattern: 'place-point', prompt: 'Pull tendon 1. Place (τ₁, τ₂).', difficulty: 3,
   generate: (r) => ({ r: [r.pick([0.5, 1, 1.5]), r.pick([0.5, 1, 1.5])], s: [r.sign(), r.sign()], f: r.pick([1, 2, 3]), s2: [r.sign(), r.sign()] }),
   scene: (i) => {
     const f = CT_F(i);
-    return scene2([-15.2, -5.4, 6.2, 5.6], ...fingerEls(f),
+    const x0 = f.o[0] - gapOf(f) - 0.65, y1 = f.o[1] + i.s[0]! * f.r[0]!;
+    return scene2([-16.2, -5.4, 6.2, 5.6], ...fingerEls(f, 'given', false),
       ...tendonEls(f, i.s2.map((x, k) => (x === i.s[k] ? -x : x)), 2, 'fixed', 0.12, '2', 1.5),
       ...tendonEls(f, i.s, 2, 'accent', 0, undefined, 3),
-      arr([f.o[0] - 1.2, f.o[1] + i.s[0]! * f.r[0]!], [f.o[0] - 2.4, f.o[1] + i.s[0]! * f.r[0]!], 'accent', `f₁ = ${i.f}`, 3),
-      ...[0, 1].map((k) => txt(addP(jp(f, k), [0.85, f.r[k]! + 0.4]), `r = ${n(i.r[k]!)}`, 'given', 13)),
+      arr([x0, y1], [x0 - 1.2, y1], 'accent', `f₁ = ${i.f}`, 3),
+      ...[0, 1].map((k) => txt([jx(f, k), f.o[1] - Math.max(...f.r) - 0.6], `J${k + 1}: r = ${n(i.r[k]!)}`, 'given', 13)),
       ...curl([-11.5, 3.2], 0.55, 20, 160, 'fixed'), txt([-9.6, 3.2], 'over top: +', 'fixed', 14),
       ...panel(-5, -5, 5, 5, [0, 0], 1, 'τ_1', 'τ_2', 2));
   },
@@ -640,6 +646,45 @@ P.push(defineProbe<CtI2, V2>({
     { test: (p, i) => Math.abs(p[0] - i.s[1]! * i.r[1]! * i.f) < 0.1 && Math.abs(p[1] - i.s[0]! * i.r[0]! * i.f) < 0.1 && (i.s[0]! * i.r[0]! !== i.s[1]! * i.r[1]!), hint: () => [note([0, -4.4], 'τ₁ is the first joint', 14)] },
     { test: (p, i) => Math.abs(p[0] - i.s[0]! * i.f) < 0.1 && Math.abs(p[1] - i.s[1]! * i.f) < 0.1 && (i.r[0] !== 1 || i.r[1] !== 1), hint: () => [note([0, -4.4], 'torque = radius × tension', 14)] },
     { test: (p, i) => Math.abs(p[0] + i.s[0]! * i.r[0]! * i.f) < 0.1 && Math.abs(p[1] + i.s[1]! * i.r[1]! * i.f) < 0.1, hint: () => [note([0, -4.4], 'it turns toward the tendon', 14)] },
+  ],
+}));
+
+// Power balance: the motor's work f·Δe equals the joint's work τ·Δθ, so τ = (Δe/Δθ) f = P f. The routing is
+// hidden in a housing, so only the two small motions can be used, not a pulley radius.
+interface WbI { dth: number; Pk: number; f: number }
+const wbDe = (i: WbI) => cl(i.Pk * i.dth);
+const wbTau = (i: WbI) => cl(i.Pk * i.f);
+const WB_J: V2 = [-2.2, -0.8], WB_S = 3, WB_X = 3.4;
+const wbBar = (y: number, w: number, role: Role): El2 => seg([WB_X, y], [cl(WB_X + w * WB_S), y], role, 12);
+P.push(defineProbe<WbI, number>({
+  id: 'constraints.coupling-matrix/work-balance', concept: 'constraints.coupling-matrix', pattern: 'set-value', prompt: 'Pull the tendon. What torque at the joint?', difficulty: 3,
+  generate: (r) => ({ dth: r.pick([0.1, 0.2]), Pk: r.pick([0.5, 1, 1.5, 2]), f: r.pick([2, 3, 4]) }),
+  scene: (i) => {
+    const deg = i.dth / D, ty = WB_J[1] + 0.55;
+    return scene2([-7.4, -3.4, 8.8, 3.4],
+      rect(-6.9, ty - 0.5, -6.0, ty + 0.5, 'fixed', true), txt([-6.45, ty - 0.9], 'motor', 'fixed', 13),
+      poly([[-6.0, ty], [WB_J[0] - 0.2, ty]], 'accent', 3), arr([-4.0, ty], [-5.2, ty], 'accent', `f = ${i.f}`, 3),
+      txt([-4.6, ty + 0.75], `Δe = ${n(wbDe(i))}`, 'accent', 15),
+      seg(WB_J, addP(WB_J, [3.2, 0]), 'fixed', 7, true), seg(WB_J, clP(addP(WB_J, mulP(u(deg), 3.2))), 'given', 8),
+      circ(WB_J, 0.75, 'fixed', true), circ(WB_J, 0.75, 'given', false, false, 2), txt([WB_J[0], WB_J[1] - 1.2], 'routing hidden', 'fixed', 13),
+      arcE(WB_J, 2.4, 0, deg, 'accent'), txt(addP(WB_J, [4.45, 0.4]), `Δθ = ${n(i.dth)}`, 'accent', 15),
+      txt([WB_X + 1.6, 2.85], 'tendon work', 'given', 14), txt([WB_X - 0.75, 2.2], 'f·Δe', 'accent', 15), wbBar(2.2, i.f * wbDe(i), 'accent'),
+      txt([WB_X + 1.6, 1.45], 'joint work', 'given', 14), txt([WB_X - 0.75, 0.8], 'τ·Δθ', 'given', 15), seg([WB_X, 0.45], [WB_X, 1.15], 'fixed', 1.5));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.5, start: 0, display: 'slider' }),
+  truth: wbTau,
+  live: (i, p) => (p > 1e-9 ? [wbBar(0.8, Math.min(p * i.dth, 1.75), 'pred')] : []),
+  reveal: (i) => [wbBar(0.8, i.f * wbDe(i), 'truth'), truthText([-3.0, -2.75], `τ = ${i.f}·${n(wbDe(i))} / ${n(i.dth)} = ${n(wbTau(i))}`, 18)],
+  hints: (i) => [
+    [box([-4.6, WB_J[1] + 1.3], 2.4, 0.6), box(addP(WB_J, [4.45, 0.4]), 2.4, 0.6)],
+    [note([5.9, -0.7], 'work in = out', 15)],
+    [note([5.9, -1.4], `f·Δe = ${n(cl(i.f * wbDe(i)))}`, 15)],
+    [note([5.9, -2.1], `τ × ${n(i.dth)} = ${n(cl(i.f * wbDe(i)))}`, 15)],
+  ],
+  misconceptions: [
+    { test: (p, i) => i.Pk !== 1 && Math.abs(p - i.f) < 0.1, hint: () => [note([5.9, -2.9], 'Δe and Δθ differ here', 14)] },
+    { test: (p, i) => Math.abs(p - cl(i.f * wbDe(i))) < 0.1 && Math.abs(p - wbTau(i)) > 0.1, hint: () => [note([5.9, -2.9], 'then divide by Δθ', 14)] },
+    { test: (p, i) => Math.abs(p - cl((i.f * i.dth) / wbDe(i))) < 0.1 && Math.abs(p - wbTau(i)) > 0.1, hint: () => [note([5.9, -2.9], 'the ratio is Δe / Δθ', 14)] },
   ],
 }));
 
@@ -1193,93 +1238,175 @@ function heldBox(c: V2, s: number, squeeze: number, role: Role = 'given'): El2[]
     ...(squeeze > 0 ? [arr([c[0] - s - 1.4 * s - 0.3 * squeeze, c[1] + 0.5 * s], [c[0] - s - 0.1, c[1] + 0.5 * s], 'accent', undefined, 2 + squeeze),
       arr([c[0] + s + 1.4 * s + 0.3 * squeeze, c[1] + 0.5 * s], [c[0] + s + 0.1, c[1] + 0.5 * s], 'accent', undefined, 2 + squeeze)] : [])];
 }
-type PathK = 'same' | 'shift' | 'wobble';
-const PATH_TXT: Record<PathK, string> = { same: 'same path', shift: 'path shifts', wobble: 'path wobbles' };
-function pathCard(k: PathK, A: number, w: number): Scene2 {
-  const f = pathF(A, w), g = (x: number) => f(x) + (k === 'shift' ? 0.7 : k === 'wobble' ? 0.3 * Math.sin(5 * x) : 0);
-  return card([-3.4, -2.0, 3.4, 1.9], poly(Array.from({ length: 25 }, (_, j): V2 => clP([-3 + j * 0.25, f(-3 + j * 0.25)])), 'fixed', 2, true),
-    poly(Array.from({ length: 25 }, (_, j): V2 => clP([-3 + j * 0.25, g(-3 + j * 0.25)])), 'accent', 3), txt([0, -1.6], PATH_TXT[k], 'given', 24));
+/** A box held by two fingers, with each contact's friction cone (half-angle al°, dashed) and the contact force
+ *  on the box tilted ph° up from the inward normal (it carries half the weight). |ph| > al means it slips. */
+function gripEls(c: V2, s: number, ph: number, al: number, mag: number, role: Role = 'given', fRole: Role = 'accent'): El2[] {
+  const L = clamp(0.4 * mag, 1.3, 2.3), out: El2[] = [rect(c[0] - s, c[1] - s, c[0] + s, c[1] + s, role, true)];
+  for (const sg of [-1, 1]) {
+    const k: V2 = [c[0] + sg * s, c[1]], nrm: V2 = [sg, 0], d: V2 = [-sg * Math.cos(ph * D), Math.sin(ph * D)];
+    out.push(seg(k, addP(k, [sg * 2.0, 0]), role, 5),
+      seg(k, clP(addP(k, mulP(rotP(nrm, al), 2.2))), 'given', 1.5, true), seg(k, clP(addP(k, mulP(rotP(nrm, -al), 2.2))), 'given', 1.5, true),
+      arr(clP(subP(k, mulP(d, L))), k, fRole, undefined, 3));
+  }
+  return out;
 }
-P.push(defineProbe<{ A: number; w: number; up: boolean; order: PathK[] }, number>({
-  id: 'constraints.control-split/squeeze-path', concept: 'constraints.control-split', pattern: 'pick-picture', prompt: 'Change the squeeze mid-path. The path?', difficulty: 2,
-  generate: (r) => ({ A: r.pick([0.6, 0.9, 1.2]), w: r.pick([0.7, 1, 1.3]), up: r() < 0.5, order: perm(r, ['same', 'shift', 'wobble'] as PathK[]) }),
-  scene: ({ A, w, up }) => {
-    const f = pathF(A, w), x0 = 0.5;
-    return scene2([-7.4, -3.4, 7.4, 3.4],
-      poly(Array.from({ length: 49 }, (_, j): V2 => clP([-6 + j * 0.25, f(-6 + j * 0.25)])), 'fixed', 2, true), txt([-5.6, -2.0], 'desired path', 'fixed', 13),
-      ...heldBox([x0, f(x0)], 0.55, up ? 3 : 1), txt([x0, f(x0) + 1.4], up ? 'squeeze ×3' : 'squeeze ÷3', 'accent', 16),
-      ...heldBox([-4, f(-4)], 0.55, up ? 1 : 3, 'fixed').map((e) => ({ ...e, opacity: 0.35 })));
+type SqCase = 'up' | 'down' | 'push' | 'slip';
+type PathK = 'same' | 'shift' | 'slip';
+const PATH_TXT: Record<PathK, string> = { same: 'same path', shift: 'path shifts', slip: 'grip slips' };
+const SP_X = 0.5, SP_S = 0.75;
+const spK = (k: SqCase): PathK => (k === 'push' ? 'shift' : k === 'slip' ? 'slip' : 'same');
+/** The object's path after the change at x = x0 (world x), for each outcome. */
+const spPath = (A: number, w: number, k: PathK, dir: number, x0: number) => (x: number) => {
+  const f = pathF(A, w), q = Math.max(0, x - x0);
+  return k === 'shift' ? f(x) + dir * 0.9 * Math.min(1, q / 2) ** 2 * (3 - 2 * Math.min(1, q / 2)) : k === 'slip' ? (x <= x0 ? f(x) : f(x0) - 0.5 * q * q) : f(x);
+};
+const spPts = (g: (x: number) => number, a: number, b: number, lo = -9): V2[] => Array.from({ length: Math.round((b - a) / 0.2) + 1 }, (_, j): V2 => clP([a + j * 0.2, g(a + j * 0.2)])).filter((p) => p[1] >= lo);
+function pathCard(k: PathK, A: number, w: number, dir: number): Scene2 {
+  const g = spPath(A, w, k, dir, 0);
+  return card([-3.4, -2.6, 3.4, 2.4], poly(spPts(pathF(A, w), -3, 3), 'fixed', 2, true), poly(spPts(g, -3, 3, -2.0), 'accent', 3),
+    pt([0, pathF(A, w)(0)], 'given', undefined, 6), txt([0, -2.2], PATH_TXT[k], 'given', 24));
+}
+interface SpI { A: number; w: number; k: SqCase; mu: number; N: number; dir: number; order: PathK[] }
+const spAl = (i: SpI) => Math.atan(i.mu) / D;
+const spPh = (i: SpI) => Math.atan(1 / i.N) / D;
+P.push(defineProbe<SpI, number>({
+  id: 'constraints.control-split/squeeze-path', concept: 'constraints.control-split', pattern: 'pick-picture', prompt: 'A force changes mid-path. What happens next?', difficulty: 2,
+  generate: (r) => {
+    const k = r.pick(['up', 'down', 'up', 'down', 'push', 'push', 'push', 'slip', 'slip', 'slip'] as SqCase[]), mu = r.pick([0.5, 0.8]), al = Math.atan(mu) / D;
+    // before: squeeze 5 (well inside every cone); 'down' stays ≥ 12° inside the edge, 'slip' leaves it by ≥ 15°
+    const N = k === 'up' ? r.pick([10, 15]) : k === 'down' ? Number((1 / Math.tan((al - r.pick([12, 14])) * D)).toFixed(2)) : k === 'slip' ? Number((1 / Math.tan((al + r.pick([15, 20])) * D)).toFixed(2)) : 5;
+    return { A: r.pick([0.6, 0.9, 1.2]), w: r.pick([0.7, 1, 1.3]), k, mu, N, dir: r.sign(), order: perm(r, ['same', 'shift', 'slip'] as PathK[]) };
   },
-  widget: ({ order, A, w }) => ({ k: 'choice', options: order.map((k) => pathCard(k, A, w)) }),
-  truth: ({ order }) => at(order, 'same'),
-  reveal: ({ A, w }) => [poly(Array.from({ length: 49 }, (_, j): V2 => clP([-6 + j * 0.25, pathF(A, w)(-6 + j * 0.25)])), 'truth', 3), truthText([3.6, -2.8], 'net force unchanged', 18)],
-  hints: ({ A, w }) => [
-    [ring([0.5 - 1.1, pathF(A, w)(0.5) + 0.3], 0.5), ring([0.5 + 1.1, pathF(A, w)(0.5) + 0.3], 0.5)],
-    [note([3.6, 2.6], 'equal and opposite', 14)],
-    [note([3.6, 2.0], 'they cancel: ΣF', 14)],
-    [note([3.6, 1.4], 'same ΣF ⇒ same ẍ', 14)],
+  scene: (i) => {
+    const f = pathF(i.A, i.w), c: V2 = [SP_X, f(SP_X)];
+    return scene2([-7.4, -3.6, 7.4, 3.6],
+      poly(spPts(f, -6, 6), 'fixed', 2, true), txt([-5.6, -2.3], 'desired path', 'fixed', 13),
+      rect(-4.6, f(-4) - 0.45, -3.4, f(-4) + 0.45, 'fixed', true), txt([-4, f(-4) + 0.85], 'before', 'fixed', 13),
+      ...gripEls(c, SP_S, spPh(i), spAl(i), Math.hypot(i.N, 1)),
+      ...(i.k === 'push' ? [arr([SP_X, c[1] + i.dir * (SP_S + 0.15)], [SP_X, c[1] + i.dir * (SP_S + 1.4)], 'accent', 'extra net F', 3)]
+        : [txt([SP_X, c[1] + SP_S + 0.55], i.k === 'up' ? 'squeeze up' : 'squeeze down', 'accent', 16)]),
+      txt([5.6, -2.9], 'cones: dashed', 'fixed', 13));
+  },
+  widget: ({ order, A, w, dir }) => ({ k: 'choice', options: order.map((k) => pathCard(k, A, w, dir)) }),
+  truth: ({ order, k }) => at(order, spK(k)),
+  reveal: (i) => {
+    const f = pathF(i.A, i.w), c: V2 = [SP_X, f(SP_X)], kk = spK(i.k);
+    return [poly(spPts(spPath(i.A, i.w, kk, i.dir, SP_X), kk === 'same' ? -6 : SP_X, 6, -3.4), 'truth', 3),
+      ...(kk === 'slip' ? gripEls(c, SP_S, spPh(i), spAl(i), Math.hypot(i.N, 1), 'given', 'truth').filter((e) => e.role === 'truth') : []),
+      truthText([4.2, 2.9], kk === 'same' ? 'ΣF unchanged' : kk === 'shift' ? 'ΣF changed' : 'left the cone', 18)];
+  },
+  hints: (i) => {
+    const f = pathF(i.A, i.w), c: V2 = [SP_X, f(SP_X)], kk = spK(i.k);
+    return [
+      [i.k === 'push' ? ring([SP_X, c[1] + i.dir * (SP_S + 0.9)], 0.75) : box([SP_X, c[1] + SP_S + 0.55], 2.8, 0.6)],
+      [note([4.2, 2.9], 'internal or net?', 14)],
+      [ring([SP_X - SP_S - 0.9, c[1]], 1.1), ring([SP_X + SP_S + 0.9, c[1]], 1.1), note([4.2, 2.3], 'arrows in cones?', 14)],
+      [note([4.2, 1.7], kk === 'same' ? 'inside: ΣF same' : kk === 'shift' ? 'new ΣF: new ẍ' : 'outside: no grip', 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { order, k }) => spK(k) === 'same' && order[p] === 'shift', hint: () => [note([0, -3.2], 'squeeze forces cancel out', 14)] },
+    { test: (p, { order, k }) => spK(k) === 'same' && order[p] === 'slip', hint: () => [note([0, -3.2], 'still inside the cones', 14)] },
+    { test: (p, { order, k }) => spK(k) === 'slip' && order[p] !== 'slip', hint: () => [note([0, -3.2], 'the force left its cone', 14)] },
+    { test: (p, { order, k }) => spK(k) === 'shift' && order[p] !== 'shift', hint: () => [note([0, -3.2], 'net force moves it', 14)] },
   ],
-  misconceptions: [{ test: (p, { order }) => order[p] !== 'same', hint: () => [note([0, -2.9], 'internal forces never move it', 14)] }],
 }));
 
 type GoalK = 'track' | 'squeeze' | 'slow';
-const GOAL_TXT: Record<GoalK, string> = { track: 'track the path', squeeze: 'hold the squeeze', slow: 'move slowly' };
+const GOAL_TXT: Record<GoalK, string> = { track: 'track the path', squeeze: 'raise the squeeze', slow: 'move slowly' };
 function goalCard(k: GoalK): Scene2 {
   const els: El2[] = k === 'track' ? [poly(Array.from({ length: 17 }, (_, j): V2 => clP([-2.4 + j * 0.3, 0.5 * Math.sin(j * 0.5) + 0.3])), 'accent', 3), rect(-0.3, 0.0, 0.3, 0.6, 'given', true)]
     : k === 'squeeze' ? heldBox([0, 0.3], 0.45, 3) : [rect(-0.3, 0.0, 0.3, 0.6, 'given', true), arr([0.5, 0.3], [1.0, 0.3], 'accent', undefined, 2), txt([1.6, 0.3], 'slow', 'accent', 14)];
   return card([-3, -1.6, 3, 1.6], ...els, txt([0, -1.15], GOAL_TXT[k], 'given', 22));
 }
-P.push(defineProbe<{ mu: number; order: GoalK[] }, number>({
-  id: 'constraints.control-split/no-slip-goal', concept: 'constraints.control-split', pattern: 'pick-picture', prompt: 'Which goal keeps the grip from slipping?', difficulty: 1,
-  generate: (r) => ({ mu: r.pick([0.4, 0.6, 0.8]), order: perm(r, ['track', 'squeeze', 'slow'] as GoalK[]) }),
-  scene: ({ mu }) => {
-    const ang = Math.atan(mu) / D;
-    return scene2([-6, -3.2, 6, 3.2], rect(-1.3, -1.3, 1.3, 1.3, 'given', true), seg([-4.2, 0], [-1.3, 0], 'given', 6), seg([1.3, 0], [4.2, 0], 'given', 6),
-      ...[-1, 1].flatMap((s) => { const c: V2 = [s * 1.3, 0], d: V2 = [-s, 0]; return [seg(c, clP(subP(c, mulP(rotP(d, ang), 2.4))), 'fixed', 1.5, true), seg(c, clP(subP(c, mulP(rotP(d, -ang), 2.4))), 'fixed', 1.5, true)]; }),
-      arr(clP(subP([-1.3, 0], mulP(rotP([1, 0], ang * 0.92), 2.2))), [-1.3, 0], 'accent', 'f₁', 3), arr(clP(subP([1.3, 0], mulP(rotP([-1, 0], -ang * 0.92), 2.2))), [1.3, 0], 'accent', 'f₂', 3),
-      arr([0, -1.4], [0, -2.6], 'given', 'mg', 2.5), txt([0, 2.5], 'friction cones', 'fixed', 14));
+// Two failures, two jobs: a contact force near its cone edge (internal-force job: squeeze more) or the box
+// lagging its desired point with the forces well inside the cones (tracking job).
+interface NsI { mu: number; lag: boolean; fr: number; order: GoalK[] }
+const NS_S = 0.9, NS_D = 2.3;
+P.push(defineProbe<NsI, number>({
+  id: 'constraints.control-split/no-slip-goal', concept: 'constraints.control-split', pattern: 'pick-picture', prompt: 'Which job fixes the problem shown?', difficulty: 1,
+  generate: (r) => ({ mu: r.pick([0.4, 0.6, 0.8]), lag: r() < 0.5, fr: r.pick([0.25, 0.35]), order: perm(r, ['track', 'squeeze', 'slow'] as GoalK[]) }),
+  scene: ({ mu, lag, fr }) => {
+    const al = Math.atan(mu) / D, ph = lag ? al * fr : al * 0.92;
+    return scene2([-6.4, -3.4, 6.4, 3.8], seg([0, -2.9], [0, 3.5], 'fixed', 1.5, true),
+      ...gripEls([0, 0], NS_S, ph, al, 4),
+      rect(-NS_S, (lag ? NS_D : 0) - NS_S, NS_S, (lag ? NS_D : 0) + NS_S, 'accent', false, 2), txt([NS_S + 0.6, lag ? NS_D + 0.6 : 1.3], 'x_d', 'accent', 16),
+      arr([0, -NS_S - 0.1], [0, -NS_S - 1.2], 'given', 'mg', 2.5), txt([-4.6, 2.9], 'friction cones', 'fixed', 14), txt([4.8, -2.9], 'lifting up', 'fixed', 13));
   },
   widget: ({ order }) => ({ k: 'choice', options: order.map(goalCard) }),
-  truth: ({ order }) => at(order, 'squeeze'),
-  reveal: () => [truthText([3.6, -2.6], 'internal force', 20)],
-  hints: () => [
-    [ring([-2.4, -0.6], 0.7)],
-    [note([3.6, 2.6], 'near cone edge', 14)],
-    [note([3.6, 2.0], 'more normal force', 14)],
-    [note([3.6, 1.4], 'squeeze: internal', 14)],
+  truth: ({ order, lag }) => at(order, lag ? 'track' : 'squeeze'),
+  reveal: ({ mu, lag }) => {
+    const al = Math.atan(mu) / D;
+    return lag ? [rect(-NS_S, NS_D - NS_S, NS_S, NS_D + NS_S, 'truth', false, 3), arr([1.6, 0], [1.6, NS_D], 'truth', undefined, 3), truthText([3.9, 1.0], 'tracking job', 18)]
+      : [...gripEls([0, 0], NS_S, al * 0.35, al, 6, 'given', 'truth').filter((e) => e.role === 'truth'), truthText([3.9, 1.0], 'internal-force job', 18)];
+  },
+  hints: ({ lag }) => [
+    [ring([-NS_S - 0.9, 0], 1.1), ring([NS_S + 0.9, 0], 1.1), ring([NS_S + 0.6, lag ? NS_D + 0.6 : 1.3], 0.45)],
+    [note([3.9, 2.9], 'what goes wrong?', 14)],
+    [note([3.9, 2.3], lag ? 'arrows: deep inside' : 'arrows: at edge', 14)],
+    [note([3.9, 1.7], lag ? 'x behind x_d' : 'more normal force', 14)],
   ],
   misconceptions: [
-    { test: (p, { order }) => order[p] === 'track', hint: () => [note([0, -2.95], 'tracking moves, not grips', 14)] },
-    { test: (p, { order }) => order[p] === 'slow', hint: () => [note([0, -2.95], 'even at rest it slips', 14)] },
+    { test: (p, { order, lag }) => !lag && order[p] === 'track', hint: () => [note([0, -3.05], 'tracking moves, not grips', 14)] },
+    { test: (p, { order, lag }) => lag && order[p] === 'squeeze', hint: () => [note([0, -3.05], 'the grip is safe here', 14)] },
+    { test: (p, { order, lag }) => order[p] === 'slow', hint: ({ lag }) => [note([0, -3.05], lag ? 'slower lags even more' : 'even at rest it slips', 14)] },
   ],
 }));
 
 // ═════════════ constraints.constrained-computed-torque ═════════════
-interface CcI { kp: number; kv: number }
+// The scene shows the grasped box off its desired path and the object-space control law (not the error ODE): the
+// learner has to see that F cancels the object's own M, C, N, leaving ë + K_v ė + K_p e = 0.
+interface CcI { kp: number; kv: number; s: number }
 const CC_GAINS: [number, number][] = [[4, 4], [9, 6], [16, 8], [4, 1.6], [9, 2.4], [16, 4.8]];
-const CC_P = mkPlot(0, 4, -0.06, 0.12, 6, 10);
-const ccE = memo(({ kp, kv }: CcI) => sim((_t, [e, v]) => [v!, -kv * v! - kp * e!], [0.1, 0], 4));
+const ccP = (sg: number) => mkPlot(0, 4, sg > 0 ? -0.06 : -0.12, sg > 0 ? 0.12 : 0.06, 6, 10);
+const ccE = memo(({ kp, kv, s: sg }: CcI) => sim((_t, [e, v]) => [v!, -kv * v! - kp * e!], [0.1 * sg, 0], 4));
+const ccZ = ({ kp, kv }: CcI) => kv / (2 * Math.sqrt(kp));
+const ccTrue = (i: CcI) => skT(ccP(i.s), (t) => ccE(i)(t)[0]!);
+/** The lowest point of a sketch, measured toward the far side of 0 (overshoot), in error units. */
+const ccDip = (i: CcI, p: readonly number[]) => Math.min(...p.map((_, k) => skV(ccP(i.s), p, k) * i.s));
+/** Right-hand picture: box on its dashed path (x_d), drawn off it by the (exaggerated) start error. */
+const CC_C = (i: CcI): V2 => [14.6, ccP(i.s).Y(ccP(i.s).hi) - 1.5];
 P.push(defineProbe<CcI, number[]>({
-  id: 'constraints.constrained-computed-torque/sketch-error', concept: 'constraints.constrained-computed-torque', pattern: 'sketch-curve', prompt: 'The object starts 0.1 off. Sketch e(t).', difficulty: 3,
-  generate: (r) => { const [kp, kv] = r.pick(CC_GAINS); return { kp, kv }; },
-  scene: (i) => scene2([-1.8, -3.0, 17.4, 4.9], ...axesP(CC_P, 't', 'e', [-0.05, 0.05, 0.1], [1, 2, 3, 4]),
-    pt(CC_P.P(0, 0.1), 'accent', 'e(0)', 8), txt([14.2, 3.4], `ë + ${n(i.kv)} ė + ${n(i.kp)} e = 0`, 'given', 20),
-    txt([14.2, 2.4], 'F from computed torque', 'fixed', 13), txt([14.2, 1.7], 'ė(0) = 0', 'accent', 15)),
-  widget: () => skW(CC_P),
-  truth: (i) => skT(CC_P, (t) => ccE(i)(t)[0]!),
-  reveal: (i) => curveP(CC_P, (t) => ccE(i)(t)[0]!, 0, 4, 'truth', 3),
+  id: 'constraints.constrained-computed-torque/sketch-error', concept: 'constraints.constrained-computed-torque', pattern: 'sketch-curve', prompt: 'Box starts off its path. Sketch the error.', difficulty: 3,
+  generate: (r) => { const [kp, kv] = r.pick(CC_GAINS); return { kp, kv, s: r.sign() }; },
+  scene: (i) => {
+    const P0 = ccP(i.s), c = CC_C(i), b: V2 = [c[0], c[1] + i.s * 0.7], top = P0.Y(P0.hi);
+    return scene2([-1.8, P0.Y(P0.lo) - 1.0, 18.0, top + 0.9], ...axesP(P0, 't', 'e', i.s > 0 ? [-0.05, 0.05, 0.1] : [-0.1, -0.05, 0.05], [1, 2, 3, 4]),
+      pt(P0.P(0, 0.1 * i.s), 'accent', 'e(0)', 8),
+      seg([11.9, c[1]], [17.6, c[1]], 'fixed', 2, true), txt([12.5, c[1] - 0.4 * i.s], 'x_d', 'fixed', 15),
+      ...twoFingerBlock(b, 0.45), arr([c[0] + 1.25, c[1]], [c[0] + 1.25, b[1]], 'accent', `e = ${n(0.1 * i.s)}`, 2.5),
+      txt([14.6, top - 3.4], 'F = M(ẍ_d − K_v ė − K_p e)', 'given', 15), txt([15.3, top - 4.0], '+ C ẋ + N', 'given', 15),
+      txt([14.6, top - 4.9], `K_p = ${n(i.kp)},  K_v = ${n(i.kv)}`, 'accent', 16), txt([14.6, top - 5.6], 'ė(0) = 0', 'accent', 15));
+  },
+  widget: (i) => skW(ccP(i.s)),
+  truth: ccTrue,
+  // shape, not just closeness: light damping must dip past 0, critical damping must not
+  judge: (p, i) => {
+    const P0 = ccP(i.s), base = judgeSketchRms(p, ccTrue(i), 0.12 * (P0.Y(P0.hi) - P0.Y(P0.lo))), z = ccZ(i), dip = ccDip(i, p);
+    const trueDip = ccDip(i, ccTrue(i));
+    const ok = base.ok && (z >= 0.7 || dip < 0.4 * trueDip) && (z < 0.95 || dip > -0.01);
+    return { ok, err: base.err };
+  },
+  reveal: (i) => {
+    const P0 = ccP(i.s), c = CC_C(i), top = P0.Y(P0.hi);
+    return [...curveP(P0, (t) => ccE(i)(t)[0]!, 0, 4, 'truth', 3), rect(c[0] - 0.42, c[1] - 0.27, c[0] + 0.42, c[1] + 0.27, 'truth', false, 2.5),
+      truthText([14.6, top - 6.4], `ë + ${n(i.kv)}ė + ${n(i.kp)}e = 0`, 17)];
+  },
   hints: (i) => {
-    const z = i.kv / (2 * Math.sqrt(i.kp));
+    const P0 = ccP(i.s), z = ccZ(i), top = P0.Y(P0.hi), e0 = 0.1 * i.s;
     return [
-      [ring(CC_P.P(0, 0.1), 0.45)],
-      [nudge(CC_P.P(0.3, 0.1), CC_P.P(0.9, 0.02), 'toward 0')],
-      [note([14.2, 0.6], z < 0.95 ? `ζ = ${n(z)}: overshoot` : 'ζ = 1: no overshoot', 14)],
-      [curveP(CC_P, (t) => 0.1 * Math.exp((-i.kv * t) / 2), 0, 4, 'hint', 2, true), note([14.2, -0.1], 'envelope e^(−K_v t/2)', 14)].flat(),
+      [ring(P0.P(0, e0), 0.45), box([14.9, top - 3.7], 6.0, 1.4)],
+      [nudge(P0.P(0.3, e0), P0.P(0.9, e0 * 0.2), 'toward 0')],
+      [note([14.6, top - 6.4], `ë + ${n(i.kv)}ė + ${n(i.kp)}e = 0`, 15), note([14.6, top - 7.0], z < 0.95 ? `ζ = ${n(z)}: overshoot` : 'ζ = 1: no overshoot', 14)],
+      z < 0.95 ? [...[1, -1].flatMap((sg) => curveP(P0, (t) => sg * (0.1 / Math.sqrt(1 - z * z)) * Math.exp((-i.kv * t) / 2), 0, 4, 'hint', 2, true)), note(P0.P(2.6, -0.045 * i.s), 'envelope', 14)]
+        : [mark(P0.P(1, ccE(i)(1)[0]!), 't = 1'), mark(P0.P(2, ccE(i)(2)[0]!), 't = 2')],
     ];
   },
   misconceptions: [
-    { test: (p) => skV(CC_P, p, 30) > 0.05, hint: () => [note([14.2, -1.2], 'the error dies out', 14)] },
-    { test: (p, i) => i.kv / (2 * Math.sqrt(i.kp)) < 0.7 && Math.min(...p.map((_, k) => skV(CC_P, p, k))) > -0.003, hint: () => [note([14.2, -1.2], 'low damping overshoots zero', 14)] },
+    { test: (p, i) => Math.abs(skV(ccP(i.s), p, 30)) > 0.05, hint: () => [note([5, -0.6], 'the error dies out', 14)] },
+    { test: (p, i) => skV(ccP(i.s), p, 0) * i.s < 0.03, hint: () => [note([5, -0.6], 'start at e(0)', 14)] },
+    { test: (p, i) => ccZ(i) < 0.7 && ccDip(i, p) >= 0.4 * ccDip(i, ccTrue(i)), hint: () => [note([5, -0.6], 'low damping overshoots zero', 14)] },
+    { test: (p, i) => ccZ(i) >= 0.95 && ccDip(i, p) <= -0.01, hint: () => [note([5, -0.6], 'critical damping: no overshoot', 14)] },
   ],
 }));
 

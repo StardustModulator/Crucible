@@ -9,7 +9,7 @@ import {
   truthPoint, truthArrow, truthText, shuffled, scramble, n, DEG, PI,
   type El2, type El3, type V2, type V3, type Scene2, type Role, type ProbeDef, type Rng,
 } from '../kit.ts';
-import { twoLinkM, twoLinkDefault, planarJacobian, planarFK, inv, mul, transpose, symEig, addM, identity, scaleM, pinv, mulV, rank } from '@crucible/math';
+import { twoLinkM, twoLinkDefault, planarJacobian, planarFK, inv, mul, transpose, symEig, addM, identity, scaleM, pinv, mulV, rank, nullSpace } from '@crucible/math';
 
 const P: ProbeDef<any, any>[] = [];
 export const probes = P;
@@ -644,10 +644,9 @@ P.push(defineProbe<{ s: Scen; order: number[] }, number[]>({
     txt([0, 2.6], 'M̃ẍ + C̃ẋ + Ñ = F', 'given', 26),
     armEl(chainPts([-3.2, -2.8], [-1.0, -0.6], 2, 0.6), 'given', 9), armEl(chainPts([3.2, -2.8], [1.0, -0.6], 2, -0.6), 'given', 9),
     poly(rectPts(2, 1.4, [0, -0.6]), 'given', true, 2),
-    s !== 'still' && arr([0, 0.3], [1.6, 0.3], 'accent', 'ẋ'),
-    s === 'still' && txt([0, 0.8], 'ẋ = 0 now', 'accent', 18),
-    s === 'both' && txt([0, 0.8], 'ẋ = 0 now', 'accent', 18),
-    s === 'both' && false,
+    s === 'nograv' && arr([0, 0.3], [1.6, 0.3], 'accent', 'ẋ'),
+    s !== 'nograv' && txt([0, 0.8], 'ẋ = 0 now', 'accent', 18),
+    s !== 'nograv' && pt([0, -0.6], 'accent', 'at rest', 7),
     s !== 'still' && txt([3.4, 0.9], 'g = 0', 'accent', 20),
     s === 'still' && arr([0, -0.6], [0, -1.9], 'accent', 'mg')),
   widget: ({ order }) => ({ k: 'pick', options: order.map((k) => textCard(CT[k]!, 18)) }),
@@ -657,11 +656,13 @@ P.push(defineProbe<{ s: Scen; order: number[] }, number[]>({
     [s === 'nograv' ? ring([3.4, 0.9], 0.6) : ring([0, 0.8], 0.8)],
     [note([-3.4, 1.6], 'C̃ multiplies ẋ', 15)],
     [note([-3.4, 1.0], 'Ñ is gravity', 15)],
-    [note([3.4, 1.7], 'ẋ = 0 ⇒ θ̇ = 0', 15)],
+    s === 'nograv' ? [ring([0.8, 0.3], 0.95), note([3.4, 1.7], 'ẋ ≠ 0: C̃ẋ stays', 15)] : [note([3.4, 1.7], 'ẋ = 0 ⇒ θ̇ = 0', 15)],
   ],
   misconceptions: [
     { test: (p, { s, order }) => s === 'still' && p.some((i) => order[i] === 3), hint: () => [note([0, -2.6], 'gravity still pulls', 15)] },
     { test: (p, { s, order }) => s === 'nograv' && p.some((i) => order[i]! < 3), hint: () => [note([0, -2.6], 'it is still moving', 15)] },
+    { test: (p, { s, order }) => s !== 'nograv' && order.some((k, i) => k < 3 && !p.includes(i)), hint: () => [note([0, -2.6], 'ẋ = 0: C̃ẋ drops too', 15)] },
+    { test: (p, { s, order }) => s !== 'still' && !p.some((i) => order[i] === 3), hint: () => [note([0, -2.6], 'g = 0: Ñ drops too', 15)] },
   ],
 }));
 
@@ -994,7 +995,13 @@ P.push(defineProbe<Acc, number>({
     txt([9.2, 6.6], 'all accelerate', 'given', 16)),
   widget: () => ({ k: 'value', min: 0, max: 20, step: 1, start: 0, display: 'numberline' }),
   truth: ({ t1, mf, a }) => t1 - mf * a,
-  reveal: ({ t1, mf, a }) => [truthPoint([t1 - mf * a, 0], n(t1 - mf * a)), truthText([10, -1.6], `${t1} − ${mf}·${pn(a)}`, 18)],
+  // τ₁ splits tip-to-tail into the finger's own m_f a and the rest, λ, passed on to the box (drawn under the τ arrow, same scale)
+  reveal: ({ t1, mf, a }) => {
+    const sc = 2.6 / t1, mid: V2 = [2.6 + sc * mf * a, 0.95];
+    return [truthPoint([t1 - mf * a, 0], n(t1 - mf * a)), truthText([10, -1.6], `${t1} − ${mf}·${pn(a)}`, 18),
+      truthArrow([2.6, 0.95], mid, `m_f a = ${n(mf * a)}`), truthArrow(mid, [5.2, 0.95], `λ = ${n(t1 - mf * a)}`),
+      { k: 'segment', a: [5.2, 0.6], b: [5.2, 2.4], role: 'truth', width: 1.5, dash: true }, truthText([15.8, 4.4], 'τ_1 = m_f a + λ', 18)];
+  },
   hints: ({ t1, mf, a }) => {
     const t = t1 - mf * a;
     return [
@@ -1113,67 +1120,123 @@ P.push(defineProbe<{ cs: CC[] }, number[]>({
 }));
 
 // ═════════════ 16. any J θ̇ = Gᵀ ẋ system ═════════════
-type Sys = 'beam' | 'chalk' | 'hand' | 'tool' | 'ball' | 'fall';
-const SYS_OK: Record<Sys, boolean> = { beam: true, chalk: true, hand: true, tool: true, ball: false, fall: false };
-const SYS_LABEL: Record<Sys, string> = { beam: 'arms carry beam', chalk: 'chalk on board', hand: 'hand holds disk', tool: 'arm holds tool', ball: 'ball in flight', fall: 'box falling' };
+// Every card has a robot; the violet dot is its task variable x. Only the tied ones (moving the joints moves x,
+// two-sided, every instant) fit Jθ̇ = Gᵀẋ. A free arm with x = its own tip is the G = I case.
+type Sys = 'beam' | 'chalk' | 'hand' | 'tool' | 'free' | 'near' | 'thrown' | 'lifted';
+const SYS_OK: Record<Sys, boolean> = { beam: true, chalk: true, hand: true, tool: true, free: true, near: false, thrown: false, lifted: false };
+const SYS_LABEL: Record<Sys, string> = { beam: 'arms carry beam', chalk: 'chalk on board', hand: 'hand holds disk', tool: 'arm holds tool', free: 'x = arm tip', near: 'arm beside box', thrown: 'ball released', lifted: 'tip lifted off' };
+const xDot = (at: V2): El2 => pt(at, 'accent', 'x', 6);
 const sysEls = (k: Sys): El2[] => {
   switch (k) {
-    case 'beam': return [armEl(chainPts([-1.3, -1.3], [-0.8, 0.5], 2, 0.5), 'given', 7), armEl(chainPts([1.3, -1.3], [0.8, 0.5], 2, -0.5), 'given', 7), poly(rectPts(2.4, 0.3, [0, 0.62]), 'given', true, 2)];
-    case 'chalk': return [seg([0.9, -1.2], [0.9, 1.3], 'given', 6), armEl(chainPts([-1.2, -1.3], [0.8, 0.4], 2, 0.6), 'given', 7)];
-    case 'hand': return [circ([0, 0.4], 0.6, 'given', true), armEl(chainPts([-1.3, -1.3], [-0.6, 0.4], 2, 0.5), 'given', 7), armEl(chainPts([1.3, -1.3], [0.6, 0.4], 2, -0.5), 'given', 7)];
-    case 'tool': return [armEl(chainPts([-1.0, -1.3], [0.4, 0.4], 2, 0.6), 'given', 7), poly(rectPts(0.9, 0.25, [0.8, 0.4], 0), 'given', true, 2)];
-    case 'ball': return [circ([-0.9, -0.6], 0.3, 'given', true), { k: 'param', f: (s: number) => [-0.9 + 2.2 * s, -0.6 + 3.2 * s * (1 - s)] as V2, from: 0.1, to: 1, role: 'fixed', width: 1.5, dash: true }];
-    case 'fall': return [poly(rectPts(0.8, 0.8, [0, 0.6]), 'given', true, 2), arr([0, 0.1], [0, -1.1], 'accent', undefined, 2.5)];
+    case 'beam': return [armEl(chainPts([-1.3, -1.3], [-0.8, 0.5], 2, 0.5), 'given', 7), armEl(chainPts([1.3, -1.3], [0.8, 0.5], 2, -0.5), 'given', 7), poly(rectPts(2.4, 0.3, [0, 0.62]), 'given', true, 2), xDot([0, 0.62])];
+    case 'chalk': return [seg([0.9, -1.2], [0.9, 1.3], 'given', 6), armEl(chainPts([-1.2, -1.3], [0.8, 0.4], 2, 0.6), 'given', 7), xDot([0.9, 0.4])];
+    case 'hand': return [circ([0, 0.4], 0.6, 'given', true), armEl(chainPts([-1.3, -1.3], [-0.6, 0.4], 2, 0.5), 'given', 7), armEl(chainPts([1.3, -1.3], [0.6, 0.4], 2, -0.5), 'given', 7), xDot([0, 0.4])];
+    case 'tool': return [armEl(chainPts([-1.0, -1.3], [0.4, 0.4], 2, 0.6), 'given', 7), poly(rectPts(0.9, 0.25, [0.8, 0.4], 0), 'given', true, 2), xDot([0.8, 0.4])];
+    case 'free': return [armEl(chainPts([-1.0, -1.3], [0.6, 0.6], 2, 0.6), 'given', 7), xDot([0.6, 0.6])];
+    case 'near': return [armEl(chainPts([-1.4, -1.3], [-0.25, 0.2], 2, 0.6), 'given', 7), poly(rectPts(0.8, 0.8, [0.95, 0.2]), 'given', true, 2), xDot([0.95, 0.2])];
+    case 'thrown': {
+      const g: V2 = [-0.4, 0.2];
+      return [armEl(chainPts([-1.4, -1.3], g, 2, 0.6), 'given', 7), seg(g, addP(g, [0.35, 0.25]), 'given', 3), seg(g, addP(g, [0.38, -0.15]), 'given', 3),
+        { k: 'param', f: (s: number) => [0 + 1.0 * s, 0.35 + 0.9 * s - 0.5 * s * s] as V2, from: 0, to: 1, role: 'fixed', width: 1.5, dash: true },
+        circ([1.05, 0.75], 0.2, 'given', true), xDot([1.05, 0.75])];
+    }
+    case 'lifted': return [poly(rectPts(1.0, 0.7, [0.4, -0.75]), 'given', true, 2), armEl(chainPts([-1.4, -1.3], [0.4, 0.25], 2, -0.6), 'given', 7), xDot([0.4, -0.75])];
   }
+};
+const FITS_ARM = [0.9, 0.9];
+/** A small before/after: the arm turns (dashed ghost); a tied box goes with the tip, an untied one stays. */
+const fitsMini = (base: V2, tied: boolean, role: Role = 'hint'): El2[] => {
+  const p0 = planarFK(FITS_ARM, [65 * D, -55 * D], base).points as V2[], p1 = planarFK(FITS_ARM, [85 * D, -55 * D], base).points as V2[];
+  const t0 = p0[2]!, t1 = p1[2]!, b0: V2 = addP(t0, tied ? [0.3, 0] : [1.0, 0]), b1: V2 = tied ? addP(t1, [0.3, 0]) : b0;
+  return [
+    { k: 'arm', pts: p0, role, width: 6 }, { k: 'arm', pts: p1, role, width: 4, dash: true, base: false },
+    poly(rectPts(0.5, 0.5, b0), role, false, 2), { ...poly(rectPts(0.5, 0.5, b1), role, false, 2), dash: true },
+    { k: 'text', at: addP(base, [0.6, 2.05]), text: tied ? 'tied' : 'not tied', role, size: 15 },
+  ];
 };
 P.push(defineProbe<{ ks: Sys[] }, number[]>({
   id: 'constraints.general-jg-system/fits-the-form', concept: 'constraints.general-jg-system', pattern: 'pick-picture',
   prompt: 'Pick systems of the form Jθ̇ = Gᵀẋ.', difficulty: 2,
   generate: (r) => {
-    const good = r.shuffle(['beam', 'chalk', 'hand', 'tool'] as Sys[]), bad = r.shuffle(['ball', 'fall'] as Sys[]), nb = r.int(1, 2);
+    const good = r.shuffle(['beam', 'chalk', 'hand', 'tool', 'free'] as Sys[]), bad = r.shuffle(['near', 'thrown', 'lifted'] as Sys[]), nb = r.int(1, 2);
     return { ks: r.shuffle([...good.slice(0, 4 - nb), ...bad.slice(0, nb)]) };
   },
-  scene: () => scene2(V5, txt([0, 2.0], 'J(q) θ̇ = Gᵀ(q) ẋ', 'given', 30), txt([-2, 0.4], 'θ: robot joints', 'given', 18), txt([2, 0.4], 'x: task variable', 'given', 18)),
+  scene: () => scene2(V5, txt([0, 2.4], 'J(q) θ̇ = Gᵀ(q) ẋ', 'given', 30), txt([-2.2, 1.3], 'θ: robot joints', 'given', 17), txt([2.2, 1.3], 'x: violet dot', 'accent', 17)),
   widget: ({ ks }) => ({ k: 'pick', options: ks.map((k) => card([-1.8, -2.3, 1.8, 1.6], ...sysEls(k), txt([0, -2.0], SYS_LABEL[k], 'given', 14))) }),
   truth: ({ ks }) => ks.map((k, i) => (SYS_OK[k] ? i : -1)).filter((i) => i >= 0),
-  reveal: () => [truthText([0, -1.4], 'robot tied to x', 20)],
+  reveal: () => [truthText([0, -0.2], 'joints move x', 20), ...fitsMini([-3.4, -3.0], true, 'truth')],
   hints: () => [
-    [box([0, 2.0], 5.6, 1.0)],
-    [note([-2, -0.4], 'needs joints θ', 15)],
-    [note([2, -0.4], 'and a task x', 15)],
-    [note([0, -2.4], 'robot required', 15)],
+    [box([0, 2.4], 5.6, 1.0)],
+    [note([-2.6, 0.55], 'θ̇ must fix ẋ', 16)],
+    [...fitsMini([-3.4, -3.0], true), ...fitsMini([0.9, -3.0], false)],
+    [note([2.6, 0.55], 'tied: moves together', 16)],
   ],
   misconceptions: [
-    { test: (p, { ks }) => p.some((i) => !SYS_OK[ks[i]!]), hint: () => [note([0, -2.9], 'no joints, no J', 15)] },
-    { test: (p, { ks }) => ks.some((k, i) => SYS_OK[k] && !p.includes(i)), hint: () => [note([0, -2.9], 'any robot tied to x', 15)] },
+    { test: (p, { ks }) => p.some((i) => !SYS_OK[ks[i]!]), hint: () => [note([0, 0.0], 'joints must fix ẋ', 15)] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 'free' && !p.includes(i)), hint: () => [note([0, 0.0], 'x may be the tip', 15)] },
+    { test: (p, { ks }) => ks.some((k, i) => SYS_OK[k] && !p.includes(i)), hint: () => [note([0, 0.0], 'any robot tied to x', 15)] },
   ],
 }));
 
-type Sz = { k: 'beam' | 'chalk' | 'space'; nj: number };
+// Every instance keeps J square (no spare joints, J invertible), so M̃ is dim x × dim x: welded planar arms have
+// 3 joints each (3 grip rows each), welded spatial arms 6 each, and the chalk arm's constraint h has one row per joint.
+type Sz = { k: 'beam' | 'chalk' | 'space'; ns: number[]; spin: boolean };
 const SZ_DIM = { beam: 3, chalk: 2, space: 6 };
+const szDim = ({ k, spin }: Sz) => SZ_DIM[k] + (k === 'chalk' && spin ? 1 : 0);
+const szNj = ({ ns }: Sz) => ns.reduce((a, b) => a + b, 0);
+const SZ_TIP: V2 = [1.5, 0.3], SZ_U = unitP([2, 1.2]);
+/** Arm bases and grip points for the size-of-M̃ scenes. */
+const szArms = ({ k, ns }: Sz): { base: V2; tip: V2; bend: number }[] => {
+  if (k === 'chalk') return [{ base: [-3, -2.6], tip: SZ_TIP, bend: 0.5 }];
+  if (k === 'space') return [{ base: [-3, -2.6], tip: [-0.8, 0.4], bend: 0.5 }, { base: [3.2, -2.6], tip: [1.1, 0.4], bend: -0.5 }];
+  return ns.length === 2
+    ? [{ base: [-2.6, -2.6], tip: [-1.4, 0.55], bend: 0.5 }, { base: [2.6, -2.6], tip: [1.4, 0.55], bend: -0.5 }]
+    : [{ base: [-3.1, -2.6], tip: [-1.6, 0.55], bend: 0.5 }, { base: [0.2, -2.6], tip: [0, 0.55], bend: -0.3 }, { base: [3.1, -2.6], tip: [1.6, 0.55], bend: -0.5 }];
+};
 P.push(defineProbe<Sz, number>({
   id: 'constraints.general-jg-system/size-of-m-tilde', concept: 'constraints.general-jg-system', pattern: 'count',
   prompt: 'M̃ is N×N. What is N?', difficulty: 2,
-  generate: (r) => { const k = r.pick(['beam', 'chalk', 'space'] as const); return { k, nj: k === 'beam' ? r.int(5, 7) : k === 'chalk' ? r.int(3, 5) : r.int(7, 9) }; },
-  scene: ({ k, nj }) => {
-    const els: El2[] = [];
-    if (k === 'beam') els.push(armEl(chainPts([-2.6, -2.6], [-1.4, 0.6], 3, 0.5), 'given', 9), armEl(chainPts([2.6, -2.6], [1.4, 0.6], nj - 3, -0.5), 'given', 9), poly(rectPts(4, 0.4, [0, 0.75]), 'given', true, 2), txt([0, 2.4], 'planar beam', 'given', 18));
-    if (k === 'chalk') els.push(poly([[0.6, -2.4], [2.6, -1.2], [2.6, 2.4], [0.6, 1.2]], 'fixed', true, 2), armEl(chainPts([-3, -2.6], [1.5, 0.3], nj, 0.5), 'given', 9), txt([2.6, 2.8], 'board', 'given', 16), txt([-2.4, 2.4], 'chalk on board', 'given', 16));
+  generate: (r) => {
+    const k = r.pick(['beam', 'chalk', 'space'] as const);
+    if (k === 'beam') return { k, ns: Array.from({ length: r.int(2, 3) }, () => 3), spin: false };
+    if (k === 'space') return { k, ns: [6, 6], spin: false };
+    const spin = r() < 0.5;
+    return { k, ns: [spin ? 6 : r.pick([5, 6])], spin };
+  },
+  scene: (i) => {
+    const { k, ns, spin: sp } = i, els: El2[] = [];
+    const arms = szArms(i);
+    if (k === 'beam') els.push(poly(rectPts(ns.length === 2 ? 3.8 : 4.4, 0.4, [0, 0.75]), 'given', true, 2), txt([0, 2.75], 'planar beam', 'given', 18), txt([0, 2.2], 'welded grips', 'fixed', 14));
+    if (k === 'chalk') {
+      els.push(poly([[0.6, -2.4], [2.6, -1.2], [2.6, 2.4], [0.6, 1.2]], 'fixed', true, 2), txt([1.6, 2.75], 'chalk on board', 'given', 18),
+        arr(SZ_TIP, addP(SZ_TIP, mulP(SZ_U, 0.85)), 'accent', 'u', 2.5), arr(SZ_TIP, addP(SZ_TIP, [0, 0.85]), 'accent', 'v', 2.5));
+      if (sp) els.push(...spin(SZ_TIP, 1, 'accent', undefined, 0.32), txt([1.75, -0.55], 'spin free', 'accent', 14));
+      else els.push(txt([1.75, -0.55], 'spin held', 'fixed', 14));
+    }
     if (k === 'space') els.push(poly(rectPts(1.6, 1.6, [0, 0.6]), 'given', true, 2), poly([[-0.8, 1.4], [-0.3, 1.9], [1.3, 1.9], [0.8, 1.4]], 'given', true, 2), poly([[0.8, -0.2], [1.3, 0.3], [1.3, 1.9], [0.8, 1.4]], 'given', true, 2),
-      armEl(chainPts([-3, -2.6], [-0.8, 0.4], 4, 0.5), 'given', 9), armEl(chainPts([3.2, -2.6], [1.1, 0.4], nj - 4, -0.5), 'given', 9), txt([0, 2.7], 'object in space', 'given', 18));
-    return scene2(V5, ...els, txt([3.4, -2.2], `${nj} joints`, 'fixed', 16), txt([-3.4, -0.3], 'M̃ẍ + C̃ẋ + Ñ = F', 'given', 16));
+      txt([0, 2.75], 'object in space', 'given', 18), txt([0, 2.25], 'welded grips', 'fixed', 14));
+    arms.forEach(({ base, tip, bend }, j) => {
+      const side = base[0] < -0.5 ? -1 : 1;
+      els.push(armEl(chainPts(base, tip, ns[j]!, bend), 'given', 8), txt([base[0] + side * 1.0, -2.45], `${ns[j]} joints`, 'fixed', 14));
+    });
+    return scene2(V5, ...els, txt([-3.55, 2.75], 'M̃ẍ + C̃ẋ + Ñ = F', 'given', 15));
   },
   widget: () => ({ k: 'count', max: 12, start: 0 }),
-  truth: ({ k }) => SZ_DIM[k],
-  reveal: ({ k }) => [truthText([3.4, 1.0], `${SZ_DIM[k]} × ${SZ_DIM[k]}`, 22)],
-  hints: ({ k }) => [
-    [ring(k === 'chalk' ? [1.5, 0.3] : [0, 0.7], 0.8)],
-    [note([3.4, 0.2], 'rows follow x', 15)],
-    [note([3.4, -0.4], 'not the joints', 15)],
-    [note([3.4, -1.0], k === 'beam' ? 'x, y, φ' : k === 'chalk' ? 'spot on board' : 'place + turn', 15)],
+  truth: szDim,
+  reveal: (i) => [truthText([3.75, -0.1], `${szDim(i)} × ${szDim(i)}`, 22),
+    truthText([3.75, -0.7], i.k === 'beam' ? 'x, y, φ' : i.k === 'chalk' ? (i.spin ? 'u, v, spin' : 'u, v') : '3 slides + 3 turns', 16)],
+  hints: (i) => [
+    [ring(i.k === 'chalk' ? SZ_TIP : [0, 0.7], 0.8)],
+    [note([3.75, 2.0], 'rows follow x', 15)],
+    [note([3.75, 1.4], 'not the joints', 15)],
+    [note([3.75, 0.8], i.k === 'beam' ? 'x, y, φ' : i.k === 'chalk' ? (i.spin ? 'spot + spin' : 'spot on board') : 'place + turn', 15)],
   ],
   misconceptions: [
-    { test: (p, { nj }) => p === nj, hint: () => [note([0, -2.9], 'M̃ lives in task space', 15)] },
+    { test: (p, i) => p === szNj(i), hint: () => [note([0, -2.95], 'M̃ lives in task space', 15)] },
+    { test: (p, i) => i.k === 'space' && p === 3, hint: () => [note([0, -2.95], 'in space it turns too', 15)] },
+    { test: (p, i) => i.k === 'beam' && p === 2, hint: () => [note([0, -2.95], 'the beam can turn', 15)] },
+    { test: (p, i) => i.k === 'chalk' && i.spin && p === 2, hint: () => [note([0, -2.95], 'the spin is free', 15)] },
+    { test: (p, i) => i.k === 'chalk' && !i.spin && p === 3, hint: () => [note([0, -2.95], 'the spin is held', 15)] },
   ],
 }));
 
@@ -1375,28 +1438,88 @@ P.push(defineProbe<Pr, number[]>({
 type Ct = 'free' | 'fric' | 'weld';
 const CT_M: Record<Ct, number> = { free: 1, fric: 2, weld: 3 };
 const CT_LABEL: Record<Ct, string> = { free: 'no friction', fric: 'with friction', weld: 'welded' };
-P.push(defineProbe<{ ct: Ct; nj: number }, number>({
+// Internal motions = joint motions the contact lets through: the null space of the contact rows. Rows: the tip's
+// normal speed (no friction), the tip's x, y speed (friction), and also the last link's turn rate (welded).
+const IM_BASE: V2 = [-3.6, -2.6], IM_TIP: V2 = [1.0, 0.3];
+type IM = { ct: Ct; nj: number };
+const imChain = ({ nj }: IM) => {
+  const pts = chainPts(IM_BASE, IM_TIP, nj, 0.6), L: number[] = [], q: number[] = [];
+  let prev = 0;
+  for (let k = 0; k < nj; k++) { const d = subP(pts[k + 1]!, pts[k]!), a = Math.atan2(d[1], d[0]); L.push(lenP(d)); q.push(a - prev); prev = a; }
+  return { pts, L, q };
+};
+const imRows = (ct: Ct, L: readonly number[], q: readonly number[]): number[][] => {
+  const J = planarJacobian(L, q);
+  return ct === 'free' ? [J[0]!] : ct === 'fric' ? [J[0]!, J[1]!] : [J[0]!, J[1]!, q.map(() => 1)];
+};
+const imErr = (ct: Ct, L: readonly number[], q: readonly number[], q0: readonly number[]): number[] => {
+  const t = planarFK(L, q, IM_BASE).tip, e = [t[0]! - IM_TIP[0], t[1]! - IM_TIP[1], q.reduce((a, b) => a + b, 0) - q0.reduce((a, b) => a + b, 0)];
+  return ct === 'free' ? [e[0]!] : ct === 'fric' ? [e[0]!, e[1]!] : e;
+};
+/** Is a pose clear of the held box (no joint inside it) and inside the view? */
+const imClear = (pts: readonly V2[]) => pts.every((p, k) => (k === pts.length - 1 || p[0] < IM_TIP[0] - 0.05 || p[1] < -0.9 || p[1] > 1.5) && Math.abs(p[0]) < 4.8 && p[1] > -3.1 && p[1] < 2.0);
+/** One ghost pose per spare joint k (k = 0 … nj − m − 1): turn joint k, let the last m joints keep the contact
+ *  (a basis of the null space of the contact rows), then pull the pose back exactly onto the constraint. */
+const imGhosts = (i: IM): V2[][] => {
+  const { L, q } = imChain(i), m = CT_M[i.ct], last = Array.from({ length: m }, (_, j) => i.nj - m + j);
+  const sub = (A: number[][]) => A.map((row) => last.map((j) => row[j]!));
+  return Array.from({ length: Math.max(0, i.nj - m) }, (_, k) => {
+    const A = imRows(i.ct, L, q), x = mulV(inv(sub(A))!, A.map((row) => -row[k]!));
+    const v = q.map((_, j) => (j === k ? 1 : last.includes(j) ? x[last.indexOf(j)]! : 0));
+    // walk out in small steps, re-solving the last m joints each time, so the pose stays on the constraint
+    const pose = (step: number): V2[] | null => {
+      let qq = [...q];
+      for (let w = 1; w <= 10; w++) {
+        qq = qq.map((a, j) => a + (step / 10) * v[j]!);
+        for (let it = 0; it < 20; it++) {
+          const Si = inv(sub(imRows(i.ct, L, qq)));
+          if (!Si) return null;
+          const d = mulV(Si, imErr(i.ct, L, qq, q));
+          qq = qq.map((a, j) => (last.includes(j) ? a - d[last.indexOf(j)]! : a));
+        }
+      }
+      return Math.max(...imErr(i.ct, L, qq, q).map(Math.abs)) < 1e-6 ? planarFK(L, qq, IM_BASE).points as V2[] : null;
+    };
+    // grow the turn of joint k (either way) until some joint has moved ~0.8, staying feasible and clear of the box
+    const o = planarFK(L, q, IM_BASE).points as V2[], moved = (g: V2[]) => Math.max(...g.map((p, j) => dst(p, o[j]!)));
+    const grow = (sg: number) => {
+      let best: V2[] | null = null;
+      for (let st = 0.1; st <= 1.21; st += 0.1) { const g = pose(sg * st); if (!g || !imClear(g)) break; best = g; if (moved(g) >= 0.8) break; }
+      return best;
+    };
+    const a = grow(1), b = grow(-1);
+    return (a && b ? (moved(a) >= moved(b) ? a : b) : a ?? b) ?? o;
+  });
+};
+const imCount = (i: IM) => { const { L, q } = imChain(i); return i.nj - rank(imRows(i.ct, L, q)); };
+P.push(defineProbe<IM, number>({
   id: 'constraints.dof-mismatch/internal-motion-count', concept: 'constraints.dof-mismatch', pattern: 'count',
   prompt: 'How many internal finger motions?', difficulty: 2,
   generate: (r) => until(r, (rr) => ({ ct: rr.pick(['free', 'fric', 'weld'] as const), nj: rr.int(2, 5) }), ({ ct, nj }) => nj > CT_M[ct] && nj - CT_M[ct] <= 3),
   scene: ({ ct, nj }) => {
-    const tip: V2 = [1.0, 0.3];
+    const tip = IM_TIP;
     return scene2(V5,
       poly(rectPts(2, 2.4, [2.0, 0.3]), 'given', true, 2),
-      armEl(chainPts([-3.6, -2.6], tip, nj, 0.6), 'given', 10),
+      armEl(chainPts(IM_BASE, tip, nj, 0.6), 'given', 10),
       ct === 'fric' && coneA(tip, [1, 0], 30, 1.2),
       ct === 'free' && arr(tip, [2.1, 0.3], 'accent', undefined, 3),
       ct === 'weld' && poly(rectPts(0.4, 0.8, [1.0, 0.3]), 'accent', true, 2),
       txt([2.0, 2.0], CT_LABEL[ct], 'given', 16), txt([-3.4, 2.4], 'planar finger', 'given', 16), txt([-3.4, 1.8], `${nj} joints`, 'fixed', 15));
   },
   widget: () => ({ k: 'count', max: 8, start: 0 }),
-  truth: ({ ct, nj }) => nj - CT_M[ct],
-  reveal: ({ ct, nj }) => [truthText([-3.0, -0.6], `${nj} − ${CT_M[ct]} = ${nj - CT_M[ct]}`, 22)],
-  hints: ({ ct, nj }) => [
-    [ring([1.0, 0.3], 0.5)],
+  truth: imCount,
+  reveal: (i) => [
+    ...imGhosts(i).flatMap((g, k): El2[] => {
+      const o = imChain(i).pts, j = g.reduce((b, p, jj) => (dst(p, o[jj]!) > dst(g[b]!, o[b]!) ? jj : b), 0);
+      return [{ k: 'arm', pts: g, role: 'truth', width: 5, dash: true, base: false }, truthText(addP(g[j]!, mulP(unitP(subP(g[j]!, o[j]!)), 0.35)), String(k + 1), 17)];
+    }),
+    truthText([-3.4, 1.1], `${i.nj} − ${CT_M[i.ct]} = ${imCount(i)}`, 22),
+  ],
+  hints: (i) => [
+    [ring(IM_TIP, 0.5)],
     [note([3.4, -1.4], 'joints minus constraints', 15)],
-    [note([3.4, -2.0], `contact fixes ${CT_M[ct]}`, 15)],
-    [note([3.4, -2.6], `${nj} − ${CT_M[ct]} = ?`, 15)],
+    [note([3.4, -2.0], `contact fixes ${CT_M[i.ct]}`, 15), { k: 'arm', pts: imGhosts(i)[0]!, role: 'hint', width: 5, dash: true, base: false }],
+    [note([3.4, -2.6], 'spare joint: 1 motion', 15)],
   ],
   misconceptions: [
     { test: (p, { nj }) => p === nj, hint: () => [note([0, -2.9], 'the contact pins some', 15)] },
@@ -1404,18 +1527,20 @@ P.push(defineProbe<{ ct: Ct; nj: number }, number>({
   ],
 }));
 
-type Lever = { beta: number; piv: V2 };
+// The box face is tilted 25–35° off the lever's normal, so tracing the face is not the answer: the line is set by
+// the one-joint lever (tip velocity ⟂ lever), whatever the object's shape.
+type Lever = { beta: number; piv: V2; tilt: number };
 const LL = 2.4;
 const leverTip = ({ beta, piv }: Lever): V2 => addP(piv, mulP(u(beta), LL));
 P.push(defineProbe<Lever, V2>({
   id: 'constraints.dof-mismatch/only-tip-line', concept: 'constraints.dof-mismatch', pattern: 'place-point',
   prompt: 'Aim the only line the fingertip can move.', difficulty: 2,
-  generate: (r) => { const beta = r.pick([25, 35, 60, 70, 110, 120, 145, 155]); return { beta, piv: [beta < 90 ? -2.2 : 2.2, -2.2] }; },
+  generate: (r) => { const beta = r.pick([25, 35, 60, 70, 110, 120, 145, 155]); return { beta, piv: [beta < 90 ? -2.2 : 2.2, -2.2], tilt: r.pick([-35, -25, 25, 35]) }; },
   scene: (i) => {
-    const C = leverTip(i), out = u(i.beta);
+    const C = leverTip(i), nIn = u(i.beta + i.tilt);
     return scene2(V5,
-      { k: 'body', pose: { t: (i.beta - 90) * D, x: C[0] + out[0] * 0.8, y: C[1] + out[1] * 0.8 }, shape: rectPts(2.2, 1.6), role: 'given' },
-      armEl([i.piv, C], 'given', 10), coneA(C, out, 30, 0.9),
+      { k: 'body', pose: { t: (i.beta - 90 + i.tilt) * D, x: C[0] + nIn[0] * 0.8, y: C[1] + nIn[1] * 0.8 }, shape: rectPts(2.2, 1.6), role: 'given' },
+      armEl([i.piv, C], 'given', 10), coneA(C, nIn, 30, 0.9),
       txt([-3.4, 2.6], '1 joint', 'given', 16), txt([3.2, 2.6], 'point + friction', 'given', 16));
   },
   widget: (i) => ({ k: 'point', start: addP(leverTip(i), mulP(u(i.beta + 45), 1.5)), snap: 0.1, through: leverTip(i) }),
@@ -1438,6 +1563,7 @@ P.push(defineProbe<Lever, V2>({
   },
   misconceptions: [
     { test: (p, i) => lenP(subP(p, leverTip(i))) > 0.3 && lineAng(subP(p, leverTip(i)), u(i.beta)) < 20, hint: () => [note([0, 2.9], 'the lever cannot stretch', 15)] },
+    { test: (p, i) => lenP(subP(p, leverTip(i))) > 0.3 && lineAng(subP(p, leverTip(i)), u(i.beta - 90 + i.tilt)) < 10, hint: () => [note([0, 2.9], 'the lever sets the line', 15)] },
   ],
 }));
 
