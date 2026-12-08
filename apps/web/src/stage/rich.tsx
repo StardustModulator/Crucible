@@ -3,13 +3,21 @@
 import type { JSX } from 'react';
 
 type Part = { t: string; k: 'n' | 'sub' | 'sup' };
-// _ takes a whole run of letters/digits (g_ab → g with ab below); ^ takes one symbol (x^2y → x², then y).
-const RE = /_(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|\*|[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}\p{M}′]+)|\^(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|[^\s_^{}()]\p{M}*)/gu;
+// _ takes a run of digits (q_1u → q₁u) or a letter-led run (g_ab → g with ab below); ^ takes one symbol (x^2y → x², then y).
+const RE = /_(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|\*|\p{Nd}+′*|[\p{Lu}\p{Ll}\p{Lt}\p{Lo}][\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd}\p{M}′]*)|\^(\{(?:[^{}]|\{[^{}]*\})*\}|\((?:[^()]|\([^()]*\))*\)|[^\s_^{}()]\p{M}*)/gu;
+// Inside a group, a nested _x or ^x becomes Unicode sub/superscript characters (one level of real offset is enough).
+const SUB: Record<string, string> = Object.fromEntries([...'0123456789+−-=()aehijklmnoprstuvxβγρφχ'].map((c, i) => [c, [...'₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵦᵧᵨᵩᵪ'][i]!]));
+const SUP: Record<string, string> = Object.fromEntries([...'0123456789+−-=()niTk'].map((c, i) => [c, [...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ⁿⁱᵀᵏ'][i]!]));
+const conv = (t: string, map: Record<string, string>) => [...t].every((c) => map[c]) ? [...t].map((c) => map[c]).join('') : t;
+const flat = (b: string) => b.replace(/([_^])(\{[^{}]*\}|\([^()]*\)|\p{Nd}+|[\p{L}])/gu, (_m, op: string, x: string) => {
+  const t = x.startsWith('{') || x.startsWith('(') ? x.slice(1, -1) : x;
+  return conv(t, op === '_' ? SUB : SUP);
+});
 function parts(s: string): Part[] {
   const out: Part[] = []; let last = 0;
   for (const m of s.matchAll(RE)) {
     if (m.index! > last) out.push({ t: s.slice(last, m.index), k: 'n' });
-    const raw = (m[1] ?? m[2])!, body = raw.startsWith('{') || raw.startsWith('(') ? raw.slice(1, -1) : raw;
+    const raw = (m[1] ?? m[2])!, body = raw.startsWith('{') || raw.startsWith('(') ? flat(raw.slice(1, -1)) : raw;
     out.push({ t: body, k: m[1] !== undefined ? 'sub' : 'sup' });
     last = m.index! + m[0].length;
   }
