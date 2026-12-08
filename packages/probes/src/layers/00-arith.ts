@@ -461,7 +461,7 @@ const ratio = defineProbe<{ a: number; b: number; k: number }, number>({
 /** The mean as a balance point. */
 const balance = defineProbe<{ xs: number[] }, number>({
   id: 'arith.mean/balance', concept: 'arith.mean', pattern: 'place-point', prompt: 'Where does the ruler balance?', difficulty: 2,
-  generate: (r) => { let xs: number[]; do xs = distinct(r, r.int(3, 4), 0, 10).sort((a, b) => a - b); while (Math.abs(xs.reduce((s, x) => s + x, 0) / xs.length - 5) < 0.6); return { xs }; },
+  generate: (r) => { let xs: number[]; do xs = distinct(r, r.int(3, 4), 0, 10).sort((a, b) => a - b); while (xs.reduce((s, x) => s + x, 0) % xs.length !== 0 || Math.abs(xs.reduce((s, x) => s + x, 0) / xs.length - 5) < 0.6); return { xs }; },
   scene: ({ xs }) => scene2([-0.8, -2.2, 10.8, 2.6],
     { k: 'numberline', from: 0, to: 10, step: 1, role: 'fixed' },
     ...xs.map((x): El2 => ({ k: 'polyline', pts: [[x - 0.25, 0.15], [x + 0.25, 0.15], [x + 0.25, 0.65], [x - 0.25, 0.65]], closed: true, fill: true, role: 'given' }))),

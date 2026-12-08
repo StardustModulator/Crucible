@@ -1183,7 +1183,11 @@ const gradEllipse = defineProbe<EllI, number>({
     }
   },
   scene: (i) => scene2(ELL_VIEW, gridEl(), ...[0.5, 1, 1.5, 2, 2.5, 3].flatMap((rr) => plotP(ellipse(i, rr), 0, 2 * PI, ELL_BOX, 'fixed', 1.5)),
-    pt([0, 0], 'given', 5, 'peak'), pt([i.px, i.py], 'accent', 7, 'P')),
+    pt([0, 0], 'given', 5, 'peak'), pt([i.px, i.py], 'accent', 7, 'P'),
+    ...([[1, '−1'], [1.5, '−2.25'], [2, '−4']] as const).map(([rr, lab]): El2 => {
+      const at: V2 = i.A > i.B ? [0.35, (i.py > 0 ? -1 : 1) * rr * Math.sqrt(i.B)] : [(i.px > 0 ? -1 : 1) * rr * Math.sqrt(i.A), 0.3];
+      return { k: 'text', at, text: lab, role: 'fixed', size: 12 };
+    })),
   widget: (i) => ({ k: 'angle', center: [i.px, i.py], radius: 1.3, start: Math.atan2(i.py, i.px) }),
   truth: (i) => { const g = ellGrad(i); return Math.atan2(g[1], g[0]); },
   reveal: (i) => { const g = normalize(ellGrad(i)); return [truthArrow([i.px, i.py], [i.px + 1.3 * g[0]!, i.py + 1.3 * g[1]!], '∇f')]; },

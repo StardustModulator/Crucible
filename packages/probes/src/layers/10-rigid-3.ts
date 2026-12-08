@@ -172,35 +172,42 @@ P.push(defineProbe<{ M: number }, number[]>({
   ],
 }));
 
-P.push(defineProbe<{ ax: Ax; d: number }, V3>({
+// Rotation axes for draw-vector: the coordinate axes plus two diagonals; each with two unit vectors ⊥ to it.
+const CR2 = Math.SQRT1_2;
+const CAY_AX: { w: V3; p1: V3; p2: V3 }[] = [
+  { w: [1, 0, 0], p1: [0, 1, 0], p2: [0, 0, 1] }, { w: [0, 1, 0], p1: [1, 0, 0], p2: [0, 0, 1] }, { w: [0, 0, 1], p1: [1, 0, 0], p2: [0, 1, 0] },
+  { w: [CR2, CR2, 0], p1: [0, 0, 1], p2: [CR2, -CR2, 0] }, { w: [CR2, 0, CR2], p1: [0, 1, 0], p2: [CR2, 0, -CR2] },
+];
+const cayW = (k: number, d: number) => sc3(CAY_AX[k]!.w, Math.sign(d) * Math.tan((Math.abs(d) * DEG) / 2));
+P.push(defineProbe<{ k: number; d: number }, V3>({
   id: 'rigid.cayley/draw-vector', concept: 'rigid.cayley', pattern: 'place-point', prompt: 'Where is the tip of a?', difficulty: 3,
-  generate: (r) => ({ ax: r.pick(AXES), d: r.pick(CAY_DEG) }),
-  scene: ({ ax, d }) => {
-    const o = sc3(AX[others(ax)[0]], 1.1), R = axisRot(ax, d * DEG);
+  generate: (r) => ({ k: r.int(0, CAY_AX.length - 1), d: r.pick(CAY_DEG) }),
+  scene: ({ k, d }) => {
+    const w = CAY_AX[k]!.w, o = sc3(CAY_AX[k]!.p1, 1.1), R = rotAbout(w, d * DEG);
     return scene3([
       { k: 'floor', size: 3, step: 0.5 },
       f3(I4, 'fixed', undefined, 1.1, true),
       f3(homog(R, [0, 0, 0]), 'given', undefined, 1.1),
-      { k: 'axis3', point: [0, 0, 0], dir: AX[ax], length: 4.4, role: 'accent' },
-      { k: 'path3', pts: arc3([0, 0, 0], AX[ax], o, d * DEG), role: 'accent' },
-      t3(v3(mulV(rotAbout(AX[ax], (d * DEG) / 2), sc3(o, 1.25))), `θ = ${deg(d)}`, 'accent'),
+      { k: 'axis3', point: [0, 0, 0], dir: w, length: 4.4, role: 'accent' },
+      { k: 'path3', pts: arc3([0, 0, 0], w, o, d * DEG), role: 'accent' },
+      t3(v3(mulV(rotAbout(w, (d * DEG) / 2), sc3(o, 1.25))), `θ = ${deg(d)}`, 'accent'),
       hudT(VC, -0.9, 0.9, 'R = (I − â)⁻¹(I + â)'),
       hudT(VC, -0.9, 0.78, 'dashed: before'),
     ], VC);
   },
   widget: () => ({ k: 'point3', start: [0, 0, 0] }),
-  truth: ({ ax, d }) => cayA(ax, d),
-  reveal: ({ ax, d }) => { const a = cayA(ax, d); return [{ k: 'arrow3', from: [0, 0, 0], to: a, role: 'truth', width: 4, label: `a = ${fv(a.map((x) => Number(x.toFixed(2))))}` }]; },
-  hints: ({ ax, d }) => [
-    [ring3([0, 0, 0], 0.22), note3(ad3(sc3(AX[ax], 2.3), sc3(AX[others(ax)[1]], 0.35)), 'a lies here')],
-    [nudge3([0, 0, 0], sc3(AX[ax], Math.sign(d) * 0.8), 'right-hand side')],
+  truth: ({ k, d }) => cayW(k, d),
+  reveal: ({ k, d }) => { const a = cayW(k, d); return [{ k: 'arrow3', from: [0, 0, 0], to: a, role: 'truth', width: 4, label: `a = ${fv(a.map((x) => Number(x.toFixed(2))))}` }]; },
+  hints: ({ k, d }) => [
+    [ring3([0, 0, 0], 0.22), note3(ad3(sc3(CAY_AX[k]!.w, 2.3), sc3(CAY_AX[k]!.p2, 0.35)), 'a lies here')],
+    [nudge3([0, 0, 0], sc3(CAY_AX[k]!.w, Math.sign(d) * 0.8), 'right-hand side')],
     tanTable(VC, 0.5, 0.9),
     [hudT(VC, -0.9, 0.6, `‖a‖ = tan ${Math.abs(d) / 2}°`, 'hint')],
   ],
   misconceptions: [
-    { test: (p, { ax, d }) => near3(p, sc3(cayA(ax, d), -1), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'right-hand rule', 'hint')] },
-    { test: (p, { ax, d }) => near3(p, sc3(AX[ax], d * DEG), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'length tan(θ/2), not θ', 'hint')] },
-    { test: (p, { ax, d }) => Math.abs(d) !== 90 && near3(p, sc3(AX[ax], Math.sign(d)), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'not unit: tan(θ/2)', 'hint')] },
+    { test: (p, { k, d }) => near3(p, sc3(cayW(k, d), -1), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'right-hand rule', 'hint')] },
+    { test: (p, { k, d }) => near3(p, sc3(CAY_AX[k]!.w, d * DEG), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'length tan(θ/2), not θ', 'hint')] },
+    { test: (p, { k, d }) => Math.abs(d) !== 90 && near3(p, sc3(CAY_AX[k]!.w, Math.sign(d)), 0.2), hint: () => [hudT(VC, -0.9, 0.48, 'not unit: tan(θ/2)', 'hint')] },
   ],
 }));
 

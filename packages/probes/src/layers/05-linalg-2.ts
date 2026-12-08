@@ -1252,7 +1252,7 @@ const pathSketch = defineProbe<{ w: number; phi: number }, number[]>({
     const c: V2 = [-2.7, 0], p = add2(c, sc2(unit(phi), 1.6));
     return scene2([-4.7, -2.6, 5.4, 2.6],
       circ(c, 1.6, 'fixed', true), dot2(c, 'fixed', undefined, 3), dot2(p, 'given', 'p', 7),
-      ...turnMark(c, 1.95, phi, phi + Math.sign(w) * 0.9, 'accent', 'e^(At)'),
+      ...turnMark(c, 1.95, phi, phi + w, 'accent', 't: 0 → 1'), { k: 'circle', c: v2(add2(c, sc2(unit(phi + w), 1.6))), r: 0.13, role: 'given', width: 2 },
       seg([0.4, 0], [5, 0], 'fixed', 1.5), seg([2.7, -2], [2.7, 2], 'fixed', 1),
       txt([0.4, -2.3], 't = −1', 'fixed', 14), txt([2.7, -2.3], '0', 'fixed', 14), txt([5, -2.3], '1', 'fixed', 14),
       seg(p, [2.7, p[1]], 'fixed', 1, true), dot2([2.7, p[1]], 'given', 't = 0', 6),

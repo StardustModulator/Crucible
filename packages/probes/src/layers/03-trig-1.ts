@@ -865,11 +865,13 @@ const locReach = defineProbe<{ a: number; b: number; C: number }, number>({
 const locElbow = defineProbe<{ a: number; b: number; C: number }, number>({
   id: 'trig.law-of-cosines/elbow-angle', concept: 'trig.law-of-cosines', pattern: 'set-angle', prompt: 'Open the elbow to reach c.', difficulty: 3,
   generate: (r) => ({ a: r.pick([1.5, 2, 2.5]), b: r.pick([1, 1.5, 2]), C: r.pick([50, 60, 75, 90, 105, 120, 135]) }),
-  scene: ({ a, b, C }) => scene2([-a - 1.1, -b - 0.7, b + 1.3, b + 0.9],
+  scene: ({ a, b, C }) => { const c = locC(a, b, C); return scene2([-a - 1.1, Math.min(-c - 0.3, -b - 0.7), Math.max(b, c - a) + 1.3, Math.max(c + 0.4, b + 0.9)],
     seg([-a, 0], [0, 0], 'given', 10), pt([-a, 0], 'given', undefined, 8), pt([0, 0], 'accent', undefined, 6),
     txt([-a / 2, -0.4], `a = ${n(a)}`, 'given', 16), { k: 'text', at: [-a, -0.45], text: 'shoulder', role: 'fixed', size: 13 },
-    txt([-a / 2 + 0.2, b + 0.5], `forearm b = ${n(b)}`, 'given', 16), txt([-a / 2 + 0.2, b + 0.05], `reach c = ${n(locC(a, b, C), 2)}`, 'accent', 16)),
+    txt([-a / 2 + 0.2, b + 0.5], `forearm b = ${n(b)}`, 'given', 16), txt([-a / 2 + 0.2, b + 0.05], `reach c = ${n(c, 2)}`, 'accent', 16)); },
   widget: ({ b }) => ({ k: 'angle', center: [0, 0], radius: b, start: 0 }),
+  live: ({ a, b }, p) => { const t = Math.abs(wrap(p)), s = Math.sign(wrap(p)) || 1, lo = Math.min(s * t, s * PI), hi = Math.max(s * t, s * PI);
+    return [seg([-a, 0], P(p, b), 'pred', 2, true), wedge(lo, hi, 0.4, 'pred')]; },
   truth: ({ C }) => PI - C * DEG,
   judge: (p, { C }) => { const e = Math.abs(Math.abs(wrap(p)) - (PI - C * DEG)); return { ok: e <= 8 * DEG, err: e }; },
   reveal: ({ a, b, C }) => { const H = P(PI - C * DEG, b); return [seg([0, 0], H, 'truth', 6), seg([-a, 0], H, 'truth', 2, true, `c`), wedge(PI - C * DEG, PI, 0.4, 'truth', `C = ${C}°`)]; },

@@ -1804,7 +1804,8 @@ P.push(defineProbe<{ th0: number }, number[]>({
   hints: ({ th0 }) => [
     [ring([0, 0], 0.4)],
     [nudge([1.2, 1.0], [1.2, 2.2], 'peak at bottom')],
-    [mark([-3, cl(Math.cos(th0 * D))]), mark([3, cl(Math.cos(th0 * D))]), note([2.2, 0.5 + Math.cos(th0 * D)], 'ends: v = 0', 14)],
+    [...[-3, -1.5, 0, 1.5, 3].map((x): El2 => ({ k: 'bar', x, h: 2 * (Math.cos((x / 3) * th0 * D) - Math.cos(th0 * D)), w: 0.5, role: 'hint' })),
+      note([-1.9, 3.3], 'v² = 2gl(cos θ − cos θ₀)', 14)],
     [mark([0, cl(3 - 2 * Math.cos(th0 * D))], `${n(cl(3 - 2 * Math.cos(th0 * D)))} mg`)],
   ],
   misconceptions: [

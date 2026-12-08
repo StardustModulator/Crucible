@@ -2441,7 +2441,10 @@ const gbDpsi = (i: GbI) => { const L = gbLoop(i, 400); let s = 0; for (let k = 1
 const gbArea = (i: GbI) => (i.cap ? 2 * PI * (1 - Math.sin(i.u1)) : (Math.sin(i.u2) - Math.sin(i.u1)) * i.dv);
 const gbBall = (i: GbI, c: V2, R: number, role: Role = 'accent'): El2[] => {
   const L = gbLoop(i, 60), P2 = L.map(([u, v]) => proj(sph(u, v), c, R)), k = Math.floor(L.length * (i.cap ? 0.5 : 0.12));
-  return [poly(P2, role, 0, { closed: true, fill: true, opacity: 0.15 }), ...sphCurve(L.map(([u, v]) => sph(u, v)), c, R, role, 3), { k: 'arrow', from: P2[k]!, to: P2[k + 2]!, role, width: 3.5 }];
+  // A cap loop's first arrowhead sits at the back of the ball; a second one goes on the visible front.
+  const k2 = Math.floor(L.length * 0.08);
+  return [poly(P2, role, 0, { closed: true, fill: true, opacity: 0.15 }), ...sphCurve(L.map(([u, v]) => sph(u, v)), c, R, role, 3), { k: 'arrow', from: P2[k]!, to: P2[k + 2]!, role, width: 3.5 },
+    ...(i.cap ? [{ k: 'arrow', from: P2[k2]!, to: P2[k2 + 2]!, role, width: 3.5 } as El2] : [])];
 };
 const GB_C: V2 = [-2.6, -0.2], GB_R = 2.7;
 /** The loop's legs with their own −sin u·Δv (degrees), label anchors on the ball. */
@@ -2475,6 +2478,7 @@ P.push(defineProbe<GbI, number>({
   widget: () => ({ k: 'angle', center: [3.6, -0.2], start: 0, radius: 1.7 }),
   truth: (i) => cl(wrap(gbDpsi(i))),
   reveal: (i) => [arr([3.6, -0.2], addP([3.6, -0.2], mulP(u2(wrap(gbDpsi(i))), 1.7)), 'truth', 3), truthText([3.6, 2.9], `Δψ = ${n(wrap(gbDpsi(i)) / DEG, 0)}°`, 18),
+    truthText([-4.6, -3.1], wrap(gbDpsi(i)) > 0 ? 'Ω on left: +area' : 'Ω on right: −area', 14),
     ...gbLegs(i).map((L) => truthText(addP(L.at, [0, L.at[1] > proj(sph(i.u1, V0), GB_C, GB_R)[1] ? 0.4 : -0.4]), `${L.val >= 0 ? '+' : '−'}${n(Math.abs(L.val) / DEG, 0)}°`, 12))],
   hints: (i) => {
     const d = wrap(gbDpsi(i)), legs = gbLegs(i), sum = legs.reduce((s2, L) => s2 + L.val, 0);

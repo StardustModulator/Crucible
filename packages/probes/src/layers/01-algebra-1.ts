@@ -389,7 +389,7 @@ const ineqPaint = defineProbe<{ a: number; b: number; t: number; op: '>' | '<' }
   scene: ({ a, b, t, op }) => lineScene(-10, 10, { k: 'text', at: [0, 1.9], text: `${lin(a, b)} ${op} ${n(a * t + b)}` }),
   widget: () => ({ k: 'interval', min: -10, max: 10, step: 1 }),
   truth: ({ a, t, op }) => ((a > 0) === (op === '>') ? [t, 10] : [-10, t]),
-  reveal: ({ a, t, op }) => { const right = (a > 0) === (op === '>'); return [{ k: 'interval', a: right ? t : -10, b: right ? 10 : t, y: 0.7, role: 'truth', openA: right, openB: !right }, truthText([t, 1.4], `x ${right ? '>' : '<'} ${n(t)}`)]; },
+  reveal: ({ a, t, op }) => { const right = (a > 0) === (op === '>'); return [{ k: 'arrow', from: [t, 0.7], to: [right ? 10.4 : -10.4, 0.7], role: 'truth', width: 7 }, { k: 'interval', a: t, b: t, y: 0.7, role: 'truth', openA: true, openB: true }, truthText([t, 1.4], `x ${right ? '>' : '<'} ${n(t)}`)]; },
   hints: ({ a, b, t, op }) => {
     const right = (a > 0) === (op === '>'), tp = t === 0 ? 3 : 0, val = a * tp + b;
     return [

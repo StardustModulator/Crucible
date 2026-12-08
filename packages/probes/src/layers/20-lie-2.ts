@@ -2029,7 +2029,7 @@ P.push(defineProbe<{ cs: ESC[] }, number[]>({
     ];
   },
   misconceptions: [
-    { test: (p, { cs }) => p.some((j) => cs[j]!.k === 'negab'), hint: () => [note([-2.6, -2.6], 'one-way stretch never flips', 15)] },
+    { test: (p, { cs }) => p.some((j) => cs[j]!.k === 'negab'), hint: () => [note([-2.6, -2.6], 'not even a square', 15)] },
     { test: (p, { cs }) => p.some((j) => cs[j]!.k === 'flip'), hint: () => [note([-2.6, -2.6], 'det < 0: no log', 15)] },
     { test: (p, { cs }) => cs.some((c, j) => c.k === 'negaa' && !p.includes(j)), hint: () => [note([-2.6, -2.6], 'equal negatives: half turn', 15)] },
   ],

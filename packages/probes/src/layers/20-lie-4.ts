@@ -3137,11 +3137,19 @@ P.push(defineProbe<{ cs: BAC[] }, number[]>({
   widget: ({ cs }) => ({ k: 'pick', options: cs.map(baCard), tall: true }),
   truth: ({ cs }) => baOk(cs).map((o, j) => (o ? j : -1)).filter((j) => j >= 0),
   reveal: ({ cs }) => [truthText([2.3, -1.4], pickMarks(baOk(cs)), 18),
-    ...cs.map((c, j) => truthText([-3.9 + 2.6 * j, -2.75], `${letter(j)}: ${c.k === 'nowrist' ? 'few poses' : baHole(c) < 0.05 ? 'no hole' : `hole ${n(baHole(c), 1)}`}`, 13))],
-  hints: () => [
+    ...cs.flatMap((c, j): El2[] => {
+      const o: V2 = [-3.9 + 2.6 * j, -2.45], k = 0.55 / 3, r0 = baHole(c) * k, at = (r: number) => (s: number): V2 => [o[0] + r * Math.cos(s), o[1] + r * Math.sin(s)];
+      return [poly([...xs(0, PI, 19).map(at(0.55)), ...(r0 > 0.01 ? xs(PI, 0, 19).map(at(r0)) : [o])], 'truth', 1.5, false, true),
+        ...(r0 > 0.01 ? [poly([...xs(0, PI, 19).map(at(r0)), o], 'truth', 1, false, true, true)] : []),
+        truthText([o[0], -2.75], `${letter(j)}: ${c.k === 'nowrist' ? 'few poses' : r0 <= 0.01 ? 'no hole' : `hole π·${n(baHole(c) ** 2, 2)}`}`, 13)];
+    })],
+  hints: ({ cs }) => [
     [box([2.3, -0.4], 3.6, 0.8)],
     [note([2.3, -1.4], 'reach: |l₁ − l₂| to L', 15)],
-    [note([2.3, -2.0], 'a hole costs volume', 15)],
+    (() => {
+      const j = cs.reduce((b, c, k) => (c.k !== 'nowrist' && baHole(c) > baHole(cs[b]!) ? k : b), 0), r0 = baHole(cs[j]!) * (2.2 / 3);
+      return [circ([-2.6, 0], r0, 'hint', 2, true, true), note([-2.6, -r0 - 0.35], `${letter(j)}: hole`, 14), note([2.3, -2.0], 'a hole costs volume', 15)];
+    })(),
     [note([2.3, -2.6], 'wrist: every orientation', 15)],
   ],
   misconceptions: [

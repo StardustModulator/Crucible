@@ -971,7 +971,7 @@ P.push(defineProbe<{ cards: string[]; ok: boolean[] }, number[]>({
     [ring([-0.2, -0.3], 1.5)],
     [note([0, 1.4], 'it proves existence', 15)],
     [note([0, -1.7], 'no formula for u(t)', 15)],
-    [note([3.8, 2.2], 'compact: finite cover', 14)],
+    [seg([-4.6, -0.3], [4.4, -0.3], 'hint', 4), ...[-4.6, -2.4, -0.2, 2.0, 4.2].map((x) => circ([x, -0.3], 1.3, 'hint', false, false, 2)), note([3.8, 2.2], 'finitely many disks', 14)],
   ],
   misconceptions: [
     { test: (p, { ok }) => p.some((j) => !ok[j]), hint: () => [note([0, -2.85], 'existence, not a recipe', 15)] },

@@ -9,6 +9,7 @@ import {
   type El2, type El3, type V2, type V3, type Scene2, type Role, type ProbeDef, type Rng,
 } from '../kit.ts';
 import { svd, det, angleDiff, cross, norm, twoLinkIK } from '@crucible/math';
+import { judgeSketch, peakX } from '@crucible/engine';
 
 const P: ProbeDef<any, any>[] = [];
 export const probes = P;
@@ -505,26 +506,30 @@ const msSet = defineProbe<{ A: number; B: number; phi: number }, number>({
 });
 
 const SIG_L = [[2, 1], [2, 1.5], [1.5, 1.5], [1.6, 1], [2.4, 1.2]];
+const MS_W = { k: 'sketch', from: 0, to: 6, samples: 25, yMin: 0, yMax: 2.2 } as const;
+const msTruth = (L: number[]) => samples((x) => armSv(L, x * XU).smin, 0, 6, 25);
 const msSketch = defineProbe<{ L: number[] }, number[]>({
   id: 'jacobian.min-singular-value/mu1-vs-elbow', concept: 'jacobian.min-singular-value', pattern: 'sketch-curve', prompt: 'Sketch µ₁ as the elbow opens.', difficulty: 3,
   generate: (r) => ({ L: r.pick(SIG_L) }),
   scene: ({ L }) => scene2(ELV(2.4), ...elbowPlot(2.4, 'µ₁', [[0.5, '0.5'], [1, '1'], [1.5, '1.5'], [2, '2']]),
     txt([4.6, 2.25], 'µ₁ = σ_min(J)', 'given', 20), txt([4.6, 1.9], `links ${n(L[0]!)}, ${n(L[1]!)}`, 'given', 15),
     elbowIcon(0.45, -0.55, 0.2), elbowIcon(3, -0.55, 0.2), elbowIcon(5.7, -0.55, 0.2)),
-  widget: () => ({ k: 'sketch', from: 0, to: 6, samples: 25, yMin: 0, yMax: 2.2 }),
-  truth: ({ L }) => samples((x) => armSv(L, x * XU).smin, 0, 6, 25),
+  widget: () => MS_W,
+  truth: ({ L }) => msTruth(L),
+  judge: (p, { L }) => judgeSketch(MS_W, p, msTruth(L), { peak: 0.5 }),
   reveal: ({ L }) => [{ k: 'curve', f: (x) => armSv(L, x * XU).smin, from: 0, to: 6, role: 'truth', width: 3 }],
   hints: ({ L }) => {
-    const m = Math.max(...samples((x) => armSv(L, x * XU).smin, 0, 6, 25)), x90 = armSv(L, 90).smin;
+    const t = msTruth(L), m = Math.max(...t), x90 = armSv(L, 90).smin, xPeak = peakX(MS_W, t);
     return [
       [ring([0, 0], 0.25), ring([6, 0], 0.25)],
       [note([3, Math.min(m + 0.35, 2.2)], 'zero at ends', 15)],
-      [seg([0, m], [6, m], 'hint', 1.5, true), note([6.6, m], 'peak', 14)],
-      [pt([3, x90], 'hint', `90°: ${n(x90, 1)}`, 6)],
+      [seg([0, m], [6, m], 'hint', 1.5, true), note([6.6, m], 'peak', 14), pt([3, x90], 'hint', `90°: ${n(x90, 1)}`, 6)],
+      [pt([xPeak, m], 'hint', `${n(xPeak * XU)}°`, 6)],
     ];
   },
   misconceptions: [
     { test: (p) => p[0]! > 0.4 || p[p.length - 1]! > 0.4, hint: () => [note([3, 0.3], 'singular ends: µ₁ = 0', 15)] },
+    { test: (p) => Math.abs(peakX(MS_W, p) - 3) <= 1 / 3, hint: () => [note([3, 0.3], 'peak is past 90°', 15)] },
   ],
 });
 P.push(msSlow, msSet, msSketch);
@@ -630,7 +635,8 @@ const dmProd = defineProbe<{ A: number; B: number; phi: number }, number>({
     const k = 3 / A;
     return scene2([-5.6, -3.2, 7.4, 3.2], ellEl(ellAB([0, 0], A * k, Math.max(B * k, 0.25), phi), 'accent', true, 3),
       arr([0, 0], mulP(u(phi), A * k), 'given', `σ₁ = ${n(A)}`, 2), arr([0, 0], mulP(u(phi + 90), Math.max(B * k, 0.25)), 'given', `σ₂ = ${n(B)}`, 2),
-      txt([5.3, 2.4], 'µ₃ = det J', 'given', 22), txt([5.3, 1.6], 'square J', 'fixed', 15));
+      txt([5.3, 2.4], 'µ₃ = det J', 'given', 22), txt([5.3, 1.6], 'square J', 'fixed', 15),
+      circ([0, 0], k, 'fixed', true), txt([5.3, 1.0], 'dashed: area π', 'fixed', 14));
   },
   widget: () => ({ k: 'value', min: 0, max: 10, step: 0.5, start: 10, display: 'slider' }),
   truth: ({ A, B }) => cl(A * B),
@@ -639,9 +645,10 @@ const dmProd = defineProbe<{ A: number; B: number; phi: number }, number>({
     const k = 3 / A;
     return [
       [ring(mulP(u(phi), A * k), 0.4), ring(mulP(u(phi + 90), Math.max(B * k, 0.25)), 0.4)],
-      [note([5.3, 0.8], 'multiply the σ’s', 15)],
-      [note([5.3, 0.2], B < 1 ? `less than ${n(A)}` : `at least ${n(A)}`, 15)],
-      [note([5.3, -0.5], `${n(A)} × ${n(B)}`, 18)],
+      [ellEl(ellAB([0, 0], A * k, k), 'hint', true, 2), note([5.3, 0.3], `area × ${n(A)}`, 15)],
+      [ellEl(ellAB([0, 0], A * k, Math.max(B * k, 0.25)), 'hint', true, 2), note([5.3, -0.4], `then × ${n(B)}`, 15)],
+      [ellEl(ellAB([0, 0], A * k, Math.max(B * k, 0.25)), 'hint', false, 2, true), ...(phi ? [{ k: 'arc', c: [0, 0], r: A * k + 0.3, a0: 0, a1: phi * DEG, role: 'hint', width: 2.5 } as El2] : []),
+        note([5.3, -1.0], 'turning keeps area', 15)],
     ];
   },
   misconceptions: [

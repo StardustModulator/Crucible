@@ -2212,7 +2212,7 @@ const smVbAxis = defineProbe<{ q: V2; g0: Pose2 }, V2>({
   generate: (r) => {
     for (;;) {
       const q: V2 = [r.int(-2, 2), r.int(-2, 2)], g0 = pose(r.pick([90, -90, 180, 45]) * DEG, r.int(-2, 2), r.int(-2, 2)), qb = invApplyP(g0, q);
-      if (Math.abs(qb[0]) <= 2.5 && Math.abs(qb[1]) <= 2.5 && lenP(qb) >= 1 && !near(qb, subP(q, [g0.x, g0.y]), 0.5) && !near(qb, q, 0.5) && Math.hypot(g0.x, g0.y) >= 1) return { q, g0 };
+      if (lenP(q) >= 1 && Math.abs(qb[0]) <= 2.5 && Math.abs(qb[1]) <= 2.5 && lenP(qb) >= 1 && !near(qb, subP(q, [g0.x, g0.y]), 0.5) && !near(qb, q, 0.5) && Math.hypot(g0.x, g0.y) >= 1) return { q, g0 };
     }
   },
   scene: ({ q, g0 }) => grid2(

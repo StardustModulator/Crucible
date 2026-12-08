@@ -2378,7 +2378,7 @@ P.push(defineProbe<MgI, number>({
   promptFor: ({ m, i }) => `m = ${m} inputs: most new at level ${i}?`,
   generate: (r) => { const m = r.pick([2, 2, 3]); return { m, i: m === 2 ? r.pick([2, 3, 4]) : r.pick([2, 3]) }; },
   scene: ({ m, i }) => scene2([-5.8, -3.8, 5.8, 3.3],
-    txt([0, 2.5], 'dᵢ = (mⁱ − Σ j dⱼ) / i', 'accent', 22), txt([0, 1.85], 'sum over j | i, j < i', 'fixed', 13),
+    txt([0, 2.5], 'dᵢ = (mⁱ − Σ j dⱼ) / i', 'accent', 22), txt([0, 1.85], 'j divides i, j < i', 'fixed', 13),
     txt([0, 1.1], `known: ${WITT[m]!.slice(0, i - 1).map((v, k) => `d${sub(k + 1)} = ${v}`).join(', ')}`, 'given', 16),
     ...words(m, i).map((w, k) => txt(mgAt(m, i, k), w, 'given', 16)),
     txt([3.0, mgLow(m, i)], `${m}${sup(i)} words`, 'fixed', 13)),

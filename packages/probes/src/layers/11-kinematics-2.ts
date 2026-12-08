@@ -2958,7 +2958,10 @@ P.push(defineProbe<{ al: number; be: number }, V3>({
   widget: () => ({ k: 'point3', start: ujTip(0, 0), snap: 0.05 }),
   truth: ({ al, be }) => cl3(ujTip(al, be)),
   tolerance: 0.25,
-  reveal: ({ al, be }) => [{ k: 'segment3', a: UJ_C, b: ujTip(al, be), role: 'truth', width: 6 }, pt3(ujTip(al, be), 'truth', 0.1)],
+  reveal: ({ al, be }) => [...ujEls(al).filter((e) => e.k === 'segment3').map((e) => ({ ...e, role: 'truth' }) as El3),
+    { k: 'segment3', a: UJ_C, b: ujTip(0, be), role: 'truth', width: 2, dash: true } as El3,
+    { k: 'path3', pts: Array.from({ length: 13 }, (_, j) => ujTip((al * j) / 12, be)), role: 'truth', width: 2.5 } as El3,
+    { k: 'segment3', a: UJ_C, b: ujTip(al, be), role: 'truth', width: 6 }, pt3(ujTip(al, be), 'truth', 0.1)],
   hints: ({ al, be }) => [
     [ring3(ujTip(0, 0), 0.2)],
     [note3([1.4, 0, 2.6], 'β tilts first')],

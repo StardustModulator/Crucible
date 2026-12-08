@@ -1966,7 +1966,7 @@ const swTorque = defineProbe<{ t1: number; t2: number; kind: number; s: number; 
       [ring3(g.joints[4]!, 0.3)],
       [hudT(SCV, 0.25, 0.85, 'hinges spin about z', 'hint')],
       [hudT(SCV, 0.25, 0.68, 'τ = Jᵀ F', 'hint')],
-      [axis3([a[0], a[1], 1], [0, 0, 1], 'hint', 3, j <= 3 ? `axis ${j}` : 'slide')],
+      [axis3([a[0], a[1], 0.8], [0, 0, 1], 'hint', 2.2, j <= 3 ? `axis ${j}` : 'slide')],
     ];
   },
   misconceptions: [{ test: (v, { kind }) => kind < 2 && Math.abs(v) > 0.2, hint: () => [hudT(SCV, 0.25, -0.6, 'horizontal: no motor', 'hint')] }],

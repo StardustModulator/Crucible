@@ -1694,6 +1694,7 @@ const pulleyTorque = defineProbe<PullTI, number>({
       ...[-1, 1].map((sd) => seg([c[0] + sd * R, c[1]], [c[0] + sd * R, -1.3], 'given', 2.5)),
       { k: 'arc', c, r: R, a0: PI, a1: PI / 2 + 0.3, role: 'given', width: 2.5 }, { k: 'arc', c, r: R, a0: 0, a1: PI / 2 - 0.3, role: 'given', width: 2.5 },
       pt(clampAt(PI / 2 + 0.3), 'given', 6), pt(clampAt(PI / 2 - 0.3), 'given', 6),
+      txt([c[0] + (R + 0.5) * Math.cos(PI / 2 + 0.6) - 0.3, c[1] + (R + 0.5) * Math.sin(PI / 2 + 0.6)], 'clamped', 12, 'fixed'),
       arr([-R, -1.3], [-R, -1.3 - 0.12 * T1], 'accent', 3), txt([-R - 1.3, -1.6], `T₁ = ${T1} N`, 14, 'accent'),
       arr([R, -1.3], [R, -1.3 - 0.12 * T2], 'accent', 3), txt([R + 1.3, -1.6], `T₂ = ${T2} N`, 14, 'accent'),
       seg(c, [c[0] + R, c[1]], 'fixed', 1.5), txt([c[0] + R / 2, c[1] + 0.35], `r = ${r} m`, 14),

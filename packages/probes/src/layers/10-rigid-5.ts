@@ -507,7 +507,7 @@ const powerBoth = defineProbe<PbI, number>({
   id: 'rigid.spatial-body-wrench/power-both-ways', concept: 'rigid.spatial-body-wrench', pattern: 'set-value', prompt: 'What power does the wrench deliver?', difficulty: 3,
   generate: (r) => {
     for (;;) {
-      const t = r.pick([0, 90, 180, -90, 90, -90]), p: V2 = [2, r.int(-1, 1)];
+      const t = r.pick([0, 90, 180, -90, 90, -90]), p: V2 = [r.int(2, 3), r.int(-1, 1)];
       const vb: V2 = [r.int(-1, 2), r.int(-1, 1)], w = r.pick([0, 1, -1]), fb: V2 = [r.int(-2, 2), r.int(-1, 2)], tb = r.int(-1, 1);
       const R = (a: V2) => c2(rot2v(a, t * DEG));
       const vs = c2(add2(R(vb), zx(w, mul2(p, -1)))), fs = R(fb), ts = cl(tb + cr2(p, fs)), i = { t, p, vb, w, fb, tb, vs, fs, ts };
@@ -517,7 +517,7 @@ const powerBoth = defineProbe<PbI, number>({
       return i;
     }
   },
-  scene: ({ t, p, vb, w, fs, ts }) => scene2([-4.4, -3.4, 6.4, 3.4], G(0), frame(0, 0, 0, 'fixed', 'S', 0.7),
+  scene: ({ t, p, vb, w, fs, ts }) => scene2([-4.4, -3.4, 6.4, 3.4], G(0), frame(0, 0, 0, 'fixed', 'S', 0.9),
     { k: 'body', pose: { t: t * DEG, x: p[0], y: p[1] }, shape: [[-0.8, -0.5], [0.8, -0.5], [0.8, 0.5], [-0.8, 0.5]], role: 'fixed' },
     frame(p[0], p[1], t * DEG, 'given', 'B', 0.9),
     A([p[0], p[1]], add2(p, rot2v(vb, t * DEG)), 'given', 'v', 2.5), force(p, fs, 'accent', 'f'),
@@ -1477,13 +1477,13 @@ const productValue = defineProbe<{ a: number; dz: number; h1: number; h2: number
     const al = rpAlpha(a, dz), o: V3 = [0, 0, RZ], c = cross([1, 0, 0], [Math.cos(a * DEG), Math.sin(a * DEG), 0]);
     return [
       [ring3([0, 0, RZ + dz / 2], 0.3), note3([0, 0, -0.4], '(h₁+h₂)cos α − d sin α')],
-      [norm(c) > 0.1 ? A3(add3(o, [0.3, 0.3, 0]), add3(add3(o, [0.3, 0.3, 0]), sc3(c, 0.9)), 'hint', 'ω₁ × ω₂', 2.5) : note3(add3(o, [0.4, 0.4, 0.3]), 'ω₁ × ω₂ = 0'), note3([1.6, 0, RZ - 1.0], 'along n: α > 0')],
+      [norm(c) > 0.1 ? A3(add3(o, [0.3, 0.3, 0]), add3(add3(o, [0.3, 0.3, 0]), sc3(c, 0.9)), 'hint', 'ω₁ × ω₂', 2.5) : note3(add3(o, [0.4, 0.4, 0.3]), 'ω₁ × ω₂ = 0'), note3([1.6, 0, RZ - 1.0], 'thumb on n')],
       [note3([-1.6, 0, RZ - 0.6], `α = ${al}°`)],
       [note3([1.6, 0, RZ - 1.4], `cos α = ${n(cl(Math.cos(al * DEG)))}, sin α = ${n(cl(Math.sin(al * DEG)))}`), note3([-1.6, 0, RZ - 1.0], `h₁ + h₂ = ${n(h1 + h2)}`)],
     ];
   },
   misconceptions: [
-    { test: (p, i) => Math.abs(rpAlpha(i.a, i.dz)) === 90 && Math.abs(p + rpGeom(i.a, i.dz, i.h1, i.h2)) < 0.01, hint: ({ dz }) => [note3([0, 0, -0.9], dz < 0 ? 'n points down: α flips' : 'α’s sign: (ω₁×ω₂)·n')] },
+    { test: (p, i) => Math.abs(rpAlpha(i.a, i.dz)) === 90 && Math.abs(p + rpGeom(i.a, i.dz, i.h1, i.h2)) < 0.01, hint: ({ dz }) => [note3([0, 0, -0.9], dz < 0 ? 'n points down: α flips' : 'α signed about n')] },
     { test: (p, i) => Math.abs(rpAlpha(i.a, i.dz)) !== 90 && Math.abs(p + rpGeom(i.a, i.dz, i.h1, i.h2)) < 0.01, hint: ({ a }) => [note3([0, 0, -0.9], a === 0 ? 'cos 0° = 1' : 'cos 180° = −1')] },
   ],
 });

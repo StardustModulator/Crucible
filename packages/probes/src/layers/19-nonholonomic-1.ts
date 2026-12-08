@@ -1212,7 +1212,8 @@ P.push(defineProbe<UcI, Pose2>({
     return [
       [ring(c, 0.9)],
       [nudge(c, addP(c, mulP(u2(i.p0.t), Math.sign(i.u1) * 1.6)), i.u1 > 0 ? 'forward' : 'backward')],
-      [note([-5.2, 0.4], `turns ${n(Math.round(i.u2 / DEG))}° total`, 15)],
+      (() => { const R = i.u1 / i.u2, o = addP(c, mulP(u2(i.p0.t + PI / 2), R));
+        return [circ(o, Math.abs(R), 'hint', { dash: true, width: 2 }), pt(o, 'hint', 5), seg(o, c, 'hint', 1.5, true), note([-5.2, 0.4], 'radius = u₁ ÷ u₂', 15)]; })(),
       [poly(drivePath(i.p0, i.u1 / 2, i.u2 / i.u1, 12), 'hint', 4)],
     ];
   },
@@ -2182,13 +2183,16 @@ P.push(defineProbe<CoI, V2>({
     const f = coF(i)(i.q0), Af = mv(SO_A[i.a]!.A, f), tip = addP(i.q0, f), fl = flow(coF(i), i.q0, 1, 30);
     // the second-order path q₀ + t f + ½t² A f ends exactly at the arrow tip; the true flow is close (ε³ rest)
     const par = Array.from({ length: 21 }, (_, k): V2 => { const t = k / 20; return addP(addP(i.q0, mulP(f, t)), mulP(Af, 0.5 * t * t)); });
-    return [truthArrow(tip, addP(tip, coCorr(i)), '½ A f'), poly(par, 'truth', 3), poly(fl, 'fixed', 1.5, { dash: true }), txt(addP(last(fl), [0, -0.45]), 'true flow', 12, 'fixed')];
+    return [truthArrow(tip, addP(tip, coCorr(i)), '½ A f'), poly(par, 'truth', 3), poly(fl, 'fixed', 1.5, { dash: true }), txt(addP(last(fl), [0, -0.45]), 'true flow', 12, 'fixed'),
+      { ...seg(addP(tip, coCorr(i)), last(fl), 'fixed', 2.5), label: 'O(ε³)' }];
   },
   hints: (i) => {
     const f = coF(i)(i.q0), tip = addP(i.q0, f), Af = mv(SO_A[i.a]!.A, f);
     return [
       [ring(tip, 0.45)],
-      [note([-7.4, -0.2], '½ε²(∂f/∂q) f', 18)],
+      (() => { const q1 = addP(i.q0, mulP(f, 0.25)), f1 = coF(i)(q1), c0 = addP(q1, f);
+        return [pt(q1, 'hint', 5), seg(q1, c0, 'hint', 1.5, true), arr(q1, addP(q1, f1), 'hint', 'f there', 2.5), arr(c0, addP(c0, mulP(subP(f1, f), 4)), 'hint', '× 4', 2),
+          note([-7.4, -0.2], 'f changes along f', 15)]; })(),
       [box([-7.95, 2.65], 2.0, 1.4), note([-7.4, -1.1], '∂f/∂q = A', 16)],
       [arr(tip, addP(tip, Af), 'hint', 'A f', 2.5)],
     ];
@@ -2200,21 +2204,25 @@ P.push(defineProbe<CoI, V2>({
 }));
 
 // ═════════════════════════ nonholonomic.bracket-loop-net-motion ═════════════════════════
-const LP: { t1: string; t2: string; g1: F2; g2: F2 }[] = [
-  { t1: 'g₁ = (1, 0)', t2: 'g₂ = (0, x)', g1: () => [1, 0], g2: ([x]) => [0, x] },
-  { t1: 'g₁ = (1, 0)', t2: 'g₂ = (0, −x)', g1: () => [1, 0], g2: ([x]) => [0, -x] },
-  { t1: 'g₁ = (0, 1)', t2: 'g₂ = (y, 0)', g1: () => [0, 1], g2: ([, y]) => [y, 0] },
-  { t1: 'g₁ = (0, 1)', t2: 'g₂ = (−y, 0)', g1: () => [0, 1], g2: ([, y]) => [-y, 0] },
-  { t1: 'g₁ = (1, 0)', t2: 'g₂ = (−y, x)', g1: () => [1, 0], g2: ([x, y]) => [-y, x] },
+// br: |[g₁, g₂]| (constant for the shear pairs).
+const LP: { t1: string; t2: string; g1: F2; g2: F2; br: number }[] = [
+  { t1: 'g₁ = (1, 0)', t2: 'g₂ = (0, x)', g1: () => [1, 0], g2: ([x]) => [0, x], br: 1 },
+  { t1: 'g₁ = (1, 0)', t2: 'g₂ = (0, −x)', g1: () => [1, 0], g2: ([x]) => [0, -x], br: 1 },
+  { t1: 'g₁ = (0, 1)', t2: 'g₂ = (y, 0)', g1: () => [0, 1], g2: ([, y]) => [y, 0], br: 1 },
+  { t1: 'g₁ = (0, 1)', t2: 'g₂ = (−y, 0)', g1: () => [0, 1], g2: ([, y]) => [-y, 0], br: 1 },
+  { t1: 'g₁ = (1, 0)', t2: 'g₂ = (0, 2x)', g1: () => [1, 0], g2: ([x]) => [0, 2 * x], br: 2 },
+  { t1: 'g₁ = (0, 1)', t2: 'g₂ = (−y/2, 0)', g1: () => [0, 1], g2: ([, y]) => [-y / 2, 0], br: 0.5 },
+  { t1: 'g₁ = (1, 0)', t2: 'g₂ = (−y, x)', g1: () => [1, 0], g2: ([x, y]) => [-y, x], br: 1 },
 ];
+const LP_SHEAR = LP.length - 2;
 interface BlI { pr: number; eps: number; q0: V2 }
 const blLoop = (i: BlI, rev = false) => (rev ? loop4(LP[i.pr]!.g2, LP[i.pr]!.g1, i.q0, i.eps) : loop4(LP[i.pr]!.g1, LP[i.pr]!.g2, i.q0, i.eps));
 const BL_V: Box = [-9, -4.5, 4.5, 4.5];
-// shearOnly: only the pairs LP[0..3], whose loop gap is exactly ε²[g₁, g₂]. The rotation pair LP[4] is far from
+// shearOnly: only the shear pairs LP[0..5], whose loop gap is exactly ε²|[g₁, g₂]|. The rotation pair (last) is far from
 // ε²[g₁, g₂] at these ε, so it is used only where the answer is the reversed loop (exactly minus the forward gap).
 function blGen(r: Rng, shearOnly = false): BlI {
   for (let k = 0; ; k++) {
-    const i: BlI = { pr: r.int(0, shearOnly ? 3 : LP.length - 1), eps: r.pick([1, 1.5]), q0: [r.int(-2, 1), r.int(-2, 1)] };
+    const i: BlI = { pr: r.int(0, shearOnly ? LP_SHEAR : LP.length - 1), eps: r.pick([1, 1.5]), q0: [r.int(-2, 1), r.int(-2, 1)] };
     const a = blLoop(i), b = blLoop(i, true), ok = [...a.legs, ...b.legs].flat().every((p) => inBox(p, [-4.3, -4.3, 4.3, 4.3]));
     if (k < 300 && (!ok || dst(a.end, i.q0) < 0.8)) continue;
     return i;
@@ -2238,7 +2246,7 @@ P.push(defineProbe<BlI, V2>({
     return [
       [ring(i.q0, 0.5)],
       [note([-6.8, -0.8], 'loop doesn’t close', 14)],
-      [circ(i.q0, g, 'hint', { dash: true, width: 2 }), note([-6.8, -1.5], `gap = ε² = ${n(i.eps * i.eps)}`, 14)],
+      [circ(i.q0, i.eps * i.eps * LP[i.pr]!.br, 'hint', { dash: true, width: 2 }), note([-6.8, -1.5], `gap ≈ ε²·|[g₁, g₂]| = ${n(i.eps * i.eps * LP[i.pr]!.br)}`, 14)],
       L.legs.slice(0, 2).map((ps) => poly(ps, 'hint', 4)),
     ];
   },

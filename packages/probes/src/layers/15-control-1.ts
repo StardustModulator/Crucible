@@ -1735,7 +1735,7 @@ const accEll = defineProbe<AeI, number>({
   generate: (r) => { const s = shuffled(r, 'right', ['turned', 'tilted', 'circle']); return { q1: r.pick([0, 20, 40]), q2: r.pick([35, 50, 120, 135]), kinds: s.options, answer: s.answer }; },
   scene: (i) => { const { pts, tip } = fk([1, 1], [i.q1, i.q2]); return scene2(WD_V, grid(0.5), armE(pts),
     ...[0, 45, 90, 135, 180, 225, 270, 315].map((a) => arr(tip, addP(tip, mulP(u(a), 0.4)), 'accent', undefined, 1.8)),
-    txt([1.9, 2.35], '|F| = 1 all ways', 'accent', 15), txt([1.9, -0.8], 'ẍ = J M⁻¹ Jᵀ F', 'given', 16)); },
+    txt([1.9, 2.35], '|F| = 1 all ways', 'accent', 15), txt([1.9, -0.8], 'ẍ = J M⁻¹ Jᵀ F', 'given', 16), txt([-0.3, -0.8], 'arm at rest', 'fixed', 13)); },
   widget: (i) => ({ k: 'choice', options: i.kinds.map((k) => scene2(WD_V, grid(0.5), armE(fk([1, 1], [i.q1, i.q2]).pts), poly(aeEll(i, k), 'accent', 2.5, false, true))) }),
   truth: (i) => i.answer,
   reveal: (i) => [poly(aeEll(i, 'right'), 'truth', 3, false, true)],
@@ -1761,7 +1761,7 @@ const hdTruth = ({ q1, q2 }: HdI) => angOf(sym2Eig(accA(q1, q2)).vSmall);
 const heavyDir = defineProbe<HdI, number>({
   id: 'control.workspace-dynamics/heaviest-direction', concept: 'control.workspace-dynamics', pattern: 'set-angle', prompt: 'Turn the line to the heaviest direction.', difficulty: 3,
   generate: (r) => ({ q1: r.pick([0, 20, 40, 60]), q2: r.pick([25, 35, 45, 60]) }),
-  scene: (i) => { const { pts } = fk([1, 1], [i.q1, i.q2]); return scene2(WD_V, grid(0.5), armE(pts), txt([1.9, 2.35], 'heavy: least ẍ per F', 'given', 15), txt([1.9, -0.8], 'ẍ = J M⁻¹ Jᵀ F', 'given', 16)); },
+  scene: (i) => { const { pts } = fk([1, 1], [i.q1, i.q2]); return scene2(WD_V, grid(0.5), armE(pts), txt([1.9, 2.35], 'heavy: least ẍ per F', 'given', 15), txt([1.9, -0.8], 'ẍ = J M⁻¹ Jᵀ F', 'given', 16), txt([-0.3, -0.8], 'arm at rest', 'fixed', 13)); },
   widget: (i) => ({ k: 'angle', center: fk([1, 1], [i.q1, i.q2]).tip, radius: 0.8, start: angOf(sym2Eig(accA(i.q1, i.q2)).vBig) * D }),
   truth: (i) => hdTruth(i) * D,
   judge: (p, i) => { const e = lineDiff(p / D, hdTruth(i)); return { ok: e <= 15, err: e * D }; },
@@ -2376,6 +2376,12 @@ const ntGen = (r: { pick: <T>(x: readonly T[]) => T }): NtI => {
     return i;
   }
 };
+/** The allowed joint velocities θ' (along the wall) as a line ⊥ ∇h through the τ-plane origin, with a right-angle mark. */
+const ntAllowed = (i: NtI, role: Role): El2[] => {
+  const g = unitP(ntG(i)), t: V2 = [-g[1], g[0]], q = 0.3;
+  return [seg(addP(NT_O, mulP(t, -2.2)), addP(NT_O, mulP(t, 2.2)), role, 2, true), txt(addP(NT_O, mulP(t, 2.55)), "θ' allowed", role, 13),
+    poly([addP(NT_O, mulP(t, q)), addP(NT_O, addP(mulP(t, q), mulP(g, q))), addP(NT_O, mulP(g, q))], role, 1.5)];
+};
 const pressDir = defineProbe<NtI, V2>({
   id: 'control.normal-torques/press-direction', concept: 'control.normal-torques', pattern: 'place-vector', prompt: 'Draw the torque that only presses the wall.', difficulty: 3,
   generate: (r) => ntGen(r),
@@ -2383,13 +2389,13 @@ const pressDir = defineProbe<NtI, V2>({
   widget: () => ({ k: 'vector', from: NT_O }),
   truth: (i) => clP(addP(NT_O, mulP(unitP(ntG(i)), 2))),
   judge: (p, i) => { const v = subP(p, NT_O), e = angBetween(v, ntG(i)); return { ok: lenP(v) >= 0.4 && e <= 12, err: e * D }; },
-  reveal: (i) => [truthArrow(NT_O, addP(NT_O, mulP(unitP(ntG(i)), 2)), '∇h'), arr(ntTip(i), addP(ntTip(i), [0.9, 0]), 'truth', 'F')],
+  reveal: (i) => [truthArrow(NT_O, addP(NT_O, mulP(unitP(ntG(i)), 2)), '∇h'), arr(ntTip(i), addP(ntTip(i), [0.9, 0]), 'truth', 'F'), ...ntAllowed(i, 'truth')],
   hints: (i) => {
     const tip = ntTip(i), g = unitP(ntG(i));
     return [
       [ring(tip, 0.35), note(addP(tip, [-0.9, 0.6]), 'push into wall', 14)],
       [arr(tip, addP(tip, [1, 0]), 'hint', 'F = (f, 0)')],
-      [note([NT_O[0], -3.1], 'τ = Jᵀ F', 16)],
+      [note([NT_O[0], -3.1], 'τ = Jᵀ F', 16), ...ntAllowed(i, 'hint'), note([NT_O[0] + 2.2, 3.4], "τ·θ' = 0", 14)],
       [seg([0, 0], [0, tip[1]], 'hint', 2, true), seg(i.e, [i.e[0], tip[1]], 'hint', 2, true), seg([Math.min(0, i.e[0]) - 0.3, tip[1]], [tip[0], tip[1]], 'hint', 1, true),
         seg(NT_O, addP(NT_O, [2 * g[0], 0]), 'hint', 4), seg(NT_O, addP(NT_O, [0, 2 * g[1]]), 'hint', 4),
         note(addP(NT_O, [-1.3, -1.5]), `τ₁ ∝ ${n(-tip[1])}`, 13), note(addP(NT_O, [1.3, -1.5]), `τ₂ ∝ ${n(-i.d[1])}`, 13)],

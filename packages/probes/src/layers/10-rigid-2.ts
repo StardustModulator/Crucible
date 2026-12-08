@@ -2287,30 +2287,31 @@ function frontBack(els: El3[], camDir: V3, c: V3 = O3): El3[] {
   });
 }
 {
-  // Every 3-number label breaks somewhere; only the 9-number matrix covers every rotation smoothly. Which cards show varies.
+  // Every 3-number label breaks somewhere; the 9-number matrix and the 4-number unit Q cover every rotation smoothly.
   type I = { cards: number[] };
   const V = cam({ distance: 5.6, target: [0, 0, 0.2] });
   const OPTS: { s: string; brk: string | null }[] = [
-    { s: 'ZYZ (α, β, γ)', brk: 'ZYZ: β = 0' }, { s: 'ZYX (ψ, θ, φ)', brk: 'ZYX: θ = ±90°' }, { s: 'ZXZ angles', brk: 'ZXZ: middle 0' },
-    { s: 'XYZ angles', brk: 'XYZ: middle ±90°' }, { s: 'r = ω θ', brk: 'r: ‖r‖ = π' }, { s: 'matrix R (9)', brk: null }];
-  const good = (i: I) => i.cards.map((c, k) => (OPTS[c]!.brk ? k : -1)).filter((k) => k >= 0);
+    { s: 'matrix R (9)', brk: null }, { s: 'unit Q (4)', brk: null }, { s: 'ZYZ (α, β, γ)', brk: 'ZYZ: β = 0' },
+    { s: 'ZYX (ψ, θ, φ)', brk: 'ZYX: θ = ±90°' }, { s: 'r = ω θ', brk: 'r: ‖r‖ = π' }];
+  const good = (i: I) => i.cards.map((c, k) => (OPTS[c]!.brk ? -1 : k)).filter((k) => k >= 0);
   probes.push(defineProbe<I, number[]>({
-    id: 'rigid.no-global-chart/no-break', concept: 'rigid.no-global-chart', pattern: 'pick-picture', prompt: 'Pick every description that breaks somewhere.', difficulty: 3,
-    generate: (r) => ({ cards: r.shuffle(Array.from({ length: OPTS.length }, (_, k) => k)).slice(0, 4) }),
+    id: 'rigid.no-global-chart/no-break', concept: 'rigid.no-global-chart', pattern: 'pick-picture', prompt: 'Pick every description that never breaks.', difficulty: 3,
+    generate: (r) => ({ cards: r.shuffle(Array.from({ length: OPTS.length }, (_, k) => k)) }),
     scene: () => scene3([{ k: 'sphere3', c: [0, 0, 0.2], r: 1.2, role: 'fixed', opacity: 0.08 }, ...globe3([0, 0, 1], 1.2, 'fixed').map((e) => ({ ...e, ...(e.k === 'path3' ? { pts: e.pts.map((p) => add3(p, [0, 0, 0.2])) } : {}) }) as El3),
       tagR(V, 0, 'every rotation'), tagR(V, 1, 'needs a label'), tagL(V, 0, 'globe ↔ flat map', 'given')], V),
     widget: ({ cards }) => ({ k: 'pick', options: cards.map((c) => card2([-1.6, -0.9, 1.6, 0.9], txt([0, 0], OPTS[c]!.s, 'given', 22))) }),
     truth: good,
-    reveal: (i) => [tagR(V, 2, '3 numbers: breaks', 'truth'), ...i.cards.filter((c) => OPTS[c]!.brk).slice(0, 3).map((c, k) => tagR(V, 3 + k, OPTS[c]!.brk!, 'truth'))],
-    hints: (i) => [
+    reveal: () => [tagR(V, 2, '> 3 numbers: no tear', 'truth'), ...OPTS.filter((o) => o.brk).map((o, k) => tagR(V, 3 + k, o.brk!, 'truth'))],
+    hints: () => [
       [tagL(V, 1, 'count the numbers')],
       [tagL(V, 2, '3 numbers: map')],
       [tagL(V, 3, 'flat maps tear')],
-      [tagL(V, 4, OPTS[i.cards.find((c) => OPTS[c]!.brk)!]!.brk!)],
+      [tagL(V, 4, OPTS[2]!.brk!)],
     ],
     misconceptions: [
-      { test: (p, i) => p.some((k) => !OPTS[i.cards[k]!]!.brk), hint: () => [tagL(V, 5, '9 numbers: no tear')] },
-      { test: (p, i) => good(i).some((k) => !p.includes(k)), hint: (i, p) => { const k = good(i).find((g) => !(p ?? []).includes(g)) ?? good(i)[0]!; return [tagL(V, 5, `missed ${OPTS[i.cards[k]!]!.brk!}`)]; } },
+      { test: (p, i) => p.some((k) => OPTS[i.cards[k]!]!.brk), hint: (i, p) => { const k = (p ?? []).find((q) => OPTS[i.cards[q]!]!.brk) ?? 0; return [tagL(V, 5, OPTS[i.cards[k]!]!.brk ?? '3 numbers: breaks')]; } },
+      { test: (p, i) => p.length === 1 && i.cards[p[0]!] === 0, hint: () => [tagL(V, 5, 'Q has 4 numbers')] },
+      { test: (p, i) => !p.some((k) => i.cards[k] === 0), hint: () => [tagL(V, 5, '9 numbers: no tear')] },
     ],
   }));
 }

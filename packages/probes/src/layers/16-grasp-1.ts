@@ -2825,6 +2825,10 @@ const dotSigns = defineProbe<{ v: number; gs: number[] }, number[]>({
 });
 
 const binom = (n0: number, k: number) => { let c = 1; for (let i = 0; i < k; i++) c = (c * (n0 - i)) / (i + 1); return Math.round(c); };
+const pcTip = (k: number, i: number): V2 => addP([-2.6, -0.2], mulP(u(20 + (i * 320) / k), 1.4));
+/** Every chord between two column tips: one candidate v per pair. */
+const pcChords = (k: number, role: Role, dash: boolean): El2[] =>
+  Array.from({ length: k }, (_, i) => Array.from({ length: i }, (_, j) => seg(pcTip(k, j), pcTip(k, i), role, 1.5, dash))).flat();
 const planeCount = defineProbe<{ k: number; p: number }, number>({
   id: 'grasp.one-sided-plane-test/count-planes', concept: 'grasp.one-sided-plane-test', pattern: 'count', prompt: 'How many candidate v must be tried?', difficulty: 2,
   generate: (r) => { const p = r.pick([2, 3, 3]); return { p, k: p === 3 ? r.pick([4, 5, 6]) : r.pick([3, 4, 5]) }; },
@@ -2832,12 +2836,14 @@ const planeCount = defineProbe<{ k: number; p: number }, number>({
     txt([1.9, 1.2], `${k} columns`, 'accent', 24), txt([1.9, 0.3], `wrench space R^${p}`, 'given', 22), txt([1.9, -0.6], 'v ⟂ p − 1 columns', 'given', 16)),
   widget: () => ({ k: 'count', max: 20, start: 0 }),
   truth: ({ k, p }) => binom(k, p - 1),
-  reveal: ({ k, p }) => [truthText([1.9, -1.5], `C(${k}, ${p - 1}) = ${binom(k, p - 1)}`, 22)],
+  reveal: ({ k, p }) => p === 3
+    ? [...pcChords(k, 'truth', false), truthText([1.9, -1.5], `${k}·${k - 1}/2 = ${binom(k, 2)}`, 22)]
+    : [truthText([1.9, -1.5], `one per column: ${k}`, 22)],
   hints: ({ k, p }) => [
     [box([1.9, -0.6], 4.0, 0.6)],
     [note([1.9, -1.4], `pick ${p - 1} column${p > 2 ? 's' : ''}`, 15)],
-    [note([1.9, -1.9], 'order doesn’t matter', 15)],
-    [note([-2.6, 1.8], `C(${k}, ${p - 1})`, 18)],
+    p === 3 ? [seg(pcTip(k, 0), pcTip(k, 1), 'hint', 2.5), note(addP(mulP(addP(pcTip(k, 0), pcTip(k, 1)), 0.5), [0.6, 0.1]), 'one v', 14)] : [note([1.9, -1.9], 'order doesn’t matter', 15)],
+    p === 3 ? pcChords(k, 'hint', true) : [note([-2.6, 1.8], `${k} columns`, 18)],
   ],
   misconceptions: [
     { test: (v, { k, p }) => v === binom(k, p) && binom(k, p) !== binom(k, p - 1), hint: () => [note([-2.6, -1.9], 'choose p − 1, not p', 15)] },
