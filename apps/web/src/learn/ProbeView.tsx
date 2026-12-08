@@ -102,6 +102,7 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
       <header className="probe-head">
         <div className="eyebrow">{task.kind === 'review' ? '↻ Review · ' : task.kind === 'detour' ? '↓ Warm-up · ' : ''}{LAYER_TITLES[concept.layer]} · {htmlRich(concept.title)}</div>
         <h1 className="prompt">{htmlRich(promptOf(probe, inst))}</h1>
+        {finished && concept.gist && <Idea gist={concept.gist} />}
       </header>
       <div className={`probe-stage ${shake ? 'shake' : ''}`} key={`stage-${shake}`}>
         <Stage scene={scene} overlays={liveEls ? [...liveEls, ...overlays] : overlays} widget={ready && inStage ? widget : null} value={value} onChange={onChange} locked={finished} />
@@ -125,6 +126,12 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, coach }: Pro
       </footer>
     </div>
   );
+}
+
+/** After the answer: the concept's idea in words, so the picture has a name. Click to expand a long one. */
+function Idea({ gist }: { gist: string }) {
+  const [open, setOpen] = useState(false);
+  return <p className={`idea ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} title={open ? undefined : 'Show all'}><b>Idea</b> {htmlRich(gist)}</p>;
 }
 
 function Legend({ phase }: { phase: Phase }) {

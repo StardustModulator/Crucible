@@ -132,3 +132,24 @@ a.chip { text-decoration: none; color: var(--ink); }
 .status-row .primary { margin-left: auto; }
 .session.solo { grid-template-rows: minmax(0, 1fr); }
 .session { grid-template-rows: 34px minmax(0, 1fr); }
+
+/* The idea in words, shown after the answer (ProbeView) */
+.idea { margin: 8px 0 0; max-width: 980px; font: 400 16px/1.4 var(--sans); color: var(--ink-2); cursor: pointer;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.idea.open { -webkit-line-clamp: unset; display: block; }
+.idea b { font: 600 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--r-truth); margin-right: 8px; }
+
+/* Shelf: the learner's own reference */
+.shelf-page { padding: 40px 64px; max-width: 1320px; margin: 0 auto; }
+.shelf-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+.shelf-head h1 { font: 700 40px/1.05 var(--display); letter-spacing: -0.035em; margin: 6px 0 0; }
+.shelf-group { margin: 0 0 36px; }
+.shelf-group .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; margin-top: 12px; }
+.idea-card { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; background: var(--bg); display: flex; flex-direction: column; gap: 6px; }
+.idea-card h3 { margin: 0; font: 700 17px/1.2 var(--display); letter-spacing: -0.02em; }
+.idea-card p { margin: 0; font: 400 14.5px/1.45 var(--sans); }
+.idea-card footer { display: flex; gap: 12px; align-items: center; font-size: 13px; margin-top: auto; }
+.idea-card footer .spacer { flex: 1; }
+.idea-card.mastered { border-color: var(--r-truth); }
+.idea-card footer a { color: var(--cardinal); text-decoration: none; font-weight: 600; }
+.idea-card footer a:hover { text-decoration: underline; }

@@ -9,6 +9,7 @@ import { ProbeView } from './learn/ProbeView.tsx';
 import { Home } from './pages/Home.tsx';
 import { Progress } from './pages/Progress.tsx';
 import { Settings } from './pages/Settings.tsx';
+import { Shelf } from './pages/Shelf.tsx';
 import { useLearner, loadLearner, probesOf, getLearner, streak } from './store/learner.ts';
 
 // Dev-only: the list of probe ids, for the browser play-through (scripts/playthrough.mjs).
@@ -74,6 +75,7 @@ export function App() {
       break;
     }
     case 'progress': body = <Progress />; break;
+    case 'shelf': body = <Shelf />; break;
     case 'settings': body = <Settings />; break;
     default: body = <Home />;
   }
@@ -85,6 +87,7 @@ export function App() {
         <nav>
           {nav('#/learn', 'Learn', page === 'learn' || page === 'practice')}
           {nav('#/map', 'Map', page === 'map' || page === 'c')}
+          {nav('#/shelf', 'Shelf', page === 'shelf')}
           {nav('#/progress', 'Progress', page === 'progress')}
           {nav('#/settings', 'Settings', page === 'settings')}
         </nav>

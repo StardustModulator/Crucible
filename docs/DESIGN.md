@@ -25,7 +25,7 @@ Introduction to Robotic Manipulation* (Murray, Li, Sastry, 1994; "MLS"). They do
 | prompt (the one question on screen) | ≤ 8 words | "Where does the dot land?" |
 | labels (axes, frames, buttons) | ≤ 3 words | "Base frame", "Commit", "Hint" |
 | math symbols and numbers | as needed | θ, ω, g_st, 0.5, R ∈ SO(3) |
-| formula card (planned) | revealed after mastery, as a reward | g_so = g_st · g_to |
+| the idea (concept gist, 1–2 sentences in our own words) | only after the answer (correct or shown), and on the Shelf | "Undoing the adjoint is the adjoint of the inverse pose …" |
 | paragraphs, explanations, definitions | **never** | — |
 
 Every prompt comes from a small, fixed vocabulary of question patterns (§4.3). Learners
@@ -211,7 +211,7 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
    - Mastery per layer and per book chapter.
    - The reviews forecast.
    - The reveal log, flagged concepts, and the self-limits settings.
-5. **Formula shelf.** Every mastered concept's formula card, collected. This is the reward and the reference.
+5. **Shelf.** Every learned concept's idea, grouped by book chapter (foundations first) and searchable, with links to the map and to practice. This is the reward and the learner's own reference: nothing outside Crucible is needed.
 
 ## 8. Visual design
 
@@ -301,4 +301,4 @@ crucible/                      pnpm workspace, TypeScript strict everywhere
 ## 11. Open questions
 
 1. **Mastery threshold.** Learned = each probe once unaided; mastered = again on a second day. Stricter (e.g. three days) is a one-line change in `learner.ts` if retention data says so.
-2. **Formula shelf.** Formula cards as a reward after mastery are designed (§2) but not built yet.
+2. **Shelf.** Built: the idea appears under the prompt after each answer and collects on the Shelf once a concept is learned.
