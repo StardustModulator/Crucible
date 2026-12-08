@@ -27,6 +27,8 @@ describe('linear algebra', () => {
     close(m.mul(m.mul(U, m.diag(sv)), m.transpose(V)), B, 1e-8);
     close(m.mul(m.mul(B, m.pinv(B)), B), B, 1e-8);
     expect(m.rank([[1, 2], [2, 4]])).toBe(1);
+    expect(m.rank([[1, 0, 0, 0], [0, 1, 0, 0], [1, 1, 0, 0]])).toBe(2);
+    expect(m.rank([[1, 0, 0], [0, 1, 0], [1, 1, 1e-3]])).toBe(3);
   });
 });
 

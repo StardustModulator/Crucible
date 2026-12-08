@@ -126,4 +126,9 @@ export function nullSpace(A: Mat, tol = 1e-9): M {
   const cols = values.map((v, j) => [v, j] as const).filter(([v]) => Math.abs(v) < tol).map(([, j]) => col(vectors, j));
   return cols.length ? fromCols(...cols) : zerosM(n, 0);
 }
-export const rank = (A: Mat, tol = 1e-9): number => svd(A).S.filter((s) => s > tol).length;
+/** Numerical rank. Singular values here come from √eig(AᵀA), which carries ~1e-8·σ_max of noise,
+ *  so a value counts as zero below max(tol, 1e-7·σ_max). */
+export const rank = (A: Mat, tol = 1e-9): number => {
+  const S = svd(A).S, cut = Math.max(tol, 1e-7 * Math.max(0, ...S));
+  return S.filter((s) => s > cut).length;
+};
