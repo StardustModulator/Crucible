@@ -532,7 +532,7 @@ P.push(defineProbe<CT, V3>({
     floor(3),
     { k: 'axis3', point: [0, 0, 0], dir: [0, 0, 1], length: 3.4, role: 'accent' }, ...curl3([0, 0, 0], [0, 0, 1], 1, 'accent', 0.3, 1.3),
     { k: 'text3', at: [0.25, 0.1, 1.75], text: `h: ${i.th}° about z`, role: 'accent', size: 15 },
-    F3(homog(ctR(i.a1, i.d1), [1.3, 1.3, 0]), 'given', 'g₁', 0.7), F3(homog(ctR(i.a2, i.d2), [1.3, -1.3, 0]), 'given', 'g₂', 0.7),
+    F3(homog(ctR(i.a1, i.d1), [1.3, 1.3, 0]), 'given', 'g₁', 0.7), F3(homog(ctR(i.a2, i.d2), [-0.7, 2.3, 0]), 'given', 'g₂', 0.7),
     hudT(V_CJ, -0.6, 0.9, 'g₁(g₂hg₂⁻¹)g₁⁻¹ = ?', 'given', 19),
     hudT(V_CJ, -0.6, 0.77, `g₁ = ${deg(i.d1)} about ${i.a1}`, 'given', 15), hudT(V_CJ, -0.6, 0.67, `g₂ = ${deg(i.d2)} about ${i.a2}`, 'given', 15),
   ], V_CJ),

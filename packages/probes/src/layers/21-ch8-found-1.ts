@@ -875,7 +875,7 @@ const greenArea = defineProbe<GreenI, number>({
     const cells: V2[] = [];
     for (let x = -4; x < 4; x++) for (let y = -3; y < 3; y++) if (inPoly([x + 0.5, y + 0.5], i.pts) && inPoly([x + 0.15, y + 0.15], i.pts) && inPoly([x + 0.85, y + 0.85], i.pts) && inPoly([x + 0.15, y + 0.85], i.pts) && inPoly([x + 0.85, y + 0.15], i.pts)) cells.push([x + 0.5, y + 0.5]);
     return [fillP(i.pts, 'truth', 0.35), ...loopArrows(i.pts, 'truth', 3),
-      ...cells.map((q): El2 => ({ k: 'text', at: q, text: `${c > 0 ? '↺' : '↻'}${n(Math.abs(c))}`, role: 'truth', size: 17 })),
+      ...cells.map((q): El2 => ({ k: 'text', at: q, text: `${cw ? '↻' : '↺'}${n(cw ? -c : c)}`, role: 'truth', size: 17 })),
       truthText([0, -3.1], `${cw ? '−' : ''}(${n(i.ga)} − ${i.be < 0 ? `(${n(i.be)})` : n(i.be)})·${n(Math.abs(A))} = ${n(greenTruth(i))}`, 18)];
   },
   hints: (i) => [
@@ -954,15 +954,18 @@ const patchRatio = defineProbe<{ u: number }, number>({
   truth: ({ u }) => ratioTruth(u),
   tolerance: 0.05,
   reveal: ({ u }) => {
-    // both patches unrolled flat (scaled ×2) beside the globe: same height, width ∝ cos(lat)
-    const flat = (z0: number, wid: number, role: Role): El3 => ({ k: 'path3', closed: true, role, width: 3,
-      pts: [[0, 1.3, z0], [0, 1.3 + 2 * wid, z0], [0, 1.3 + 2 * wid, z0 + 2 * DU], [0, 1.3, z0 + 2 * DU]] });
+    // both patches unrolled flat (scaled ×2) beside the globe, facing the camera: same height, width ∝ cos(lat)
+    const yaw = -0.25, pitch = ((u + 5) / 2) * DEG, T: V3 = [0.3, 0, 0.3];
+    const R: V3 = [-Math.sin(yaw), Math.cos(yaw), 0], U: V3 = [-Math.sin(pitch) * Math.cos(yaw), -Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch)];
+    const at = (a: number, b: number): V3 => [T[0] + a * R[0] + b * U[0], T[1] + a * R[1] + b * U[1], T[2] + a * R[2] + b * U[2]];
+    const flat = (b0: number, wid: number, role: Role): El3 => ({ k: 'path3', closed: true, role, width: 3,
+      pts: [at(1.25, b0), at(1.25 + 2 * wid, b0), at(1.25 + 2 * wid, b0 + 2 * DU), at(1.25, b0 + 2 * DU)] });
     const w0 = DV * Math.cos(5 * DEG), w1 = DV * Math.cos((u + 5) * DEG);
     return [
       { k: 'path3', pts: patchPts(u * DEG, u * DEG + DU, -DV / 2, DV / 2), closed: true, role: 'truth', width: 4 },
-      flat(-0.35, w0, 'given'), flat(0.25, w1, 'truth'),
-      { k: 'text3', at: [0, 1.3 + w0, -0.55], text: 'flat: 1', size: 13, role: 'given' },
-      { k: 'text3', at: [0, 1.3 + w1, 0.85], text: `cos ${u + 5}° = ${n(ratioTruth(u))}`, size: 15, role: 'truth' },
+      flat(-0.55, w0, 'given'), flat(0.15, w1, 'truth'),
+      { k: 'text3', at: at(1.25 + w0, -0.75), text: 'flat: 1', size: 13, role: 'given' },
+      { k: 'text3', at: at(1.25 + w1, 0.72), text: `cos ${u + 5}° = ${n(ratioTruth(u))}`, size: 15, role: 'truth' },
     ];
   },
   hints: ({ u }) => {

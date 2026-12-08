@@ -3344,7 +3344,7 @@ const beamPose = defineProbe<BP, { t: number; x: number; y: number }>({
       txt(addP([g.B0[0], g.B[1]], [0.9 * sgB, 0.35]), 'slides here', 'accent', 13),
       txt([0, 2.7], 'grips 3.6 apart', 'fixed', 13), txt(addP(g.A0, [-1.1 * sgB, -0.55]), 'straight up', 'fixed', 13));
   },
-  widget: (i) => ({ k: 'frame', start: { t: i.a0 * D, x: CL_C0[0], y: CL_C0[1] }, snap: { pos: 0.05, ang: 2 * D } }),
+  widget: (i) => ({ k: 'frame', start: { t: i.a0 * D, x: CL_C0[0], y: CL_C0[1] - 1.2 }, snap: { pos: 0.05, ang: 2 * D } }),
   truth: (i) => { const g = bpGeo(i); return { t: cl(g.t), x: cl(g.c[0]), y: cl(g.c[1]) }; },
   live: (_i, p) => [beamEl([p.x, p.y], p.t / D, 'accent', false)],
   reveal: (i) => { const g = bpGeo(i); return [truthFrame({ t: g.t, x: g.c[0], y: g.c[1] }, `${n(g.t / D, 0)}°`), beamEl(g.c, g.t / D, 'truth', false), truthPoint(g.A), truthPoint(g.B)]; },

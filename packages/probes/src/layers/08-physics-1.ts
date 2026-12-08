@@ -2657,12 +2657,13 @@ const forceDist = defineProbe<FdI, number>({
   widget: () => ({ k: 'value', min: -24, max: 24, step: 1, start: 24, display: 'slider' }),
   truth: fdW,
   reveal: (i) => {
-    const x0 = i.s > 0 ? -3.5 : 3.5, Fp = fdPar(i), h = 0.25 * Fp, y0 = 3.2;
+    const bx = i.s > 0 ? -3.5 : 3.5, x0 = i.s > 0 ? 0.6 : -0.6, Fp = fdPar(i), h = 0.25 * Fp, y0 = 2.0, c: V2 = [bx, 1.3];
     return [
+      ...(Fp !== 0 ? [arr(c, [c[0] + i.s * FD_K * Fp, c[1]], 'truth', 3)] : []),
       seg([x0, y0], [x0 + i.s * i.d, y0], 'fixed', 1.5),
       ...(Fp !== 0 ? [rect(Math.min(x0, x0 + i.s * i.d), Math.min(y0, y0 + h), Math.max(x0, x0 + i.s * i.d), Math.max(y0, y0 + h), 'truth', true, 2)] : []),
       truthText([x0 + (i.s * i.d) / 2, Fp >= 0 ? y0 + h + 0.4 : y0 + 0.4], `${n(Fp)} × ${i.d}`, 14),
-      truthText([4.6 * i.s, 2.4], `W = ${n(fdW(i))} J`, 18),
+      truthText([4.6 * i.s, 3.9], `W = ${n(fdW(i))} J`, 18),
     ];
   },
   hints: (i) => {
@@ -2817,7 +2818,7 @@ const gravTorque = defineProbe<GtI, number>({
     const b = gtBob(i), t = gtTau(i);
     return [
       seg(GT_P, [b[0], GT_P[1]], 'truth', 3), seg([b[0], GT_P[1]], b, 'truth', 1.5, { dash: true }),
-      truthText([b[0] / 2, GT_P[1] + 0.45], `${n(Math.abs(b[0] / GT_S))} m`, 14),
+      truthText([b[0] / 2, GT_P[1] - 0.45], `arm ${n(Math.abs(b[0] / GT_S))} m`, 14),
       ...spinArrow(GT_P, 1.5, t > 0 ? -2.2 : -0.9, t > 0 ? -0.9 : -2.2, 'truth'),
       truthText([-3.9, 3.7], `τ = ${n(t)} N·m`, 18),
     ];

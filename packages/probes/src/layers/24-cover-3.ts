@@ -581,7 +581,7 @@ const lgTrace = (g: number, d: number, role: Role, x0 = 0.3, sx = 0.28, sy = 0.9
   poly(delaySeq(g, d, LG_K).map((y, j) => [x0 + sx * j, y0 + sy * Math.max(-2.4, Math.min(2.4, y))]), role, 2);
 const largestGain = defineProbe<{ d: number }, number>({
   id: 'control.feedback-delay/largest-gain', concept: 'control.feedback-delay', pattern: 'set-value',
-  prompt: 'Largest gain that still settles?', difficulty: 4,
+  prompt: 'Set the gain where settling stops.', difficulty: 4,
   generate: (r) => ({ d: r.pick([0, 1, 1, 2, 2]) }),
   scene: ({ d }) => scene2([-0.6, -3.2, 7.6, 3.4],
     arr([0.2, -0.4], [7.3, -0.4], 'fixed', 1.5), arr([0.2, -2.8], [0.2, 2.3], 'fixed', 1.5), txt([7.4, -0.85], 'k', 'fixed', 13), txt([0.6, 2.6], 'e', 'fixed', 13),
@@ -590,6 +590,8 @@ const largestGain = defineProbe<{ d: number }, number>({
   widget: () => ({ k: 'value', min: 0, max: 2.5, step: 0.01, start: 0, display: 'slider' }),
   truth: ({ d }) => LG_T[d]!,
   tolerance: 0.05,
+  // the error trace for the learner's gain: it rings down below the edge and grows above it
+  live: ({ d }, p) => (p > 0.01 ? [lgTrace(Math.min(2.4, p), d, 'pred')] : []),
   reveal: ({ d }) => [lgTrace(LG_T[d]!, d, 'truth'), lgTrace(Math.min(2.4, LG_T[d]! * 1.15), d, 'truth'), truthText([5.4, -2.6], `g = ${n(LG_T[d]!, 3)}: edge`, 15)],
   hints: ({ d }) => [
     [box([3.8, 2.2], 2.6, 0.7)],

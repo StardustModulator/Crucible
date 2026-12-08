@@ -55,11 +55,11 @@ function clipHalf(pts: readonly V2[], nrm: readonly number[], c: V2): V2[] {
 }
 const rect = (x0: number, y0: number, x1: number, y1: number): V2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 /** The skew lattice a·u + b·v for integer a, b: amber guide lines. */
-const lattice = (u: V2, v: V2, k = 4, role: Role = 'hint'): El2[] => {
+const lattice = (u: V2, v: V2, k = 4, role: Role = 'hint', width = 1): El2[] => {
   const out: El2[] = [];
   for (let i = -k; i <= k; i++) {
-    out.push(seg(P2(add(scale(u, i), scale(v, -12))), P2(add(scale(u, i), scale(v, 12))), role, true, 1));
-    out.push(seg(P2(add(scale(v, i), scale(u, -12))), P2(add(scale(v, i), scale(u, 12))), role, true, 1));
+    out.push(seg(P2(add(scale(u, i), scale(v, -12))), P2(add(scale(u, i), scale(v, 12))), role, true, width));
+    out.push(seg(P2(add(scale(v, i), scale(u, -12))), P2(add(scale(v, i), scale(u, 12))), role, true, width));
   }
   return out;
 };
@@ -334,20 +334,29 @@ const scaleFactor = defineProbe<FacI, number>({
 const lengthSlider = defineProbe<{ v: V2 }, number>({
   id: 'vectors.length/pythagoras', concept: 'vectors.length', pattern: 'set-value', prompt: 'How long is the arrow?', difficulty: 1,
   generate: (r) => {
-    if (r() < 0.35) { const t = r.pick([[3, 4], [4, 3]] as const); return { v: [r.sign() * t[0], r.sign() * t[1]] as V2 }; }
+    if (r() < 0.15) { const t = r.pick([[3, 4], [4, 3]] as const); return { v: [r.sign() * t[0], r.sign() * t[1]] as V2 }; }
     let v: V2; do v = [r.sign() * r.int(1, 5), r.sign() * r.int(1, 4)]; while (Math.abs(v[0]) + Math.abs(v[1]) < 3); return { v };
   },
   scene: ({ v }) => G(VIEW, arr([0, 0], v, 'given', fmtV(v))),
   widget: () => ({ k: 'value', min: 0, max: 8, step: 0.1, start: 0, display: 'slider' }),
   truth: ({ v }) => snapTo(norm(v), 0.1),
   tolerance: 0.1,
-  reveal: ({ v }) => [truthText([v[0] / 2 - 1.2 * Math.sign(v[1] || 1) * 0.6, v[1] / 2 + 0.6], `‖v‖ ≈ ${n(norm(v), 1)}`, 18)],
+  // the right triangle that justifies the number: legs |x| and |y|, the arrow as its long side, √(x² + y²) on the far side
+  reveal: ({ v }) => {
+    const sx = Math.sign(v[0]), sy = Math.sign(v[1]), nn = perp2(normalize(v)), out = dot(nn, [v[0] / 2, -v[1] / 2]) > 0 ? -1 : 1;
+    const at = P2(add(scale(v, 0.5), scale(nn, 1.0 * out)));
+    return [
+      seg([0, 0], [v[0], 0], 'truth', true), seg([v[0], 0], v, 'truth', true), truthArrow([0, 0], v),
+      truthText([v[0] / 2, -0.45 * sy], n(Math.abs(v[0])), 15), truthText([v[0] + 0.45 * sx, v[1] / 2], n(Math.abs(v[1])), 15),
+      truthText([Math.max(-4.3, Math.min(4.3, at[0])), at[1]], `√(${v[0] ** 2}+${v[1] ** 2}) ${Number.isInteger(norm(v)) ? '=' : '≈'} ${n(norm(v), 1)}`, 17),
+    ];
+  },
   hints: ({ v }) => {
     const s = v[0] ** 2 + v[1] ** 2, f = Math.floor(Math.sqrt(s));
     return [
       [ring(P2(scale(v, 0.5)), 0.6)],
       [seg([0, 0], [v[0], 0], 'hint', true), seg([v[0], 0], v, 'hint', true), note([v[0] / 2, -0.5 * Math.sign(v[1])], n(Math.abs(v[0])), 14), note([v[0] + 0.5 * Math.sign(v[0]), v[1] / 2], n(Math.abs(v[1])), 14)],
-      [note([0, 4], `${f} < ‖v‖ < ${f + 1}`, 15)],
+      [note([0, 4], `${f} ≤ ‖v‖ < ${f + 1}`, 15)],
       [note([0, -4], `${v[0] ** 2} + ${v[1] ** 2} = ${s}`, 15)],
     ];
   },
@@ -378,12 +387,22 @@ const lengthOrder = defineProbe<OrdI, number[]>({
   hints: ({ vs, tails }) => {
     const L = vs.map((v) => norm(v)), lo = L.indexOf(Math.min(...L));
     return [
-      vs.map((v, k) => ring(P2(add(tails[k]!, scale(v, 0.5))), 0.7)),
+      vs.map((v, k) => ring(P2(add(tails[k]!, scale(v, 0.5))), 0.55)),
       vs.flatMap((v, k) => [seg(tails[k]!, [tails[k]![0] + v[0], tails[k]![1]], 'hint', true), seg([tails[k]![0] + v[0], tails[k]![1]], P2(add(tails[k]!, v)), 'hint', true)]),
-      [note([tails[lo]![0] + vs[lo]![0] / 2, tails[lo]![1] + vs[lo]![1] / 2 + 0.7], 'shortest', 14)],
-      vs.map((v, k) => note([tails[k]![0] + v[0] / 2, tails[k]![1] + v[1] / 2 - 0.6], `${v[0] ** 2}+${v[1] ** 2}`, 13)),
+      [note([tails[lo]![0] + vs[lo]![0] / 2 - 0.9 * (Math.sign(vs[lo]![0]) || 1), tails[lo]![1] + vs[lo]![1] / 2 + 0.75], 'shortest', 14)],
+      // each sum on the far side of its arrow from the dashed legs, clear of the ring
+      vs.map((v, k) => { const m = P2(add(tails[k]!, scale(v, 0.5))), nn = perp2(normalize(v)), c = [tails[k]![0] + v[0], tails[k]![1]], sg = dot(nn, sub(c, m)) > 0 ? -1 : 1; return note(P2(add(m, scale(nn, 0.95 * sg))), `${v[0] ** 2}+${v[1] ** 2}`, 13); }),
     ];
   },
+  // ordering by grid steps |x| + |y| instead of the straight length
+  misconceptions: [{
+    test: (p, { vs, shown }) => {
+      const tc = (j: number) => Math.abs(vs[shown[j]!]![0]) + Math.abs(vs[shown[j]!]![1]);
+      const truth = shown.map((_, j) => j).sort((a, b) => norm(vs[shown[a]!]!) - norm(vs[shown[b]!]!));
+      return p.length === 4 && p.every((j, k) => k === 0 || tc(p[k - 1]!) <= tc(j)) && p.some((j, k) => j !== truth[k]);
+    },
+    hint: () => [note([0, -4.1], 'straight, not steps', 15)],
+  }],
 });
 
 // ═════════════ vectors.unit ═════════════
@@ -567,7 +586,8 @@ const lcPlace = defineProbe<LcI, V2>({
   hints: ({ u, v, a, b }) => [
     [ring(u), ring(v)],
     [nudge([0, 0], P2(scale(u, a * Math.min(1, 1.2 / (Math.abs(a) * norm(u))))), `${n(a)}u first`)],
-    lattice(u, v, 5),
+    // a light grey lattice under u and v (redrawn on top so they stay readable), and the amber box round the tip
+    [...lattice(u, v, 4, 'fixed', 0.8), arr([0, 0], u, 'given', 'u'), arr([0, 0], v, 'given', 'v'), zone(P2(add(scale(u, a), scale(v, b))))],
     [arr([0, 0], P2(scale(u, a)), 'hint', `${n(a)}u`, 2.5)],
   ],
   misconceptions: [
@@ -708,34 +728,55 @@ const pairPic = (u: V2, v: V2): Pic => (o, s) => {
   const sc = 2.5 / Math.max(norm(u), norm(v));
   return [...miniAxes(o, s), arr(T(o, s, [0, 0]), T(o, s, scale(u, sc)), 'given', undefined, 2.5), arr(T(o, s, [0, 0]), T(o, s, scale(v, sc)), 'accent', undefined, 2.5)];
 };
-type IndI = { pairs: [V2, V2][]; answer: number };
-const indepPick = defineProbe<IndI, number>({
-  id: 'vectors.independence/lose-direction', concept: 'vectors.independence', pattern: 'pick-picture', prompt: 'Which pair reaches only a line?', difficulty: 1,
+type IndI = { pairs: [V2, V2][]; answer: number[] };
+/** v = k·u for a parallel pair (0 when the pair is not parallel). */
+const parK = ([u, v]: [V2, V2]) => (Math.abs(cross2(u, v)) < 1e-9 ? dot(u, v) / dot(u, u) : 0);
+// one or two of the four pairs lie on one line, so every panel has to be checked, not just the odd one out
+const indepPick = defineProbe<IndI, number[]>({
+  id: 'vectors.independence/lose-direction', concept: 'vectors.independence', pattern: 'pick-picture', prompt: 'Pick every pair stuck on one line.', difficulty: 1,
   generate: (r) => {
-    const pairs: [V2, V2][] = [0, 1, 2].map(() => twoArrows(r, 3, 28));
-    let u: V2; do u = [r.int(-3, 3), r.int(-3, 3)]; while (norm(u) < 1.5);
-    const answer = r.int(0, 3);
-    pairs.splice(answer, 0, [u, P2(scale(u, r.pick([-1, -0.5, 1.5, -1.5])))]);
+    const m = r.pick([1, 2, 2]);
+    const answer = r.shuffle([0, 1, 2, 3]).slice(0, m).sort((a, b) => a - b);
+    const pairs = [0, 1, 2, 3].map((k): [V2, V2] => {
+      if (!answer.includes(k)) return twoArrows(r, 3, 28);
+      let u: V2; do u = [r.int(-3, 3), r.int(-3, 3)]; while (norm(u) < 1.5);
+      return [u, P2(scale(u, r.pick([-1, -0.5, 1.5, -1.5])))];
+    });
     return { pairs, answer };
   },
   scene: ({ pairs }) => panelScene(pairs.map(([u, v]) => pairPic(u, v))),
-  widget: ({ pairs }) => ({ k: 'choice', options: pairs.map(([u, v]) => miniScene(pairPic(u, v))) }),
+  widget: ({ pairs }) => ({ k: 'pick', options: pairs.map(([u, v]) => miniScene(pairPic(u, v))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ answer }) => [poly(rect(PANEL_O[answer]![0] - 3.15, PANEL_O[answer]![1] - 3.15, PANEL_O[answer]![0] + 3.15, PANEL_O[answer]![1] + 3.15), 'truth', false, true, 4)],
+  // the shared line through each stuck pair, and how far along it the second arrow sits
+  reveal: ({ pairs, answer }) => answer.flatMap((a) => {
+    const o = PANEL_O[a]!, uh = normalize(pairs[a]![0]);
+    return [
+      poly(rect(o[0] - 3.15, o[1] - 3.15, o[0] + 3.15, o[1] + 3.15), 'truth', false, true, 4),
+      seg(T(o, 0.95, scale(uh, -2.9)), T(o, 0.95, scale(uh, 2.9)), 'truth', true, 2),
+      truthText([o[0], o[1] - 3.75], `v = ${n(parK(pairs[a]!))}u`, 16),
+    ];
+  }),
   hints: ({ pairs }) => [
     PANEL_O.map((o) => ring(o, 0.5)),
     [note(PANEL_NOTE, 'same line?', 15)],
     pairs.map(([u], k) => seg(T(PANEL_O[k]!, 0.95, scale(normalize(u), -2.9)), T(PANEL_O[k]!, 0.95, scale(normalize(u), 2.9)), 'hint', true, 1.5)),
     pairs.map(([, v], k) => seg(T(PANEL_O[k]!, 0.95, scale(normalize(v), -2.9)), T(PANEL_O[k]!, 0.95, scale(normalize(v), 2.9)), 'hint', true, 1.5)),
   ],
-  misconceptions: [{ test: (p, i) => p !== i.answer && Math.abs(dot(i.pairs[p]![0], i.pairs[p]![1])) < 1e-9, hint: () => [note(PANEL_MISC, '⟂ is fine', 15)] }],
+  misconceptions: [
+    { test: (p, i) => p.some((k) => !i.answer.includes(k) && Math.abs(dot(i.pairs[k]![0], i.pairs[k]![1])) < 1e-9), hint: () => [note(PANEL_MISC, '⟂ is fine', 15)] },
+    { test: (p, i) => i.answer.some((k) => !p.includes(k) && parK(i.pairs[k]!) < 0), hint: () => [note([-7, -4.05], 'opposite: same line', 15)] },
+  ],
 });
 
 type RankI = { vs: V3[]; rk: number };
+const rankCam = (vs: readonly V3[]) => {
+  const c = cross(vs[0]!, vs[1]!), alt = cross(vs[0]!, [0, 0, 1]);
+  return faceCam(norm(c) > 1e-6 ? P3(c) : norm(alt) > 1e-6 ? P3(alt) : [1, 0, 0], 9);
+};
 const rankCount = defineProbe<RankI, number>({
   id: 'vectors.independence/how-many-needed', concept: 'vectors.independence', pattern: 'count', prompt: 'How many arrows are truly needed?', difficulty: 3,
   generate: (r) => {
-    const kind = r.pick([3, 3, 2, 2, 2, 1]);
+    const kind = r.pick([1, 2, 3]);
     const iv = (z: [number, number]): V3 => [r.int(-2, 2), r.int(-2, 2), r.int(z[0], z[1])];
     for (;;) {
       let vs: V3[];
@@ -755,23 +796,28 @@ const rankCount = defineProbe<RankI, number>({
       return { vs, rk };
     }
   },
-  scene: ({ vs }) => scene3([floor3(7), ...vs.map((v, k) => ar3(O3, v, k === 2 ? 'accent' : 'given', 'uvw'[k]))], { distance: 9, target: [0, 0, 0.5] }),
+  // dashed drops to the floor give depth; one camera rule for every rank (slanted to the plane of u and v,
+  // or to a plane holding u when all three share a line), so the view itself never tells the rank
+  scene: ({ vs }) => scene3([floor3(7), ...vs.flatMap((v, k) => [ar3(O3, v, k === 2 ? 'accent' : 'given', 'uvw'[k]), ...(Math.abs(v[2]) > 1e-9 ? [seg3(v, [v[0], v[1], 0], 'fixed', true)] : [])])], rankCam(vs)),
   widget: () => ({ k: 'count', max: 4, start: 0 }),
   truth: ({ rk }) => rk,
-  reveal: ({ vs, rk }) => [note3([0, 0, 2.0], `${rk} needed`), ...(rk === 2 ? [{ k: 'plane3', point: O3, normal: cross(vs[0]!, vs[1]!), size: 6, role: 'truth', opacity: 0.15 } as El3] : rk === 1 ? [{ k: 'axis3', point: O3, dir: vs[0]!, length: 8, role: 'truth' } as El3] : [pt3(vs[2]!, 'truth', 'new direction')])],
+  reveal: ({ vs, rk }) => [{ k: 'text3', at: [0, 0, 2.4], text: `${rk} needed`, role: 'truth' } as El3, ...(rk === 2 ? [{ k: 'plane3', point: O3, normal: cross(vs[0]!, vs[1]!), size: 6, role: 'truth', opacity: 0.15 } as El3] : rk === 1 ? [{ k: 'axis3', point: O3, dir: vs[0]!, length: 8, role: 'truth' } as El3] : [pt3(vs[2]!, 'truth', 'new direction')])],
   hints: ({ vs }) => {
     const [u, v, w] = vs as [V3, V3, V3], indep = norm(cross(u, v)) > 1e-6;
-    let H3: El3[], H4: El3[];
+    let H2: El3[], H3: El3[], H4: El3[];
     if (indep) {
       const A = dot(u, u), B = dot(u, v), C = dot(v, v), d = A * C - B * B, p = dot(u, w), q = dot(v, w);
       const al = (C * p - B * q) / d, be = (A * q - B * p) / d, pr = P3(add(scale(u, al), scale(v, be)));
-      H3 = [{ k: 'plane3', point: O3, normal: cross(u, v), size: 6, role: 'hint', opacity: 0.16 }];
-      H4 = [path3([O3, P3(scale(u, al)), pr]), ...(dist(pr, w) > 0.05 ? [seg3(pr, w, 'hint', true)] : [pt3(pr, 'hint', undefined, 0.07)])];
+      // H2 the sheet through u and v; H3 how far w sits off it; H4 the walk along u then v
+      H2 = [{ k: 'plane3', point: O3, normal: cross(u, v), size: 6, role: 'hint', opacity: 0.16 }];
+      H3 = [note3([0, 0, 2.0], 'mix of others?'), ...(dist(pr, w) > 0.05 ? [seg3(pr, w, 'hint', true), pt3(pr, 'hint', undefined, 0.06)] : [ring3(w, 0.35)])];
+      H4 = [path3([O3, P3(scale(u, al)), pr])];
     } else {
-      H3 = [{ k: 'axis3', point: O3, dir: u, length: 8, role: 'hint' }];
+      H2 = [{ k: 'axis3', point: O3, dir: u, length: 8, role: 'hint' }];
+      H3 = [note3([0, 0, 2.0], 'mix of others?')];
       H4 = [note3([u[0], u[1], u[2] + 0.4], 'u, v on one line')];
     }
-    return [vs.map((x) => ring3(x, 0.25)), [note3([0, 0, 2.0], 'mix of others?')], H3, H4];
+    return [vs.map((x) => ring3(x, 0.25)), H2, H3, H4];
   },
   misconceptions: [
     { test: (p, { rk }) => p === 3 && rk < 3, hint: () => [note3([0, 0, 2.5], 'one is a mix')] },
@@ -836,6 +882,8 @@ const dotSketch = defineProbe<DsI, number[]>({
   ],
 });
 
+/** A factor in a printed product: negatives in brackets, so (−3)·(−2) never reads as −3·−2. */
+const fac = (x: number) => (x < 0 ? `(${n(x)})` : n(x));
 const dotSum = defineProbe<{ u: V2; v: V2 }, number>({
   id: 'vectors.dot/sum-of-products', concept: 'vectors.dot', pattern: 'set-value', prompt: 'What is u·v?', difficulty: 1,
   generate: (r) => {
@@ -848,19 +896,57 @@ const dotSum = defineProbe<{ u: V2; v: V2 }, number>({
   scene: ({ u, v }) => G(VIEW, arr([0, 0], u, 'given', `u ${fmtV(u)}`), arr([0, 0], v, 'accent', `v ${fmtV(v)}`)),
   widget: () => ({ k: 'value', min: -20, max: 20, step: 1, start: 0, display: 'slider' }),
   truth: ({ u, v }) => dot(u, v),
-  reveal: ({ u, v }) => [truthText([0, 4.0], `${n(u[0])}·${n(v[0])} + ${n(u[1])}·${n(v[1])} = ${n(dot(u, v))}`, 18)],
+  reveal: ({ u, v }) => [truthText([0, 4.0], `${fac(u[0])}·${fac(v[0])} + ${fac(u[1])}·${fac(v[1])} = ${n(dot(u, v))}`, 18)],
   hints: ({ u, v }) => {
     const d = dot(u, v), lo = d - 1 - (Math.abs(d) % 3);
     return [
-      [ring(u), ring(v)],
+      [ring(P2(scale(u, 0.5)), 0.4), ring(P2(scale(v, 0.5)), 0.4)],  // on the arrows, clear of their component labels
       [note([0, 4.0], 'x·x + y·y', 16)],
       [note([0, -4.0], `${n(lo)} to ${n(lo + 4)}`, 15)],
-      [note([0, -3.3], `${n(u[0])}·${n(v[0])} = ${n(u[0] * v[0])}`, 15)],
+      [note([0, -3.3], `${fac(u[0])}·${fac(v[0])} = ${n(u[0] * v[0])}`, 15)],
     ];
   },
   misconceptions: [
     { test: (p, { u, v }) => p === cross2(u, v), hint: () => [note([-3.8, 4.0], 'x with x, y with y', 15)] },
     { test: (p, { u, v }) => p === u[0] * v[0] - u[1] * v[1] && u[1] * v[1] !== 0, hint: () => [note([-3.8, 4.0], 'add both products', 15)] },
+  ],
+});
+
+// u·v as ‖u‖ × (v's signed shadow on u): u lies along a grid axis (either way), so the shadow is read off the grid,
+// and the reveal sets the shadow product beside the component sum: the same number by both routes
+type DlI = { L: number; d: V2; s: number; o: number };
+const dlU = ({ L, d }: DlI): V2 => P2(scale(d, L));
+const dlV = ({ d, s, o }: DlI): V2 => P2(add(scale(d, s), scale(perp2(d), o)));
+const dotShadow = defineProbe<DlI, number>({
+  id: 'vectors.dot/shadow-times-length', concept: 'vectors.dot', pattern: 'set-value', prompt: 'What is u·v here?', difficulty: 2,
+  generate: (r) => ({ L: r.pick([2, 3]), d: r.pick([[1, 0], [0, 1], [-1, 0], [0, -1]] as V2[]), s: r.sign() * r.int(1, 3), o: r.sign() * r.int(1, 3) }),
+  scene: (i) => G(VIEW, lineThrough([0, 0], i.d, 'fixed', 16, false), arr([0, 0], dlU(i), 'given', 'u'), arr([0, 0], dlV(i), 'accent', `v ${fmtV(dlV(i))}`),
+    txt([-4.3, 3.9], `‖u‖ = ${i.L}`, 'given', 18)),
+  widget: () => ({ k: 'value', min: -12, max: 12, step: 1, start: 0, display: 'slider' }),
+  truth: (i) => dot(dlU(i), dlV(i)),
+  reveal: (i) => {
+    // the shadow is drawn just beside u's line (on v's side) so it never hides under u
+    const u = dlU(i), v = dlV(i), f = P2(scale(i.d, i.s)), off = P2(scale(perp2(i.d), 0.2 * Math.sign(i.o)));
+    return [
+      seg(v, f, 'truth', true), seg(off, P2(add(f, off)), 'truth', false, 6),
+      truthText(P2(add(scale(f, 0.5), scale(perp2(i.d), -0.75 * Math.sign(i.o)))), `shadow ${n(i.s)}`, 14),
+      truthText([3.4, 3.9], `${i.L} × ${fac(i.s)} = ${n(i.L * i.s)}`, 17),
+      truthText([3.4, 3.2], `${fac(u[0])}·${fac(v[0])} + ${fac(u[1])}·${fac(v[1])} = ${n(i.L * i.s)}`, 15),
+    ];
+  },
+  hints: (i) => {
+    const v = dlV(i), f = P2(scale(i.d, i.s)), lab = P2(add(scale(f, 0.5), scale(perp2(i.d), -0.5 * Math.sign(i.o))));
+    return [
+      [ring(v, 0.3)],
+      [seg(v, f, 'hint', true), note([-4.3, -3.9], 'drop onto u’s line', 15)],
+      [seg([0, 0], f, 'hint', false, 6), note([3.4, -3.9], i.s > 0 ? 'shadow along u' : 'shadow against u', 15)],
+      [note(lab, `${n(Math.abs(i.s))} long`, 14), note([3.4, 3.9], '‖u‖ × shadow', 16)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => p === -i.L * i.s, hint: () => [note([-3.4, 3.2], 'check the shadow’s sign', 15)] },
+    { test: (p, i) => p === i.s, hint: () => [note([-3.4, 3.2], 'times ‖u‖', 15)] },
+    { test: (p, i) => Math.abs(i.o) !== Math.abs(i.s) && Math.abs(p) === Math.abs(i.L * i.o), hint: () => [note([-3.4, 3.2], 'shadow on u’s line', 15)] },
   ],
 });
 
@@ -939,8 +1025,10 @@ const projShadow = defineProbe<ProjI, V2>({
   },
   scene: ({ al, v, side }) => {
     const u = dir(al), nn = P2(scale(perp2(u), side));
+    const lights = [-1, 1].map((sg) => sg * ([3.5, 3, 2.5, 2].find((t) => inView(add(scale(u, sg * t), scale(nn, 3.9)), VIEW, 0.3)) ?? 1.5));
     return G(VIEW, lineThrough([0, 0], u, 'fixed', 16, false), arr([0, 0], P2(scale(u, 2)), 'given', 'u'), arr([0, 0], v, 'accent', 'v'),
-      ...[-3.5, 3.5].map((t) => arr(P2(add(scale(u, t), scale(nn, 4.2))), P2(add(scale(u, t), scale(nn, 3.0))), 'fixed', undefined, 1.5)), txt(P2(add(scale(u, 3.5), scale(nn, 4.4))), 'light', 'fixed', 13));
+      // two light rays, each as far out along u as still fits the view whole (start and label)
+      ...lights.map((t) => arr(P2(add(scale(u, t), scale(nn, 3.6))), P2(add(scale(u, t), scale(nn, 2.5))), 'fixed', undefined, 1.5)), txt(P2(add(scale(u, lights[1]!), scale(nn, 3.85))), 'light', 'fixed', 13));
   },
   widget: ({ v }) => ({ k: 'point', start: v }),
   truth: ({ al, v }) => P2(project(v, dir(al))),
@@ -995,12 +1083,14 @@ const OV: View = [-4.5, -3.6, 4.5, 3.6];
 const perpOk = (p: number, u: V2) => Math.min(angleDiff(p, angOf(u) + PI / 2), angleDiff(p, angOf(u) - PI / 2));
 const orthTurn = defineProbe<{ u: V2 }, number>({
   id: 'vectors.orthogonal/turn-to-zero', concept: 'vectors.orthogonal', pattern: 'set-angle', prompt: 'Turn v until u·v = 0.', difficulty: 1,
-  generate: (r) => { let u: V2; do u = [r.int(-3, 3), r.int(-3, 3)]; while (norm(u) < 1.5 || u[0] === 0 || u[1] === 0 && r() < 0.7); return { u }; },
+  generate: (r) => { let u: V2; do u = [r.int(-3, 3), r.int(-3, 3)]; while (norm(u) < 1.5 || ((u[0] === 0 || u[1] === 0) && r() < 0.7)); return { u }; },
   scene: ({ u }) => G(OV, arr([0, 0], u, 'given', `u ${fmtV(u)}`)),
   widget: ({ u }) => ({ k: 'angle', center: [0, 0], start: angOf(u) + 0.5, radius: 2.5 }),
   truth: ({ u }) => angOf(u) + PI / 2,
   judge: (p, { u }) => { const e = perpOk(p, u); return { ok: e <= 8 * DEG, err: e }; },
-  reveal: ({ u }) => [truthArrow([0, 0], P2(scale(perp2(normalize(u)), 2.5)), 'v'), arr([0, 0], P2(scale(perp2(normalize(u)), -2.5)), 'truth', 'or v', 2), poly([P2(scale(normalize(u), 0.4)), P2(add(scale(normalize(u), 0.4), scale(perp2(normalize(u)), 0.4))), P2(scale(perp2(normalize(u)), 0.4))], 'truth', false, false)],
+  // the square corner, and the zero worked out for the grid arrow (−u_y, u_x) that points the same way as v
+  reveal: ({ u }) => [truthArrow([0, 0], P2(scale(perp2(normalize(u)), 2.5)), 'v'), arr([0, 0], P2(scale(perp2(normalize(u)), -2.5)), 'truth', 'or v', 2), poly([P2(scale(normalize(u), 0.4)), P2(add(scale(normalize(u), 0.4), scale(perp2(normalize(u)), 0.4))), P2(scale(perp2(normalize(u)), 0.4))], 'truth', false, false),
+    truthText([0, -3.2], `${fac(u[0])}·${fac(-u[1])} + ${fac(u[1])}·${fac(u[0])} = 0`, 16)],
   hints: ({ u }) => {
     const a = angOf(u);
     return [
@@ -1025,7 +1115,11 @@ const orthFindY = defineProbe<FyI, V2>({
   scene: ({ u, c }) => G(VIEW, arr([0, 0], u, 'given', `u ${fmtV(u)}`), seg([c, -4.5], [c, 4.5], 'fixed', true, 1.6), txt([c + (c > 0 ? 0.9 : -0.9), 4.0], `x = ${n(c)}`, 'given', 15)),
   widget: ({ c }) => ({ k: 'point', start: [c, 0], snap: 0.5 }),
   truth: ({ c, y }) => [c, y],
-  reveal: ({ c, y }) => [truthArrow([0, 0], [c, y], 'v'), truthPoint([c, y])],
+  reveal: ({ u, c, y }) => {
+    const a = normalize(u), b = normalize([c, y]), s = 0.45;
+    return [truthArrow([0, 0], [c, y], 'v'), truthPoint([c, y]), poly([P2(scale(a, s)), P2(add(scale(a, s), scale(b, s))), P2(scale(b, s))], 'truth', false, false),
+      truthText([-3, -4.0], `${fac(u[0])}·${fac(c)} + ${fac(u[1])}·${fac(y)} = 0`, 16)];
+  },
   hints: ({ u, c, y }) => [
     [ring(u)],
     [nudge([c, 0], [c, Math.sign(y) * 1.2], y > 0 ? 'up' : 'down')],
@@ -1158,7 +1252,14 @@ const rhFace = defineProbe<RhI, number>({
   scene: ({ u, v }) => G(OV, arr([0, 0], u, 'given', 'u'), arr([0, 0], v, 'accent', 'v'), txt([-3, 3.1], 'page = u, v plane', 'given', 15)),
   widget: ({ out, answer }) => ({ k: 'choice', options: [answer === 0 ? out : !out, answer === 0 ? !out : out].map((x) => miniScene(facePic(x))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ out }) => [{ k: 'circle', c: [3.2, 2.6], r: 0.5, role: 'truth' }, out ? dot2([3.2, 2.6], 'truth', undefined, 6) : seg([2.9, 2.3], [3.5, 2.9], 'truth', false, 3), truthText([3.2, 1.8], out ? 'toward you' : 'away', 15)],
+  // the curl u → v (the fingers), and the thumb's end: a dot coming out of the page, or a cross going in (as on the cards)
+  reveal: ({ u, v, out }) => {
+    const a = angOf(u), sp = wrap(angOf(v) - a), pts = arcPts([0, 0], 1.3, a, sp);
+    return [poly(pts.slice(0, -1), 'truth', false, false, 3), arr(pts[pts.length - 3]!, pts[pts.length - 1]!, 'truth', undefined, 3),
+      { k: 'circle', c: [3.2, 2.6], r: 0.5, role: 'truth' },
+      ...(out ? [dot2([3.2, 2.6], 'truth', undefined, 6)] : [seg([2.85, 2.25], [3.55, 2.95], 'truth', false, 3), seg([2.85, 2.95], [3.55, 2.25], 'truth', false, 3)]),
+      truthText([3.2, 1.8], out ? 'toward you' : 'away from you', 15)];
+  },
   hints: ({ u, v }) => {
     const a = angOf(u), sp = wrap(angOf(v) - a), pts = arcPts([0, 0], 1.3, a, sp);
     return [
@@ -1226,7 +1327,7 @@ const tripleBox = defineProbe<BoxI, number>({
   misconceptions: [{ test: (p, { u, v, w }) => p === -dot(u, cross(v, w)), hint: ({ w }) => [note3(P3(add(w, [0, 0, 0.35])), w[2] > 0 ? 'w above: +' : 'w below: −')] }],
 });
 
-const probesB = [spanShape, spanReach, indepPick, rankCount, dotSketch, dotSum, angDial, angFromCos, projShadow, projLen, orthTurn, orthFindY, crossFlat, crossTip, crossArea, rhSwap, rhFace, tripleSketch, tripleBox];
+const probesB = [spanShape, spanReach, indepPick, rankCount, dotSketch, dotSum, dotShadow, angDial, angFromCos, projShadow, projLen, orthTurn, orthFindY, crossFlat, crossTip, crossArea, rhSwap, rhFace, tripleSketch, tripleBox];
 
 // ═════════════ vectors.basis ═════════════
 type BasI = { b1: V2; b2: V2; p: number; q: number; k: 1 | 2 };
@@ -1354,7 +1455,16 @@ const onPick = defineProbe<OnPick, number>({
 const colsOf = (R: Mat): V3[] => [0, 1, 2].map((j) => P3([R[0]![j]!, R[1]![j]!, R[2]![j]!]));
 const frameArrows = (o: V3, R: Mat, len = 1, role?: Role): El3[] => colsOf(R).map((c, j) => ar3(o, P3(add(o, scale(c, len))), role ?? (['x', 'y', 'z'] as const)[j]!, 'xyz'[j], 3));
 const FRAME_X = [-4.5, -1.5, 1.5, 4.5];
-const FRAME_VIEW = { distance: 11, target: [0, 0, 0.2] as V3, yaw: -PI / 2 + 0.25, pitch: 0.35 };
+// A generic slant: every world axis shows at least 0.6 of its length, so no axis of a quarter-turn frame is a stub.
+// The frames float FZ above the floor with dashed drops from each tip: where a drop lands on the floor tells
+// whether that tip comes toward you or goes away (a bare projection fits both handednesses).
+const FRAME_VIEW = { distance: 12, target: [0, 0, 1.0] as V3, yaw: -1.05, pitch: 0.5 };
+const FZ = 1.3;
+const frameAt = (k: number): V3 => [FRAME_X[k]!, 0, FZ];
+const frameDrops = (o: V3, R: Mat, len = 1): El3[] => colsOf(R).flatMap((c) => {
+  const t = P3(add(o, scale(c, len)));
+  return [seg3(t, [t[0], t[1], 0], 'fixed', true), pt3([t[0], t[1], 0], 'fixed', undefined, 0.04)];
+});
 const quarterR = (r: Rng): Mat => mul(mul(rotZ(r.int(0, 3) * 90 * DEG), rotX(r.int(0, 3) * 90 * DEG)), rotZ(r.int(0, 1) * 90 * DEG));
 const roundM = (R: Mat): Mat => R.map((row) => row.map((x) => Math.round(x)));
 type FrI = { Rs: Mat[]; answer: number };
@@ -1369,15 +1479,20 @@ const framesPick = defineProbe<FrI, number>({
     Rs[answer] = roundM(quarterR(r));
     return { Rs, answer };
   },
-  scene: ({ Rs }) => scene3([...Rs.flatMap((R, k) => [...frameArrows([FRAME_X[k]!, 0, 0], R, 1), { k: 'text3', at: [FRAME_X[k]!, 0, -1.5], text: 'ABCD'[k]!, role: 'given' } as El3])], FRAME_VIEW),
-  widget: ({ Rs }) => ({ k: 'choice', options: Rs.map((R) => scene3(frameArrows(O3, R, 1), { distance: 4.2, target: [0, 0, 0], yaw: FRAME_VIEW.yaw, pitch: FRAME_VIEW.pitch })) }),
+  scene: ({ Rs }) => scene3([floor3(12), ...Rs.flatMap((R, k) => [...frameArrows(frameAt(k), R, 1), ...frameDrops(frameAt(k), R), { k: 'text3', at: [FRAME_X[k]!, -1.6, 0], text: 'ABCD'[k]!, role: 'given' } as El3])], FRAME_VIEW),
+  widget: ({ Rs }) => ({ k: 'choice', options: Rs.map((R) => scene3([floor3(3), ...frameArrows([0, 0, FZ], R, 1), ...frameDrops([0, 0, FZ], R)], { distance: 5, target: [0, 0, 0.9], yaw: FRAME_VIEW.yaw, pitch: FRAME_VIEW.pitch })) }),
   truth: ({ answer }) => answer,
-  reveal: ({ answer }) => [{ k: 'sphere3', c: [FRAME_X[answer]!, 0, 0], r: 1.25, role: 'truth', opacity: 0.15 }],
+  // the curl x → y on the right-handed frame, and the thumb x × y landing on its own z
+  reveal: ({ Rs, answer }) => {
+    const o = frameAt(answer), [x, y] = colsOf(Rs[answer]!) as [V3, V3, V3];
+    return [{ k: 'sphere3', c: o, r: 1.25, role: 'truth', opacity: 0.12 }, path3(curl3(x, y, 0.6).map((p) => P3(add(p, o))), 'truth'),
+      ar3(o, P3(add(o, scale(cross(x, y), 1.35))), 'truth', 'x × y', 4)];
+  },
   hints: ({ Rs }) => [
-    [note3([0, 0, 1.9], 'curl x → y')],
-    Rs.map((R, k) => path3(curl3(colsOf(R)[0]!, colsOf(R)[1]!, 0.6).map((p) => P3(add(p, [FRAME_X[k]!, 0, 0]))))),
-    [note3([0, 0, 1.5], 'thumb along z?')],
-    Rs.map((R, k) => ar3([FRAME_X[k]!, 0, 0], P3(add([FRAME_X[k]!, 0, 0], scale(cross(colsOf(R)[0]!, colsOf(R)[1]!), 0.7))), 'hint', undefined, 4)),
+    [note3([0, 0, 3.0], 'curl x → y')],
+    Rs.map((R, k) => path3(curl3(colsOf(R)[0]!, colsOf(R)[1]!, 0.6).map((p) => P3(add(p, frameAt(k)))))),
+    [note3([0, 0, 2.6], 'thumb along z?')],
+    Rs.map((R, k) => ar3(frameAt(k), P3(add(frameAt(k), scale(cross(colsOf(R)[0]!, colsOf(R)[1]!), 0.7))), 'hint', undefined, 4)),
   ],
 });
 
@@ -1386,10 +1501,11 @@ const framesZ = defineProbe<FzI, V3>({
   id: 'vectors.frames/missing-z', concept: 'vectors.frames', pattern: 'place-point', prompt: 'Place the tip of this frame’s z-axis.', difficulty: 2,
   generate: (r) => ({ o: [r.int(-1, 1), r.int(-1, 1), 1.5], R: roundM(quarterR(r)) }),
   scene: ({ o, R }) => scene3([floor3(6), pt3(o, 'given', 'o', 0.07), ...frameArrows(o, R, 1.2).slice(0, 2), seg3(o, [o[0], o[1], 0], 'fixed', true)], { distance: 8, target: [o[0], o[1], 1] }),
-  widget: ({ o }) => ({ k: 'point3', start: o, snap: 0.1 }),
+  // the handle starts off the frame, so its own (world-aligned) drag arrows never sit on the frame's origin
+  widget: ({ o }) => ({ k: 'point3', start: [o[0] + 1.5, o[1] + 1.5, o[2]], snap: 0.1 }),
   truth: ({ o, R }) => P3(add(o, scale(colsOf(R)[2]!, 1.2))),
   tolerance: 0.25,
-  reveal: ({ o, R }) => [ar3(o, P3(add(o, scale(colsOf(R)[2]!, 1.2))), 'truth', 'z')],
+  reveal: ({ o, R }) => [path3(curl3(colsOf(R)[0]!, colsOf(R)[1]!, 0.7).map((p) => P3(add(p, o))), 'truth'), ar3(o, P3(add(o, scale(colsOf(R)[2]!, 1.2))), 'truth', 'z = x × y')],
   hints: ({ o, R }) => {
     const [x, y, z] = colsOf(R) as [V3, V3, V3];
     return [
@@ -1478,22 +1594,34 @@ function genPl(r: Rng): PlI {
     if (dist(p, f) >= 1 && Math.abs(lam) >= 0.5 && Math.abs(lam) <= 2.5 && f.every((x) => Math.abs(x) <= 3) && f[2] >= -0.5 && dist(p, q) > 1.2) return i;
   }
 }
-const lineEls = (q: V3, w: V3, role: Role = 'given', label = 'ω'): El3[] => [seg3(P3(add(q, scale(normalize(w), -4.5))), P3(add(q, scale(normalize(w), 4.5))), role), pt3(q, role, 'q', 0.07), ar3(q, P3(add(q, w)), 'accent', label, 3)];
+const lineEls = (q: V3, w: V3, role: Role = 'given', label = `ω ${fmtV(w)}`): El3[] => [seg3(P3(add(q, scale(normalize(w), -4.5))), P3(add(q, scale(normalize(w), 4.5))), role), pt3(q, role, 'q', 0.07), ar3(q, P3(add(q, w)), 'accent', label, 3)];
+const plLam = ({ q, w, p }: PlI) => dot(sub(p, q), w) / dot(w, w);
+/** A small square corner at the foot f, between the line direction w and the way up to p. */
+const corner3 = (f: V3, w: readonly number[], p: V3, role: Role = 'hint', s = 0.3): El3 => {
+  const a = scale(normalize(w), s), b = scale(normalize(sub(p, f)), s);
+  return path3([P3(add(f, a)), P3(add(add(f, a), b)), P3(add(f, b))], role);
+};
 const plClosest = defineProbe<PlI, V3>({
   id: 'vectors.point-line-distance/closest-point', concept: 'vectors.point-line-distance', pattern: 'place-point', prompt: 'Place the line’s point closest to p.', difficulty: 3,
-  generate: genPl,
-  scene: ({ q, w, p }) => scene3([floor3(7), ...lineEls(q, w), pt3(p, 'accent', 'p', 0.1), seg3(p, [p[0], p[1], 0], 'fixed', true)], { distance: 9, target: [0, 0, 0.8] }),
+  // the foot must sit on the widget's 0.5 grid (q + λω with λ·ω_z on a quarter grid cannot be placed)
+  generate: (r) => { for (;;) { const i = genPl(r); if (footOf(i).every((x) => Number.isInteger(Math.round(x * 1e9) / 1e9 * 2))) return i; } },
+  scene: ({ q, w, p }) => scene3([floor3(7), ...lineEls(q, w), pt3(p, 'accent', 'p', 0.1), seg3(p, [p[0], p[1], 0], 'fixed', true), { k: 'text3', at: [0, 0, 3.6], text: `p ${fmtV(p)}, q ${fmtV(q)}`, role: 'given' }], { distance: 9, target: [0, 0, 0.8] }),
   widget: ({ p }) => ({ k: 'point3', start: p, snap: 0.5 }),
   truth: footOf,
   tolerance: 0.25,
-  reveal: (i) => [pt3(footOf(i), 'truth', 'closest', 0.1), seg3(i.p, footOf(i), 'truth')],
+  // the step λ = (p − q)·ω / ω·ω along the line, and the square corner at the foot
+  reveal: (i) => {
+    const f = footOf(i), lam = plLam(i);
+    return [pt3(f, 'truth', fmtV(f), 0.1), seg3(i.p, f, 'truth'), seg3(i.q, f, 'truth', true), corner3(f, i.w, i.p, 'truth'),
+      { k: 'text3', at: P3(add(lerp3(i.q, f, 0.5), [0, 0, -0.45])), text: `q ${lam < 0 ? '−' : '+'} ${n(Math.abs(lam))}ω`, role: 'truth' }];
+  },
   hints: (i) => {
-    const f = footOf(i), u = normalize(i.w);
+    const f = footOf(i), u = normalize(i.w), lam = plLam(i);
     return [
-      [ring3(i.p, 0.3)],
-      [nudge3(i.p, lerp3(i.p, f, 0.45), 'shortest way')],
-      [{ k: 'segment3', a: P3(add(f, scale(u, -1.2))), b: P3(add(f, scale(u, 0.7))), role: 'hint', width: 8 }],
-      [note3(P3(add(i.q, [0, 0, -0.4])), `q ${dot(sub(i.p, i.q), i.w) / dot(i.w, i.w) < 0 ? '−' : '+'} ${n(Math.abs(dot(sub(i.p, i.q), i.w) / dot(i.w, i.w)))}ω`)],
+      [ring3(i.p, 0.3), ring3(P3(add(i.q, i.w)), 0.25)],
+      [seg3(i.p, i.q, 'hint', true), note3(P3(add(lerp3(i.p, i.q, 0.5), [0, 0, 0.4])), `p − q = ${fmtV(sub(i.p, i.q))}`)],
+      [{ k: 'segment3', a: P3(add(f, scale(u, -1.2))), b: P3(add(f, scale(u, 0.7))), role: 'hint', width: 8 }, note3(P3(add(i.q, [0, 0, 0.9])), 'λ = (p−q)·ω / ω·ω')],
+      [note3(P3(add(i.q, [0, 0, -0.4])), `q ${lam < 0 ? '−' : '+'} ${n(Math.abs(lam))}ω`)],
     ];
   },
   misconceptions: [{ test: (x, { q }) => near(x, q, 0.25), hint: ({ q }) => [note3(P3(add(q, [0, 0, 0.5])), 'closest, not q')] }],
@@ -1506,14 +1634,14 @@ const plGap = defineProbe<PlI, number>({
   widget: () => ({ k: 'value', min: 0, max: 6, step: 0.1, start: 0, display: 'slider' }),
   truth: (i) => snapTo(dist(i.p, footOf(i)), 0.1),
   tolerance: 0.1,
-  reveal: (i) => [seg3(i.p, footOf(i), 'truth'), pt3(footOf(i), 'truth', `gap ≈ ${n(dist(i.p, footOf(i)), 1)}`, 0.08)],
+  reveal: (i) => [seg3(i.p, footOf(i), 'truth'), corner3(footOf(i), i.w, i.p, 'truth'), pt3(footOf(i), 'truth', `gap ≈ ${n(dist(i.p, footOf(i)), 1)}`, 0.08)],
   hints: (i) => {
     const f = footOf(i), d = dist(i.p, f), fl = Math.floor(d), along = Math.abs(dot(sub(i.p, i.q), normalize(i.w)));
     return [
       [ring3(i.p, 0.3)],
       [nudge3(i.p, lerp3(i.p, f, 0.45), '⟂ to line')],
       [note3(P3(add(i.p, [0, 0, 0.5])), `${fl} to ${fl + 1}`)],
-      [seg3(i.p, i.q, 'hint', true), note3(lerp3(i.p, i.q, 0.5), `‖p − q‖ ≈ ${n(dist(i.p, i.q), 2)}`), note3(lerp3(i.q, f, 0.5), `along ≈ ${n(along, 2)}`)],
+      [seg3(i.p, i.q, 'hint', true), seg3(i.q, f, 'hint', true), corner3(f, i.w, i.p), note3(lerp3(i.p, i.q, 0.5), `‖p − q‖ ≈ ${n(dist(i.p, i.q), 2)}`), note3(lerp3(i.q, f, 0.5), `along ≈ ${n(along, 2)}`)],
     ];
   },
   misconceptions: [{ test: (x, i) => Math.abs(x - dist(i.p, i.q)) < 0.06, hint: (i) => [note3(P3(add(i.q, [0, 0, 0.5])), 'not to q: ⟂')] }],
@@ -1618,11 +1746,13 @@ const lineStep = defineProbe<L3I, V3>({
     for (;;) {
       const q: V3 = [r.int(-1, 1), r.int(-1, 1), r.pick([1, 1.5])], w: V3 = [r.int(-1, 1), r.int(-1, 1), r.pick([0, 0, 0.5, -0.5])], lam = r.pick([2, -1, 1.5, -1.5, 3, -2]);
       const t = add(q, scale(w, lam));
+      // λ = ±1.5 with ω_z = ±0.5 would put the tip on a quarter grid the 0.5-snap handle cannot reach
+      if (w[2] !== 0 && Math.abs(lam) === 1.5) continue;
       if (norm(w) >= 1 && t.every((x) => Math.abs(x) <= 3) && t[2]! >= 0 && t[2]! <= 3) return { q, w, lam };
     }
   },
   scene: ({ q, w, lam }) => scene3([floor3(7), pt3(q, 'given', 'q', 0.08), ar3(q, P3(add(q, w)), 'accent', 'ω'), seg3(q, [q[0], q[1], 0], 'fixed', true), { k: 'text3', at: [0, 0, 3.3], text: `λ = ${n(lam)}`, role: 'accent' }], { distance: 9, target: [0, 0, 0.8] }),
-  widget: ({ q }) => ({ k: 'point3', start: q, snap: 0.5 }),
+  widget: ({ q }) => ({ k: 'point3', start: [q[0], q[1], q[2] + 1], snap: 0.5 }),
   truth: ({ q, w, lam }) => P3(add(q, scale(w, lam))),
   tolerance: 0.25,
   reveal: ({ q, w, lam }) => [ar3(q, P3(add(q, scale(w, lam))), 'truth', `${n(lam)}ω`)],
@@ -1638,49 +1768,95 @@ const lineStep = defineProbe<L3I, V3>({
   ],
 });
 
-type SlI = { q1: V3; w1: V3; q2: V3; w2: V3; kinds: string[]; answer: number; kind: string };
-const lineKindPic = (kind: string): Pic => (o, s) => {
+type SlKind = 'same' | 'par' | 'cross' | 'skew';
+type SlI = { q1: V3; w1: V3; q2: V3; w2: V3; kinds: SlKind[]; answer: number; kind: SlKind; X: V3; gap: V3 };
+const SL_NAME: Record<SlKind, string> = { same: 'one line', par: 'parallel lines', cross: 'crossing lines', skew: 'skew lines' };
+const lineKindPic = (kind: SlKind): Pic => (o, s) => {
   const L = (a: V2, b: V2) => seg(T(o, s, a), T(o, s, b), 'fixed', false, 2);
   const A = (a: V2, b: V2, role: Role) => arr(T(o, s, a), T(o, s, b), role, undefined, 3);
-  const lab = txt(T(o, s, [0, -2.6]), kind === 'same' ? 'one line' : kind === 'par' ? 'parallel lines' : 'crossing lines', 'given', 15);
+  const lab = txt(T(o, s, [0, -2.6]), SL_NAME[kind], 'given', 15);
   if (kind === 'same') return [L([-2.8, -1.2], [2.8, 1.2]), A([-2, -0.86], [-0.8, -0.34], 'given'), A([0.8, 0.34], [2, 0.86], 'accent'), lab];
   if (kind === 'par') return [L([-2.8, -0.4], [2.8, 2]), L([-2.8, -2], [2.8, 0.4]), A([-1.6, 0.11], [-0.4, 0.63], 'given'), A([0.4, -0.63], [1.6, -0.11], 'accent'), lab];
-  return [L([-2.8, -1.2], [2.8, 1.2]), L([-2, 1.6], [2, -1.6]), A([-2, -0.86], [-0.8, -0.34], 'given'), A([0.9, -0.72], [1.9, -1.52], 'accent'), lab];
+  if (kind === 'cross') return [L([-2.8, -1.2], [2.8, 1.2]), L([-2, 1.6], [2, -1.6]), A([-2, -0.86], [-0.8, -0.34], 'given'), A([0.9, -0.72], [1.9, -1.52], 'accent'), dot2(T(o, s, [0, 0]), 'given', undefined, 5), lab];
+  // skew: line 2 passes under line 1 (broken where it goes behind), so they never touch
+  return [L([-2.8, -1.2], [2.8, 1.2]), L([-2, 1.6], [-0.45, 0.36]), L([0.45, -0.36], [2, -1.6]),
+    A([-2, -0.86], [-0.8, -0.34], 'given'), A([0.9, -0.72], [1.9, -1.52], 'accent'), lab];
 };
+/** Angle between two lines (0 … π/2), whatever way their direction arrows point. */
+const lineAngle = (a: readonly number[], b: readonly number[]) => { const g = angleBetween(a, b); return Math.min(g, PI - g); };
+/** A view as square as it can be to both directions and to the gap between the lines (none of them seen end-on). */
+function slCam({ q1, w1, q2, w2 }: { q1: V3; w1: V3; q2: V3; w2: V3 }) {
+  let nv = cross(w1, w2);
+  if (norm(nv) < 1e-6) nv = cross(w1, sub(q2, q1));
+  if (norm(nv) < 1e-6) nv = cross(w1, Math.abs(w1[2]) < 0.9 * norm(w1) ? [0, 0, 1] : [1, 0, 0]);
+  const dirs = [normalize(w1), normalize(w2), normalize(nv)];
+  let best = { yaw: -0.9, pitch: 0.45, s: -9 };
+  for (let k = 0; k < 24; k++) for (const pitch of [0.3, 0.45, 0.6, 0.75]) {
+    const yaw = -PI + (k * PI) / 12, c: V3 = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)];
+    const sc = -Math.max(...dirs.map((d) => Math.abs(dot(c, d))));
+    if (sc > best.s + 1e-9) best = { yaw, pitch, s: sc };
+  }
+  const m = lerp3(q1, q2, 0.5);
+  return { distance: 7.5, target: [m[0], m[1], Math.max(0.8, m[2])] as V3, yaw: best.yaw, pitch: best.pitch };
+}
 const lineSame = defineProbe<SlI, number>({
   id: 'vectors.line-3d/same-line', concept: 'vectors.line-3d', pattern: 'pick-picture', prompt: 'Do these two describe the same line?', difficulty: 3,
   generate: (r) => {
     const perpInts = (w: V3): V3[] => { const out: V3[] = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (dot([x, y, z], w) === 0 && (x || y || z)) out.push([x, y, z]); return out; };
+    const onGrid = (v: readonly number[]) => v.every((x) => Math.abs(x * 2 - Math.round(x * 2)) < 1e-9);
+    const kind = r.pick(['same', 'par', 'cross', 'skew'] as const);  // picked once, so every kind is a quarter of the seeds
     for (;;) {
-      const kind = r.pick(['same', 'par', 'cross']);
       const q1: V3 = [r.int(-2, 0), r.int(-1, 1), r.pick([0.5, 1, 1.5])], w1: V3 = [r.int(-1, 1), r.int(-1, 1), r.pick([0, 0.5])];
       if (norm(w1) < 1) continue;
-      let q2: V3, w2: V3;
+      let q2: V3, w2: V3, X: V3 = O3, gap: V3 = O3;
       if (kind === 'same') { q2 = P3(add(q1, scale(w1, r.pick([1.5, 2, -1.5])))); w2 = P3(scale(w1, r.pick([1, -1, 1.5]))); }
       else if (kind === 'par') { q2 = P3(add(add(q1, scale(w1, r.pick([1.5, 2, -1.5]))), r.pick(perpInts(w1)))); w2 = P3(scale(w1, r.pick([1, -1, 1.5]))); }
-      else { const X = add(q1, scale(w1, r.pick([1, 1.5]))); w2 = [r.int(-1, 1), r.int(-1, 1), r.pick([0, 0.5, 1])]; q2 = P3(add(X, scale(w2, r.pick([-1.5, 1.5])))); }
-      if (norm(w2) < 1 || [q1, q2, add(q1, w1), add(q2, w2)].some((p) => p.some((x) => Math.abs(x) > 3) || p[2]! < 0)) continue;
-      if (kind === 'cross' && angleBetween(w1, w2) < 0.5) continue;
+      else {
+        X = P3(add(q1, scale(w1, r.pick([1, 1.5])))); w2 = [r.int(-1, 1), r.int(-1, 1), r.pick([0, 0.5, 1])];
+        if (norm(w2) < 1 || lineAngle(w1, w2) < 0.5) continue;
+        if (kind === 'skew') {
+          // lift line 2 off line 1 square to both directions, by a whole visible gap that stays on the half grid
+          const c = cross(w1, w2), g = [c, scale(c, 2), scale(c, -1), scale(c, -2)].find((v) => onGrid(v) && norm(v) >= 0.9 && norm(v) <= 1.8);
+          if (!g) continue;
+          gap = P3(g);
+        }
+        q2 = P3(add(add(X, scale(w2, r.pick([-1.5, 1.5]))), gap));
+      }
+      if (norm(w2) < 1 || [q1, q2, add(q1, w1), add(q2, w2), X, add(X, gap)].some((p) => p.some((x) => Math.abs(x) > 3) || p[2]! < 0)) continue;
+      if ((kind === 'cross' || kind === 'skew') && lineAngle(w1, w2) < 0.5) continue;
       if (dist(q1, q2) < 1.4) continue;
-      const { options, answer } = shuffled(r, kind, ['same', 'par', 'cross'].filter((k) => k !== kind));
-      return { q1, w1, q2, w2, kinds: options, answer, kind };
+      const { options, answer } = shuffled<SlKind>(r, kind, (['same', 'par', 'cross', 'skew'] as const).filter((k) => k !== kind));
+      return { q1, w1, q2, w2, kinds: options, answer, kind, X, gap };
     }
   },
-  scene: ({ q1, w1, q2, w2 }) => scene3([floor3(7), pt3(q1, 'given', 'q₁', 0.08), ar3(q1, P3(add(q1, w1)), 'given', 'ω₁'), pt3(q2, 'accent', 'q₂', 0.08), ar3(q2, P3(add(q2, w2)), 'accent', 'ω₂'),
-    seg3(q1, [q1[0], q1[1], 0], 'fixed', true), seg3(q2, [q2[0], q2[1], 0], 'fixed', true)], { distance: 9, target: [0, 0, 0.8] }),
+  // coordinates beside the picture, and labels set off the points along each line so q and ω never pile up
+  scene: (i) => {
+    const { q1, w1, q2, w2 } = i, c = slCam(i), u1 = normalize(w1), u2 = normalize(w2);
+    return scene3([floor3(7),
+      pt3(q1, 'given', undefined, 0.08), ar3(q1, P3(add(q1, w1)), 'given'), pt3(q2, 'accent', undefined, 0.08), ar3(q2, P3(add(q2, w2)), 'accent'),
+      { k: 'text3', at: P3(add(add(q1, scale(u1, -0.35)), [0, 0, -0.25])), text: 'q₁', role: 'given' }, { k: 'text3', at: P3(add(add(q1, w1), scale(u1, 0.3))), text: 'ω₁', role: 'given' },
+      { k: 'text3', at: P3(add(add(q2, scale(u2, -0.35)), [0, 0, -0.25])), text: 'q₂', role: 'accent' }, { k: 'text3', at: P3(add(add(q2, w2), scale(u2, 0.3))), text: 'ω₂', role: 'accent' },
+      { k: 'text3', at: [c.target[0], c.target[1], 3.0], text: `q₁ ${fmtV(q1)}  ω₁ ${fmtV(w1)}`, role: 'given' },
+      { k: 'text3', at: [c.target[0], c.target[1], 2.6], text: `q₂ ${fmtV(q2)}  ω₂ ${fmtV(w2)}`, role: 'accent' },
+      seg3(q1, [q1[0], q1[1], 0], 'fixed', true), seg3(q2, [q2[0], q2[1], 0], 'fixed', true)], c);
+  },
   widget: ({ kinds }) => ({ k: 'choice', options: kinds.map((k) => miniScene(lineKindPic(k))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ q1, w1, q2, w2 }) => [{ k: 'axis3', point: q1, dir: w1, length: 10, role: 'truth' }, { k: 'axis3', point: q2, dir: w2, length: 10, role: 'truth' }],
-  hints: ({ q1, w1, q2 }) => [
+  // both whole lines, and why: where they meet, or the gap that keeps them apart
+  reveal: ({ q1, w1, q2, w2, kind, X, gap }) => [{ k: 'axis3', point: q1, dir: w1, length: 10, role: 'truth' }, { k: 'axis3', point: q2, dir: w2, length: 10, role: 'truth' },
+    ...(kind === 'cross' ? [pt3(X, 'truth', 'they meet', 0.1)] : kind === 'skew' ? [seg3(X, P3(add(X, gap)), 'truth'), pt3(X, 'truth', undefined, 0.06), pt3(P3(add(X, gap)), 'truth', 'never meet', 0.06)] : kind === 'same' ? [pt3(q2, 'truth', 'q₂ on line 1', 0.1)] : [pt3(q2, 'truth', 'q₂ off line 1', 0.1)])],
+  hints: ({ q1, w1, q2, w2 }) => [
     [ring3(q1, 0.3), ring3(q2, 0.3)],
     [nudge3(q1, lerp3(q1, q2, 0.8), 'q₂ − q₁')],
-    [{ k: 'axis3', point: q1, dir: w1, length: 10, role: 'hint' }],
-    [note3(P3(add(q2, [0, 0, 0.5])), 'is q₂ on it?')],
+    [{ k: 'axis3', point: q1, dir: w1, length: 10, role: 'hint' }, { k: 'axis3', point: q2, dir: w2, length: 10, role: 'hint' }],
+    [note3(P3(add(q2, [0, 0, 0.5])), 'is q₂ on line 1?'), note3(P3(add(q1, [0, 0, -0.5])), 'ω₂ ∥ ω₁? meet?')],
   ],
   misconceptions: [
     { test: (p, i) => i.kind === 'same' && i.kinds[p] === 'par', hint: (i) => [note3(P3(add(i.q2, [0, 0, 0.9])), 'q₂ is on line 1')] },
     { test: (p, i) => i.kind === 'par' && i.kinds[p] === 'same', hint: (i) => [note3(P3(add(i.q2, [0, 0, 0.9])), 'q₂ is off it')] },
-    { test: (p, i) => i.kind === 'cross' && i.kinds[p] !== 'cross', hint: (i) => [note3(P3(add(i.q2, [0, 0, 0.9])), 'ω₂ is not ∥ ω₁')] },
+    { test: (p, i) => (i.kind === 'cross' || i.kind === 'skew') && (i.kinds[p] === 'same' || i.kinds[p] === 'par'), hint: (i) => [note3(P3(add(i.q2, [0, 0, 0.9])), 'ω₂ is not ∥ ω₁')] },
+    { test: (p, i) => i.kind === 'skew' && i.kinds[p] === 'cross', hint: (i) => [note3(P3(add(i.q2, [0, 0, 0.9])), 'they never meet')] },
+    { test: (p, i) => i.kind === 'cross' && i.kinds[p] === 'skew', hint: (i) => [note3(P3(add(i.q2, [0, 0, 0.9])), 'they meet somewhere')] },
   ],
 });
 
@@ -2240,6 +2416,8 @@ const inOpenWedge = (p: readonly number[], a: number, b: number, m = 5 * DEG) =>
 type PsI = { u: V2; v: V2 };
 const psOk = (p: readonly number[], { u, v }: PsI) => norm(p) >= 0.5 && inOpenWedge(p, angOf(u) + PI, angOf(v) + PI);
 const psTruth = ({ u, v }: PsI): V2 => P2(scale(normalize(scale(add(normalize(u), normalize(v)), -1)), 2.5));
+/** Where 'any w here' goes: past the wedge's rim (radius 3.4) on its middle ray, kept inside the view. */
+const psLabel = (u: V2, v: V2): V2 => { const m = normalize(scale(add(normalize(u), normalize(v)), -1)), p = scale(m, 3.75); return [Math.max(-3.6, Math.min(3.6, p[0]!)), Math.max(-3.3, Math.min(3.3, p[1]!))]; };
 const psThird = defineProbe<PsI, V2>({
   id: 'vectors.positive-span/third-arrow', concept: 'vectors.positive-span', pattern: 'place-vector', prompt: 'Draw w: positive mixes reach everywhere.', difficulty: 2,
   generate: (r) => {
@@ -2254,7 +2432,7 @@ const psThird = defineProbe<PsI, V2>({
   widget: ({ u }) => ({ k: 'vector', from: [0, 0], start: P2(scale(normalize(u), 2)), snap: 0.5 }),
   truth: psTruth,
   judge: (p, i) => ({ ok: psOk(p, i), err: psOk(p, i) ? 0 : 1 }),
-  reveal: ({ u, v }) => [poly(sectorPts([0, 0], 3.4, angOf(u) + PI, wrap(angOf(v) - angOf(u))), 'truth', true, true, 1), truthText(P2(scale(normalize(scale(add(normalize(u), normalize(v)), -1)), 2.8)), 'any w here', 14)],
+  reveal: ({ u, v }) => [poly(sectorPts([0, 0], 3.4, angOf(u) + PI, wrap(angOf(v) - angOf(u))), 'truth', true, true, 1), truthText(psLabel(u, v), 'any w here', 14)],
   hints: ({ u, v }) => [
     [ring([0, 0], 0.5)],
     [note([0, 3.2], 'cover far side', 15)],
@@ -2271,13 +2449,15 @@ const biggestGap = (angs: readonly number[]): [number, number] => {
   a.forEach((x, i) => { const g = i === a.length - 1 ? a[0]! + 360 - x : a[i + 1]! - x; if (g > best) { best = g; at = x; } });
   return [at, best];
 };
-const genAngles = (r: Rng, k: number, spans: boolean): number[] => {
+const genAngles = (r: Rng, k: number, spans: boolean, half = false): number[] => {
   for (;;) {
     const base = r.int(0, 23) * 15;
+    // `half`: two opposite arrows (the rest on one side), so the biggest gap is exactly 180°: a closed half-plane, still stuck
+    if (half) { const angs = [base, base + 180, ...Array.from({ length: k - 2 }, () => base + r.int(1, 11) * 15)]; if (new Set(angs).size === k) return angs; continue; }
     const angs = spans ? Array.from({ length: k }, () => r.int(0, 23) * 15) : Array.from({ length: k }, () => base + r.int(0, r.pick([6, 8, 10])) * 15);
     if (new Set(angs.map((x) => ((x % 360) + 360) % 360)).size < k) continue;
     const [, g] = biggestGap(angs);
-    if (spans ? g <= 160 : g >= 200) return angs;
+    if (spans ? g <= 160 : g >= 200) return angs;  // (exact 180° gaps come only through `half`)
   }
 };
 const arrowsPic = (angs: readonly number[], extra: El2[] = [], L = 2.3): Pic => (o, s) => [...miniAxes(o, s), ...extra.map((e) => e), ...angs.map((a) => arr(o, T(o, s, scale(dir(a), L)), 'given', undefined, 2.5))];
@@ -2285,8 +2465,10 @@ const regionFor = (kind: string, angs: readonly number[]): Pic => (o, s) => {
   const R = 2.9, [at, g] = biggestGap(angs), F = (pts: V2[]) => poly(pts.map((p) => T(o, s, p)), 'accent', true, true, 1);
   let reg: El2[] = [];
   if (kind === 'plane') reg = [F(rect(-R, -R, R, R))];
-  if (kind === 'wedge') reg = [F(sectorPts([0, 0], R, (at + g) * DEG, (360 - g) * DEG))];
-  if (kind === 'adj') { const a = [...angs].map((x) => ((x % 360) + 360) % 360).sort((x, y) => x - y); reg = [F(sectorPts([0, 0], R, a[0]! * DEG, (a[1]! - a[0]!) * DEG))]; }
+  // wedges (always under 180°) are the square cut by two half-planes, so like the plane and half-plane they run to the frame
+  const wedge = (a0: number, a1: number) => clipHalf(clipHalf(rect(-R, -R, R, R), perp2(dir(a0)), [0, 0]), scale(perp2(dir(a1)), -1), [0, 0]);
+  if (kind === 'wedge') reg = [F(wedge(at + g, at + 360))];
+  if (kind === 'adj') { const a = [...angs].map((x) => ((x % 360) + 360) % 360).sort((x, y) => x - y); reg = [F(wedge(a[0]!, a[1]!))]; }
   if (kind === 'half') { const mid = at + g + (360 - g) / 2; reg = [F(clipHalf(rect(-R, -R, R, R), dir(mid), [0, 0]))]; }
   if (kind === 'rays') reg = angs.map((a) => seg(o, T(o, s, scale(dir(a), R)), 'accent', false, 5));
   return arrowsPic(angs, reg)(o, s);
@@ -2313,7 +2495,7 @@ const psRegion = defineProbe<PrI, number>({
     ];
   },
   misconceptions: [
-    { test: (p, i) => i.kinds[p] === 'plane' && !i.spans, hint: () => [note([-3, -3.1], 'a gap > 180°', 15)] },
+    { test: (p, i) => i.kinds[p] === 'plane' && !i.spans, hint: () => [note([-3, -3.1], 'a gap ≥ 180°', 15)] },
     { test: (p, i) => i.kinds[p] === 'rays' || i.kinds[p] === 'adj', hint: () => [note([-3, -3.1], 'mixes fill between', 15)] },
   ],
 });
@@ -2321,8 +2503,11 @@ const psRegion = defineProbe<PrI, number>({
 type PwI = { sets: number[][]; answer: number };
 const psWhich = defineProbe<PwI, number>({
   id: 'vectors.positive-span/which-set', concept: 'vectors.positive-span', pattern: 'pick-picture', prompt: 'Which set reaches every direction?', difficulty: 2,
+  // stuck sets: a narrow fan, often one with a gap of exactly 180°, and sometimes just two opposite arrows
+  // (they balance, yet reach only a line)
   generate: (r) => {
-    const sets = [0, 1, 2].map(() => genAngles(r, 3, false)), answer = r.int(0, 3);
+    const kinds = r.shuffle([r.pick(['fan', 'half']), r.pick(['half', 'pair', 'fan']), 'fan']);
+    const sets = kinds.map((k) => (k === 'fan' ? genAngles(r, 3, false) : k === 'half' ? genAngles(r, 3, false, true) : genAngles(r, 2, false, true))), answer = r.int(0, 3);
     sets.splice(answer, 0, genAngles(r, 3, true));
     return { sets, answer };
   },
@@ -2334,9 +2519,12 @@ const psWhich = defineProbe<PwI, number>({
     PANEL_O.map((o) => ring(o, 0.4)),
     [note(PANEL_NOTE, 'positive weights only', 15)],
     sets.map((a, k) => { const [at, g] = biggestGap(a); return poly(sectorPts([0, 0], 2, at * DEG, g * DEG).map((p) => T(PANEL_O[k]!, 0.95, p)), 'hint', true, true, 1); }),
-    [note([7, 3.75], 'gap > 180°: stuck', 15)],
+    [note([7, 3.75], 'gap ≥ 180°: stuck', 15)],
   ],
-  misconceptions: [{ test: (p, i) => p !== i.answer, hint: () => [note(PANEL_MISC, 'all in a half-plane', 15)] }],
+  misconceptions: [
+    { test: (p, i) => p !== i.answer && i.sets[p]!.length === 2, hint: () => [note(PANEL_MISC, 'balances, but one line', 15)] },
+    { test: (p, i) => p !== i.answer && i.sets[p]!.length > 2, hint: () => [note(PANEL_MISC, 'all in a half-plane', 15)] },
+  ],
 });
 
 // ═════════════ vectors.positive-dependence ═════════════
@@ -2354,7 +2542,8 @@ const pdWeight = defineProbe<BwI, number>({
   scene: (i) => G(VIEW, arr([0, 0], i.u, 'given', 'u'), arr([0, 0], i.v, 'given', 'v'), arr([0, 0], bwW(i), 'accent', 'w'), txt([-3.2, 3.9], `1·u + ${n(i.be)}·v + ?·w = 0`, 'given', 20)),
   widget: () => ({ k: 'value', min: 0, max: 4, step: 0.5, start: 0, display: 'slider' }),
   truth: ({ ga }) => ga,
-  reveal: (i) => { const s = P2(add(i.u, scale(i.v, i.be))); return [arr([0, 0], i.u, 'truth', undefined, 2), arr(i.u, s, 'truth', undefined, 2), arr(s, [0, 0], 'truth', `${n(i.ga)}w`, 3)]; },
+  // the walk u, then βv, then γw straight home; γw is named at the middle of its leg, outside the triangle
+  reveal: (i) => { const s = P2(add(i.u, scale(i.v, i.be))); return [arr([0, 0], i.u, 'truth', undefined, 2), arr(i.u, s, 'truth', undefined, 2), arr(s, [0, 0], 'truth', undefined, 3), truthText(awayFrom(P2(scale(s, 0.5)), s, i.u), `${n(i.ga)}w`, 17)]; },
   hints: (i) => {
     const s = P2(add(i.u, scale(i.v, i.be)));
     return [
@@ -2372,7 +2561,8 @@ const ropesPic = (angs: readonly number[]): Pic => (o, s) => [{ k: 'circle', c: 
 const pdWhich = defineProbe<TwI, number>({
   id: 'vectors.positive-dependence/never-balances', concept: 'vectors.positive-dependence', pattern: 'pick-picture', prompt: 'Which tug of war can never balance?', difficulty: 2,
   generate: (r) => {
-    const sets = [0, 1, 2].map(() => genAngles(r, 3, true)), answer = r.int(0, 3);
+    // one balancing card is sometimes two opposite ropes: it balances although it reaches only a line
+    const pairAt = r() < 0.5 ? r.int(0, 2) : -1, sets = [0, 1, 2].map((k) => (k === pairAt ? genAngles(r, 2, false, true) : genAngles(r, 3, true))), answer = r.int(0, 3);
     sets.splice(answer, 0, genAngles(r, 3, false));
     return { sets, answer };
   },
@@ -2386,7 +2576,10 @@ const pdWhich = defineProbe<TwI, number>({
     sets.map((a, k) => { const [at, g] = biggestGap(a); return poly(sectorPts([0, 0], 2, at * DEG, g * DEG).map((p) => T(PANEL_O[k]!, 0.95, p)), 'hint', true, true, 1); }),
     [note([7, 3.75], 'one side only?', 15)],
   ],
-  misconceptions: [{ test: (p, i) => p !== i.answer, hint: () => [note(PANEL_MISC, 'that one cancels', 15)] }],
+  misconceptions: [
+    { test: (p, i) => p !== i.answer && i.sets[p]!.length === 2, hint: () => [note(PANEL_MISC, 'opposite pulls cancel', 15)] },
+    { test: (p, i) => p !== i.answer && i.sets[p]!.length > 2, hint: () => [note(PANEL_MISC, 'that one cancels', 15)] },
+  ],
 });
 
 const pdThird = defineProbe<{ u: V2; v: V2 }, V2>({
@@ -2414,6 +2607,8 @@ const hpLine = defineProbe<HpI, number>({
   generate: genHp,
   scene: ({ c, v }) => G(VIEW, dot2(c, 'given', 'c', 7), arr(c, P2(add(c, v)), 'accent', 'v')),
   widget: ({ c, v }) => ({ k: 'angle', center: c, start: angOf(v), radius: 3.2 }),
+  // the whole line the learner is turning, both ways through c (the handle alone draws a ray)
+  live: ({ c }, th) => [lineThrough(c, [Math.cos(th), Math.sin(th)], 'accent', 12, true)],
   truth: ({ v }) => angOf(v) + PI / 2,
   judge: (p, { v }) => { const e = lineOk(p, angOf(v) + PI / 2); return { ok: e <= 8 * DEG, err: e }; },
   reveal: ({ c, v }) => [lineThrough(c, perp2(v), 'truth', 12, false)],
@@ -2427,6 +2622,50 @@ const hpLine = defineProbe<HpI, number>({
     ];
   },
   misconceptions: [{ test: (p, { v }) => lineOk(p, angOf(v)) < 12 * DEG, hint: () => [note([0, -4.0], '⟂ to v, not along', 15)] }],
+});
+
+// In space the same rule v·(x − c) = 0 is a plane: every arrow x − c in it is square to v.
+type Hp3I = { c: V3; v: V3; kinds: string[]; answer: number };
+const hp3Normal = (kind: string, v: V3): V3 => {
+  const side = normalize(cross(v, Math.abs(v[2]) < 0.9 * norm(v) ? [0, 0, 1] : [1, 0, 0]));
+  // 'perp': square to v (right); 'holds': contains v; 'tilt': turned 45° off square
+  return kind === 'perp' ? v : kind === 'holds' ? P3(side) : P3(add(normalize(v), side));
+};
+const HP3_CAM = { distance: 7.5, target: [0, 0, 1.0] as V3, yaw: -0.75, pitch: 0.5 };
+const hp3Card = (kind: string, c: V3, v: V3): Scene3 => scene3([floor3(4), { k: 'plane3', point: c, normal: hp3Normal(kind, v), size: 3, role: 'accent', opacity: 0.35 },
+  pt3(c, 'given', 'c', 0.08), ar3(c, P3(add(c, v)), 'given', 'v')], { ...HP3_CAM, target: c, distance: 6 });
+const hpPlane3 = defineProbe<Hp3I, number>({
+  id: 'vectors.hyperplane/plane-in-space', concept: 'vectors.hyperplane', pattern: 'pick-picture', prompt: 'Which plane is v·(x−c) = 0?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const c: V3 = [r.int(-1, 1), r.int(-1, 1), r.pick([1, 1.5])], v: V3 = [r.int(-1, 1), r.int(-1, 1), r.pick([1, -1, 0.5, 0])];
+      if (norm(v) < 1 || Math.abs(normalize(v)[2]!) > 0.85) continue;
+      const { options, answer } = shuffled(r, 'perp', ['holds', 'tilt']);
+      return { c, v, kinds: options, answer };
+    }
+  },
+  scene: ({ c, v }) => scene3([floor3(6), pt3(c, 'given', 'c', 0.09), ar3(c, P3(add(c, v)), 'accent', `v ${fmtV(v)}`), seg3(c, [c[0], c[1], 0], 'fixed', true)], { ...HP3_CAM, target: c }),
+  widget: ({ c, v, kinds }) => ({ k: 'choice', options: kinds.map((k) => hp3Card(k, c, v)) }),
+  truth: ({ answer }) => answer,
+  // the plane square to v, with two arrows x − c lying in it, each meeting v at a square corner
+  reveal: ({ c, v }) => {
+    const a = normalize(cross(v, Math.abs(v[2]) < 0.9 * norm(v) ? [0, 0, 1] : [1, 0, 0])), b = normalize(cross(v, a));
+    return [{ k: 'plane3', point: c, normal: v, size: 4, role: 'truth', opacity: 0.3 }, ar3(c, P3(add(c, scale(a, 1.3))), 'truth', 'x − c', 2), ar3(c, P3(add(c, scale(b, 1.3))), 'truth', undefined, 2),
+      corner3(c, a, P3(add(c, v)), 'truth', 0.25), corner3(c, b, P3(add(c, v)), 'truth', 0.25)];
+  },
+  hints: ({ c, v }) => {
+    const a = normalize(cross(v, Math.abs(v[2]) < 0.9 * norm(v) ? [0, 0, 1] : [1, 0, 0])), b = normalize(cross(v, a));
+    return [
+      [ring3(c, 0.3)],
+      [note3(P3(add(c, [0, 0, 1.6])), 'x − c ⟂ v')],
+      [ar3(c, P3(add(c, scale(a, 1.3))), 'hint', undefined, 2), corner3(c, a, P3(add(c, v)))],
+      [ar3(c, P3(add(c, scale(b, 1.3))), 'hint', undefined, 2), corner3(c, b, P3(add(c, v))), note3(P3(add(c, [0, 0, -0.5])), 'v sticks straight out')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => i.kinds[p] === 'holds', hint: (i) => [note3(P3(add(i.c, [0, 0, 2.1])), 'v lies in that one')] },
+    { test: (p, i) => i.kinds[p] === 'tilt', hint: (i) => [note3(P3(add(i.c, [0, 0, 2.1])), 'v leans in that one')] },
+  ],
 });
 
 type HsI = HpI & { kinds: string[]; answer: number };
@@ -2685,7 +2924,7 @@ const c2Sketch = defineProbe<{ L1: number; L2: number; al: number }, number[]>({
   misconceptions: [{ test: (p, { L1, L2, al }) => rmsTo(p, samplesOf(0, 8, 33, (x) => YS * L1 * L2 * Math.cos((x * 45 - al) * DEG))) < 0.72, hint: () => [note([4, 3.4], 'parallel → zero', 13)] }],
 });
 
-const probesD = [lsFromDot, lsSketch, lsPolar, ccPlace, ccWeight, ccPath, hullBand, hullCount, hullGain, coneWedge, coneNot, coneSum, psThird, psRegion, psWhich, pdWeight, pdWhich, pdThird, hpLine, hpSide, hpCount, sepSeparate, sepSupport, sepCrescent, c2Interval, c2Dial, c2Sketch];
+const probesD = [lsFromDot, lsSketch, lsPolar, ccPlace, ccWeight, ccPath, hullBand, hullCount, hullGain, coneWedge, coneNot, coneSum, psThird, psRegion, psWhich, pdWeight, pdWhich, pdThird, hpLine, hpPlane3, hpSide, hpCount, sepSeparate, sepSupport, sepCrescent, c2Interval, c2Dial, c2Sketch];
 /** Several targeted hints can stack in one attempt: fan their notes out so they never overlap. */
 function spreadMisconceptions<T extends { misconceptions?: { hint: (i: never) => unknown[] }[] }>(p: T): T {
   if (!p.misconceptions || p.misconceptions.length < 2) return p;
@@ -2693,4 +2932,4 @@ function spreadMisconceptions<T extends { misconceptions?: { hint: (i: never) =>
     e.k === 'text' ? { ...e, at: [e.at[0], e.at[1] + k * 0.6 * (e.at[1] > 0 ? -1 : 1)] } : e.k === 'text3' ? { ...e, at: [e.at[0], e.at[1], e.at[2] + k * 0.4] } : e;
   return { ...p, misconceptions: p.misconceptions.map((m, k) => ({ ...m, hint: (i: never) => (m.hint(i) as (El2 | El3)[]).map((e) => shift(e, k)) })) };
 }
-export const probes = [...probesA, ...probesB, ...probesC, ...probesD].map((p) => (p.id.match(/(orthonormal\/which-pair|cone\/not-a-cone|convex-hull\/rubber-band)$/) ? p : spreadMisconceptions(p)));
+export const probes = [...probesA, ...probesB, ...probesC, ...probesD].map((p) => (p.id.match(/(orthonormal\/which-pair|cone\/not-a-cone|convex-hull\/rubber-band|positive-span\/which-set|positive-dependence\/never-balances)$/) ? p : spreadMisconceptions(p)));

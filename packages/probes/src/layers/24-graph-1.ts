@@ -86,7 +86,12 @@ const hyp = (...xs: number[]) => Math.sqrt(xs.reduce((s, x) => s + x * x, 0));
 interface BoxI { a: number; b: number; c: number }
 const boxDiag = defineProbe<BoxI, number>({
   id: 'geometry.distance-3d/box-diagonal', concept: 'geometry.distance-3d', pattern: 'set-value', prompt: 'How long is the corner-to-corner line?', difficulty: 2,
-  generate: (r) => { const q = r.shuffle([...r.pick(QUADS)]); return { a: q[0]!, b: q[1]!, c: q[2]! }; },
+  generate: (r) => {
+    for (;;) {
+      const q = r.shuffle([...r.pick(QUADS)]);
+      if (hyp(q[0]!, q[1]!, q[2]!) - hyp(q[0]!, q[1]!) >= 0.75) return { a: q[0]!, b: q[1]!, c: q[2]! };   // the rise must matter
+    }
+  },
   scene: ({ a, b, c }) => {
     const m = Math.max(a, b, c);
     return scene3([
@@ -127,7 +132,7 @@ const twoPoints = defineProbe<PairI, number>({
     for (;;) {
       const q4 = r.shuffle([...r.pick(QUADS.slice(0, 6))]);
       const dz = q4[2]!;
-      if (dz > 7) continue;
+      if (dz > 7 || hyp(q4[0]!, q4[1]!, dz) - hyp(q4[0]!, q4[1]!) < 0.75) continue;   // the rise must matter
       const dx = r.sign() * q4[0]!, dy = r.sign() * q4[1]!;
       const p: V3 = [r.int(-2, 2), r.int(-2, 2), r.int(0, 2)];
       const q: V3 = [p[0] + dx, p[1] + dy, p[2] + dz];

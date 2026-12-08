@@ -119,6 +119,23 @@ const dirJudge = (from: V2, maxLen = 2.2) => (p: V2, t: V2) => {
 };
 
 // ═════════════ calculus.mixed-partials ═════════════
+/** Level curves of h over [x0, x1] × [y0, y1] (marching squares), each piece mapped by T. */
+function contours(h: (p: V2) => number, levels: readonly number[], x0: number, y0: number, x1: number, y1: number, T: (p: V2) => V2, role: Role, N = 28, width = 1.6): El2[] {
+  const out: El2[] = [], dx = (x1 - x0) / N, dy = (y1 - y0) / N;
+  for (const L of levels) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const P: V2[] = [[x0 + i * dx, y0 + j * dy], [x0 + (i + 1) * dx, y0 + j * dy], [x0 + (i + 1) * dx, y0 + (j + 1) * dy], [x0 + i * dx, y0 + (j + 1) * dy]];
+    const v = P.map((p) => h(p) - L), cuts: V2[] = [];
+    for (let e = 0; e < 4; e++) {
+      const a = v[e]!, b = v[(e + 1) % 4]!;
+      if ((a < 0) !== (b < 0)) { const t = a / (a - b), p = P[e]!, q = P[(e + 1) % 4]!; cuts.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
+    }
+    for (let c = 0; c + 1 < cuts.length; c += 2) out.push(seg(T(cuts[c]!), T(cuts[c + 1]!), role, width));
+  }
+  return out;
+}
+/** An amber rectangle around text, centred on `at`. */
+const hbox = (at: V2, w: number, h: number): El2 => ({ k: 'polyline', closed: true, role: 'hint', width: 2.5, pts: box(at[0] - w / 2, at[1] - h / 2, at[0] + w / 2, at[1] + h / 2) });
+
 /** f = xᵃyᵇ: both orders of differentiation meet in the same box. */
 const mpSquare = defineProbe<{ a: number; b: number }, number>({
   id: 'calculus.mixed-partials/both-orders', concept: 'calculus.mixed-partials', pattern: 'count', prompt: 'What number goes in the bottom box?', difficulty: 2,
@@ -134,7 +151,10 @@ const mpSquare = defineProbe<{ a: number; b: number }, number>({
     arr([2.7, -0.3], [0.9, -2.05], 'given'), txt([2.2, -1.4], 'then ∂x', 'fixed', 15)),
   widget: () => ({ k: 'count', max: 20, start: 0 }),
   truth: ({ a, b }) => a * b,
-  reveal: ({ a, b }) => [truthText([0, -3.1], `${a} · ${b} = ${a * b} either way`, 20)],
+  // two different products, one box: a then b on the left, b then a on the right
+  reveal: ({ a, b }) => [
+    truthText([-3.5, -1.95], `${a} · ${b}`, 18), truthText([3.5, -1.95], `${b} · ${a}`, 18),
+    truthText([0, -3.1], `${a * b} either way`, 20)],
   hints: ({ a, b }) => [
     [ring([-3.2, 0.25], 1.0)],
     [nudge([-3.6, -0.45], [-1.7, -2.25], 'now ∂y')],
@@ -148,42 +168,165 @@ const mpSquare = defineProbe<{ a: number; b: number }, number>({
   ],
 });
 
-/** Four linear fields: only one can be the slope field of a height map. */
-type Lin4 = readonly [number, number, number, number]; // (a, b) = (p x + q y, r x + s y)
-const GRAD_F: Lin4[] = [[1, 0, 0, 1], [0, 1, 1, 0], [1, 1, 1, -1], [1, 0, 0, -1], [2, 1, 1, 0], [0, -1, -1, 0]];
-const CURL_F: Lin4[] = [[0, -1, 1, 0], [0, 1, 0, 0], [0, 0, 1, 0], [1, -1, 1, 1], [0, 1, -1, 0], [1, 1, 0, 1], [0, 2, 1, 0]];
-const fieldStr = (F: Lin4) => `(${linStr(F[0], F[1])}, ${linStr(F[2], F[3])})`;
-const fieldPic = (F: Lin4): El2[] => [
-  { k: 'grid', step: 1, role: 'fixed' },
-  { k: 'field', f: (p) => [F[0] * p[0] + F[1] * p[1], F[2] * p[0] + F[3] * p[1]], step: 0.5, role: 'given' },
+/** Coefficient c and powers as text: '3x²y', 'x³' (c = 1 hidden). */
+const mono = (c: number, a: number, b: number) => `${c === 1 && (a || b) ? '' : c}${pw('x', a)}${pw('y', b)}`;
+/** f = c·xᵃyᵇ + xᵐ: the x-first path is filled in; pick what the y-first path gives. */
+type MpOther = { c: number; a: number; b: number; m: number; opts: string[]; kinds: string[]; answer: number };
+const mpOther = defineProbe<MpOther, number>({
+  id: 'calculus.mixed-partials/other-order', concept: 'calculus.mixed-partials', pattern: 'pick-picture', prompt: 'What does the other order give?', difficulty: 2,
+  generate: (r) => {
+    const c = r.int(1, 3), [a, b] = r.shuffle([2, 3, 4]).slice(0, 2) as [number, number], m = r.int(2, 4), k = c * a * b;
+    const same = mono(k, a - 1, b - 1);
+    const wrong = [mono(k, b - 1, a - 1), '0', `${same} + ${mono(m * (m - 1), m - 2, 0)}`];
+    const { options, answer } = shuffled(r, same, wrong);
+    const kinds = options.map((o) => (o === same ? 'same' : o === '0' ? 'zero' : o === wrong[0] ? 'swap' : 'plus'));
+    return { c, a, b, m, opts: options, kinds, answer };
+  },
+  scene: ({ c, a, b, m }) => scene2([-5.2, -3.4, 5.2, 3.4],
+    txt([0, 2.75], `f = ${mono(c, a, b)} + ${pw('x', m)}`, 'given', 26),
+    txt([-3.0, 0.25], `f_x = ${mono(c * a, a - 1, b)} + ${mono(m, m - 1, 0)}`, 'given', 18),
+    txt([3.2, 0.25], 'f_y = …', 'fixed', 18),
+    txt([-3.0, -2.55], `f_xy = ${mono(c * a * b, a - 1, b - 1)}`, 'given', 20),
+    txt([3.2, -2.55], 'f_yx = ?', 'accent', 22),
+    arr([-0.7, 2.3], [-2.7, 0.8], 'given'), txt([-2.1, 1.85], '∂x', 'fixed', 16),
+    arr([0.7, 2.3], [2.7, 0.8], 'given'), txt([2.1, 1.85], '∂y', 'fixed', 16),
+    arr([-3.0, -0.3], [-3.0, -2.05], 'given'), txt([-2.2, -1.2], 'then ∂y', 'fixed', 15),
+    arr([3.2, -0.3], [3.2, -2.05], 'given'), txt([4.0, -1.2], 'then ∂x', 'fixed', 15)),
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => optScene([txt([0, 0], o, 'given', 26)])) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ c, a, b }) => [
+    truthText([3.2, -0.45], `f_y = ${mono(c * b, a, b - 1)}`, 16),
+    truthText([3.2, -3.05], `= ${mono(c * a * b, a - 1, b - 1)}`, 18), truthText([0, -2.55], 'same box', 16)],
+  hints: ({ c, a, b, m }) => [
+    [hbox([-3.0, -2.55], 3.0, 0.7)],
+    [nudge([4.7, 1.7], [3.9, 0.75]), note([4.8, 2.0], 'y first', 14)],
+    [note([2.2, -0.55], `${pw('x', m)} → 0`, 16)],
+    [note([2.2, -0.55], `${pw('x', m)} → 0`, 16), note([2.2, -1.75], `${c * b} · ${a}`, 16)],
+  ],
+  misconceptions: optMis<MpOther>(4, ({ kinds }, k) => [note([0, -1.3], kinds[k] === 'swap' ? 'powers stay with x, y' : kinds[k] === 'zero' ? 'only xᵐ dies' : 'xᵐ dies under ∂y', 15)]),
+});
+
+/** f = xᵃyᵇ + c·yᵐ: the y-first path drags an extra term; the x-first path kills it at once. */
+const mpEasy = defineProbe<{ a: number; b: number; c: number; m: number }, number>({
+  id: 'calculus.mixed-partials/easy-order', concept: 'calculus.mixed-partials', pattern: 'count', prompt: 'What number goes in the bottom box?', difficulty: 2,
+  generate: (r) => ({ a: r.int(2, 4), b: r.int(2, 4), c: r.int(2, 4), m: r.int(2, 4) }),
+  scene: ({ a, b, c, m }) => scene2([-5.2, -3.4, 5.2, 3.4],
+    txt([0, 2.75], `f = ${mono(1, a, b)} + ${mono(c, 0, m)}`, 'given', 26),
+    txt([-3.2, 0.25], 'f_x = …', 'fixed', 18),
+    txt([2.55, 0.25], `f_y = ${mono(b, a, b - 1)}`, 'given', 18), txt([4.3, 0.25], `+ ${mono(c * m, 0, m - 1)}`, 'given', 18),
+    txt([0, -2.55], `f_xy = ? · ${pw('x', a - 1)}${pw('y', b - 1)}`, 'accent', 24),
+    arr([-0.7, 2.3], [-2.7, 0.8], 'fixed'), txt([-2.1, 1.85], '∂x', 'fixed', 16),
+    arr([0.7, 2.3], [2.7, 0.8], 'given'), txt([2.1, 1.85], '∂y', 'fixed', 16),
+    arr([-2.7, -0.3], [-0.9, -2.05], 'fixed'), txt([-2.2, -1.4], 'then ∂y', 'fixed', 15),
+    arr([2.7, -0.3], [0.9, -2.05], 'given'), txt([2.2, -1.4], 'then ∂x', 'fixed', 15)),
+  widget: () => ({ k: 'count', max: 20, start: 0 }),
+  truth: ({ a, b }) => a * b,
+  reveal: ({ a, b }) => [
+    truthText([-3.2, -0.35], `f_x = ${mono(a, a - 1, b)}`, 16),
+    truthText([-3.5, -1.95], `${a} · ${b}`, 18), truthText([3.5, -1.95], `${b} · ${a}`, 18), truthText([0, -3.1], 'same box', 18)],
+  hints: ({ c, m }) => [
+    [ring([4.35, 0.25], 0.55)],
+    [nudge([-4.6, 1.5], [-3.7, 0.7]), note([-4.7, 1.8], 'x first?', 14)],
+    [note([-3.2, -0.45], `${mono(c, 0, m)} → 0`, 16)],
+    [note([-3.2, -0.45], `${mono(c, 0, m)} → 0`, 16), note([0, -1.3], 'then ∂y as usual', 15)],
+  ],
+  misconceptions: [
+    { test: (p, { a, b, c, m }) => p === a * b + c * m && c * m !== 0, hint: () => [note([4.0, -1.0], 'yᵐ term has no x', 15)] },
+    { test: (p, { a, b }) => p === a + b && a + b !== a * b, hint: () => [note([0, -1.3], 'multiply, not add', 16)] },
+    { test: (p, { a, b }) => p === b && b !== a * b, hint: ({ a }) => [note([4.0, -1.0], `∂x brings down ${a}`, 16)] },
+  ],
+});
+
+/** Vector fields (a, b) with their cross partials; gradients carry their height h. */
+type GF = { a: string; b: string; f: (p: V2) => V2; ay: string; bx: string; h?: string; hf?: (p: V2) => number };
+const GRAD_F: GF[] = [
+  { a: 'x', b: 'y', f: ([x, y]) => [x, y], ay: '0', bx: '0', h: '(x²+y²)/2', hf: ([x, y]) => (x * x + y * y) / 2 },
+  { a: 'y', b: 'x', f: ([x, y]) => [y, x], ay: '1', bx: '1', h: 'xy', hf: ([x, y]) => x * y },
+  { a: 'x + y', b: 'x − y', f: ([x, y]) => [x + y, x - y], ay: '1', bx: '1', h: 'x²/2+xy−y²/2', hf: ([x, y]) => x * x / 2 + x * y - y * y / 2 },
+  { a: 'x', b: '−y', f: ([x, y]) => [x, -y], ay: '0', bx: '0', h: '(x²−y²)/2', hf: ([x, y]) => (x * x - y * y) / 2 },
+  { a: '2x + y', b: 'x', f: ([x, y]) => [2 * x + y, x], ay: '1', bx: '1', h: 'x²+xy', hf: ([x, y]) => x * x + x * y },
+  { a: '−y', b: '−x', f: ([x, y]) => [-y, -x], ay: '−1', bx: '−1', h: '−xy', hf: ([x, y]) => -x * y },
+  { a: '2xy', b: 'x²', f: ([x, y]) => [2 * x * y, x * x], ay: '2x', bx: '2x', h: 'x²y', hf: ([x, y]) => x * x * y },
+  { a: 'y²', b: '2xy', f: ([x, y]) => [y * y, 2 * x * y], ay: '2y', bx: '2y', h: 'xy²', hf: ([x, y]) => x * y * y },
 ];
-const mpField = defineProbe<{ opts: Lin4[]; answer: number }, number>({
+const CURL_F: GF[] = [
+  { a: '−y', b: 'x', f: ([x, y]) => [-y, x], ay: '−1', bx: '1' },
+  { a: 'y', b: '0', f: ([, y]) => [y, 0], ay: '1', bx: '0' },
+  { a: '0', b: 'x', f: ([x]) => [0, x], ay: '0', bx: '1' },
+  { a: 'x − y', b: 'x + y', f: ([x, y]) => [x - y, x + y], ay: '−1', bx: '1' },
+  { a: 'y', b: '−x', f: ([x, y]) => [y, -x], ay: '1', bx: '−1' },
+  { a: 'x + y', b: 'y', f: ([x, y]) => [x + y, y], ay: '1', bx: '0' },
+  { a: '2y', b: 'x', f: ([x, y]) => [2 * y, x], ay: '2', bx: '1' },
+  { a: 'y²', b: 'x²', f: ([x, y]) => [y * y, x * x], ay: '2y', bx: '2x' },
+  { a: 'xy', b: 'xy', f: ([x, y]) => [x * y, x * y], ay: 'x', bx: 'y' },
+];
+const fieldStr = (F: GF) => `(${F.a}, ${F.b})`;
+/** One card: the field's arrows, longest ≈ 0.6, so relative speed shows. */
+function fieldCard(F: GF): Scene2 {
+  const st = 0.7, pts: V2[] = [];
+  for (let x = -2.8; x <= 2.81; x += st) for (let y = -1.4; y <= 1.41; y += st) pts.push([x, y]);
+  const mx = Math.max(...pts.map((p) => Math.hypot(...F.f(p)))) || 1;
+  return scene2([-3.2, -1.8, 3.2, 1.8], { k: 'grid', step: 1, role: 'fixed' },
+    { k: 'field', f: F.f, step: st, scale: 0.6 / mx, region: [-2.85, -1.45, 2.85, 1.45], role: 'given' });
+}
+/** Climb along one counter-clockwise lap of the rectangle [0, 2] × [0, 1], as if (a, b) were ∇h. */
+const lapClimb = (F: GF) =>
+  simpson((x) => F.f([x, 0])[0], 0, 2, 40) + simpson((y) => F.f([2, y])[1], 0, 1, 40)
+  - simpson((x) => F.f([x, 1])[0], 0, 2, 40) - simpson((y) => F.f([0, y])[1], 0, 1, 40);
+const MP_ROW = (k: number) => 0.9 - k * 0.8;
+const MP_LAP = (p: V2): V2 => [2.0 + 1.5 * p[0], -2.3 + 1.5 * p[1]];
+/** The lap picture: rectangle, the field's arrows on its sides, and the total climb. */
+function lapPic(F: GF): El2[] {
+  const side: V2[] = [[0.5, 0], [1, 0], [1.5, 0], [2, 0.5], [1.5, 1], [1, 1], [0.5, 1], [0, 0.5]];
+  const mx = Math.max(...side.map((p) => Math.hypot(...F.f(p)))) || 1;
+  return [
+    { k: 'polyline', pts: box(0, 0, 2, 1).map(MP_LAP), closed: true, role: 'hint', width: 2, dash: true },
+    ...side.flatMap((p) => { const d = F.f(p), l = Math.hypot(d[0], d[1]); return l < 1e-9 ? [] : [arr(MP_LAP(p), addV(MP_LAP(p), sc(d, 0.55 / mx)), 'hint', 2)]; }),
+    arr(MP_LAP([2.15, 0.2]), MP_LAP([2.15, 0.8]), 'fixed', 1.5),
+    note([3.5, 0.05], `lap climb ${n(lapClimb(F), 1)}`, 14),
+  ];
+}
+const mpField = defineProbe<{ opts: GF[]; answer: number }, number>({
   id: 'calculus.mixed-partials/gradient-field', concept: 'calculus.mixed-partials', pattern: 'pick-picture', prompt: 'Which field is the slope of a height?', difficulty: 3,
   generate: (r) => {
     const good = r.pick(GRAD_F), bad = r.shuffle([...CURL_F]).slice(0, 3);
-    const { options, answer } = shuffled<Lin4>(r, good, bad);
+    const { options, answer } = shuffled<GF>(r, good, bad);
     return { opts: options, answer };
   },
-  scene: ({ opts }) => scene2([-4.6, -3.0, 4.6, 3.0],
-    txt([0, 2.45], '(a, b) = ∇h only if', 'given', 18),
-    txt([0, 1.75], '∂a/∂y = ∂b/∂x', 'accent', 24),
-    ...opts.flatMap((F, k) => [txt([-2.2, 0.7 - k * 0.85], `${LET[k]}:`, 'fixed', 18), txt([-0.4, 0.7 - k * 0.85], fieldStr(F), 'given', 20)])),
-  widget: ({ opts }) => ({ k: 'choice', options: opts.map((F) => optScene(fieldPic(F))) }),
+  scene: ({ opts }) => scene2([-5.8, -3.2, 5.8, 3.2],
+    txt([0, 2.65], '(a, b) = ∇h only if', 'given', 18),
+    txt([0, 1.95], '∂a/∂y = ∂b/∂x', 'accent', 24),
+    ...opts.flatMap((F, k) => [txt([-5.2, MP_ROW(k)], `${LET[k]}:`, 'fixed', 18), txt([-3.4, MP_ROW(k)], fieldStr(F), 'given', 20)])),
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map(fieldCard) }),
   truth: ({ answer }) => answer,
-  reveal: ({ opts, answer }) => [truthText([2.9, 0.7 - answer * 0.85], `${n(opts[answer]![1])} = ${n(opts[answer]![2])}`, 18)],
+  reveal: ({ opts, answer }) => {
+    const F = opts[answer]!, hf = F.hf!, C: V2 = [3.6, -0.9], T = (p: V2): V2 => [C[0] + p[0], C[1] + p[1]];
+    const vals = lin(-1.5, 1.5, 9).flatMap((x) => lin(-1.5, 1.5, 9).map((y) => hf([x, y])));
+    const lo = Math.min(...vals), hi = Math.max(...vals), levels = lin(lo, hi, 8).slice(1, -1).map((L) => L + 0.013);
+    const arrows = lin(-1.2, 1.2, 4).flatMap((x) => lin(-1.2, 1.2, 4).map((y): El2 | null => {
+      const d = F.f([x, y]); return Math.hypot(d[0], d[1]) < 1e-9 ? null : arr(T([x, y]), T(addV([x, y], sc(unit(d), 0.38))), 'truth', 1.8);
+    })).filter((e): e is El2 => !!e);
+    return [
+      truthText([-0.9, MP_ROW(answer)], `${F.ay} = ${F.bx}`, 18),
+      { k: 'polyline', pts: box(-1.5, -1.5, 1.5, 1.5).map(T), closed: true, role: 'fixed', width: 1 },
+      ...contours(hf, levels, -1.5, -1.5, 1.5, 1.5, T, 'truth', 24, 1.4), ...arrows,
+      truthText([3.6, 0.95], `h = ${F.h}`, 16),
+      truthText([-2.6, -2.7], 'a_y = h_xy = h_yx = b_x', 16),
+    ];
+  },
   hints: ({ opts, answer }) => {
     const wrong = [0, 1, 2, 3].filter((k) => k !== answer);
-    const qr = (k: number) => note([2.9, 0.7 - k * 0.85], `${n(opts[k]![1])} ≠ ${n(opts[k]![2])}`, 16);
+    const qr = (k: number) => note([-0.9, MP_ROW(k)], `${opts[k]!.ay} ≠ ${opts[k]!.bx}`, 16);
     return [
-      [ring([0, 1.75], 1.5)],
-      [note([0, -2.75], '∂a/∂y: y-coefficient of a', 14)],
+      [hbox([0, 1.95], 3.4, 0.75)],
+      [note([-3.0, -2.35], '∂a/∂y: vary y only', 14), note([-3.0, -2.85], '∂b/∂x: vary x only', 14)],
       [qr(wrong[0]!)],
       [qr(wrong[0]!), qr(wrong[1]!)],
     ];
   },
-  misconceptions: optMis(4, ({ opts }, k) => [note([2.9, 0.7 - k * 0.85], `${n(opts[k]![1])} ≠ ${n(opts[k]![2])}`, 16), note([0, -2.75], 'swirls: no height', 14)]),
+  misconceptions: optMis<{ opts: GF[]; answer: number }>(4, ({ opts }, k) => [
+    note([-0.9, MP_ROW(k)], `${opts[k]!.ay} ≠ ${opts[k]!.bx}`, 16), ...lapPic(opts[k]!), note([3.5, 0.6], 'lap climbs: no height', 14)]),
 });
-
 // ═════════════ calculus.continuity ═════════════
 const CT_N = 21;
 /** f(0) = ±1 and f can only be ±1: sketch it on [0, 1]. */
@@ -283,22 +426,34 @@ const ctIvt = defineProbe<{ ys: number[]; c: number }, [number, number]>({
 const SC_N = 31;
 const tsum = (fn: 'sin' | 'cos', N: number) => (t: number) => { let s = 0; for (let j = 0; j < N; j++) { const k = 2 * j + (fn === 'sin' ? 1 : 0); s += ((j % 2 ? -1 : 1) * t ** k) / fact(k); } return s; };
 const tsumStr = (fn: 'sin' | 'cos', N: number) => Array.from({ length: N }, (_, j) => { const k = 2 * j + (fn === 'sin' ? 1 : 0); const body = k === 0 ? '1' : k === 1 ? 'θ' : `θ${sup(k)}/${k}!`; return j === 0 ? body : `${j % 2 ? '−' : '+'} ${body}`; }).join(' ');
-/** Sketch the 2- or 3-term partial sum against the true wave. */
-const scSketch = defineProbe<{ fn: 'sin' | 'cos'; N: number; L: number; lo: number; hi: number }, number[]>({
+/** Sketch a 2-, 3- or 4-term partial sum against the true wave, out to where it visibly breaks away;
+ *  sometimes over [−L, L] so the odd (spin) or even (mirror) symmetry of the powers shows too. */
+const SC_COMBOS: readonly ['sin' | 'cos', number, number][] = (['sin', 'cos'] as const).flatMap((fn) => [2, 3, 4].flatMap((N) => [2.5, 3, 3.5, 4]
+  .filter((L) => Math.abs(tsum(fn, N)(L) - (fn === 'sin' ? Math.sin(L) : Math.cos(L))) >= 0.6).map((L): ['sin' | 'cos', number, number] => [fn, N, L])));
+const scTol = (lo: number, hi: number) => Math.max(0.3, 0.05 * (hi - lo));
+const scSketch = defineProbe<{ fn: 'sin' | 'cos'; N: number; L: number; from: number; lo: number; hi: number }, number[]>({
   id: 'calculus.sin-cos-series/partial-sum', concept: 'calculus.sin-cos-series', pattern: 'sketch-curve', prompt: 'Sketch the partial sum shown.', difficulty: 3,
   generate: (r) => {
-    const fn = r.pick(['sin', 'cos'] as const), N = r.pick([2, 3]), L = N === 2 ? 3.4 : 4;
-    const ys = lin(0, L, 60).map(tsum(fn, N));
-    return { fn, N, L, lo: Math.floor(Math.min(-1.2, ...ys) * 2) / 2 - 0.3, hi: Math.ceil(Math.max(1.2, ...ys) * 2) / 2 + 0.3 };
+    for (;;) {
+      const [fn, N, L] = r.pick(SC_COMBOS), from = r.pick([0, 0, -L]);
+      const ys = lin(from, L, 80).map(tsum(fn, N)), lo = Math.floor(Math.min(-1.2, ...ys) * 2) / 2 - 0.3, hi = Math.ceil(Math.max(1.2, ...ys) * 2) / 2 + 0.3;
+      // the true wave itself must fail clearly: the sketch has to show where the polynomial breaks away
+      const xs = lin(from, L, SC_N);
+      if (rmsOf(xs.map(tsum(fn, N)), xs.map(fn === 'sin' ? Math.sin : Math.cos)) > 1.5 * scTol(lo, hi)) return { fn, N, L, from, lo, hi };
+    }
   },
-  scene: ({ fn, N, L, lo, hi }) => scene2([-0.7, lo - 0.3, L + 0.7, hi + 0.9],
-    ...axes(-0.1, L + 0.3, lo, hi), ...xticks([1, 2, 3, ...(L >= 4 ? [4] : [])].filter((x) => x <= L), 0), ...yticks([-1, 1], 0),
-    crv(fn === 'sin' ? Math.sin : Math.cos, 0, L, 'fixed', 2, true), txt([L - 0.35, (fn === 'sin' ? Math.sin(L) : Math.cos(L)) + 0.35], `${fn} θ`, 'fixed', 14),
-    txt([L / 2, hi + 0.5], tsumStr(fn, N), 'accent', 20)),
-  widget: ({ L, lo, hi }) => ({ k: 'sketch', from: 0, to: L, samples: SC_N, yMin: lo, yMax: hi }),
-  truth: ({ fn, N, L }) => lin(0, L, SC_N).map(tsum(fn, N)),
-  tolerance: 0.3,
-  reveal: ({ fn, N, L }) => [crv(tsum(fn, N), 0, L, 'truth', 3), truthPoint([L, tsum(fn, N)(L)], n(tsum(fn, N)(L), 1))],
+  scene: ({ fn, N, L, from, lo, hi }) => {
+    const ystep = hi - lo > 7 ? 2 : 1, yt = lin(Math.ceil(lo / ystep), Math.floor(hi / ystep), Math.floor(hi / ystep) - Math.ceil(lo / ystep) + 1).map((k) => k * ystep).filter((y) => y !== 0);
+    return scene2([from - 0.7, lo - 0.3, L + 0.7, hi + 0.9],
+      ...axes(from - 0.1, L + 0.3, lo, hi), ...xticks([-4, -3, -2, -1, 1, 2, 3, 4].filter((x) => x >= from - 1e-9 && x <= L + 1e-9), 0), ...yticks(yt, 0),
+      crv(fn === 'sin' ? Math.sin : Math.cos, from, L, 'fixed', 2, true), txt([L - 0.35, scWave(fn)(L) + (scWave(fn)(L) > 0 ? 0.35 : -0.4)], `${fn} θ`, 'fixed', 14),
+      txt([(from + L) / 2, hi + 0.5], tsumStr(fn, N), 'accent', 20));
+  },
+  widget: ({ L, from, lo, hi }) => ({ k: 'sketch', from, to: L, samples: SC_N, yMin: lo, yMax: hi }),
+  truth: ({ fn, N, L, from }) => lin(from, L, SC_N).map(tsum(fn, N)),
+  judge: (p, { fn, N, L, from, lo, hi }) => { const e = rmsOf(p, lin(from, L, SC_N).map(tsum(fn, N))); return { ok: e <= scTol(lo, hi), err: e }; },
+  reveal: ({ fn, N, L, from }) => [crv(tsum(fn, N), from, L, 'truth', 3), truthPoint([L, tsum(fn, N)(L)], n(tsum(fn, N)(L), 1)),
+    ...(from < 0 ? [truthText([from + 0.9, tsum(fn, N)(from) + (tsum(fn, N)(from) > 0 ? -0.5 : 0.5)], fn === 'sin' ? 'spun copy' : 'mirror copy', 14)] : [])],
   hints: ({ fn, N, L }) => {
     const p = tsum(fn, N), end = p(L), lastSign = (N - 1) % 2 ? -1 : 1;
     return [
@@ -308,39 +463,58 @@ const scSketch = defineProbe<{ fn: 'sin' | 'cos'; N: number; L: number; lo: numb
       [crv(p, 0, L * 0.6, 'hint', 3)],
     ];
   },
-  misconceptions: [{ test: (s, { fn, L }) => rmsOf(s, lin(0, L, SC_N).map(fn === 'sin' ? Math.sin : Math.cos)) < 0.3, hint: () => [note([1.4, -0.6], 'a polynomial escapes', 15)] }],
+  misconceptions: [
+    { test: (s, { fn, L, from, lo, hi }) => rmsOf(s, lin(from, L, SC_N).map(fn === 'sin' ? Math.sin : Math.cos)) < scTol(lo, hi), hint: () => [note([1.4, -0.6], 'a polynomial escapes', 15)] },
+    { test: (s, { fn, N, L, from, lo, hi }) => from < 0 && rmsOf(s.slice(SC_N >> 1), lin(0, L, SC_N - (SC_N >> 1)).map(tsum(fn, N))) < scTol(lo, hi),
+      hint: ({ fn }) => [note([-1.4, 0.8], fn === 'sin' ? 'odd powers: spin' : 'even powers: mirror', 15)] },
+  ],
 });
 
 /** How many terms of the series until it is within 0.01? */
 const SC_TH: readonly [number, string][] = [[1, '1'], [PI / 2, 'π/2'], [2, '2'], [3, '3'], [PI, 'π']];
 const scTermsNeeded = (fn: 'sin' | 'cos', th: number) => { const t = fn === 'sin' ? Math.sin(th) : Math.cos(th); for (let N = 1; N < 12; N++) if (Math.abs(tsum(fn, N)(th) - t) <= 0.01) return N; return 12; };
+/** Size of term j + 1 (j = 0, 1, …) of the sin/cos series at θ. */
+const scTk = (fn: 'sin' | 'cos', th: number, j: number) => { const k = 2 * j + (fn === 'sin' ? 1 : 0); return th ** k / fact(k); };
+/** Bar height for a term size on a log strip: 1 → 1.4, 0.01 → 0.7, 0.0001 → 0. */
+const scLogH = (v: number) => Math.max(0.05, (Math.log10(v) + 4) * 0.35);
+const scLims = (fn: 'sin' | 'cos', th: number) => {
+  const S = [1, 2, 3].map((N) => tsum(fn, N)(th));
+  return { S, lo: Math.min(-1.3, ...S) - 0.4, hi: Math.max(1.3, ...S) + 0.9 };
+};
 const scTerms = defineProbe<{ fn: 'sin' | 'cos'; th: number; lab: string }, number>({
   id: 'calculus.sin-cos-series/terms-needed', concept: 'calculus.sin-cos-series', pattern: 'count', prompt: 'How many terms until within 0.01?', difficulty: 3,
   generate: (r) => { const [th, lab] = r.pick(SC_TH); return { fn: r.pick(['sin', 'cos'] as const), th, lab }; },
   scene: ({ fn, th, lab }) => {
-    const target = fn === 'sin' ? Math.sin(th) : Math.cos(th);
-    const S = [1, 2, 3].map((N) => tsum(fn, N)(th));
-    const lo = Math.min(-1.3, ...S) - 0.4, hi = Math.max(1.3, ...S) + 0.9;
-    return scene2([-0.9, lo - 1.0, 8.8, hi + 0.2],
+    const target = fn === 'sin' ? Math.sin(th) : Math.cos(th), { S, lo, hi } = scLims(fn, th), yb = lo - 2.7;
+    return scene2([-0.9, yb - 0.45, 8.8, hi + 0.2],
       seg([0.4, lo - 0.1], [8.4, lo - 0.1], 'fixed', 1.4), ...xticks([1, 2, 3, 4, 5, 6, 7, 8], lo - 0.1, (x) => String(x), 13, 0.3),
-      seg([0.4, 0], [8.4, 0], 'fixed', 1, true), txt([0.1, 0], '0', 'fixed', 12),
+      Math.abs(target) >= 0.3 && seg([0.4, 0], [8.4, 0], 'fixed', 1, true), Math.abs(target) >= 0.3 && txt([0.1, 0], '0', 'fixed', 12),
       txt([4.4, lo - 0.8], 'terms used', 'fixed', 13),
       seg([0.4, target], [8.4, target], 'accent', 2, true), txt([8.1, target + 0.3], `${fn} ${lab}`, 'accent', 14),
       ...S.map((y, k) => pt([k + 1, y], 'given', undefined, 7)),
       ...S.slice(1).map((y, k) => seg([k + 1, S[k]!], [k + 2, y], 'given', 1.5)),
-      txt([4.4, hi - 0.3], `${fn} series at θ = ${lab}`, 'given', 18));
+      txt([4.4, hi - 0.3], `${fn} series at θ = ${lab}`, 'given', 18),
+      // log strip of term sizes: the first three are given
+      seg([0.4, yb], [8.4, yb], 'fixed', 1.2), seg([0.4, yb + scLogH(0.01)], [8.4, yb + scLogH(0.01)], 'fixed', 1.2, true), txt([-0.35, yb + scLogH(0.01)], '0.01', 'fixed', 12),
+      txt([-0.35, yb + 1.45], 'size', 'fixed', 12),
+      ...[0, 1, 2].map((j): El2 => ({ k: 'bar', x: j + 1, h: scLogH(scTk(fn, th, j)), w: 0.38, y0: yb, role: 'given' })));
   },
   widget: () => ({ k: 'count', max: 12, start: 0 }),
   truth: ({ fn, th }) => scTermsNeeded(fn, th),
-  reveal: ({ fn, th }) => { const N = scTermsNeeded(fn, th); return [...Array.from({ length: N }, (_, k) => pt([k + 1, tsum(fn, k + 1)(th)], 'truth', undefined, 6)), truthText([N, tsum(fn, N)(th) - 0.5], `${N} terms`, 16)]; },
+  reveal: ({ fn, th }) => {
+    const N = scTermsNeeded(fn, th), { lo } = scLims(fn, th), yb = lo - 2.7;
+    return [...Array.from({ length: N }, (_, k) => pt([k + 1, tsum(fn, k + 1)(th)], 'truth', undefined, 6)), truthText([N, tsum(fn, N)(th) - 0.5], `${N} terms`, 16),
+      ...Array.from({ length: N + 1 }, (_, j): El2 => ({ k: 'bar', x: j + 1, h: scLogH(scTk(fn, th, j)), w: 0.38, y0: yb, role: 'truth', opacity: j === N ? 1 : 0.45 })),
+      truthText([N + 1, yb + scLogH(scTk(fn, th, N)) + 0.3], n(scTk(fn, th, N), 3), 12)];
+  },
   hints: ({ fn, th }) => {
-    const target = fn === 'sin' ? Math.sin(th) : Math.cos(th), N = scTermsNeeded(fn, th);
-    const tk = (j: number) => { const k = 2 * j + (fn === 'sin' ? 1 : 0); return th ** k / fact(k); };
+    const target = fn === 'sin' ? Math.sin(th) : Math.cos(th), N = scTermsNeeded(fn, th), { lo, hi } = scLims(fn, th), yb = lo - 2.7;
+    const bar = seg([0.4, yb + scLogH(0.01)], [8.4, yb + scLogH(0.01)], 'hint', 2, true);
     return [
       [ring([8, target], 0.4)],
       [note([5.5, target + 0.9], 'error ≈ next term', 15)],
-      [note([5.5, target - 0.8], `between ${Math.max(1, N - 2)} and ${N + 2}`, 15)],
-      [3, 4].map((j) => note([5.5, target - 1.5 - (j - 3) * 0.55], `term ${j + 1} ≈ ${n(tk(j), 3)}`, 14)),
+      [note([5.5, target - 0.8], `between ${Math.max(1, N - 2)} and ${N + 2}`, 15), bar],
+      [...[N - 1, N].map((j, q) => note([7.5, hi - 0.9 - q * 0.55], `term ${j + 1} ≈ ${n(scTk(fn, th, j), 4)}`, 14)), bar],
     ];
   },
   misconceptions: [
@@ -349,37 +523,58 @@ const scTerms = defineProbe<{ fn: 'sin' | 'cos'; th: number; lab: string }, numb
   ],
 });
 
-/** Odd powers make an odd graph: point-symmetric through the origin. */
-type ScFam = 'sin' | 'cos' | 'exp' | 'log';
-const scPoly = (fam: ScFam, N: number) => (t: number) => {
-  let s = 0;
-  for (let j = 0; j < N; j++) {
-    if (fam === 'sin' || fam === 'cos') { const k = 2 * j + (fam === 'sin' ? 1 : 0); s += ((j % 2 ? -1 : 1) * t ** k) / fact(k); }
-    else if (fam === 'exp') s += t ** j / fact(j);
-    else s += ((j % 2 ? -1 : 1) * t ** (j + 1)) / (j + 1);
-  }
-  return s;
-};
-const scOddPic = (fam: ScFam, N: number): El2[] => [...axes(-2.1, 2.1, -1.6, 1.6), crv(clampF(scPoly(fam, N), -1.7, 1.7), -2, 2, 'given', 3), pt([0, 0], 'fixed', undefined, 3)];
-const scOdd = defineProbe<{ fams: ScFam[]; Ns: number[]; answer: number }, number>({
-  id: 'calculus.sin-cos-series/odd-powers', concept: 'calculus.sin-cos-series', pattern: 'pick-picture', prompt: 'Which graph uses only odd powers?', difficulty: 2,
+/** Odd powers make an odd graph: point-symmetric through the origin. Pick every card built from odd powers only. */
+type ScKind = 'odd' | 'even' | 'mixed';
+const SC_POOL: readonly { s: string; f: (t: number) => number; kind: ScKind }[] = [
+  { s: 'θ − θ³/6', f: (t) => t - t ** 3 / 6, kind: 'odd' },
+  { s: 'θ³/6 − θ', f: (t) => t ** 3 / 6 - t, kind: 'odd' },
+  { s: 'θ − θ³/2', f: (t) => t - t ** 3 / 2, kind: 'odd' },
+  { s: 'θ³/4', f: (t) => t ** 3 / 4, kind: 'odd' },
+  { s: 'θ − θ⁵/20', f: (t) => t - t ** 5 / 20, kind: 'odd' },
+  { s: '1 − θ²/2', f: (t) => 1 - t ** 2 / 2, kind: 'even' },
+  { s: 'θ²/2 − θ⁴/12', f: (t) => t ** 2 / 2 - t ** 4 / 12, kind: 'even' },
+  { s: 'θ²/3 − 1', f: (t) => t ** 2 / 3 - 1, kind: 'even' },
+  { s: '1 − θ⁴/8', f: (t) => 1 - t ** 4 / 8, kind: 'even' },
+  { s: 'θ + θ²/2', f: (t) => t + t ** 2 / 2, kind: 'mixed' },
+  { s: '1 + θ − θ³/6', f: (t) => 1 + t - t ** 3 / 6, kind: 'mixed' },
+  { s: 'θ − θ²/2', f: (t) => t - t ** 2 / 2, kind: 'mixed' },
+  { s: 'θ³/6 + θ²/4', f: (t) => t ** 3 / 6 + t ** 2 / 4, kind: 'mixed' },
+];
+const scOddPic = (k: number): El2[] => [...axes(-2.1, 2.1, -1.6, 1.6), crv(clampF(SC_POOL[k]!.f, -1.7, 1.7), -2, 2, 'given', 3), pt([0, 0], 'fixed', undefined, 3)];
+const SC_O: V2 = [-1.7, -0.1];
+const scO = (p: V2): V2 => [SC_O[0] + p[0], SC_O[1] + p[1]];
+const SC_ROW = (k: number) => 1.25 - k * 0.7;
+const scOdd = defineProbe<{ cards: number[]; truth: number[] }, number[]>({
+  id: 'calculus.sin-cos-series/odd-powers', concept: 'calculus.sin-cos-series', pattern: 'pick-picture', prompt: 'Which graphs use only odd powers?', difficulty: 2,
   generate: (r) => {
-    const { options, answer } = shuffled<ScFam>(r, 'sin', ['cos', 'exp', 'log']);
-    return { fams: options, Ns: options.map((f) => (f === 'exp' || f === 'log' ? r.pick([3, 4]) : r.pick([2, 3]))), answer };
+    const idx = (kind: ScKind) => SC_POOL.flatMap((e, k) => (e.kind === kind ? [k] : []));
+    const nOdd = r.pick([1, 2]), odd = r.shuffle(idx('odd')).slice(0, nOdd);
+    const others = [r.pick(idx('even')), r.pick(idx('mixed'))];
+    const rest = r.shuffle([...idx('even'), ...idx('mixed')].filter((k) => !others.includes(k))).slice(0, 2 - nOdd);
+    const cards = r.shuffle([...odd, ...others, ...rest]);
+    return { cards, truth: cards.flatMap((c, k) => (SC_POOL[c]!.kind === 'odd' ? [k] : [])) };
   },
   scene: () => scene2([-4.2, -2.1, 4.2, 2.3],
-    ...axes(-4, 4, -1.5, 1.5), crv(Math.sin, -4, 4, 'given', 2.5), txt([0, 1.9], 'sin θ = θ − θ³/3! + …', 'accent', 22),
-    pt([1.2, Math.sin(1.2)], 'given', undefined, 6), pt([-1.2, -Math.sin(1.2)], 'given', undefined, 6)),
-  widget: ({ fams, Ns }) => ({ k: 'choice', options: fams.map((f, k) => optScene(scOddPic(f, Ns[k]!))) }),
-  truth: ({ answer }) => answer,
-  reveal: () => [seg([1.2, Math.sin(1.2)], [-1.2, -Math.sin(1.2)], 'truth', 2.5, true), truthText([2.8, -1.2], 'f(−θ) = −f(θ)', 18)],
-  hints: () => [
-    [ring([0, 0], 0.35)],
-    [note([2.6, -1.25], '(−θ)³ = −θ³', 16)],
-    [nudge([1.2, Math.sin(1.2)], [-1.15, -Math.sin(1.2) + 0.05], 'spin 180°')],
-    [note([-2.6, 1.25], 'even powers: mirror', 14), note([-2.6, -1.25], 'odd: spin about 0', 14)],
+    seg(scO([-2.4, 0]), scO([2.4, 0]), 'fixed', 1.6), seg(scO([0, -1.7]), scO([0, 1.7]), 'fixed', 1.6),
+    pt(scO([1.3, 0.9]), 'given', '(θ, f)', 7), pt(scO([-1.3, -0.9]), 'given', '(−θ, ?)', 7),
+    txt([2.4, 1.95], 'odd powers only?', 'given', 16)),
+  widget: ({ cards }) => ({ k: 'pick', options: cards.map((c) => optScene(scOddPic(c))) }),
+  truth: ({ truth }) => truth,
+  reveal: ({ cards, truth }) => [
+    seg(scO([1.3, 0.9]), scO([-1.3, -0.9]), 'truth', 2.5, true), truthText(scO([0.2, -1.55]), 'f(−θ) = −f(θ)', 16),
+    ...cards.map((c, k) => (truth.includes(k) ? truthText([2.6, SC_ROW(k)], `${LET[k]}: ${SC_POOL[c]!.s}`, 16) : txt([2.6, SC_ROW(k)], `${LET[k]}: ${SC_POOL[c]!.s}`, 'fixed', 15)))],
+  hints: ({ truth }) => [
+    [ring(SC_O, 0.35)],
+    [note([2.6, 0.9], '(−θ)³ = −θ³', 16)],
+    [{ k: 'arc', c: SC_O, r: Math.hypot(1.3, 0.9), a0: Math.atan2(0.9, 1.3), a1: Math.atan2(0.9, 1.3) + PI, role: 'hint', width: 2.5 }, note([2.6, 0.2], 'spin 180° about 0', 14)],
+    [note([2.6, -0.5], 'even powers: mirror', 14), note([2.6, -1.2], truth.length === 1 ? 'exactly one card' : 'exactly two cards', 14)],
   ],
-  misconceptions: optMis(4, ({ fams }, k) => [note([0, -1.85], fams[k] === 'cos' ? 'mirror shape: even' : 'no symmetry: mixed', 16)]),
+  misconceptions: [
+    { test: (p, { cards }) => p.some((k) => SC_POOL[cards[k]!]!.kind === 'even'), hint: () => [note([2.6, -1.75], 'mirror shape: even powers', 14)] },
+    { test: (p, { cards }) => p.some((k) => SC_POOL[cards[k]!]!.f(0) !== 0 && SC_POOL[cards[k]!]!.kind === 'mixed'), hint: () => [note([2.6, -1.75], 'spins about (0, 1), not 0', 14)] },
+    { test: (p, { cards }) => p.some((k) => SC_POOL[cards[k]!]!.kind === 'mixed'), hint: () => [note([2.6, -1.75], 'no spin about 0', 14)] },
+    { test: (p, { truth }) => p.length < truth.length && p.every((k) => truth.includes(k)), hint: () => [note([2.6, -1.75], 'another one spins too', 14)] },
+  ],
 });
 
 /** The series so far is drawn against the true wave: which term comes next? Each card shows one candidate
@@ -490,8 +685,10 @@ type MeOpt = 'same' | 'start' | 'flip' | 'quarter';
 const meCommutePic = (i: MeI, kind: MeOpt, s = 1): El2[] => {
   const q = meQ(i), v = mv(ME_AS[i.a]!.A, q);
   const w: V2 = kind === 'same' ? v : kind === 'start' ? mv(ME_AS[i.a]!.A, i.p0) : kind === 'flip' ? sc(v, -1) : perp(v);
-  return [GRID, mePath(i), pt(q, 'given', undefined, 6), arr(q, addV(q, v), 'given', 4), arr(q, addV(q, w), 'accent', 2.5)].map((e) => place(e, [0, 0], s));
+  return [GRID, mePath(i), pt(q, 'given', undefined, 6), arr(q, addV(q, v), 'given', 5), arr(q, addV(q, w), 'accent', 3)].map((e) => place(e, [0, 0], s));
 };
+/** A card zoomed onto q, so the two arrows are big enough to compare. */
+const meCard = (i: MeI, kind: MeOpt): Scene2 => { const q = meQ(i); return scene2([q[0] - 3.2, q[1] - 2.1, q[0] + 3.2, q[1] + 2.1], ...meCommutePic(i, kind)); };
 const meCommute = defineProbe<MeI & { opts: MeOpt[]; answer: number }, number>({
   id: 'calculus.matrix-exp-derivative/order-free', concept: 'calculus.matrix-exp-derivative', pattern: 'pick-picture', prompt: 'Which picture shows both velocity formulas?', difficulty: 3,
   generate: (r) => {
@@ -499,8 +696,10 @@ const meCommute = defineProbe<MeI & { opts: MeOpt[]; answer: number }, number>({
     const { options, answer } = shuffled<MeOpt>(r, 'same', ['start', 'flip', 'quarter']);
     return { ...i, w: 1, opts: options, answer };
   },
-  scene: (i) => scene2([-4, -4, 4, 4], ...meBase(i), txt([2.2, -3.0], 'black: Ae^(Aθ)p', 'given', 15), txt([2.2, -3.55], 'red: e^(Aθ)Ap', 'accent', 15), txt([2.6, 3.5], 'θ̇ = 1', 'given', 18)),
-  widget: (i) => ({ k: 'choice', options: i.opts.map((o) => scene2([-4, -4, 4, 4], ...meCommutePic(i, o))) }),
+  scene: (i) => scene2([-4, -4, 4, 4], ...meBase(i),
+    arr([0.8, -3.0], [1.7, -3.0], 'given', 2.5), txt([2.8, -3.0], 'Ae^(Aθ)p', 'given', 15),
+    arr([0.8, -3.55], [1.7, -3.55], 'accent', 2), txt([2.8, -3.55], 'e^(Aθ)Ap', 'accent', 15), txt([2.6, 3.5], 'θ̇ = 1', 'given', 18)),
+  widget: (i) => ({ k: 'choice', options: i.opts.map((o) => meCard(i, o)) }),
   truth: ({ answer }) => answer,
   reveal: (i) => [truthArrow(meQ(i), addV(meQ(i), mv(ME_AS[i.a]!.A, meQ(i))), 'same arrow')],
   hints: (i) => {
@@ -525,7 +724,8 @@ const meScale = defineProbe<MeI & { k: number }, V2>({
     }
   },
   scene: (i) => { const q = meQ(i), v = meV(i); return scene2([-4, -4, 4, 4], ...meBase(i), arr(q, addV(q, v), 'given', 3, 'θ̇ = 1'), txt([2.4, 3.5], `now θ̇ = ${n(i.k)}`, 'accent', 20)); },
-  widget: (i) => { const q = meQ(i), v = meV(i); return { k: 'vector', from: q, start: addV(q, v), snap: 0.1 }; },
+  // start across the old arrow, not on its labelled tip
+  widget: (i) => { const q = meQ(i), v = meV(i); return { k: 'vector', from: q, start: addV(q, sc(unit(perp(v)), 1.0)), snap: 0.1 }; },
   truth: (i) => addV(meQ(i), sc(meV(i), i.k)),
   tolerance: 0.25,
   reveal: (i) => [truthArrow(meQ(i), addV(meQ(i), sc(meV(i), i.k)), `${n(i.k)} × v`)],
@@ -535,7 +735,8 @@ const meScale = defineProbe<MeI & { k: number }, V2>({
       [ring(addV(q, v), 0.35)],
       [note([2.4, -3.4], i.k < 0 ? 'direction flips' : 'same direction', 15)],
       [hseg(subV(q, sc(d, 3.2)), addV(q, sc(d, 3.2)))],
-      [...[1, 2, 3].map((m) => mark(addV(q, sc(v, m * Math.sign(i.k)))))],
+      // marks every half of v, out past the answer, so ½v is marked too
+      lin(0.5, Math.abs(i.k) + 1, 2 * Math.abs(i.k) + 2).map((m) => mark(addV(q, sc(v, m * Math.sign(i.k))))),
     ];
   },
   misconceptions: [
@@ -545,8 +746,18 @@ const meScale = defineProbe<MeI & { k: number }, V2>({
 });
 
 // ═════════════ calculus.path-chain-rule ═════════════
-/** f = ax + by; x and y move at given rates: how fast does f change? */
-const pcLinear = defineProbe<{ a: number; b: number; u: number; w: number }, number>({
+/** f = ax + by; x and y move at given rates: how fast does f change? Contours of f are numbered, so f at the
+ *  arrow's tip (one second later) can be read off: f is linear, so that value is ḟ. */
+type PcLin = { a: number; b: number; u: number; w: number };
+/** Where to print the label of contour f = c: the point of that line farthest along it still inside the label box. */
+const pcLabelAt = ({ a, b }: PcLin, c: number): V2 | null => {
+  const g = unit([a, b]), t = perp(g), m = Math.hypot(a, b), base = sc(g, c / m);
+  const inside = (p: V2) => Math.abs(p[0]) < 3.85 && p[1] > -2.95 && p[1] < 2.2;
+  for (let s = 7; s >= -7; s -= 0.05) { const q = addV(base, sc(t, s)); if (inside(q)) return q; }
+  return null;
+};
+const pcLevels = ({ a, b }: PcLin) => { const m = Math.hypot(a, b), every = 2 * Math.ceil((0.9 * m) / 2); return lin(-20, 20, 21).filter((c) => c !== 0 && c % every === 0); };
+const pcLinear = defineProbe<PcLin, number>({
   id: 'calculus.path-chain-rule/two-rates', concept: 'calculus.path-chain-rule', pattern: 'set-value', prompt: 'How fast is f changing?', difficulty: 2,
   generate: (r) => {
     for (;;) {
@@ -554,22 +765,29 @@ const pcLinear = defineProbe<{ a: number; b: number; u: number; w: number }, num
       if (a * u + b * w !== 0) return { a, b, u, w };
     }
   },
-  scene: ({ a, b, u, w }) => {
-    const g = unit([a, b]), t = perp(g), m = Math.hypot(a, b);
+  scene: (i) => {
+    const { a, b, u, w } = i, g = unit([a, b]), t = perp(g), m = Math.hypot(a, b);
     return scene2([-4.2, -3.2, 4.2, 3.2], GRID,
-      ...[-6, -4, -2, 2, 4, 6].map((c) => prm((s) => addV(sc(g, c / m), sc(t, s)), -7, 7, 'fixed', 1.2, true)),
-      prm((s) => sc(t, s), -7, 7, 'fixed', 1.8), pt([0, 0], 'given', undefined, 7),
+      ...pcLevels(i).map((c) => prm((s) => addV(sc(g, c / m), sc(t, s)), -7, 7, 'fixed', 1.2, true)),
+      prm((s) => sc(t, s), -7, 7, 'fixed', 1.8),
+      ...[0, ...pcLevels(i)].flatMap((c) => { const q = pcLabelAt(i, c); return q ? [txt(q, `f = ${n(c)}`, 'fixed', 11)] : []; }),
+      pt([0, 0], 'given', undefined, 7),
       arr([0, 0], [u, w], 'accent', 3.5, `(ẋ, ẏ) = (${n(u)}, ${n(w)})`),
       txt([0, 2.75], `f = ${linStr(a, b)}`, 'given', 24));
   },
   widget: () => ({ k: 'value', min: -16, max: 16, step: 1, display: 'slider', start: 0 }),
   truth: ({ a, b, u, w }) => a * u + b * w,
-  reveal: ({ a, b, u, w }) => [truthText([0, -2.7], `${n(a)}·${n(u)} + ${n(b)}·${n(w)} = ${n(a * u + b * w)}`, 22)],
+  reveal: ({ a, b, u, w }) => {
+    const g = unit([a, b]), t = perp(g), m = Math.hypot(a, b), c = a * u + b * w;
+    return [prm((s) => addV(sc(g, c / m), sc(t, s)), -7, 7, 'truth', 2.5), pt([u, w], 'truth', undefined, 8), truthText([u - 1.0 * Math.sign(u), w + 0.4 * Math.sign(w)], `f = ${n(c)}`, 16),
+      truthText([0, -2.7], `${n(a)}·${n(u)} + ${n(b)}·${n(w)} = ${n(c)}`, 22)];
+  },
   hints: ({ a, b, u, w }) => [
     [ring([u, w], 0.45)],
     [note([0, -2.0], 'ḟ = f_x·ẋ + f_y·ẏ', 18)],
     [note([0, -2.65], `f_x = ${n(a)}, f_y = ${n(b)}`, 16)],
-    [arr([0, 0], [u, 0], 'hint', 3, `${n(a)}·${n(u)}`), arr([u, 0], [u, w], 'hint', 3, `${n(b)}·${n(w)}`)],
+    [arr([0, 0], [u, 0], 'hint', 3), note([u / 2, w > 0 ? -0.4 : 0.4], `${n(a)}·${n(u)}`, 15),
+      arr([u, 0], [u, w], 'hint', 3), note([u + (u > 0 ? 0.65 : -0.65), w / 2], `${n(b)}·${n(w)}`, 15)],
   ],
   misconceptions: [
     { test: (p, { a, b, u, w }) => p === a * u - b * w && b * w !== 0, hint: () => [note([0, -2.65], 'add both parts', 16)] },
@@ -612,37 +830,44 @@ interface PcArm { t1: number; t2: number; w1: number; w2: number }
 const PC_L1 = 2, PC_L2 = 1.5;
 const pcPts = ({ t1, t2 }: PcArm): [V2, V2, V2] => { const e: V2 = [PC_L1 * Math.cos(t1), PC_L1 * Math.sin(t1)]; return [[0, 0], e, addV(e, [PC_L2 * Math.cos(t1 + t2), PC_L2 * Math.sin(t1 + t2)])]; };
 const pcVs = (i: PcArm): [V2, V2] => { const [, e, tip] = pcPts(i); return [sc(perp(tip), i.w1), sc(perp(subV(tip, e)), i.w2)]; };
+/** Velocity of the tip per unit rate of each joint (the Jacobian's columns). */
+const pcJs = (i: PcArm): [V2, V2] => { const [, e, tip] = pcPts(i); return [perp(tip), perp(subV(tip, e))]; };
 const pcAdd = defineProbe<PcArm, V2>({
   id: 'calculus.path-chain-rule/add-velocities', concept: 'calculus.path-chain-rule', pattern: 'place-vector', prompt: 'Both joints turn: draw the tip velocity.', difficulty: 2,
   generate: (r) => {
     for (;;) {
-      const i = { t1: r.pick([20, 35, 50, 70]) * DEG, t2: r.pick([-70, -45, 45, 70, 90]) * DEG, w1: r.pick([-0.5, 0.5, 1]), w2: r.pick([-1, 1, 1.5]) };
-      const tip = pcPts(i)[2], [v1, v2] = pcVs(i), s = addV(v1, v2);
-      const end = addV(tip, s), pts = [addV(tip, v1), addV(tip, v2), end];
-      if (Math.hypot(...s) > 0.6 && Math.hypot(...v1) > 0.5 && pts.every((p) => p[0] > -3.1 && p[0] < 5.2 && p[1] > -0.8 && p[1] < 5.4)) return i;
+      const i = { t1: r.pick([20, 35, 50, 70]) * DEG, t2: r.pick([-70, -45, 45, 70, 90]) * DEG, w1: r.pick([-0.5, 0.5, 1.5]), w2: r.pick([-1, 0.5, 1.5]) };
+      const tip = pcPts(i)[2], [v1, v2] = pcVs(i), [J1, J2] = pcJs(i), s = addV(v1, v2);
+      const end = addV(tip, s), pts = [addV(tip, v1), addV(tip, v2), end, addV(tip, J1), addV(tip, J2)];
+      if (Math.hypot(...s) > 0.6 && Math.hypot(...v1) > 0.5 && dist2(s, addV(J1, J2)) > 0.6 && pts.every((p) => p[0] > -3.1 && p[0] < 5.2 && p[1] > -0.8 && p[1] < 5.4)) return i;
     }
   },
   scene: (i) => {
-    const [b, e, tip] = pcPts(i), [v1, v2] = pcVs(i);
+    const [b, e, tip] = pcPts(i), [J1, J2] = pcJs(i);
     return scene2([-3.4, -1.0, 5.4, 5.6], GRID,
       { k: 'arm', pts: [b, e, tip], role: 'given' },
-      arr(tip, addV(tip, v1), 'x', 3, 'joint 1'), arr(tip, addV(tip, v2), 'y', 3, 'joint 2'),
-      txt([-2.0, 5.1], `θ̇₁ = ${n(i.w1)}, θ̇₂ = ${n(i.w2)}`, 'fixed', 14));
+      { ...arr(tip, addV(tip, J1), 'x', 2.5, 'per θ̇₁ = 1'), opacity: 0.6 }, { ...arr(tip, addV(tip, J2), 'y', 2.5, 'per θ̇₂ = 1'), opacity: 0.6 },
+      txt([-2.0, 5.1], `θ̇₁ = ${n(i.w1)}, θ̇₂ = ${n(i.w2)}`, 'accent', 15));
   },
   widget: (i) => { const tip = pcPts(i)[2]; return { k: 'vector', from: tip, start: [tip[0] + 0.5, tip[1] - 0.5], snap: 0.1 }; },
   truth: (i) => { const tip = pcPts(i)[2], [v1, v2] = pcVs(i); return addV(tip, addV(v1, v2)); },
   tolerance: 0.3,
-  reveal: (i) => { const tip = pcPts(i)[2], [v1, v2] = pcVs(i); return [truthArrow(tip, addV(tip, addV(v1, v2)), 'J θ̇')]; },
+  reveal: (i) => {
+    const tip = pcPts(i)[2], [v1, v2] = pcVs(i), end = addV(tip, addV(v1, v2));
+    return [seg(tip, addV(tip, v1), 'truth', 2, true), seg(addV(tip, v1), end, 'truth', 2, true), seg(tip, addV(tip, v2), 'truth', 2, true), seg(addV(tip, v2), end, 'truth', 2, true),
+      truthArrow(tip, end, 'J θ̇')];
+  },
   hints: (i) => {
     const tip = pcPts(i)[2], [v1, v2] = pcVs(i);
     return [
       [ring(tip, 0.4)],
-      [note([-1.8, 4.5], 'rates add up', 15)],
-      [arr(addV(tip, v1), addV(addV(tip, v1), v2), 'hint', 2.5)],
-      [arr(addV(tip, v2), addV(addV(tip, v1), v2), 'hint', 2.5), note([-1.8, 4.0], 'tip-to-tail', 15)],
+      [note([-1.8, 4.5], 'scale, then add', 15)],
+      [arr(tip, addV(tip, v1), 'hint', 2.5, `${n(i.w1)}× joint 1`)],
+      [arr(tip, addV(tip, v1), 'hint', 2.5), arr(addV(tip, v1), addV(addV(tip, v1), v2), 'hint', 2.5, `${n(i.w2)}× joint 2`), note([-1.8, 4.0], 'tip-to-tail', 15)],
     ];
   },
   misconceptions: [
+    { test: (p, i) => { const tip = pcPts(i)[2], [J1, J2] = pcJs(i); return dist2(p, addV(tip, addV(J1, J2))) < 0.3; }, hint: () => [note([-1.8, 4.5], 'times each rate', 15)] },
     { test: (p, i) => { const tip = pcPts(i)[2], [v1, v2] = pcVs(i); return dist2(p, addV(tip, subV(v1, v2))) < 0.3 || dist2(p, addV(tip, subV(v2, v1))) < 0.3; }, hint: () => [note([-1.8, 4.5], 'add, don’t subtract', 15)] },
     { test: (p, i) => { const tip = pcPts(i)[2], [v1, v2] = pcVs(i); return dist2(p, addV(tip, v1)) < 0.3 || dist2(p, addV(tip, v2)) < 0.3; }, hint: () => [note([-1.8, 4.5], 'both joints move', 15)] },
   ],
@@ -655,26 +880,32 @@ const miPlate = defineProbe<{ a: number; b: number; L: number }, number>({
   generate: (r) => { for (;;) { const a = r.int(0, 2), b = r.int(1, 2), L = r.pick([2, 3]); if (a * L * L + (b * L ** 3) / 2 <= 30) return { a, b, L }; } },
   scene: ({ a, b, L }) => {
     const top = a + b * L, N = 8;
-    return scene2([-1.4, -1.6, L + 1.4, L + 1.3], GRID,
+    return scene2([-1.4, -1.6, L + 4.0, L + 1.3], GRID,
       ...Array.from({ length: N }, (_, k) => shade(box((k * L) / N, 0, ((k + 1) * L) / N, L), 'accent', 1 + (5 * (a + (b * (k + 0.5) * L) / N)) / top)).flat(),
       { k: 'polyline', pts: box(0, 0, L, L), closed: true, role: 'given', width: 2 },
       txt([0, -0.45], `ρ = ${a}`, 'given', 15), txt([L, -0.45], `ρ = ${top}`, 'given', 15),
       txt([L / 2, L + 0.65], `ρ = ${a ? `${a} + ` : ''}${b === 1 ? '' : b}x`, 'accent', 22),
-      txt([-0.6, L / 2], `${L}`, 'fixed', 16), txt([L / 2, -1.1], `side ${L}`, 'fixed', 14));
+      txt([-0.6, L / 2], `${L}`, 'fixed', 16), txt([L / 2, -1.35], `side ${L}`, 'fixed', 14));
   },
   widget: () => ({ k: 'value', min: 0, max: 30, step: 0.5, display: 'slider', start: 0 }),
   truth: ({ a, b, L }) => a * L * L + (b * L ** 3) / 2,
-  reveal: ({ a, b, L }) => [truthText([L / 2, L / 2], `M = ${n(a * L * L + (b * L ** 3) / 2)}`, 24)],
+  // three slices of width L/3: ρ is linear, so ρ at each slice's middle × its area adds up to M exactly
+  reveal: ({ a, b, L }) => {
+    const w = L / 3, ms = [0, 1, 2].map((k) => (a + b * (k + 0.5) * w) * L * w);
+    return [
+      ...[0, 1, 2].flatMap((k) => [{ k: 'polyline', pts: box(k * w, 0, (k + 1) * w, L), closed: true, role: 'truth', width: 2.5 } as El2, truthText([(k + 0.5) * w, L * 0.25], n(ms[k]!, 2), 15)]),
+      truthText([L + 2.2, L / 2 - 1.3], `sum: M = ${n(a * L * L + (b * L ** 3) / 2)}`, 18)];
+  },
   hints: ({ a, b, L }) => [
     [ring([L - 0.2, L / 2], 0.5), ring([0.2, L / 2], 0.5)],
-    [note([L / 2, L / 2 + 0.4], 'mass = ρ × area', 16)],
-    [note([L / 2, L / 2 - 0.3], `${a * L * L} < M < ${(a + b * L) * L * L}`, 16)],
-    [seg([L / 2, 0], [L / 2, L], 'hint', 3), note([L / 2, -0.95], `ρ at middle: ${n(a + (b * L) / 2)}`, 14)],
+    [note([L + 2.2, L / 2 + 0.9], 'mass = ρ × area', 16)],
+    [note([L + 2.2, L / 2 + 0.3], `${a * L * L} < M < ${(a + b * L) * L * L}`, 16)],
+    [seg([L / 2, 0], [L / 2, L], 'hint', 3), note([L + 2.2, L / 2 - 0.3], `ρ at middle: ${n(a + (b * L) / 2)}`, 14)],
   ],
   misconceptions: [
-    { test: (p, { a, b, L }) => p === (a + b * L) * L * L, hint: () => [note([0.7, 0.4], 'left is lighter', 14)] },
-    { test: (p, { a, b, L }) => p === a * L * L + b * L ** 3, hint: () => [note([0.7, 0.4], '∫x dx = x²/2', 14)] },
-    { test: (p, { a, b, L }) => p === a * L + (b * L * L) / 2 && L !== 1, hint: ({ L }) => [note([0.7, 0.4], `× height ${L}`, 14)] },
+    { test: (p, { a, b, L }) => p === (a + b * L) * L * L, hint: ({ L }) => [note([L + 2.2, L / 2 - 0.9], 'left is lighter', 14)] },
+    { test: (p, { a, b, L }) => p === a * L * L + b * L ** 3, hint: ({ L }) => [note([L + 2.2, L / 2 - 0.9], '∫x dx = x²/2', 14)] },
+    { test: (p, { a, b, L }) => p === a * L + (b * L * L) / 2 && L !== 1, hint: ({ L }) => [note([L + 2.2, L / 2 - 0.9], `× height ${L}`, 14)] },
   ],
 });
 
@@ -727,9 +958,10 @@ const miRunning = defineProbe<{ prof: MiProf }, number[]>({
     return scene2([-0.9, -2.4, 4.7, M + 0.6],
       ...Array.from({ length: 16 }, (_, k) => shade(box(k / 4, -1.9, (k + 1) / 4, -0.9), 'accent', 1 + (5 * MI_RHO[prof]((k + 0.5) / 4)) / top)).flat(),
       { k: 'polyline', pts: box(0, -1.9, 4, -0.9), closed: true, role: 'given', width: 2 },
-      seg([1.4, -2.15], [1.4, -0.65], 'accent', 3), txt([1.4, -2.3], 'cut x', 'accent', 13),
+      seg([1.4, -2.15], [1.4, -0.75], 'accent', 3), txt([0.85, -0.68], 'cut x', 'accent', 13),
       ...axes(0, 4.3, 0, M), ...xticks([1, 2, 3, 4], 0), ...yticks([1, 2, 3, 4, 5].filter((y) => y < M), 0),
-      txt([4.45, 0.15], 'x', 'fixed', 14), txt([0.5, M + 0.25], 'mass', 'fixed', 14), txt([2.0, -0.6], 'darker = denser', 'fixed', 12));
+      txt([4.45, 0.15], 'x', 'fixed', 14), txt([0.5, M + 0.25], 'mass', 'fixed', 14), txt([2.9, -0.68], 'darker = denser', 'fixed', 12),
+      ...(prof === 'bump' ? [0, 2, 4] : [0, 4]).map((x) => txt([x === 0 ? 0.25 : x === 4 ? 3.75 : x, -2.2], `ρ = ${n(MI_RHO[prof](x), 2)}`, 'given', 13)));
   },
   widget: ({ prof }) => ({ k: 'sketch', from: 0, to: 4, samples: MI_N, yMin: 0, yMax: Math.ceil(miRun(prof)(4)) + 0.5 }),
   truth: ({ prof }) => lin(0, 4, MI_N).map(miRun(prof)),
@@ -746,38 +978,53 @@ const miRunning = defineProbe<{ prof: MiProf }, number[]>({
   misconceptions: [{ test: (s, { prof }) => prof !== 'flat' && rmsOf(s, lin(0, 4, MI_N).map(MI_RHO[prof])) < rmsOf(s, lin(0, 4, MI_N).map(miRun(prof))), hint: () => [note([2, 0.4], 'running total, not ρ', 14)] }],
 });
 
-/** Three density maps on the same disk: which holds the most (or least)? */
+/** Three density maps on the same disk (radius 1): which holds the most (or least)? Mass = ∫ ρ(r)·2πr dr, so the
+ *  outer rings count more, but a steep enough core can still win. Two sets, so no fixed rule passes. */
 type MiDisk = 'rim' | 'flat' | 'core';
-const MI_DRHO: Record<MiDisk, (r: number) => number> = { rim: (r) => 1 + r, flat: () => 1.5, core: (r) => 2 - r };
-const MI_DMASS: Record<MiDisk, number> = { rim: 2 * PI * (1 / 2 + 1 / 3), flat: 1.5 * PI, core: 2 * PI * (1 - 1 / 3) };
+type MiDSet = { rho: Record<MiDisk, (r: number) => number>; lab: Record<MiDisk, string> };
+const MI_DSETS: MiDSet[] = [
+  { rho: { rim: (r) => 1 + r, flat: () => 1.5, core: (r) => 2 - r }, lab: { rim: 'ρ: 1 → 2', flat: 'ρ = 1.5', core: 'ρ: 2 → 1' } },
+  { rho: { rim: (r) => 0.5 + r, flat: () => 1, core: (r) => 3 - 2.5 * r }, lab: { rim: 'ρ: 0.5 → 1.5', flat: 'ρ = 1', core: 'ρ: 3 → 0.5' } },
+];
+const miDMass = (set: number, k: MiDisk) => simpson((r) => MI_DSETS[set]!.rho[k](r) * 2 * PI * r, 0, 1, 60);
+const miDRange = (set: number) => { const v = (['rim', 'flat', 'core'] as MiDisk[]).flatMap((k) => [MI_DSETS[set]!.rho[k](0), MI_DSETS[set]!.rho[k](1)]); return [Math.min(...v), Math.max(...v)] as const; };
 const annulus = (r0: number, r1: number, c: V2 = [0, 0]): V2[] => [
   ...lin(0, 2 * PI, 40).map((t): V2 => [c[0] + r1 * Math.cos(t), c[1] + r1 * Math.sin(t)]),
   ...lin(2 * PI, 0, 40).map((t): V2 => [c[0] + r0 * Math.cos(t), c[1] + r0 * Math.sin(t)]),
 ];
-const diskPic = (kind: MiDisk, c: V2 = [0, 0], R = 1.3): El2[] => [
-  ...Array.from({ length: 6 }, (_, k) => shade(annulus((k * R) / 6, ((k + 1) * R) / 6, c), 'accent', 1 + 3 * (MI_DRHO[kind]((k + 0.5) / 6) - 1))).flat(),
-  circ(c, R, 'given'),
-];
-const miDisk = defineProbe<{ kinds: MiDisk[]; most: boolean; answer: number }, number>({
+/** Shade: 1 layer at the set's lowest ρ, 5 at its highest. */
+const diskPic = (set: number, kind: MiDisk, c: V2 = [0, 0], R = 1.3): El2[] => {
+  const [lo, hi] = miDRange(set);
+  return [
+    ...Array.from({ length: 6 }, (_, k) => shade(annulus((k * R) / 6, ((k + 1) * R) / 6, c), 'accent', 1 + (4 * (MI_DSETS[set]!.rho[kind]((k + 0.5) / 6) - lo)) / (hi - lo))).flat(),
+    circ(c, R, 'given'),
+  ];
+};
+type MiDiskI = { set: number; kinds: MiDisk[]; most: boolean; answer: number };
+const miDisk = defineProbe<MiDiskI, number>({
   id: 'calculus.multiple-integral/heaviest-disk', concept: 'calculus.multiple-integral', pattern: 'pick-picture', prompt: 'Which disk answers the question?', difficulty: 3,
   generate: (r) => {
-    const most = r() < 0.5, good: MiDisk = most ? 'rim' : 'core';
-    const { options, answer } = shuffled<MiDisk>(r, good, (['rim', 'flat', 'core'] as MiDisk[]).filter((k) => k !== good));
-    return { kinds: options, most, answer };
+    const set = r.int(0, 1), most = r() < 0.5, all: MiDisk[] = ['rim', 'flat', 'core'];
+    const ms = all.map((k) => miDMass(set, k)), good = all[ms.indexOf(most ? Math.max(...ms) : Math.min(...ms))]!;
+    const { options, answer } = shuffled<MiDisk>(r, good, all.filter((k) => k !== good));
+    return { set, kinds: options, most, answer };
   },
-  scene: ({ kinds, most }) => scene2([-4.6, -2.3, 4.6, 2.3],
-    ...kinds.flatMap((k, j) => [...diskPic(k, [(j - 1) * 3, 0]), txt([(j - 1) * 3 - 1.2, 1.4], LET[j]!, 'fixed', 15)]),
-    txt([0, 1.95], `${most ? 'most' : 'least'} mass?`, 'accent', 20), txt([3.4, -1.85], 'ρ: 1 to 2', 'fixed', 13), txt([0, -1.85], 'darker = denser', 'fixed', 13)),
-  widget: ({ kinds }) => ({ k: 'choice', options: kinds.map((k) => scene2([-1.6, -1.5, 1.6, 1.5], ...diskPic(k))) }),
+  scene: ({ set, kinds, most }) => scene2([-4.6, -2.3, 4.6, 2.4],
+    ...kinds.flatMap((k, j) => [...diskPic(set, k, [(j - 1) * 3, 0]), txt([(j - 1) * 3 - 1.2, 1.4], LET[j]!, 'fixed', 15), txt([(j - 1) * 3 + 0.35, 1.55], MI_DSETS[set]!.lab[k], 'given', 13)]),
+    txt([0, 2.15], `${most ? 'most' : 'least'} mass?`, 'accent', 20), txt([0, -1.85], 'centre → rim', 'fixed', 12), txt([0, -2.15], 'darker = denser', 'fixed', 12)),
+  widget: ({ set, kinds }) => ({ k: 'choice', options: kinds.map((k) => scene2([-1.6, -1.5, 1.6, 1.8], ...diskPic(set, k), txt([0, 1.55], MI_DSETS[set]!.lab[k], 'given', 15))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ kinds }) => kinds.map((k, j) => truthText([(j - 1) * 3, -1.55], `M = ${n(MI_DMASS[k], 2)}`, 15)),
+  reveal: ({ set, kinds }) => kinds.map((k, j) => truthText([(j - 1) * 3, -1.55], `M = ${n(miDMass(set, k), 2)}`, 15)),
   hints: () => [
     [ring([-3 + 1.1, 0], 0.35), ring([-3 + 0.2, 0], 0.35)],
-    [note([0, -2.15], 'outer rings: bigger', 14)],
+    [note([-3, -1.85], 'outer rings: bigger', 13)],
     [...[-3, 0, 3].map((x) => circ([x, 0], 1.3 * 0.71, 'hint', true))],
-    [note([0, 2.25], 'half lies past 0.7', 13)],
+    [note([3, -1.85], 'half lies past 0.7', 13)],
   ],
-  misconceptions: optMis(3, ({ kinds }, k) => [note([0, -2.15], kinds[k] === 'flat' ? 'average ρ is 1.5?' : kinds[k] === 'core' ? 'dense core: small' : 'dense rim: big', 14)]),
+  misconceptions: optMis<MiDiskI>(3, ({ set, kinds, most }, k) => [note([0, -1.55],
+    kinds[k] === 'flat' ? 'weigh ρ by ring area'
+      : set === 0 ? (kinds[k] === 'rim' ? 'dense rim: big area' : 'dense core: small area')
+        : kinds[k] === 'core' ? 'core ρ reaches 3' : most ? 'rim ρ stays low' : 'rim outweighs ρ = 1', 14)]),
 });
 
 // ═════════════ calculus.quadratic-form-gradient ═════════════
@@ -824,9 +1071,10 @@ const qfDraw = defineProbe<{ a: number; p: V2 }, V2>({
 /** Twice (or k times) as far out along the same line: the gradient there. */
 const qfFar = defineProbe<{ a: number; p: V2; k: number }, V2>({
   id: 'calculus.quadratic-form-gradient/farther-out', concept: 'calculus.quadratic-form-gradient', pattern: 'place-vector', prompt: 'Draw the gradient at the far point.', difficulty: 2,
+  promptFor: ({ k }) => (k < 0 ? 'Draw the gradient at the mirrored point.' : 'Draw the gradient at the far point.'),
   generate: (r) => {
     for (;;) {
-      const a = r.int(0, QF_AS.length - 1), p = r.pick<V2>([[0.5, 0], [0, 0.5], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, 0]]), k = r.pick([2, 3, -1, -2]);
+      const a = r.int(0, QF_AS.length - 1), p = r.pick<V2>([[1, 0], [0, 1], [-1, 0], [0, -1]]), k = r.pick([2, -1, -2]);
       const g = mv(QF_AS[a]!, p), tip = addV(sc(p, k), sc(g, k));
       if (Math.abs(tip[0]) < 4.6 && Math.abs(tip[1]) < 4.6 && Math.abs(k * k * g[0] + k * p[0]) < 9) return { a, p, k };
     }
@@ -834,7 +1082,7 @@ const qfFar = defineProbe<{ a: number; p: V2; k: number }, V2>({
   scene: ({ a, p, k }) => {
     const A = QF_AS[a]!, g = mv(A, p);
     return scene2([-5, -5, 5, 5], ...qfBase(A, 5), seg(sc(p, -9), sc(p, 9), 'fixed', 1, true),
-      pt(p, 'given', 'x', 6), arr(p, addV(p, g), 'given', 3, '∇f'), pt(sc(p, k), 'accent', `${n(k)}x`, 7));
+      pt(p, 'given', 'x', 6), arr(p, addV(p, g), 'given', 3, '∇f'), pt(sc(p, k), 'accent', `${k === -1 ? '−' : n(k)}x`, 7));
   },
   widget: ({ a, p, k }) => ({ k: 'vector', from: sc(p, k), start: addV(sc(p, k), mv(QF_AS[a]!, p)), snap: 0.1 }),
   truth: ({ a, p, k }) => addV(sc(p, k), sc(mv(QF_AS[a]!, p), k)),
@@ -1111,7 +1359,8 @@ const SP_G0 = spG(0), SP_G2 = spG(2.6);
 const spShape = (e: number) => ((spG(e) - SP_G0) / (SP_G2 - SP_G0)) * 2.4 - 1.2;
 interface SpOpt { m: number; inv: boolean }
 const spPic = (o: SpOpt): El2[] => [
-  seg([-2.1, -1.4], [2.1, -1.4], 'fixed', 1.4), seg([0, -1.5], [0, 1.4], 'fixed', 1.2, true), txt([0.45, -1.65], 'ε = 0', 'fixed', 12),
+  seg([-2.1, -1.4], [2.1, -1.4], 'fixed', 1.4), seg([0, -1.5], [0, 1.4], 'fixed', 1.2, true),
+  ...xticks([-2, -1, 0, 1, 2], -1.4, (x) => n(x), 12, 0.25), txt([2.15, -1.15], 'ε', 'fixed', 13),
   crv((e) => (o.inv ? -1 : 1) * spShape(e - o.m) * 0.9 + (o.inv ? 0.2 : -0.1), -2, 2, 'given', 3),
 ];
 const spCurved = defineProbe<{ c: number; opts: SpOpt[]; answer: number }, number>({
@@ -1122,7 +1371,7 @@ const spCurved = defineProbe<{ c: number; opts: SpOpt[]; answer: number }, numbe
     const { options, answer } = shuffled<SpOpt>(r, { m, inv: false }, [{ m: others[0]!, inv: false }, { m: others[1]!, inv: false }, { m, inv: true }]);
     return { c, opts: options, answer };
   },
-  scene: ({ c }) => scene2([-0.6, -1.9, 2.6, 1.9],
+  scene: ({ c }) => scene2([-0.6, -2.3, 2.6, 1.9],
     prm((t) => [t, c * Math.sin((PI * t) / 2)], 0, 2, 'given', 3), prm((t) => [t, (c + 0.5) * Math.sin((PI * t) / 2)], 0, 2, 'accent', 1.6, true),
     circ([0, 0], 0.06, 'given'), circ([2, 0], 0.06, 'given'), txt([1, 1.65], 'path + ε·bump', 'given', 15), txt([2.25, (c + 0.5) * 0.3 + 0.1], 'ε = 0.5', 'accent', 12)),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => optScene(spPic(o))) }),
@@ -1134,7 +1383,7 @@ const spCurved = defineProbe<{ c: number; opts: SpOpt[]; answer: number }, numbe
     [hseg([0, 0], [2, 0]), note([1, -0.25], 'shortest', 13)],
     [note([1, -1.6], `c + ε = 0, c = ${n(c)}`, 14)],
   ],
-  misconceptions: optMis(4, ({ c, opts }, k) => [note([1, -1.2], opts[k]!.inv ? 'J dips, never peaks' : Math.abs(opts[k]!.m) < 0.01 && c !== 0 ? 'curved: not stationary' : 'lowest when straight', 14)]),
+  misconceptions: optMis(4, ({ c, opts }, k) => [note([1, -2.05], opts[k]!.inv ? 'J dips, never peaks' : Math.abs(opts[k]!.m) < 0.01 && c !== 0 ? 'curved: not stationary' : 'lowest when straight', 14)]),
 });
 
 /** Which wiggles are allowed: both ends must stay pinned. */
@@ -1696,110 +1945,182 @@ const ifSketch = defineProbe<{ a: number; b: number; s: 1 | -1; xp: number }, nu
   misconceptions: [{ test: (p, { a, b, s }) => rmsOf(p, lin(-0.85 * a, 0.85 * a, IF_N).map((x) => -s * b * Math.sqrt(1 - (x * x) / (a * a)))) < 0.4, hint: () => [note([0, 0.4], 'follow P’s branch', 15)] }],
 });
 
-/** At the edge of the circle: what happens to the two solutions? */
-type IfPast = 'merge' | 'cross' | 'one' | 'parallel';
+/** At a fold, solutions of F(x, y) = 0 can merge and vanish, be born in pairs, or two can merge while another
+ *  carries on. 'out': x leaves the circle; 'in': x enters it; 'cubic': x = y³ − 3y, which has a far third branch. */
+type IfPast = 'merge' | 'split' | 'mergeOne' | 'cross' | 'one' | 'parallel';
+type IfPastKind = 'out' | 'in' | 'cubic';
+const IF_TRUTH: Record<IfPastKind, IfPast> = { out: 'merge', in: 'split', cubic: 'mergeOne' };
+const IF_WRONG: Record<IfPastKind, IfPast[]> = { out: ['cross', 'one', 'parallel', 'split'], in: ['merge', 'cross', 'parallel', 'one'], cubic: ['merge', 'cross', 'parallel', 'one'] };
+/** One card: y against x, x moving in direction `dir` (arrow), the fold at the dashed line. */
 const ifPastPic = (k: IfPast, dir: 1 | -1): El2[] => {
-  const X = (x: number) => dir * x, e = 0.6;
-  const base: El2[] = [seg([-2.1, 0], [2.1, 0], 'fixed', 1.2), seg([X(e), -1.6], [X(e), 1.6], 'fixed', 1.2, true)];
+  const X = (x: number) => dir * x, sq = (x: number) => Math.sqrt(Math.max(0, x * 0.55));
+  const base: El2[] = [seg([-2.1, 0], [2.1, 0], 'fixed', 1.2), seg([0, -1.6], [0, 1.6], 'fixed', 1.2, true), arr([-dir * 0.45, 1.45], [dir * 0.45, 1.45], 'fixed', 2)];
   switch (k) {
-    case 'merge': return [...base, prm((x) => [X(x), Math.sqrt(Math.max(0, (e - x) * 0.55))], -2, e, 'given', 3), prm((x) => [X(x), -Math.sqrt(Math.max(0, (e - x) * 0.55))], -2, e, 'given', 3)];
-    case 'cross': return [...base, prm((x) => [X(x), 0.55 * (e - x)], -2, 2, 'given', 3), prm((x) => [X(x), -0.55 * (e - x)], -2, 2, 'given', 3)];
-    case 'one': return [...base, prm((x) => [X(x), 0.4 * Math.sin(x)], -2, 2, 'given', 3)];
+    case 'merge': return [...base, prm((x) => [X(x), sq(-x)], -2, 0, 'given', 3), prm((x) => [X(x), -sq(-x)], -2, 0, 'given', 3)];
+    case 'split': return [...base, prm((x) => [X(x), sq(x)], 0, 2, 'given', 3), prm((x) => [X(x), -sq(x)], 0, 2, 'given', 3)];
+    case 'mergeOne': return [...base, prm((x) => [X(x), -dir * (0.5 + 0.8 * sq(-x))], -2, 0, 'given', 3), prm((x) => [X(x), -dir * (0.5 - 0.8 * sq(-x))], -2, 0, 'given', 3),
+      prm((x) => [X(x), dir * (1.0 + 0.06 * x)], -2, 2, 'given', 3)];
+    case 'cross': return [...base, prm((x) => [X(x), -0.55 * x], -2, 2, 'given', 3), prm((x) => [X(x), 0.55 * x], -2, 2, 'given', 3)];
+    case 'one': return [...base, prm((x) => [X(x), 0.4 * Math.sin(x + 0.6)], -2, 2, 'given', 3)];
     case 'parallel': return [...base, prm((x) => [X(x), 0.7 + 0.1 * x], -2, 2, 'given', 3), prm((x) => [X(x), -0.7 - 0.1 * x], -2, 2, 'given', 3)];
   }
 };
-const ifPast = defineProbe<{ R: number; dir: 1 | -1; opts: IfPast[]; answer: number }, number>({
+type IfPastI = { kind: IfPastKind; R: number; dir: 1 | -1; opts: IfPast[]; answer: number };
+/** Where the vertical line x sits now, for each kind. */
+const ifLineX = ({ kind, R, dir }: IfPastI) => (kind === 'out' ? dir * R * 0.75 : kind === 'in' ? -dir * R * 1.25 : dir * 1.3);
+const ifCubicYs = (x: number) => { const ys: number[] = []; let prev = (-2.4) ** 3 + 3 * 2.4 - x; for (let y = -2.4 + 0.001; y <= 2.4; y += 0.001) { const v = y ** 3 - 3 * y - x; if ((v < 0) !== (prev < 0)) ys.push(y); prev = v; } return ys; };
+const ifPast = defineProbe<IfPastI, number>({
   id: 'calculus.implicit-function-theorem/past-the-edge', concept: 'calculus.implicit-function-theorem', pattern: 'pick-picture', prompt: 'What happens to the two solutions?', difficulty: 2,
+  promptFor: ({ kind }) => (kind === 'out' ? 'What happens to the two solutions?' : 'What happens to the solutions?'),
   generate: (r) => {
-    const { options, answer } = shuffled<IfPast>(r, 'merge', ['cross', 'one', 'parallel']);
-    return { R: r.pick([1.5, 2]), dir: r.sign(), opts: options, answer };
+    const kind = r.pick<IfPastKind>(['out', 'in', 'cubic']);
+    const { options, answer } = shuffled<IfPast>(r, IF_TRUTH[kind], r.shuffle([...IF_WRONG[kind]]).slice(0, 3));
+    return { kind, R: r.pick([1.5, 2]), dir: r.sign() as 1 | -1, opts: options, answer };
   },
-  scene: ({ R, dir }) => {
-    const x = dir * R * 0.75, y = Math.sqrt(R * R - x * x);
-    return scene2([-3.2, -2.6, 3.2, 2.6], GRID, circ([0, 0], R, 'given'),
-      seg([x, -2.4], [x, 2.4], 'accent', 2), pt([x, y], 'accent', undefined, 6), pt([x, -y], 'accent', undefined, 6),
+  scene: (i) => {
+    const { kind, R, dir } = i, x = ifLineX(i);
+    const ys = kind === 'cubic' ? ifCubicYs(x) : kind === 'out' ? [Math.sqrt(R * R - x * x), -Math.sqrt(R * R - x * x)] : [];
+    return scene2(kind === 'cubic' ? [-4.6, -2.6, 4.6, 2.6] : [-3.2, -2.6, 3.2, 2.6], GRID,
+      kind === 'cubic' ? prm((y) => [y ** 3 - 3 * y, y], -2.1, 2.1, 'given', 2.5) : circ([0, 0], R, 'given'),
+      seg([x, -2.4], [x, 2.4], 'accent', 2), ...ys.map((y) => pt([x, y], 'accent', undefined, 6)),
       arr([x, 2.2], [x + dir * 0.9, 2.2], 'accent', 2.5), txt([x + dir * 0.45, 1.85], 'x moves', 'accent', 13),
-      txt([-dir * 1.8, 2.3], `x² + y² = ${n(R * R)}`, 'given', 17));
+      txt([(kind === 'in' ? dir : -dir) * 1.8, 2.3], kind === 'cubic' ? 'x = y³ − 3y' : `x² + y² = ${n(R * R)}`, 'given', 17));
   },
   widget: ({ opts, dir }) => ({ k: 'choice', options: opts.map((o) => optScene(ifPastPic(o, dir))) }),
   truth: ({ answer }) => answer,
-  reveal: ({ R, dir }) => [truthPoint([dir * R, 0], 'they meet'), truthText([dir * (R + 0.2), -2.2], 'none beyond', 15)],
-  hints: ({ R, dir }) => [
-    [ring([dir * R, 0], 0.35)],
-    [note([0, -2.2], 'y = ±√(r² − x²)', 16)],
-    [note([0, -1.7], 'past r: r² − x² < 0', 15)],
-    [note([0, 1.0], 'no real y', 15)],
-  ],
-  misconceptions: optMis(4, ({ opts }, k) => [note([0, 1.0], opts[k] === 'cross' ? 'nothing past edge' : opts[k] === 'one' ? 'they merge, vanish' : 'they meet, end', 15)]),
+  reveal: ({ kind, R, dir }) => kind === 'out' ? [truthPoint([dir * R, 0], 'they meet'), truthText([dir * (R + 0.2), -2.2], 'none beyond', 15)]
+    : kind === 'in' ? [truthPoint([-dir * R, 0], 'two are born'), truthText([0, -2.2], 'two inside', 15)]
+      : [truthPoint([dir * 2, -dir], 'two meet'), truthText([-dir * 0.4, dir * 1.95], 'one goes on', 15)],
+  hints: (i) => {
+    const { kind, R, dir } = i;
+    if (kind === 'cubic') return [
+      [ring([dir * 2, -dir], 0.35)],
+      [note([-dir * 3.5, 0.25], 'count the crossings', 15)],
+      [hseg([dir * 2, -2.4], [dir * 2, 2.4]), note([-dir * 3.5, -0.25], 'line just touches', 15)],
+      [note([-dir * 3.5, -0.75], 'far branch: untouched', 15)],
+    ];
+    const edge = kind === 'out' ? dir * R : -dir * R, side = kind === 'in' ? dir : -dir;
+    return [
+      [ring([edge, 0], 0.35)],
+      [note([side * 2.2, -2.25], 'y = ±√(r² − x²)', 15)],
+      [note([side * 2.2, -1.8], kind === 'out' ? 'past r: r² − x² < 0' : 'outside: r² − x² < 0', 15)],
+      [note([0, 1.0], kind === 'out' ? 'no real y' : 'inside: two y', 15)],
+    ];
+  },
+  misconceptions: optMis<IfPastI>(4, ({ kind, dir, opts }, k) => {
+    const o = opts[k]!, at: V2 = kind === 'cubic' ? [-dir * 3.5, 0.75] : [0, 1.0];
+    const msg = kind === 'out' ? (o === 'cross' ? 'nothing past edge' : o === 'one' ? 'they merge, vanish' : o === 'split' ? 'x leaves the circle' : 'they meet, end')
+      : kind === 'in' ? (o === 'merge' ? 'x enters the circle' : o === 'cross' ? 'nothing before the edge' : o === 'one' ? 'two y inside' : 'none outside the circle')
+        : o === 'merge' ? 'far branch survives' : o === 'one' ? 'two of them meet' : o === 'cross' ? 'no crossing past fold' : 'two meet at fold';
+    return [note(at, msg, 15)];
+  }),
 });
 
 // ═════════════ calculus.log-series ═════════════
 const lnS = (x: number, N: number) => { let s = 0; for (let k = 1; k <= N; k++) s += ((k % 2 ? 1 : -1) * x ** k) / k; return s; };
-const LS_XS = [0.5, -0.5, 0.8, 1.3, 1.5];
-const lsRange = (x: number) => { const v = [...lin(1, 8, 8).map((k) => lnS(x, k)), Math.log(1 + x)]; return [Math.floor(Math.min(...v) * 2) / 2 - 0.5, Math.ceil(Math.max(...v) * 2) / 2 + 0.5] as const; };
-/** Add terms one at a time: sketch the partial sums Sₙ. */
+const LS_XS = [0.5, -0.5, 0.8, 1.5, 1.6];
+/** Real range of S₁…S₈ and ln(1 + x), padded by 15%; the plot maps it onto display heights 0…4. */
+const lsRange = (x: number) => {
+  const v = [...lin(1, 8, 8).map((k) => lnS(x, k)), Math.log(1 + x)], mn = Math.min(...v), mx = Math.max(...v), pad = 0.15 * (mx - mn);
+  return [mn - pad, mx + pad] as const;
+};
+const LS_H = 4;
+const lsD = (x: number) => { const [lo, hi] = lsRange(x), g = LS_H / (hi - lo); return (y: number) => (y - lo) * g; };
+const lsSpan = (x: number) => { const S = lin(1, 8, 8).map((k) => lnS(x, k)); return Math.max(...S) - Math.min(...S); };
+const lsTicks = (x: number) => {
+  const [lo, hi] = lsRange(x), st = [0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2].find((q) => (hi - lo) / q <= 6) ?? 2;
+  return lin(Math.ceil(lo / st), Math.floor(hi / st), Math.floor(hi / st) - Math.ceil(lo / st) + 1).map((k) => Number((k * st).toFixed(6)));
+};
+/** Add terms one at a time: sketch the partial sums Sₙ. The plot is scaled to the sums, so the zig-zag fills it. */
 const lsSums = defineProbe<{ x: number }, number[]>({
   id: 'calculus.log-series/partial-sums', concept: 'calculus.log-series', pattern: 'sketch-curve', prompt: 'Sketch the partial sums S₁ to S₈.', difficulty: 3,
   generate: (r) => ({ x: r.pick(LS_XS) }),
   scene: ({ x }) => {
-    const [lo, hi] = lsRange(x);
-    return scene2([0.1, lo - 0.6, 8.6, hi + 0.7],
-      seg([0.6, 0], [8.4, 0], 'fixed', 1.4), seg([0.6, lo], [0.6, hi], 'fixed', 1.4), ...xticks([1, 2, 3, 4, 5, 6, 7, 8], 0, (k) => String(k), 12),
-      ...yticks(lin(Math.ceil(lo), Math.floor(hi), Math.floor(hi) - Math.ceil(lo) + 1).filter((y) => y !== 0), 0.6),
-      seg([0.6, Math.log(1 + x)], [8.4, Math.log(1 + x)], 'fixed', 1.6, true), txt([7.6, Math.log(1 + x) + 0.25], `ln ${n(1 + x)}`, 'fixed', 13),
-      pt([1, x], 'accent', 'S₁ = x', 6),
-      txt([4.5, hi + 0.35], `x − x²/2 + x³/3 − …,  x = ${n(x)}`, 'given', 17));
+    const D = lsD(x), L = Math.log(1 + x);
+    return scene2([-0.2, -0.9, 8.6, LS_H + 0.9],
+      seg([0.6, 0], [8.4, 0], 'fixed', 1.4), seg([0.6, 0], [0.6, LS_H], 'fixed', 1.4), ...xticks([1, 2, 3, 4, 5, 6, 7, 8], 0, (k) => String(k), 12),
+      ...yticks(lsTicks(x).map(D), 0.6, (y) => n(y / (LS_H / (lsRange(x)[1] - lsRange(x)[0])) + lsRange(x)[0], 2), 12, 0.42),
+      seg([0.6, D(L)], [8.4, D(L)], 'fixed', 1.6, true), txt([7.9, D(L) + 0.22], `ln ${n(1 + x)}`, 'fixed', 13),
+      pt([1, D(x)], 'accent', 'S₁ = x', 6),
+      txt([4.5, LS_H + 0.55], `x − x²/2 + x³/3 − …,  x = ${n(x)}`, 'given', 17));
   },
-  widget: ({ x }) => { const [lo, hi] = lsRange(x); return { k: 'sketch', from: 1, to: 8, samples: 8, yMin: lo, yMax: hi }; },
-  truth: ({ x }) => lin(1, 8, 8).map((k) => lnS(x, k)),
-  reveal: ({ x }) => [{ k: 'polyline', pts: lin(1, 8, 8).map((k): V2 => [k, lnS(x, k)]), role: 'truth', width: 3 }, ...lin(1, 8, 8).map((k) => pt([k, lnS(x, k)], 'truth', undefined, 5)),
-    truthText([4.5, lsRange(x)[0] + 0.1], Math.abs(x) < 1 ? 'settles' : 'swings wider', 16)],
-  hints: ({ x }) => [
-    [ring([1, x], 0.3)],
-    [note([4.5, lsRange(x)[1] - 0.2], x > 0 ? 'down, up, down …' : 'every term negative', 14)],
-    [mark([2, lnS(x, 2)], 'S₂')],
-    [{ k: 'polyline', pts: [1, 2, 3].map((k): V2 => [k, lnS(x, k)]), role: 'hint', width: 3 }],
+  widget: () => ({ k: 'sketch', from: 1, to: 8, samples: 8, yMin: 0, yMax: LS_H }),
+  truth: ({ x }) => lin(1, 8, 8).map((k) => lsD(x)(lnS(x, k))),
+  // every Sₖ within 35% of the zig-zag's own height: a flat line at ln(1 + x) misses the first overshoot
+  judge: (p, { x }) => {
+    const D = lsD(x), g = D(1) - D(0), e = Math.max(...lin(1, 8, 8).map((k, j) => Math.abs(p[j]! - D(lnS(x, k)))));
+    return { ok: e <= g * (0.35 * lsSpan(x) + 0.01), err: e / g };
+  },
+  reveal: ({ x }) => { const D = lsD(x); return [{ k: 'polyline', pts: lin(1, 8, 8).map((k): V2 => [k, D(lnS(x, k))]), role: 'truth', width: 3 }, ...lin(1, 8, 8).map((k) => pt([k, D(lnS(x, k))], 'truth', undefined, 5)),
+    truthText([4.5, -0.65], Math.abs(x) < 1 ? 'settles' : 'swings wider', 16)]; },
+  hints: ({ x }) => {
+    const D = lsD(x);
+    return [
+      [ring([1, D(x)], 0.3)],
+      [note([4.5, LS_H + 0.15], x > 0 ? 'down, up, down …' : 'every term negative', 14)],
+      [mark([2, D(lnS(x, 2))], 'S₂')],
+      [{ k: 'polyline', pts: [1, 2, 3].map((k): V2 => [k, D(lnS(x, k))]), role: 'hint', width: 3 }],
+    ];
+  },
+  misconceptions: [
+    { test: (s, { x }) => { const g = lsD(x)(1) - lsD(x)(0); return Math.abs(x) > 1 && Math.max(...s.slice(4)) - Math.min(...s.slice(4)) < 0.3 * g; }, hint: () => [note([4.5, LS_H + 0.15], 'xⁿ/n grows here', 14)] },
+    { test: (s, { x }) => { const D = lsD(x), g = D(1) - D(0); return Math.abs(x) < 1 && Math.max(...s.map((v) => Math.abs(v - D(Math.log(1 + x))))) < 0.03 * g + 0.05; }, hint: () => [note([4.5, LS_H + 0.15], 'S₁ = x, then back', 14)] },
   ],
-  misconceptions: [{ test: (s, { x }) => Math.abs(x) > 1 && Math.max(...s.slice(4)) - Math.min(...s.slice(4)) < 0.3, hint: ({ x }) => [note([4.5, lsRange(x)[1] - 0.2], 'xⁿ/n grows here', 14)] }],
 });
 
-/** Where does the series settle on the true curve? Paint the interval. */
+/** Where does the series settle on the true curve? Paint the interval. u = (x − h)/c, so the edges |u| = 1 sit at h ± c;
+ *  S₄, S₈, S₁₆, S₃₂ pile onto ln(1 + u) inside and fan out beyond. */
+const LS_PAIRS: readonly [number, number][] = [0.5, 1, 1.5, 2].flatMap((c) => [-1.5, -1, -0.5, 0, 0.5, 1].filter((h) => h - c >= -4 && h + c <= 4 && h - c > -3.9).map((h): [number, number] => [c, h]));
+const lsUStr = (c: number, h: number) => {
+  const inner = h === 0 ? 'x' : `x ${h > 0 ? '−' : '+'} ${n(Math.abs(h))}`;
+  return c === 1 ? inner : c === 0.5 ? (h === 0 ? '2x' : `2(${inner})`) : h === 0 ? `x/${n(c)}` : `(${inner})/${n(c)}`;
+};
 const lsInterval = defineProbe<{ c: number; h: number }, [number, number]>({
   id: 'calculus.log-series/where-it-settles', concept: 'calculus.log-series', pattern: 'mark-interval', prompt: 'Where do the partial sums settle?', difficulty: 3,
-  generate: (r) => ({ c: r.pick([1, 2]), h: r.pick([-1, 0, 1]) }),
+  generate: (r) => { const [c, h] = r.pick(LS_PAIRS); return { c, h }; },
   scene: ({ c, h }) => {
     const u = (x: number) => (x - h) / c, cl = (f: (x: number) => number) => clampF(f, -6, 6);
     return scene2([-4.4, -3.6, 4.4, 3.6],
       { k: 'numberline', from: -4, to: 4, step: 0.5, role: 'fixed' },
-      crv(cl((x) => lnS(u(x), 7)), -4, 4, 'fixed', 1.6), crv(cl((x) => lnS(u(x), 8)), -4, 4, 'fixed', 1.6),
+      ...[4, 8, 16, 32].map((N, j) => ({ ...crv(cl((x) => lnS(u(x), N)), -4, 4, 'fixed', 1.6), opacity: 0.35 + 0.2 * j })),
       crv(cl((x) => Math.log(1 + u(x))), h - c + 0.02, 4, 'given', 3),
-      txt([-2.4, 3.15], h === 0 && c === 1 ? 'ln(1 + x)' : `ln(1 + u), u = ${h === 0 ? 'x' : `(x ${h > 0 ? '−' : '+'} 1)`}${c === 1 ? '' : '/2'}`, 'given', 17),
-      txt([2.6, 3.15], 'grey: S₇, S₈', 'fixed', 13));
+      ...[-1, 0, 1].flatMap((uu) => [seg([h + c * uu, -0.85], [h + c * uu, -0.65], 'accent', 1.5), txt([h + c * uu, -1.05], `u = ${n(uu)}`, 'accent', 12)]),
+      txt([-2.0, 3.15], h === 0 && c === 1 ? 'ln(1 + x)' : `ln(1 + u), u = ${lsUStr(c, h)}`, 'given', 17),
+      txt([2.6, 3.15], 'grey: S₄ … S₃₂', 'fixed', 13));
   },
   widget: () => ({ k: 'interval', min: -4, max: 4, step: 0.25 }),
   truth: ({ c, h }) => [h - c, h + c],
-  reveal: ({ c, h }) => [{ k: 'interval', a: h - c, b: h + c, y: 0, role: 'truth', openA: true }, truthText([h, -0.8], '−1 < u ≤ 1', 16)],
+  reveal: ({ c, h }) => [{ k: 'interval', a: h - c, b: h + c, y: 0, role: 'truth', openA: true }, truthText([h, -1.5], '−1 < u ≤ 1', 16)],
   hints: ({ c, h }) => [
     [ring([h, 0], 0.3)],
-    [note([h, -1.3], 'hugs the centre', 14)],
-    [bracket(Math.max(-4, h - c - 0.75), Math.min(4, h + c + 0.75), -0.6)],
-    [mark([h - c, 0], 'u = −1'), mark([h + c, 0], 'u = 1')],
+    [note([h, -1.9], 'sums pile on', 14)],
+    [bracket(Math.max(-4, h - c - 0.75), Math.min(4, h + c + 0.75), -0.4)],
+    [ring([h - c, -0.95], 0.3), ring([h + c, -0.95], 0.3)],
   ],
-  misconceptions: [{ test: (p, { c, h }) => p[0] < h - c - 0.3 && p[1] > h + c + 0.3, hint: () => [note([0, -2.2], 'edges at |u| = 1', 15)] }],
+  misconceptions: [
+    { test: (p, { c, h }) => p[0] < h - c - 0.3 && p[1] > h + c + 0.3, hint: () => [note([0, -2.4], 'grey fans out there', 15)] },
+    { test: (p, { c, h }) => p[0] > h - c + 0.3 && p[1] < h + c - 0.3, hint: () => [note([0, -2.4], 'it settles wider', 15)] },
+  ],
 });
 
 /** Three terms of the series for ln(1 + x): place the estimate. */
 const ls3 = (x: number) => x - (x * x) / 2 + (x ** 3) / 3;
 const lsThree = defineProbe<{ x: number }, number>({
   id: 'calculus.log-series/three-terms', concept: 'calculus.log-series', pattern: 'place-point', prompt: 'Place the three-term estimate.', difficulty: 2,
-  generate: (r) => ({ x: r.pick([0.3, 0.4, 0.5, 0.6]) }),
+  generate: (r) => ({ x: r.int(2, 7) / 10 }),
   scene: ({ x }) => scene2([-0.6, -1.6, 7.6, 2.4],
     { k: 'numberline', from: 0, to: 7, step: 0.5, role: 'fixed', labels: false }, ...lin(0, 7, 8).map((k) => txt([k, -0.35], n(k / 10), 'fixed', 12)),
     txt([3.5, 1.95], 'ln(1 + x) ≈ x − x²/2 + x³/3', 'given', 20), txt([3.5, 1.3], `x = ${n(x)}`, 'accent', 20)),
   widget: () => ({ k: 'value', min: 0, max: 7, step: 0.05, display: 'numberline', start: 0 }),
   truth: ({ x }) => 10 * ls3(x),
   tolerance: 0.06,
-  reveal: ({ x }) => [truthPoint([10 * ls3(x), 0], n(ls3(x), 3)), pt([10 * Math.log(1 + x), 0], 'fixed', `ln = ${n(Math.log(1 + x), 3)}`, 4)],
+  // the estimate overshoots ln(1 + x) by about the next term, x⁴/4: label above, ln below, the gap between
+  reveal: ({ x }) => {
+    const e = 10 * ls3(x), l = 10 * Math.log(1 + x);
+    return [truthPoint([e, 0]), truthText([e + 0.35, 0.6], n(ls3(x), 3), 16),
+      pt([l, 0], 'fixed', undefined, 4), txt([l - 0.4, -0.75], `ln = ${n(Math.log(1 + x), 3)}`, 'fixed', 13),
+      seg([l, 0.25], [e, 0.25], 'truth', 3), truthText([(l + e) / 2 - 0.2, 1.0], `gap ${n(ls3(x) - Math.log(1 + x), 3)}`, 14)];
+  },
   hints: ({ x }) => [
     [ring([10 * x, 0], 0.3)],
     [nudge([10 * x, 0.7], [10 * (x - (x * x) / 2), 0.7], '−x²/2 back')],
@@ -1862,7 +2183,7 @@ const osDisk = defineProbe<OsI, number>({
 });
 
 /** Which region is open (every point has room around it)? */
-type OsK = 'odisk' | 'ohalf' | 'osq' | 'oann' | 'cdisk' | 'point' | 'seg' | 'csq' | 'chalf';
+type OsK = 'odisk' | 'ohalf' | 'osq' | 'oann' | 'plane' | 'punct' | 'cdisk' | 'point' | 'seg' | 'csq' | 'chalf' | 'mixed' | 'oslit';
 const circPts = (r: number, c: V2 = [0, 0]): V2[] => lin(0, 2 * PI, 50).map((t): V2 => [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]);
 function osPic(k: OsK): El2[] {
   switch (k) {
@@ -1875,25 +2196,46 @@ function osPic(k: OsK): El2[] {
     case 'oann': return [...shade(annulus(0.6, 1.3), 'accent', 2), circ([0, 0], 1.3, 'accent', true), circ([0, 0], 0.6, 'accent', true)];
     case 'point': return [pt([0, 0], 'accent', undefined, 6)];
     case 'seg': return [seg([-1.3, 0], [1.3, 0], 'accent', 3), pt([-1.3, 0], 'accent', undefined, 5), pt([1.3, 0], 'accent', undefined, 5)];
+    // no edge at all: the whole plane
+    case 'plane': return [...shade(box(-2.3, -1.8, 2.3, 1.8), 'accent', 2)];
+    // open disk with its centre removed
+    case 'punct': return [...shade(annulus(0.14, 1.2), 'accent', 2), circ([0, 0], 1.2, 'accent', true), circ([0, 0], 0.14, 'accent', true)];
+    // dashed on the left, solid on the right: the solid half spoils it
+    case 'mixed': return [...shade(circPts(1.2), 'accent', 2), { k: 'arc', c: [0, 0], r: 1.2, a0: PI / 2, a1: (3 * PI) / 2, role: 'accent', dash: true, width: 2 }, { k: 'arc', c: [0, 0], r: 1.2, a0: -PI / 2, a1: PI / 2, role: 'accent', width: 2.5 }];
+    // open disk with a solid whisker sticking out
+    case 'oslit': return [...shade(circPts(1.2), 'accent', 2), circ([0, 0], 1.2, 'accent', true), seg([1.2, 0], [2.0, 0], 'accent', 3), pt([2.0, 0], 'accent', undefined, 4)];
   }
 }
-const OS_OPEN: OsK[] = ['odisk', 'ohalf', 'osq', 'oann'], OS_NOT: OsK[] = ['cdisk', 'point', 'seg', 'csq', 'chalf'];
+/** Where a small disk fits (open) or sticks out (not open), in the picture's own coordinates. */
+const OS_TEST: Record<OsK, V2> = { odisk: [0.95, 0], osq: [0.85, 0], ohalf: [0, -0.15], oann: [0.95, 0], plane: [0, 0], punct: [0.32, 0],
+  cdisk: [1.2, 0], csq: [1.1, 0], chalf: [0, -0.4], point: [0, 0], seg: [0, 0], mixed: [1.2, 0], oslit: [1.7, 0] };
+const OS_OPEN: OsK[] = ['odisk', 'ohalf', 'osq', 'oann', 'plane', 'punct'], OS_NOT: OsK[] = ['cdisk', 'point', 'seg', 'csq', 'chalf', 'mixed', 'oslit'];
+const OS_C: V2 = [0, 0.2], OS_S = 0.4;
+/** The picked picture, small, in the middle of the stage, with a test disk at its weakest point. */
+const osProbe = (k: OsK, role: 'hint' | 'truth'): El2[] => [
+  ...placeAll(osPic(k), OS_C, OS_S), circ(addV(OS_C, sc(OS_TEST[k], OS_S)), 0.16, role), pt(addV(OS_C, sc(OS_TEST[k], OS_S)), role, undefined, 3)];
 const osPick = defineProbe<{ opts: OsK[]; answer: number }, number>({
   id: 'calculus.open-sets/pick-open', concept: 'calculus.open-sets', pattern: 'pick-picture', prompt: 'Which region is open?', difficulty: 2,
-  generate: (r) => { const { options, answer } = shuffled<OsK>(r, r.pick(OS_OPEN), r.shuffle([...OS_NOT]).slice(0, 3)); return { opts: options, answer }; },
+  generate: (r) => {
+    // at least one dashed impostor (mixed or whisker) among the wrong cards, so "pick the dashed one" fails
+    const bad = [r.pick<OsK>(['mixed', 'oslit']), ...r.shuffle(OS_NOT.filter((k) => k !== 'mixed' && k !== 'oslit')).slice(0, 2)];
+    const { options, answer } = shuffled<OsK>(r, r.pick(OS_OPEN), r.shuffle(bad));
+    return { opts: options, answer };
+  },
   scene: () => scene2([-4, -2.2, 4, 2.2],
-    ...placeAll(osPic('odisk'), [-2.2, 0.2], 1), txt([-2.2, -1.65], 'dashed: rim excluded', 'fixed', 14),
-    ...placeAll(osPic('cdisk'), [2.2, 0.2], 1), txt([2.2, -1.65], 'solid: rim kept', 'fixed', 14)),
+    ...placeAll(osPic('odisk'), [-2.4, 0.2], 1), txt([-2.4, -1.65], 'dashed: rim excluded', 'fixed', 14),
+    ...placeAll(osPic('cdisk'), [2.4, 0.2], 1), txt([2.4, -1.65], 'solid: rim kept', 'fixed', 14)),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => optScene(osPic(o))) }),
   truth: ({ answer }) => answer,
-  reveal: () => [circ([-2.2 + 0.85, 0.2], 0.28, 'truth'), pt([-2.2 + 0.85, 0.2], 'truth', undefined, 4), truthText([-2.2, 1.75], 'room everywhere', 15)],
+  reveal: ({ opts, answer }) => [...osProbe(opts[answer]!, 'truth'), truthText([0, -0.75], 'room everywhere', 14)],
   hints: () => [
-    [ring([-2.2, -1.65], 0.9), ring([2.2, -1.65], 0.9)],
+    [ring([-2.4 + 1.2, 0.2], 0.35), ring([2.4 + 1.2, 0.2], 0.35)],
     [note([0, 1.85], 'disk fits everywhere?', 15)],
-    [pt([3.4, 0.2], 'hint', undefined, 4), circ([3.4, 0.2], 0.3, 'hint'), note([3.4, 0.75], 'fails on rim', 13)],
-    [note([0, -2.05], 'a point: no room', 14)],
+    [pt([3.6, 0.2], 'hint', undefined, 4), circ([3.6, 0.2], 0.3, 'hint'), note([3.3, 0.85], 'fails on rim', 13)],
+    [note([0, -2.05], 'solid bits fail', 14)],
   ],
-  misconceptions: optMis(4, ({ opts }, k) => [note([0, 1.85], opts[k] === 'point' || opts[k] === 'seg' ? 'no room around' : 'rim points fail', 15)]),
+  misconceptions: optMis<{ opts: OsK[]; answer: number }>(4, ({ opts }, k) => [...osProbe(opts[k]!, 'hint'),
+    note([0, 1.85], opts[k] === 'point' || opts[k] === 'seg' ? 'no room around' : opts[k] === 'mixed' ? 'solid half: sticks out' : opts[k] === 'oslit' ? 'whisker: no room' : 'rim points fail', 15)]),
 });
 
 // ═════════════ calculus.compact-sets ═════════════
@@ -2220,33 +2562,50 @@ const sfHow = defineProbe<{ m: number; a: number }, number>({
   ],
 });
 
-/** Which graph is smooth everywhere? */
-type SfK ='cube' | 'sine' | 'para' | 'cubic2' | 'abs' | 'xabs' | 'cusp' | 'jump' | 'kink';
-const SF_G: Record<SfK, { f: (x: number) => number; lab: string; why: string }> = {
-  cube: { f: (x) => 0.25 * x ** 3, lab: 'x³/4', why: '' }, sine: { f: (x) => Math.sin(1.5 * x), lab: 'sin 1.5x', why: '' },
-  para: { f: (x) => 0.4 * x * x - 0.8, lab: '0.4x² − 0.8', why: '' }, cubic2: { f: (x) => 0.3 * (x ** 3 - 3 * x), lab: '0.3(x³ − 3x)', why: '' },
-  abs: { f: (x) => 0.7 * Math.abs(x) - 0.6, lab: '0.7|x| − 0.6', why: 'corner at 0' }, xabs: { f: (x) => 0.35 * x * Math.abs(x), lab: '0.35·x|x|', why: 'f″ jumps at 0' },
-  cusp: { f: (x) => Math.sqrt(Math.abs(x)) - 0.6, lab: '√|x| − 0.6', why: 'cusp at 0' }, jump: { f: (x) => (x < 0.3 ? -0.5 : 0.6) + 0.2 * x, lab: 'step', why: 'it jumps' },
-  kink: { f: (x) => (x < -0.4 ? 0.5 * (x + 0.4) : -0.9 * (x + 0.4)) + 0.6, lab: 'bent line', why: 'corner' },
+/** Which graph is smooth everywhere? The four graphs are also drawn on the stage, where the hints lay f′ and then
+ *  f″ over each: a corner shows as a jump in f′, x|x| only as a jump in f″. */
+type SfK = 'cube' | 'sine' | 'para' | 'cubic2' | 'abs' | 'xabs' | 'cusp' | 'jump' | 'kink';
+type SfG = { f: (x: number) => number; d1: (x: number) => number; d2: (x: number) => number; brk: number | null; lab: string; why: string };
+const sgn = (x: number) => (x < 0 ? -1 : 1);
+const SF_G: Record<SfK, SfG> = {
+  cube: { f: (x) => 0.25 * x ** 3, d1: (x) => 0.75 * x * x, d2: (x) => 1.5 * x, brk: null, lab: 'x³/4', why: '' },
+  sine: { f: (x) => Math.sin(1.5 * x), d1: (x) => 1.5 * Math.cos(1.5 * x), d2: (x) => -2.25 * Math.sin(1.5 * x), brk: null, lab: 'sin 1.5x', why: '' },
+  para: { f: (x) => 0.4 * x * x - 0.8, d1: (x) => 0.8 * x, d2: () => 0.8, brk: null, lab: '0.4x² − 0.8', why: '' },
+  cubic2: { f: (x) => 0.3 * (x ** 3 - 3 * x), d1: (x) => 0.9 * x * x - 0.9, d2: (x) => 1.8 * x, brk: null, lab: '0.3(x³ − 3x)', why: '' },
+  abs: { f: (x) => 0.7 * Math.abs(x) - 0.6, d1: (x) => 0.7 * sgn(x), d2: () => 0, brk: 0, lab: '0.7|x| − 0.6', why: 'f′ jumps at 0' },
+  xabs: { f: (x) => 0.35 * x * Math.abs(x), d1: (x) => 0.7 * Math.abs(x), d2: (x) => 0.7 * sgn(x), brk: 0, lab: '0.35·x|x|', why: 'f″ jumps at 0' },
+  cusp: { f: (x) => Math.sqrt(Math.abs(x)) - 0.6, d1: (x) => sgn(x) / (2 * Math.sqrt(Math.abs(x) + 1e-9)), d2: (x) => -1 / (4 * Math.abs(x) ** 1.5 + 1e-9), brk: 0, lab: '√|x| − 0.6', why: 'f′ blows up at 0' },
+  jump: { f: (x) => (x < 0.3 ? -0.5 : 0.6) + 0.2 * x, d1: () => 0.2, d2: () => 0, brk: 0.3, lab: 'step', why: 'f itself jumps' },
+  kink: { f: (x) => (x < -0.4 ? 0.5 * (x + 0.4) : -0.9 * (x + 0.4)) + 0.6, d1: (x) => (x < -0.4 ? 0.5 : -0.9), d2: () => 0, brk: -0.4, lab: 'bent line', why: 'f′ jumps: corner' },
 };
-const sfPic = (k: SfK): El2[] => [...axes(-2.1, 2.1, -1.6, 1.6), k === 'jump'
-  ? prm((s) => [s, SF_G.jump.f(s)], -2, 0.29, 'given', 3) : crv(clampF(SF_G[k].f, -1.6, 1.6), -2, 2, 'given', 3),
-...(k === 'jump' ? [prm((s) => [s, SF_G.jump.f(s)], 0.3, 2, 'given', 3)] : []), txt([0, 1.45], SF_G[k].lab, 'fixed', 14)];
-const sfPick = defineProbe<{ opts: SfK[]; answer: number }, number>({
+/** A function drawn in pieces split at its break (so a jump shows as a gap, not a wall), clamped to the panel. */
+const sfCurve = (g: SfG, f: (x: number) => number, role: Role, width = 3, dash = false): El2[] => {
+  const F = clampF(f, -1.6, 1.6);
+  return g.brk === null ? [crv(F, -2, 2, role, width, dash)] : [crv(F, -2, g.brk - 0.02, role, width, dash), crv(F, g.brk + 0.02, 2, role, width, dash)];
+};
+const sfPic = (k: SfK): El2[] => [...axes(-2.1, 2.1, -1.6, 1.6), ...sfCurve(SF_G[k], SF_G[k].f, 'given'), txt([-1.0, 1.45], SF_G[k].lab, 'fixed', 14)];
+type SfPickI = { opts: SfK[]; answer: number };
+const sfPick = defineProbe<SfPickI, number>({
   id: 'calculus.smooth-functions/pick-smooth', concept: 'calculus.smooth-functions', pattern: 'pick-picture', prompt: 'Which one is smooth everywhere?', difficulty: 2,
   generate: (r) => { const { options, answer } = shuffled<SfK>(r, r.pick(['cube', 'sine', 'para', 'cubic2'] as SfK[]), r.shuffle(['abs', 'xabs', 'cusp', 'jump', 'kink'] as SfK[]).slice(0, 3)); return { opts: options, answer }; },
-  scene: () => scene2([-3, -1.8, 3, 1.8],
-    txt([0, 1.1], 'smooth: f′, f″, f‴ …', 'given', 22), txt([0, 0.3], 'all continuous too', 'given', 16)),
+  scene: ({ opts }) => scene2(SHEET_VIEW, ...sheet(opts.map(sfPic)), txt([-2.6, 4.48], 'smooth: f, f′, f″ … unbroken', 'given', 15)),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => optScene(sfPic(o))) }),
   truth: ({ answer }) => answer,
-  reveal: () => [truthText([0, -0.6], 'no corners, ever', 16)],
-  hints: () => [
-    [note([0, -0.5], 'look at x = 0', 15)],
-    [note([0, -0.95], 'corners break f′', 15)],
-    [note([0, -1.35], 'x|x|: f″ jumps', 15)],
-    [note([0, -1.7], 'polynomials and sin: smooth', 14)],
-  ],
-  misconceptions: optMis(4, ({ opts }, k) => [note([0, -0.5], SF_G[opts[k]!].why || 'look at x = 0', 15)]),
+  reveal: ({ opts, answer }) => {
+    const g = SF_G[opts[answer]!]!, c = SHEET[answer]!;
+    return [...placeAll([...sfCurve(g, g.f, 'truth', 3.5), ...sfCurve(g, g.d1, 'truth', 2), ...sfCurve(g, g.d2, 'truth', 1.6, true)], c, 1), truthText([c[0] + 1.2, c[1] - 1.45], 'f, f′, f″ unbroken', 13)];
+  },
+  hints: ({ opts, answer }) => {
+    const over = (pick: (g: SfG) => (x: number) => number, w: number, dash: boolean) => opts.flatMap((k, j) => placeAll(sfCurve(SF_G[k], pick(SF_G[k]), 'hint', w, dash), SHEET[j]!, 1));
+    const wrong = [0, 1, 2, 3].filter((j) => j !== answer).sort((x, y) => Number(opts[x] === 'xabs') - Number(opts[y] === 'xabs')).slice(0, 2);
+    return [
+      [...SHEET.map((c) => ring(c, 0.3)), note([2.4, 4.48], 'look at x = 0', 13)],
+      [...over((g) => g.d1, 2, false), note([1.3, 4.1], 'amber: slope f′', 13)],
+      [...over((g) => g.d2, 1.6, true), note([3.7, 4.1], 'dashed: f″', 13)],
+      [...wrong.flatMap(strike)],
+    ];
+  },
+  misconceptions: optMis<SfPickI>(4, ({ opts }, k) => [ring(SHEET[k]!, 0.35), note([-2.6, 4.1], SF_G[opts[k]!].why || 'look at x = 0', 13)]),
 });
 
 // ═════════════ calculus.tangent-plane ═════════════
@@ -2442,18 +2801,37 @@ const ddTurn = defineProbe<{ m: number; pg: number }, number[]>({
 
 // ═════════════ calculus.inverse-function-theorem ═════════════
 type IfnMap = 'polar' | 'fold' | 'cubic' | 'foldy';
-const IFN: Record<IfnMap, { f: (u: number, v: number) => V2; img: (p: V2) => V2; fail: (u: number, v: number) => number; truth: V2; det: string }> = {
-  polar: { f: (u, v) => [u * Math.cos(v), u * Math.sin(v)], img: (p) => [3.2 + 0.75 * p[0], 0.75 * p[1]], fail: (u) => Math.abs(u), truth: [0, 0.5], det: 'det J = u' },
-  fold: { f: (u, v) => [u * u, v], img: (p) => [3.2 + 0.9 * (p[0] - 2), 0.9 * p[1]], fail: (u) => Math.abs(u), truth: [0, 0.5], det: 'det J = 2u' },
-  cubic: { f: (u, v) => [u ** 3 - 3 * u, v], img: (p) => [3.2 + 0.9 * p[0], 0.9 * p[1]], fail: (u) => Math.min(Math.abs(u - 1), Math.abs(u + 1)), truth: [1, 0.5], det: 'det J = 3u² − 3' },
-  foldy: { f: (u, v) => [u, v * v], img: (p) => [3.2 + 0.9 * p[0], 0.9 * (p[1] - 1.1)], fail: (_u, v) => Math.abs(v), truth: [0.8, 0], det: 'det J = 2v' },
+/** The maps carry a small shear so the two folded sheets land side by side instead of exactly on top (det J unchanged).
+ *  `cut`: where lines are split into sheets ('u' or 'v' values); `far`: which side is drawn faint; `pair`: two domain
+ *  points with the same image, one on each side of the fold. */
+type IfnM = { f: (u: number, v: number) => V2; img: (p: V2) => V2; fail: (u: number, v: number) => number; truth: V2; det: string; lab: string;
+  cut: { along: 'u' | 'v'; at: number[] }; far: (u: number, v: number) => boolean; pair: [V2, V2] };
+const ifnCubicPair = (): [V2, V2] => {
+  const g = (u: number) => u ** 3 - 3 * u, t = g(0.6); let a = 1, b = 2;
+  for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (g(m) < t) a = m; else b = m; }
+  const u2 = (a + b) / 2; return [[0.6, 0.5], [u2, 0.5 + 0.3 * (0.6 - u2)]];
+};
+const IFN: Record<IfnMap, IfnM> = {
+  polar: { f: (u, v) => [u * Math.cos(v), u * Math.sin(v)], img: (p) => [3.2 + 0.75 * p[0], 0.75 * p[1]], fail: (u) => Math.abs(u), truth: [0, 0.5], det: 'det J = u', lab: '(u cos v, u sin v)',
+    cut: { along: 'u', at: [0] }, far: (u) => u > 0, pair: [[0, -0.8], [0, 0.8]] },
+  fold: { f: (u, v) => [u * u, v + 0.35 * u], img: (p) => [3.2 + 0.75 * (p[0] - 2), 0.75 * p[1]], fail: (u) => Math.abs(u), truth: [0, 0.5], det: 'det J = 2u', lab: '(u², v + 0.35u)',
+    cut: { along: 'u', at: [0] }, far: (u) => u > 0, pair: [[0.8, 0.2], [-0.8, 0.76]] },
+  cubic: { f: (u, v) => [u ** 3 - 3 * u, v + 0.3 * u], img: (p) => [3.2 + 0.75 * p[0], 0.75 * p[1]], fail: (u) => Math.min(Math.abs(u - 1), Math.abs(u + 1)), truth: [1, 0.5], det: 'det J = 3u² − 3', lab: '(u³ − 3u, v + 0.3u)',
+    cut: { along: 'u', at: [-1, 1] }, far: (u) => Math.abs(u) < 1, pair: ifnCubicPair() },
+  foldy: { f: (u, v) => [u + 0.35 * v, v * v], img: (p) => [3.2 + 0.75 * p[0], 0.9 * (p[1] - 1.1)], fail: (_u, v) => Math.abs(v), truth: [0.8, 0], det: 'det J = 2v', lab: '(u + 0.35v, v²)',
+    cut: { along: 'v', at: [0] }, far: (_u, v) => v > 0, pair: [[0.2, -0.8], [-0.36, 0.8]] },
 };
 const IFN_C: V2 = [-3, 0];
+/** Image of one grid line, split into sheets at the fold, the far sheet faint. */
+const ifnImgLine = (M: IfnM, path: (s: number) => [number, number], s0: number, s1: number, role: Role): El2[] => {
+  const cuts = [s0, ...lin(s0, s1, 400).filter((s, k, all) => k > 0 && M.far(...path(all[k - 1]!)) !== M.far(...path(s))), s1];
+  return cuts.slice(1).map((e, k) => { const a = cuts[k]!, mid = path((a + e) / 2); return { ...prm((s) => M.img(M.f(...path(s))), a, e, role, 1.3), opacity: M.far(...mid) ? 0.4 : 1 }; });
+};
 const ifnGrid = (m: IfnMap): El2[] => {
   const M = IFN[m];
   return [
-    ...lin(-2, 2, 9).flatMap((u) => [seg(addV(IFN_C, [u, -1.5]), addV(IFN_C, [u, 1.5]), 'x', 1.3), prm((v) => M.img(M.f(u, v)), -1.5, 1.5, 'x', 1.3)]),
-    ...lin(-1.5, 1.5, 7).flatMap((v) => [seg(addV(IFN_C, [-2, v]), addV(IFN_C, [2, v]), 'y', 1.3), prm((u) => M.img(M.f(u, v)), -2, 2, 'y', 1.3)]),
+    ...lin(-2, 2, 9).flatMap((u) => [seg(addV(IFN_C, [u, -1.5]), addV(IFN_C, [u, 1.5]), 'x', 1.3), ...ifnImgLine(M, (v) => [u, v], -1.5, 1.5, 'x')]),
+    ...lin(-1.5, 1.5, 7).flatMap((v) => [seg(addV(IFN_C, [-2, v]), addV(IFN_C, [2, v]), 'y', 1.3), ...ifnImgLine(M, (u) => [u, v], -2, 2, 'y')]),
   ];
 };
 const ifnFail = defineProbe<{ m: IfnMap }, V2>({
@@ -2461,7 +2839,7 @@ const ifnFail = defineProbe<{ m: IfnMap }, V2>({
   generate: (r) => ({ m: r.pick(['polar', 'fold', 'cubic', 'foldy'] as const) }),
   scene: ({ m }) => scene2([-5.3, -2.3, 5.5, 2.4], ...ifnGrid(m),
     txt([-3, 2.05], '(u, v)', 'given', 16), txt([3.2, 2.05], 'image', 'given', 16), arr([-0.6, 0], [0.4, 0], 'given', 2.5),
-    txt([0, -2.05], m === 'polar' ? '(u cos v, u sin v)' : m === 'fold' ? '(u², v)' : m === 'cubic' ? '(u³ − 3u, v)' : '(u, v²)', 'accent', 16)),
+    txt([0, -2.05], IFN[m].lab, 'accent', 16)),
   widget: () => ({ k: 'point', start: [-1.4, -1.2], snap: 0.05 }),
   truth: ({ m }) => addV(IFN_C, IFN[m].truth),
   judge: (p, { m }) => { const u = p[0] - IFN_C[0], v = p[1] - IFN_C[1], inside = Math.abs(u) <= 2.1 && Math.abs(v) <= 1.6, e = inside ? IFN[m].fail(u, v) : 9; return { ok: e <= 0.2, err: e }; },
@@ -2469,10 +2847,10 @@ const ifnFail = defineProbe<{ m: IfnMap }, V2>({
     : m === 'cubic' ? [seg(addV(IFN_C, [1, -1.5]), addV(IFN_C, [1, 1.5]), 'truth', 4), seg(addV(IFN_C, [-1, -1.5]), addV(IFN_C, [-1, 1.5]), 'truth', 4), truthText([-3, -1.75], 'u = ±1', 15)]
       : [seg(addV(IFN_C, [0, -1.5]), addV(IFN_C, [0, 1.5]), 'truth', 4), truthText([-3, -1.75], 'u = 0', 15)],
   hints: ({ m }) => {
-    const M = IFN[m], T = M.truth;
+    const M = IFN[m], T = M.truth, [P1, P2] = M.pair, Q = M.img(M.f(...P1));
     return [
       [ring(M.img(M.f(T[0], T[1])), 0.5), note([3.2, -1.65], 'find the fold', 14)],
-      [note([0, 1.6], 'det J = 0 there', 15)],
+      [mark(addV(IFN_C, P1)), mark(addV(IFN_C, P2)), mark(Q, 'same image'), note([0, 1.6], 'two points → one', 15)],
       [note([0, 1.15], M.det, 15)],
       [m === 'foldy' ? prm((u) => M.img(M.f(u, 0)), -2, 2, 'hint', 4) : m === 'cubic' ? prm((v) => M.img(M.f(1, v)), -1.5, 1.5, 'hint', 4) : prm((v) => M.img(M.f(0, v)), -1.5, 1.5, 'hint', 4)],
     ];
@@ -2583,7 +2961,7 @@ const covPolar = defineProbe<{ k: number }, number[]>({
 });
 
 export const probes = [
-  mpSquare, mpField,
+  mpSquare, mpField, mpOther, mpEasy,
   ctSketch, ctPick, ctIvt,
   scSketch, scTerms, scOdd, scNext,
   meVel, meCommute, meScale,

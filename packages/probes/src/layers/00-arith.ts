@@ -276,7 +276,7 @@ const fracPlace = defineProbe<{ p: number; d: number }, number>({
   generate: (r) => { const d = r.pick([3, 4, 5, 6, 8]); return { d, p: r.int(1, d - 1) }; },
   scene: ({ p, d }) => scene2([-0.06, -0.3, 1.06, 0.8],
     { k: 'numberline', from: 0, to: 1, step: 1 / d, role: 'fixed', labels: false },
-    { k: 'text', at: [0, -0.12], text: '0', size: 16 }, { k: 'text', at: [1, -0.12], text: '1', size: 16 },
+    { k: 'text', at: [-0.035, 0], text: '0', size: 16 }, { k: 'text', at: [1.035, 0], text: '1', size: 16 },
     ...Array.from({ length: d }, (_, k): El2 => ({ k: 'polyline', pts: [[k / d, 0.3], [(k + 1) / d, 0.3], [(k + 1) / d, 0.5], [k / d, 0.5]], closed: true, fill: k < p, role: k < p ? 'accent' : 'fixed', width: 1.5 })),
     { k: 'text', at: [0.5, 0.67], text: `${p}/${d}`, size: 22 }),
   widget: ({ d }) => ({ k: 'value', min: 0, max: 1, step: 1 / d, display: 'numberline', start: 0 }),
