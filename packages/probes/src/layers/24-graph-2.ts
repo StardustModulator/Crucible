@@ -90,7 +90,7 @@ const dotRects = defineProbe<RectI, number>({
   truth: ({ i }) => divs(i).length,
   reveal: ({ i }) => [truthText([(i * GAP) / 2, -4.6], `rows: ${divs(i).join(', ')}`, 18)],
   hints: ({ i }) => [
-    [ring([((i - 1) * GAP) / 2, 0], ((i - 1) * GAP) / 2 + 0.3), note([4.2, 0.8], '1 row works')],
+    [poly([[-0.3, 0.3], [(i - 1) * GAP + 0.3, 0.3], [(i - 1) * GAP + 0.3, -0.3], [-0.3, -0.3]], 'hint', 2, true, false), note([Math.max(3, (i - 1) * GAP - 0.8), 0.8], '1 row works')],
     [note([(i * GAP) / 2, -0.8], `rows × cols = ${i}`)],
     [rectDots(i, 2, [0, -1.6], 'hint'), note([(i * GAP) / 2 + 0.6, -1.4], '2 rows?')],
     [rectDots(i, 3, [0, -3.0], 'hint'), note([(i * GAP) / 2 + 0.6, -2.8], '3 rows?')],
@@ -379,7 +379,9 @@ const shrinkBars = defineProbe<ShrinkI, number>({
     [ring([i.k, coefOf(i) * HB / 2], Math.max(0.5, coefOf(i) * HB / 2 + 0.2))],
     [note([7, 3.8], `${i.k} factors of ε`)],
     [bar(6, (coefOf(i) / 2) * HB, 'hint', 0.5), note([6, (coefOf(i) / 2) * HB + 0.35], 'one halving')],
-    [bar(8, (coefOf(i) / 2 ** (i.k - 1)) * HB, 'hint', 0.5), note([8.3, (coefOf(i) / 2 ** (i.k - 1)) * HB + 0.35], `${i.k - 1} halvings`)],
+    i.k === 3
+      ? [bar(8, (coefOf(i) / 4) * HB, 'hint', 0.5), note([8.3, (coefOf(i) / 4) * HB + 0.35], 'two halvings')]
+      : [note([7, 2.6], 'ε² = ε × ε: halve twice')],
   ],
   misconceptions: [
     { test: (p, i) => p === coefOf(i) / 2, hint: () => [note([7, 3.2], 'each ε factor halves')] },
@@ -617,7 +619,7 @@ const levelEls = (k: number, c: number, role: Role, width = 1.8): El2[] => {
   return up.filter((s) => s.length > 1).flatMap((s) => [poly(s, role, width), poly(s.map(([x, y]) => [x, -y]), role, width)]);
 };
 const boundedTrap = defineProbe<TrapI, number>({
-  id: 'stability.lasalle/bounded-trap', concept: 'stability.lasalle', pattern: 'set-value', prompt: 'Set the largest c with a bounded trap.', difficulty: 4,
+  id: 'stability.lasalle/bounded-trap', concept: 'stability.lasalle', pattern: 'set-value', prompt: 'Set the c where the trap stops closing.', difficulty: 4,
   generate: (r) => ({ k: r.pick([0.5, 0.75, 1, 1.25, 1.5, 2]) }),
   scene: ({ k }) => {
     const cs = [0.25, 0.5, 1, 1.5, 2, 2.5].filter((c) => Math.abs(c - k) > 0.1);
