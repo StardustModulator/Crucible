@@ -84,10 +84,11 @@ export interface PlanInput {
  */
 export function nextTask(inp: PlanInput): Task | null {
   const states = conceptStates(inp.concepts, inp.probesOf, inp.attempts);
-  const solved = new Set(inp.attempts.filter(unaided).map((a) => a.probe));
+  const solved = new Set<string>(), conceptOfProbe = new Map<string, string>();
+  for (const a of inp.attempts) { conceptOfProbe.set(a.probe, a.concept); if (unaided(a)) solved.add(a.probe); }
   const due = [...inp.cards.entries()]
     .filter(([, c]) => isDue(c, inp.now))
-    .map(([probe, c]) => ({ probe, due: new Date(c.due).getTime(), concept: inp.attempts.find((a) => a.probe === probe)?.concept }))
+    .map(([probe, c]) => ({ probe, due: new Date(c.due).getTime(), concept: conceptOfProbe.get(probe) }))
     .filter((d): d is { probe: string; due: number; concept: string } => !!d.concept && ['learned', 'mastered'].includes(states.get(d.concept)?.status ?? ''))
     .sort((a, b) => a.due - b.due);
   const frontier = inp.concepts.filter((c) => states.get(c.id)?.status === 'frontier' && inp.probesOf(c.id).length > 0)
