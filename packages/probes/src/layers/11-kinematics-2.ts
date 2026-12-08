@@ -1125,7 +1125,7 @@ P.push(defineProbe<{ T: V2; phi0: number }, number[]>({
       armEl([SMB, e, w, Tw], 'given', 11), ring(Tw, 0.3), txt([-6, 6.2], 'tip ring fixed', 16), arrow(Tw, ad(Tw, pol(0.9, phi0)), 'accent', 'φ'),
       seg([0, 0], [12, 0], 'fixed', 2), seg([0, 0], [0, 6], 'fixed', 2),
       ...[0, 6, 12].map((x, i) => txt([x, -0.45], ['−180°', '0°', '180°'][i]!, 13, 'fixed')), ...[3, 6].map((y, i) => txt([-0.7, y], ['90°', '180°'][i]!, 13, 'fixed')),
-      txt([6, -1.1], 'tool heading φ', 15), txt([1.6, 6.6], 'elbow bend θ₂', 15));
+      txt([6, -1.1], 'tool heading φ', 15), txt([-1.4, 6.9], 'elbow bend θ₂', 15));
   },
   widget: () => ({ k: 'sketch', from: 0, to: 12, samples: 25, yMin: 0, yMax: 6 }),
   truth: ({ T }) => Array.from({ length: 25 }, (_, i) => cl(smTheta2(T, (-180 + i * 15) * DEG) / (30 * DEG))),
@@ -1135,7 +1135,7 @@ P.push(defineProbe<{ T: V2; phi0: number }, number[]>({
     return [
       [ring(ad(SMB, T), 0.5)],
       [circ(ad(SMB, T), SM.l3, 'hint', true), note(ad(ad(SMB, T), [0, -1.4]), 'wrist circles tip', 14)],
-      [seg([xp, 0], [xp, 6], 'hint', 2, true), note([xp, 6.6], 'most bend', 14)],
+      [seg([xp, 0], [xp, 6], 'hint', 2, true), note([xp, 6.5], 'most bend', 14)],
       [-180, 0, 180].map((d) => mark([(d + 180) / 30, smTheta2(T, d * DEG) / (30 * DEG)])),
     ];
   },
@@ -1671,7 +1671,7 @@ P.push(defineProbe<{ a: number; b: number; c: number }, number[]>({
       txt([-7.4, 5.6], 'crank turns round', 15, 'accent'),
       seg([0, 0], [12, 0], 'fixed', 2), seg([0, 0], [0, 6], 'fixed', 2),
       ...[0, 6, 12].map((x, i) => txt([x, -0.45], ['0°', '180°', '360°'][i]!, 13, 'fixed')), ...[3, 6].map((y, i) => txt([-0.7, y], ['90°', '180°'][i]!, 13, 'fixed')),
-      txt([6, -1.1], 'crank angle θ', 15), txt([1.6, 6.6], 'rocker angle ψ', 15));
+      txt([6, -1.1], 'crank angle θ', 15), txt([-1.4, 6.9], 'rocker angle ψ', 15));
   },
   widget: () => ({ k: 'sketch', from: 0, to: 12, samples: 25, yMin: 0, yMax: 6 }),
   truth: ({ a, b, c }) => Array.from({ length: 25 }, (_, i) => cl(fsPsi(a, b, c, i * 15 * DEG).psi / (30 * DEG))),
@@ -1708,7 +1708,7 @@ P.push(defineProbe<{ lam: number; beta: number }, number[]>({
       seg(o, ad(o, [5.2, 0]), 'fixed', 1.5, true), arcEl(o, 0.55, 0, 60 * DEG, 'accent', 'θ'), txt([-7.0, 5.9], 'height above ground', 15, 'fixed'),
       seg([0, 0], [12, 0], 'fixed', 2), seg([0, 0], [0, 6], 'fixed', 2),
       ...[0, 6, 12].map((x, i) => txt([x, -0.45], ['0°', '180°', '360°'][i]!, 13, 'fixed')), ...[2, 4].map((h) => txt([-0.6, h * CCS], `${h}`, 13, 'fixed')),
-      txt([6, -1.1], 'crank angle θ', 15), txt([1.6, 6.6], 'height of M', 15));
+      txt([6, -1.1], 'crank angle θ', 15), txt([-1.4, 6.9], 'height of M', 15));
   },
   widget: () => ({ k: 'sketch', from: 0, to: 12, samples: 25, yMin: 0, yMax: 6 }),
   truth: ({ lam, beta }) => Array.from({ length: 25 }, (_, i) => cl(Math.max(0, Math.min(6, ccPose(i * 15 * DEG, lam, beta).M[1] * CCS)))),
@@ -1718,7 +1718,7 @@ P.push(defineProbe<{ lam: number; beta: number }, number[]>({
     return [
       [ring(ccPose(60 * DEG, lam, beta, o).M, 0.45)],
       [note([-7.0, 5.2], 'peak then dip', 15)],
-      [seg([k * 0.5, 0], [k * 0.5, 6], 'hint', 1.5, true), note([k * 0.5, 6.6], 'highest here', 14)],
+      [seg([k * 0.5, 0], [k * 0.5, 6], 'hint', 1.5, true), note([k * 0.5, 6.5], 'highest here', 14)],
       [mark([0, ys[0]!]), mark([6, ys[12]!])],
     ];
   },
@@ -1828,8 +1828,8 @@ const devEls = (d: Dev): El3[] => {
 P.push(defineProbe<{ d: Dev }, number>({
   id: 'kinematics.passive-spherical-joint/turn-ways', concept: 'kinematics.passive-spherical-joint', pattern: 'count', prompt: 'How many ways can it turn right now?', difficulty: 2,
   generate: (r) => ({ d: r.pick(['ball', 'wristOk', 'wristLocked', 'wristLocked', 'ujoint', 'ball'] as Dev[]) }),
-  scene: ({ d }) => scene3([{ k: 'floor', size: 3, step: 0.5 }, { k: 'segment3', a: [0, 0, 0], b: ad3(DEV_C, [0, 0, d === 'ball' ? -0.28 : -0.85]), role: 'fixed', width: 7 },
-    ...devEls(d), t3([0, 0, 2.6], DEV_L[d])], cam(4.4, [0, 0, 1.1], -0.7, 0.35)),
+  scene: ({ d }) => scene3([{ k: 'floor', size: 3, step: 0.5 }, { k: 'segment3', a: [0, 0, 0], b: ad3(DEV_C, [0, 0, d === 'ball' ? -0.28 : d === 'wristOk' || d === 'wristLocked' ? -0.85 : 0]), role: 'fixed', width: 7 },
+    ...devEls(d), t3([-1.3, 0, 2.0], DEV_L[d])], cam(4.4, [0, 0, 1.1], -0.7, 0.35)),
   widget: () => ({ k: 'count', max: 4, start: 0 }),
   truth: ({ d }) => DEV_N[d],
   reveal: ({ d }) => [t3([0, 0, -0.3], `${DEV_N[d]} directions`, 'truth')],
@@ -1919,11 +1919,11 @@ P.push(defineProbe<{ opts: LegPart[] }, number>({
   scene: () => scene3([{ k: 'floor', size: 4, step: 0.5 }, ...stewartEls(stTop(rotZ(0), [0, 0, ST_H]))], STV),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map(legCard) }),
   truth: ({ opts }) => opts.indexOf('slide'),
-  reveal: () => [t3([0, 0, 2.7], 'slides are driven', 'truth')],
+  reveal: () => [t3([-2.4, 0, 1.4], 'slides are driven', 'truth')],
   hints: () => [
-    [note3([0, 0, 2.7], 'six lengths set')],
-    [note3([0, 0, 2.4], 'what sets length?')],
-    [note3([0, 0, 2.1], 'balls turn freely')],
+    [note3([-2.4, 0, 2.3], 'six lengths set')],
+    [note3([-2.4, 0, 2.0], 'what sets length?')],
+    [note3([-2.4, 0, 1.7], 'balls turn freely')],
     [ring3(ad3(ST_B[0]!, sc3(df3(stTop(rotZ(0), [0, 0, ST_H])[0]!, ST_B[0]!), 0.5)), 0.2)],
   ],
   misconceptions: [{ test: (c, { opts }) => opts[c] !== 'slide', hint: () => [note3([0, 0, -0.3], 'a ball is passive')] }],
@@ -1942,9 +1942,9 @@ P.push(defineProbe<{ m: number }, number>({
   truth: ({ m }) => stLonger(ST_MOVES[m]!).filter(Boolean).length,
   reveal: ({ m }) => { const t1 = stMoved(ST_MOVES[m]!), lg = stLonger(ST_MOVES[m]!); return ST_B.flatMap((b, i): El3[] => (lg[i] ? [{ k: 'segment3', a: b, b: t1[i]!, role: 'truth', width: 5 }] : [])); },
   hints: ({ m }) => { const t0 = stTop(rotZ(0), [0, 0, ST_H]), t1 = stMoved(ST_MOVES[m]!); return [
-    [note3([0, 0, 2.9], 'compare each leg')],
+    [note3([-2.4, 0, 2.3], 'compare each leg')],
     t0.map((p, i): El3 => nudge3(p, t1[i]!)),
-    [note3([0, 0, 2.6], 'pivot moves away?')],
+    [note3([-2.4, 0, 2.0], 'pivot moves away?')],
     [{ k: 'segment3', a: ST_B[0]!, b: t1[0]!, role: 'hint', width: 3 }],
   ]; },
   misconceptions: [{ test: (v) => v === 6, hint: () => [note3([0, 0, -0.3], 'not every leg')] }],
@@ -1985,7 +1985,7 @@ P.push(defineProbe<{ i: number; a: number; dz: number }, V3>({
     return scene3([{ k: 'floor', size: 4, step: 0.5 }, ...stewartEls(t0, 'given', i), pt3(t0[i]!, 'accent', 0.1), t3(ad3(t0[i]!, [0, 0, 0.3]), 'this pivot', 'accent'),
       { k: 'axis3', point: [0, 0, ST_H], dir: [0, 0, 1], length: 2, role: 'accent' }, { k: 'path3', pts: arc, role: 'accent' },
       { k: 'arrow3', from: arc[11]!, to: turn3(c, [0, 0, 1], a * DEG, [1.45, 0, ST_H + 0.15]), role: 'accent' },
-      t3([0, 0, ST_H + 1.2], `turn ${n(a)}°, up ${dz}`, 'accent')], STV);
+      t3([0, 0, ST_H + 0.85], `turn ${n(a)}°, up ${dz}`, 'accent')], STV);
   },
   widget: ({ i }) => ({ k: 'point3', start: stTop(rotZ(0), [0, 0, ST_H])[i]!, snap: 0.05 }),
   truth: ({ i, a, dz }) => cl3(stTop(rotZ(a * DEG), [0, 0, ST_H + dz])[i]!),
@@ -2054,9 +2054,9 @@ const JT_L: Record<JT, string> = { hinge: 'hinge', ujoint: 'universal joint', ba
 P.push(defineProbe<{ j: JT }, number>({
   id: 'kinematics.universal-joint/count-freedoms', concept: 'kinematics.universal-joint', pattern: 'count', prompt: 'How many freedoms does this joint allow?', difficulty: 1,
   generate: (r) => ({ j: r.pick(['hinge', 'ujoint', 'ujoint', 'ball', 'cyl'] as JT[]) }),
-  scene: ({ j }) => scene3([{ k: 'floor', size: 3, step: 0.5 }, { k: 'segment3', a: [0, 0, 0], b: ad3(DEV_C, [0, 0, j === 'cyl' ? -0.6 : -0.4]), role: 'fixed', width: 8 },
+  scene: ({ j }) => scene3([{ k: 'floor', size: 3, step: 0.5 }, { k: 'segment3', a: [0, 0, 0], b: ad3(DEV_C, [0, 0, j === 'cyl' ? -0.6 : j === 'ball' ? -0.28 : 0]), role: 'fixed', width: 8 },
     ...(j === 'cyl' ? [{ k: 'segment3', a: ad3(DEV_C, [0, 0, -0.6]), b: ad3(DEV_C, [0, 0, 1.2]), role: 'given', width: 4 } as El3, { k: 'segment3', a: ad3(DEV_C, [0, 0, 0.0]), b: ad3(DEV_C, [0, 0, 0.5]), role: 'accent', width: 14 } as El3,
-      { k: 'axis3', point: DEV_C, dir: [0, 0, 1], length: 3, role: 'accent' } as El3] : devEls(j as Dev)), t3([0, 0, 2.7], JT_L[j])], cam(4.4, [0, 0, 1.1], -0.7, 0.35)),
+      { k: 'axis3', point: DEV_C, dir: [0, 0, 1], length: 3, role: 'accent' } as El3] : devEls(j as Dev)), t3([-1.3, 0, 2.0], JT_L[j])], cam(4.4, [0, 0, 1.1], -0.7, 0.35)),
   widget: () => ({ k: 'count', max: 6, start: 0 }),
   truth: ({ j }) => JT_N[j],
   reveal: ({ j }) => [t3([0, 0, -0.3], `${JT_N[j]} freedoms`, 'truth')],
@@ -2081,7 +2081,7 @@ const umCard = (m: UM): Scene2 => {
 P.push(defineProbe<{ opts: UM[] }, number>({
   id: 'kinematics.universal-joint/no-spin', concept: 'kinematics.universal-joint', pattern: 'pick-picture', prompt: 'Which motion can a universal joint not make?', difficulty: 2,
   generate: (r) => ({ opts: r.shuffle(['tiltX', 'tiltY', 'spin', 'tiltD'] as UM[]) }),
-  scene: () => scene3([{ k: 'floor', size: 3, step: 0.5 }, ...devEls('ujoint'), { k: 'segment3', a: [0, 0, 0], b: ad3(DEV_C, [0, 0, -0.4]), role: 'fixed', width: 8 }, t3([0, 0, 2.5], 'universal joint')], cam(4.2, [0, 0, 1.1], -0.7, 0.35)),
+  scene: () => scene3([{ k: 'floor', size: 3, step: 0.5 }, ...devEls('ujoint'), { k: 'segment3', a: [0, 0, 0], b: DEV_C, role: 'fixed', width: 8 }, t3([-1.3, 0, 2.0], 'universal joint')], cam(4.2, [0, 0, 1.1], -0.7, 0.35)),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map(umCard) }),
   truth: ({ opts }) => opts.indexOf('spin'),
   reveal: () => [{ k: 'path3', pts: circle3(ad3(DEV_C, [0, 0, 0.7]), [0, 0, 1], ad3(DEV_C, [0.35, 0, 0.7])), role: 'truth' }, t3(ad3(DEV_C, [0, 0, 1.05]), 'no spin', 'truth')],
@@ -2109,15 +2109,15 @@ const SMV = cam(6.4, [0, 0, 0.9], -0.6, 0.4);
 P.push(defineProbe<{ nL: number }, number>({
   id: 'kinematics.stewart-mobility-count/count-sps', concept: 'kinematics.stewart-mobility-count', pattern: 'count', prompt: 'Ball–slide–ball legs: what does Gruebler give?', difficulty: 3,
   generate: (r) => ({ nL: r.pick([3, 4, 6]) }),
-  scene: ({ nL }) => scene3([...nLegEls(nL, 0), t3([-2.4, 0, 2.9], 'F = 6(N − 1 − g) + Σf'), t3([-2.4, 0, 2.55], `${nL} legs: S P S`)], SMV),
+  scene: ({ nL }) => scene3([...nLegEls(nL, 0), t3([-2.4, 0, 2.35], 'F = 6(N − 1 − g) + Σf'), t3([-2.4, 0, 2.05], `${nL} legs: S P S`)], SMV),
   widget: () => ({ k: 'count', max: 12, start: 0 }),
   truth: ({ nL }) => 6 + nL,
   reveal: ({ nL }) => [t3([0, 0, -0.4], `6(${2 * nL + 1} − ${3 * nL}) + ${7 * nL} = ${6 + nL}`, 'truth')],
   hints: ({ nL }) => [
-    [note3([2.4, 0, 2.9], 'leg = two parts')],
-    [note3([2.4, 0, 2.6], `N = ${2 * nL + 2}`)],
-    [note3([2.4, 0, 2.3], `g = ${3 * nL}`)],
-    [note3([2.4, 0, 2.0], `Σf = ${7 * nL}`)],
+    [note3([2.4, 0, 2.4], 'leg = two parts')],
+    [note3([2.4, 0, 2.1], `N = ${2 * nL + 2}`)],
+    [note3([2.4, 0, 1.8], `g = ${3 * nL}`)],
+    [note3([2.4, 0, 1.5], `Σf = ${7 * nL}`)],
   ],
   misconceptions: [{ test: (v) => v === 6, hint: () => [note3([0, 0, -0.4], 'count, not reality')] }],
 }));
@@ -2125,15 +2125,15 @@ P.push(defineProbe<{ nL: number }, number>({
 P.push(defineProbe<{ nL: number; uK: number }, number>({
   id: 'kinematics.stewart-mobility-count/count-swap', concept: 'kinematics.stewart-mobility-count', pattern: 'count', prompt: 'Some base balls became universal joints. New count?', difficulty: 3,
   generate: (r) => { const nL = r.pick([3, 4, 6]); return { nL, uK: r.int(1, nL) }; },
-  scene: ({ nL, uK }) => scene3([...nLegEls(nL, uK), t3([-2.4, 0, 2.9], 'F = 6(N − 1 − g) + Σf'), t3([-2.4, 0, 2.55], `crosses: U joints (${uK})`), t3([-2.4, 0, 2.2], `${nL} legs`)], SMV),
+  scene: ({ nL, uK }) => scene3([...nLegEls(nL, uK), t3([-2.4, 0, 2.35], 'F = 6(N − 1 − g) + Σf'), t3([-2.4, 0, 2.05], `crosses: U joints (${uK})`), t3([-2.4, 0, 1.75], `${nL} legs`)], SMV),
   widget: () => ({ k: 'count', max: 12, start: 0 }),
   truth: ({ nL, uK }) => 6 + nL - uK,
   reveal: ({ nL, uK }) => [t3([0, 0, -0.4], `${6 + nL} − ${uK} = ${6 + nL - uK}`, 'truth')],
   hints: ({ nL }) => [
-    [note3([2.4, 0, 2.9], 'start from SPS')],
-    [note3([2.4, 0, 2.6], `SPS gives ${6 + nL}`)],
-    [note3([2.4, 0, 2.3], 'U: 2, S: 3')],
-    [note3([2.4, 0, 2.0], 'each swap: −1')],
+    [note3([2.4, 0, 2.4], 'start from SPS')],
+    [note3([2.4, 0, 2.1], `SPS gives ${6 + nL}`)],
+    [note3([2.4, 0, 1.8], 'U: 2, S: 3')],
+    [note3([2.4, 0, 1.5], 'each swap: −1')],
   ],
   misconceptions: [{ test: (v, { nL }) => v === 6 + nL, hint: () => [note3([0, 0, -0.4], 'swaps remove freedoms')] }],
 }));
@@ -2150,17 +2150,454 @@ const xmCard = (m: XM): Scene2 => {
 P.push(defineProbe<{ opts: XM[] }, number>({
   id: 'kinematics.stewart-mobility-count/extra-motion', concept: 'kinematics.stewart-mobility-count', pattern: 'pick-picture', prompt: 'Count says 12, platform has 6. Extra motion?', difficulty: 3,
   generate: (r) => ({ opts: r.shuffle(['spin', 'bend', 'turnPlat', 'slide'] as XM[]) }),
-  scene: () => scene3([...nLegEls(6, 0), t3([-2.4, 0, 2.9], 'count: 12'), t3([-2.4, 0, 2.55], 'platform: 6')], SMV),
+  scene: () => scene3([...nLegEls(6, 0), t3([-2.4, 0, 2.35], 'count: 12'), t3([-2.4, 0, 2.05], 'platform: 6')], SMV),
   widget: ({ opts }) => ({ k: 'choice', options: opts.map(xmCard) }),
   truth: ({ opts }) => opts.indexOf('spin'),
   reveal: () => [{ k: 'path3', pts: circle3(ad3(ST_B[0]!, sc3(df3(stTop(rotZ(0), [0, 0, ST_H])[0]!, ST_B[0]!), 0.5)), v3(normalize(df3(stTop(rotZ(0), [0, 0, ST_H])[0]!, ST_B[0]!))), ad3(ad3(ST_B[0]!, sc3(df3(stTop(rotZ(0), [0, 0, ST_H])[0]!, ST_B[0]!), 0.5)), [0, 0.25, 0])), role: 'truth' }],
   hints: () => [
-    [note3([2.4, 0, 2.9], 'one per leg')],
-    [note3([2.4, 0, 2.6], 'balls both ends')],
-    [note3([2.4, 0, 2.3], 'spin about itself')],
+    [note3([2.4, 0, 2.4], 'one per leg')],
+    [note3([2.4, 0, 2.1], 'balls both ends')],
+    [note3([2.4, 0, 1.8], 'spin about itself')],
     [ring3(ST_B[0]!, 0.2), ring3(stTop(rotZ(0), [0, 0, ST_H])[0]!, 0.2)],
   ],
   misconceptions: [{ test: (c, { opts }) => opts[c] === 'turnPlat' || opts[c] === 'slide', hint: () => [note3([0, 0, -0.4], 'that one\'s real')] }],
+}));
+
+// ═════════════ kinematics.planar-truss ═════════════
+const PT = { B: [[-4, 0], [4, 0], [-5, 4]] as V2[], C0: [0, 3] as V2, o: [[-1, -1], [1, -1], [0, 1]] as V2[] };
+const PTV: View = [-7, -1.2, 7, 6.2];
+const ptVert = (dx: number, dy: number, ph: number, k: number): V2 => ad(ad(PT.C0, [dx, dy]), rot(ph * DEG, PT.o[k]!));
+const ptWall = (): El2[] => [seg([-5.4, 3.0], [-5.4, 5.0], 'fixed', 3), seg([-5.4, 4], PT.B[2]!, 'fixed', 2)];
+P.push(defineProbe<{ dx: number; dy: number; ph: number; k: number }, number>({
+  id: 'kinematics.planar-truss/set-leg', concept: 'kinematics.planar-truss', pattern: 'set-value', prompt: 'The platform makes this move. Set the leg.', difficulty: 3,
+  generate: (r) => until(r, (r) => ({ dx: r.int(-1, 1), dy: r.int(-1, 1), ph: r.pick([0, 90, -90, 180]), k: r.int(0, 2) }), ({ dx, dy, ph, k }) => (dx !== 0 || dy !== 0 || ph !== 0) && d2(PT.B[k]!, ptVert(dx, dy, ph, k)) > 1.2),
+  scene: ({ dx, dy, ph, k }) => {
+    const V = PT.o.map((o) => ad(PT.C0, o));
+    return scene2(PTV, grid(1, 1), seg([-6.4, -0.36], [6.4, -0.36], 'fixed', 3), ...ptWall(), poly(V, 'accent', true, true, 2.5), dot(PT.C0, 'accent', 5),
+      ...PT.B.flatMap((b, i) => (i === k ? [dot(b, 'given', 8), ring(b, 0.35)] : [...legEl(b, V[i]!, 'given', 8, 3.5), dot(b, 'given', 7)])),
+      dot(V[k]!, 'accent', 9), txt(ad(V[k]!, [0.45, 0.4]), 'this corner', 14, 'accent'),
+      txt([4.4, 5.6], `move (${n(dx)}, ${n(dy)})`, 18), txt([4.4, 4.9], `turn ${n(ph)}° about ●`, 16));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 9, step: 0.05, start: 0.5 }),
+  truth: ({ dx, dy, ph, k }) => cl(d2(PT.B[k]!, ptVert(dx, dy, ph, k))),
+  tolerance: 0.12,
+  reveal: ({ dx, dy, ph, k }) => { const V = [0, 1, 2].map((i) => ptVert(dx, dy, ph, i)); return [poly(V, 'truth', true, false, 3), ...legEl(PT.B[k]!, V[k]!, 'truth'), truthText(ad(lerp2(PT.B[k]!, V[k]!, 0.5), [0.8, 0.3]), n(d2(PT.B[k]!, V[k]!), 2), 18)]; },
+  hints: ({ dx, dy, ph, k }) => { const v1 = ptVert(dx, dy, ph, k), b = PT.B[k]!; return [
+    [ring(ad(PT.C0, PT.o[k]!), 0.45)],
+    [nudge(ad(PT.C0, PT.o[k]!), ad(ad(PT.C0, PT.o[k]!), [dx * 0.8, dy * 0.8]), 'turn, then move')],
+    [mark(v1, 'moved corner')],
+    [seg(b, [v1[0], b[1]], 'hint', 2), seg([v1[0], b[1]], v1, 'hint', 2)],
+  ]; },
+  misconceptions: [{ test: (v, { k }) => Math.abs(v - d2(PT.B[k]!, ad(PT.C0, PT.o[k]!))) < 0.1, hint: () => [note([4.4, 3.9], 'use moved corner', 14)] }],
+}));
+
+const PG = { B1: [-3, 0] as V2, B2: [3, 0] as V2 };
+const PGV: View = [-6.6, -1.2, 6.6, 5.8];
+P.push(defineProbe<{ P0: V2; dl: number }, V2>({
+  id: 'kinematics.planar-truss/leg-grows', concept: 'kinematics.planar-truss', pattern: 'place-point', prompt: 'Leg 1 lengthens. Where does the tip go?', difficulty: 2,
+  generate: (r) => until(r, (r) => ({ P0: [r.int(-2, 2), r.int(2, 4)] as V2, dl: r.pick([0.5, 1, 1.5]) }), ({ P0, dl }) => {
+    const s = circX(PG.B1, d2(PG.B1, P0) + dl, PG.B2, d2(PG.B2, P0)); return s.length === 2 && inView(s[0]!, PGV, 0.4) && d2(s[0]!, P0) > 0.4;
+  }),
+  scene: ({ P0, dl }) => scene2(PGV, grid(1, 1), seg([-5.4, -0.36], [5.4, -0.36], 'fixed', 3), ...legEl(PG.B1, P0, 'accent'), ...legEl(PG.B2, P0), dot(PG.B1, 'given', 7), dot(PG.B2, 'given', 7), dot(P0, 'given', 8),
+    txt(ad(lerp2(PG.B1, P0, 0.5), [-0.8, 0.2]), 'leg 1', 15, 'accent'), txt(ad(lerp2(PG.B2, P0, 0.5), [0.8, 0.2]), 'leg 2', 15), txt([-4.8, 5.1], `leg 1: +${dl}`, 18, 'accent'), txt([-4.8, 4.4], 'leg 2 unchanged', 14, 'fixed')),
+  widget: () => ({ k: 'point', start: [5.2, 5.0], snap: 0.05 }),
+  truth: ({ P0, dl }) => c2(circX(PG.B1, d2(PG.B1, P0) + dl, PG.B2, d2(PG.B2, P0))[0]!),
+  tolerance: 0.25,
+  reveal: ({ P0, dl }) => { const q = circX(PG.B1, d2(PG.B1, P0) + dl, PG.B2, d2(PG.B2, P0))[0]!; return [...legEl(PG.B1, q, 'truth'), ...legEl(PG.B2, q, 'truth'), truthPoint(q)]; },
+  hints: ({ P0, dl }) => [
+    [ring(P0, 0.4)],
+    [nudge(P0, ad(P0, sc(df(P0, PG.B1), 0.6 / d2(P0, PG.B1))), 'pushes out')],
+    [circ(PG.B2, d2(PG.B2, P0), 'hint', true)],
+    [circ(PG.B1, d2(PG.B1, P0) + dl, 'hint', true)],
+  ],
+  misconceptions: [{ test: (p, { P0, dl }) => d2(p, ad(P0, sc(df(P0, PG.B1), dl / d2(P0, PG.B1)))) < 0.2, hint: () => [note([4.4, -0.8], 'leg 2 swings too', 14)] }],
+}));
+
+type TV = 'rpr3' | 'rr2' | 'mixed' | 'bars3';
+const TV_F: Record<TV, number> = { rpr3: 3, rr2: 1, mixed: 2, bars3: 0 };
+const TV_NG: Record<TV, [number, number]> = { rpr3: [8, 9], rr2: [4, 4], mixed: [5, 5], bars3: [5, 6] };
+const tvEls = (v: TV, o: V2, s: number): El2[] => {
+  if (v === 'rpr3' || v === 'rr2') return mechEls(v, o, s);
+  const p = MP.rpr3.map((q) => ad(o, sc(q, s)));
+  if (v === 'bars3') return [...[0, 1, 2].flatMap((i) => groundPivot(p[i]!, s)), poly([p[3]!, p[4]!, p[5]!], 'given', true, true, 2.5), ...[0, 1, 2].map((i) => barEl(p[i]!, p[i + 3]!)), ...p.map((q) => hingeEl(q))];
+  const r = MP.rpr2.map((q) => ad(o, sc(q, s)));
+  return [...groundPivot(r[0]!, s), ...groundPivot(r[1]!, s), barEl(r[2]!, r[3]!, 'given', 9), ...legEl(r[0]!, r[2]!, 'given', 9, 4), barEl(r[1]!, r[3]!), ...r.map((q) => hingeEl(q))];
+};
+P.push(defineProbe<{ v: TV }, number>({
+  id: 'kinematics.planar-truss/mobility', concept: 'kinematics.planar-truss', pattern: 'count', prompt: 'How many freedoms does this platform have?', difficulty: 2,
+  generate: (r) => ({ v: r.pick(['rpr3', 'rpr3', 'rr2', 'mixed', 'bars3'] as TV[]) }),
+  scene: ({ v }) => scene2([-1.4, -1.3, 12.6, 6.0], ...tvEls(v, [0.4, 0.5], 1.5), txt([9.3, 4.6], GRF, 22), txt([9.3, 3.8], 'thick-thin: sliding leg', 14, 'fixed')),
+  widget: () => ({ k: 'count', max: 6, start: 5 }),
+  truth: ({ v }) => TV_F[v],
+  reveal: ({ v }) => { const [N, g] = TV_NG[v]; return [truthText([9.3, 1.0], `3(${N} − 1 − ${g}) + ${g} = ${TV_F[v]}`, 20)]; },
+  hints: ({ v }) => { const [N, g] = TV_NG[v]; return [
+    [note([9.3, 3.1], 'sliding leg: 2 links', 15)],
+    [note([9.3, 2.5], 'f = 1 everywhere', 15)],
+    [note([9.3, 1.9], `N = ${N}, g = ${g}`, 17)],
+    [note([9.3, 1.3], `3(${N} − 1 − ${g}) = ${n(3 * (N - 1 - g))}`, 17)],
+  ]; },
+  misconceptions: [{ test: (x, { v }) => v !== 'rpr3' && x === 3, hint: () => [note([9.3, 0.2], 'legs differ here', 14)] }],
+}));
+
+// ═════════════ kinematics.slider-crank ═════════════
+const scX = (r: number, l: number, th: number) => r * Math.cos(th) + Math.sqrt(l * l - (r * Math.sin(th)) ** 2);
+P.push(defineProbe<{ r: number; l: number; th: number }, number>({
+  id: 'kinematics.slider-crank/slider-x', concept: 'kinematics.slider-crank', pattern: 'set-value', prompt: 'Crank at this angle: place the slider.', difficulty: 2,
+  generate: (r) => ({ r: r.pick([1, 1.5, 2]), l: r.pick([3, 3.5, 4]), th: cl(r.pick([30, 60, 90, 120, 150, 210, 240, 300]) * DEG) }),
+  scene: ({ r, l, th }) => {
+    const C = pol(r, th);
+    return scene2([-3.2, -2.6, 7.4, 2.9], { k: 'numberline', from: -2, to: 7, step: 1, role: 'fixed' }, ...groundPivot([0, 0], 0.8),
+      barEl([0, 0], C, 'accent', 6), hingeEl(C), arcEl([0, 0], 0.5, 0, th, 'accent', 'θ'), ...lenBar([-2.8, 2.2], l, `rod ${l}`, 'given', 14), txt([-1.4, -1.6], `crank ${r}`, 14, 'accent'));
+  },
+  widget: () => ({ k: 'value', min: -2, max: 7, step: 0.05, start: -1.5, display: 'numberline' }),
+  truth: ({ r, l, th }) => cl(scX(r, l, th)),
+  tolerance: 0.15,
+  reveal: ({ r, l, th }) => { const x = scX(r, l, th), C = pol(r, th); return [seg(C, [x, 0], 'truth', 5), sliderBlock([x, 0], 'truth', 0.4, 0.25), truthText([x, 0.8], n(x, 2), 16)]; },
+  hints: ({ r, l, th }) => { const C = pol(r, th); return [
+    [ring(C, 0.35)],
+    [note([4.6, 2.3], 'rod reaches slider', 14)],
+    [circ(C, l, 'hint', true)],
+    [seg(C, [C[0], 0], 'hint', 2, true), note([4.6, 1.7], 'rod is hypotenuse', 14)],
+  ]; },
+  misconceptions: [{ test: (v, { r, l, th }) => Math.abs(v - (r * Math.cos(th) + l)) < 0.12, hint: () => [note([4.6, -1.9], 'rod is tilted', 14)] }],
+}));
+
+P.push(defineProbe<{ r: number; l: number }, number[]>({
+  id: 'kinematics.slider-crank/sketch-x', concept: 'kinematics.slider-crank', pattern: 'sketch-curve', prompt: 'Crank turns once: sketch the slider position.', difficulty: 3,
+  generate: (r) => ({ r: r.pick([1.5, 2]), l: r.pick([3, 3.5]) }),
+  scene: ({ r, l }) => {
+    const o: V2 = [-9.4, 1.6], C = ad(o, pol(r * 0.8, 60 * DEG)), xs = scX(r * 0.8, l * 0.8, 60 * DEG);
+    return scene2([-10.4, -1.6, 12.8, 7.4], ...groundPivot(o, 0.8), seg(ad(o, [1, -0.3]), ad(o, [6.2, -0.3]), 'fixed', 3), barEl(o, C, 'accent', 6), barEl(C, ad(o, [xs, 0]), 'given', 5),
+      sliderBlock(ad(o, [xs, 0]), 'given', 0.38, 0.24), hingeEl(C), arcEl(o, 0.5, 0, 60 * DEG, 'accent', 'θ'), arrow(ad(o, [0, -0.9]), ad(o, [xs, -0.9]), 'given', 'x'), txt([-7.0, 5.6], `crank ${r}, rod ${l}`, 15, 'fixed'),
+      seg([0, 0], [12, 0], 'fixed', 2), seg([0, 0], [0, 6], 'fixed', 2),
+      ...[0, 6, 12].map((x, i) => txt([x, -0.45], ['0°', '180°', '360°'][i]!, 13, 'fixed')), ...[2, 4, 6].map((y) => txt([-0.5, y], `${y}`, 13, 'fixed')),
+      txt([6, -1.1], 'crank angle θ', 15), txt([-1.4, 6.9], 'slider x', 15));
+  },
+  widget: () => ({ k: 'sketch', from: 0, to: 12, samples: 25, yMin: 0, yMax: 6 }),
+  truth: ({ r, l }) => Array.from({ length: 25 }, (_, i) => cl(scX(r, l, i * 15 * DEG))),
+  reveal: ({ r, l }) => [{ k: 'param', f: (s) => [s, scX(r, l, s * 30 * DEG)], from: 0, to: 12, role: 'truth', width: 3 }],
+  hints: ({ r, l }) => [
+    [ring([-9.4, 1.6], 0.5)],
+    [note([-7.0, 4.9], 'far, near, far', 15)],
+    [seg([0, l + r], [12, l + r], 'hint', 1.5, true), seg([0, l - r], [12, l - r], 'hint', 1.5, true), note([10.6, l + r + 0.4], 'rod ± crank', 14)],
+    [mark([0, l + r]), mark([6, l - r])],
+  ],
+}));
+
+P.push(defineProbe<{ r: number; l: number; x: number }, V2>({
+  id: 'kinematics.slider-crank/crank-pin', concept: 'kinematics.slider-crank', pattern: 'place-point', prompt: 'The slider sits here. Place the crank pin.', difficulty: 3,
+  generate: (r) => until(r, (r) => ({ r: r.pick([1.5, 2]), l: r.pick([3, 3.5]), x: r.pick([2, 2.5, 3, 3.5, 4]) }), ({ r, l, x }) => { const s = circX([0, 0], r, [x, 0], l); return s.length === 2 && Math.abs(s[0]![1]) > 0.5; }),
+  scene: ({ r, l, x }) => scene2([-4.2, -2.9, 6.8, 2.9], grid(1, 1), ...groundPivot([0, 0], 0.8), seg([0.8, -0.3], [6, -0.3], 'fixed', 3), sliderBlock([x, 0], 'given', 0.4, 0.25), hingeEl([x, 0]),
+    ...lenBar([-3.8, 2.2], l, 'rod', 'given', 14), ...lenBar([-3.8, 1.2], r, 'crank', 'accent', 14)),
+  widget: () => ({ k: 'point', start: [-3.4, -2.2], snap: 0.05 }),
+  truth: ({ r, l, x }) => c2(circX([0, 0], r, [x, 0], l)[0]!),
+  judge: (p, { r, l, x }) => nearestOk(p, circX([0, 0], r, [x, 0], l), 0.2),
+  reveal: ({ r, l, x }) => circX([0, 0], r, [x, 0], l).flatMap((c) => [seg([0, 0], c, 'truth', 5), seg(c, [x, 0], 'truth', 4)]),
+  hints: ({ r, l, x }) => [
+    [ring([x, 0], 0.45), ring([0, 0], 0.45)],
+    [note([4.6, 2.4], 'pin: two distances', 14)],
+    [circ([0, 0], r, 'hint', true)],
+    [circ([x, 0], l, 'hint', true)],
+  ],
+  misconceptions: [{ test: (p, { r }) => Math.abs(len(p) - r) > 0.3, hint: () => [note([4.6, -2.4], 'crank length fixed', 14)] }],
+}));
+
+// ═════════════ kinematics.subproblem-2-skew ═════════════
+// axis 1: the z axis. axis 2: the line along x through (0, y0, z0). q circles axis 1, p circles axis 2.
+const SK2V = cam(5.6, [0.3, 0.3, 1.0], -0.75, 0.42);
+const sk2Common = (cx: number, h: number, rho1: number, y0: number, z0: number, rho2: number): V3[] => {
+  const s1 = rho1 * rho1 - cx * cx, s2 = rho2 * rho2 - (h - z0) ** 2;
+  if (s1 < -1e-9 || s2 < -1e-9) return [];
+  const ys1 = [Math.sqrt(Math.max(0, s1)), -Math.sqrt(Math.max(0, s1))], ys2 = [y0 + Math.sqrt(Math.max(0, s2)), y0 - Math.sqrt(Math.max(0, s2))];
+  const out: V3[] = [];
+  for (const a of ys1) if (ys2.some((b) => Math.abs(a - b) < 1e-6) && !out.some((o) => Math.abs(o[1] - a) < 1e-6)) out.push([cx, a, h]);
+  return out;
+};
+type Sk2 = { c: V3; y0: number; z0: number; a: number; b: number };
+const sk2Geo = ({ c, y0, z0, a, b }: Sk2) => {
+  const p = turn3([0, y0, z0], [1, 0, 0], a * DEG, c), q = turn3([0, 0, 0], [0, 0, 1], b * DEG, c);
+  return { p, q, rho1: Math.hypot(c[0], c[1]), rho2: Math.hypot(c[1] - y0, c[2] - z0) };
+};
+const sk2Els = (s: Sk2): El3[] => {
+  const g = sk2Geo(s);
+  return [{ k: 'floor', size: 4, step: 0.5 },
+    { k: 'axis3', point: [0, 0, 1], dir: [0, 0, 1], length: 3.2, role: 'accent' }, t3([0, 0, 2.75], 'axis 1', 'accent'),
+    { k: 'axis3', point: [0, s.y0, s.z0], dir: [1, 0, 0], length: 4, role: 'accent' }, t3([-1.9, s.y0, s.z0 + 0.2], 'axis 2', 'accent'),
+    { k: 'path3', pts: circle3([0, 0, 0], [0, 0, 1], g.q, 40), role: 'given' }, { k: 'path3', pts: circle3([0, s.y0, s.z0], [1, 0, 0], g.p, 40), role: 'given' },
+    pt3(g.p, 'given', 0.08, 'p'), pt3(g.q, 'given', 0.08, 'q')];
+};
+P.push(defineProbe<Sk2, V3>({
+  id: 'kinematics.subproblem-2-skew/circle-meet', concept: 'kinematics.subproblem-2-skew', pattern: 'place-point', prompt: 'Place where the two circles meet.', difficulty: 3,
+  generate: (r) => until(r, (r) => ({ c: [r.pick([0.6, 0.9, 1.2]), r.pick([-0.8, 0.7, 1.0]), r.pick([0.9, 1.3])] as V3, y0: r.pick([-0.6, 0.5]), z0: r.pick([1.6, 0.6]), a: r.sign() * r.int(3, 6) * 15, b: r.sign() * r.int(3, 6) * 15 }),
+    (s) => { const g = sk2Geo(s); return g.rho2 > 0.5 && d3(g.p, s.c) > 0.6 && d3(g.q, s.c) > 0.6 && g.p[2] > 0.15; }),
+  scene: (s) => scene3(sk2Els(s), SK2V),
+  widget: () => ({ k: 'point3', start: [1.6, -1.4, 0.2], snap: 0.05 }),
+  truth: (s) => cl3(s.c),
+  judge: (p, s) => { const g = sk2Geo(s), sols = sk2Common(s.c[0], s.c[2], g.rho1, s.y0, s.z0, g.rho2); const e = Math.min(...sols.map((c) => d3(p, c))); return { ok: e <= 0.2, err: e }; },
+  reveal: (s) => [pt3(s.c, 'truth', 0.12, 'meet')],
+  hints: (s) => { const g = sk2Geo(s); return [
+    [note3([1.8, 0, 2.6], 'on both circles')],
+    [{ k: 'plane3', point: [s.c[0], 0, 1], normal: [1, 0, 0], size: 2.4, role: 'hint' }],
+    [{ k: 'plane3', point: [0, 0, s.c[2]], normal: [0, 0, 1], size: 3, role: 'hint' }],
+    [{ k: 'axis3', point: [s.c[0], 0, s.c[2]], dir: [0, 1, 0], length: 3, role: 'hint' }, note3([s.c[0], -1.6, s.c[2]], 'planes meet here')],
+  ]; },
+  misconceptions: [{ test: (p, s) => { const g = sk2Geo(s); return d3(p, g.p) < 0.25 || d3(p, g.q) < 0.25; }, hint: () => [note3([1.8, 0, 2.3], 'not p or q')] }],
+}));
+
+type Sk2c = { cx: number; h: number; rho1: number; y0: number; z0: number; rho2: number };
+const SK2C: readonly Sk2c[] = [
+  { cx: 0.6, h: 1.2, rho1: 1.0, y0: 0, z0: 1.8, rho2: 1.0 }, // 2: ys ±0.8 both
+  { cx: 0.6, h: 1.2, rho1: 1.0, y0: 0.8, z0: 1.8, rho2: 0.6 }, // 1: y=0.8 only
+  { cx: 0.6, h: 1.2, rho1: 1.0, y0: 1.6, z0: 1.8, rho2: 1.0 }, // 1: y=0.8 only
+  { cx: 0.6, h: 1.2, rho1: 1.0, y0: 1.6, z0: 1.8, rho2: 0.6 }, // 0
+  { cx: 0.6, h: 1.2, rho1: 0.8, y0: 0.0, z0: 2.2, rho2: 0.7 }, // 0: too high
+  { cx: 0.8, h: 1.0, rho1: 1.0, y0: 0, z0: 1.4, rho2: 0.72111 }, // 2: ys ±0.6
+];
+const sk2cN = (s: Sk2c) => sk2Common(s.cx, s.h, s.rho1, s.y0, s.z0, s.rho2).length;
+P.push(defineProbe<{ k: number }, number>({
+  id: 'kinematics.subproblem-2-skew/count-meets', concept: 'kinematics.subproblem-2-skew', pattern: 'count', prompt: 'How many points lie on both circles?', difficulty: 3,
+  generate: (r) => ({ k: r.int(0, SK2C.length - 1) }),
+  scene: ({ k }) => { const s = SK2C[k]!; return scene3([{ k: 'floor', size: 4, step: 0.5 },
+    { k: 'axis3', point: [0, 0, 1], dir: [0, 0, 1], length: 3.2, role: 'accent' }, { k: 'axis3', point: [0, s.y0, s.z0], dir: [1, 0, 0], length: 4, role: 'accent' },
+    { k: 'path3', pts: circle3([0, 0, s.h], [0, 0, 1], [s.rho1, 0, s.h], 48), role: 'given' }, { k: 'path3', pts: circle3([s.cx, s.y0, s.z0], [1, 0, 0], [s.cx, s.y0, s.z0 + s.rho2], 48), role: 'given' },
+    t3([0, 0, 2.75], 'axis 1', 'accent'), t3([-1.9, s.y0, s.z0 + 0.2], 'axis 2', 'accent')], cam(4.6, [0.4, 0.2, 1.2], -0.35, 0.3)); },
+  widget: () => ({ k: 'count', max: 4, start: 3 }),
+  truth: ({ k }) => sk2cN(SK2C[k]!),
+  reveal: ({ k }) => { const s = SK2C[k]!; return [...sk2Common(s.cx, s.h, s.rho1, s.y0, s.z0, s.rho2).map((c) => pt3(c, 'truth', 0.1)), t3([1.6, 0, 2.3], `${sk2cN(s)} common`, 'truth')]; },
+  hints: ({ k }) => { const s = SK2C[k]!, s1 = Math.sqrt(Math.max(0, s.rho1 ** 2 - s.cx ** 2)), d = s.rho2 ** 2 - (s.h - s.z0) ** 2; return [
+    [note3([1.6, 0, 2.6], 'planes share a line')],
+    [{ k: 'axis3', point: [s.cx, 0, s.h], dir: [0, 1, 0], length: 3.4, role: 'hint' }],
+    [pt3([s.cx, s1, s.h], 'hint', 0.07), pt3([s.cx, -s1, s.h], 'hint', 0.07), note3([s.cx, -1.8, s.h], 'circle 1 crosses')],
+    d >= 0 ? [pt3([s.cx, s.y0 + Math.sqrt(d), s.h], 'hint', 0.07), pt3([s.cx, s.y0 - Math.sqrt(d), s.h], 'hint', 0.07), note3([s.cx, 1.9, s.h], 'circle 2 crosses')] : [note3([s.cx, 1.9, s.h], 'circle 2 misses')],
+  ]; },
+}));
+
+const WO = { d: 1 };
+const woSols = (W: V2) => { const phi = ang(W), a = Math.asin(WO.d / len(W)); return [phi - a, phi - PI + a]; };
+P.push(defineProbe<{ W: V2; t0: number }, number>({
+  id: 'kinematics.subproblem-2-skew/waist-offset', concept: 'kinematics.subproblem-2-skew', pattern: 'set-angle', prompt: 'Top view: turn the offset arm through W.', difficulty: 3,
+  generate: (r) => until(r, (r) => ({ W: [r.int(-3, 3), r.int(1, 3)] as V2, t0: cl(r.pick([-30, 0, 30]) * DEG) }), ({ W, t0 }) => len(W) > 2 && woSols(W).every((s) => angleDiff(s, t0) > 15 * DEG && angleDiff(s, -PI / 2) > 15 * DEG) && angleDiff(woSols(W)[0]! + PI / 3, woSols(W)[1]!) > 12 * DEG),
+  scene: ({ W, t0 }) => {
+    const u = pol(1, t0), nn: V2 = [-u[1], u[0]], a0 = sc(nn, WO.d);
+    return scene2([-6.4, -3.2, 6.4, 3.8], grid(1, 1), circ([0, 0], 0.3, 'given', false, true), seg([0, 0], a0, 'fixed', 5), seg(ad(a0, sc(u, -0.5)), ad(a0, sc(u, 3.6)), 'fixed', 7),
+      txt(ad(a0, sc(u, 3.9)), 'arm now', 13, 'fixed'), dot(W, 'accent', 9), txt(ad(W, [0.35, 0.4]), 'W', 20, 'accent'), txt([-4.8, 3.2], `offset ${WO.d}`, 15, 'fixed'), txt([-4.8, 2.6], 'arm stays offset', 14, 'fixed'));
+  },
+  widget: () => ({ k: 'angle', center: [0, 0], start: -PI / 2, radius: 2.4, snap: 2 * DEG }),
+  truth: ({ W }) => cl(woSols(W)[0]!),
+  judge: (p, { W }) => angOk(p, woSols(W), 6 * DEG),
+  reveal: ({ W }) => woSols(W).flatMap((t) => { const u = pol(1, t), a = sc([-u[1], u[0]], WO.d); return [seg([0, 0], a, 'truth', 3), seg(ad(a, sc(u, -0.5)), ad(a, sc(u, 4)), 'truth', 4)]; }),
+  hints: ({ W }) => [
+    [ring(W, 0.4)],
+    [circ([0, 0], WO.d, 'hint', true), note([0, -1.5], 'arm grazes this', 14)],
+    [arrow([0, 0], W, 'hint', 'not straight', 2)],
+    [seg(W, ad(W, sc(pol(1, woSols(W)[0]!), -3)), 'hint', 2, true)],
+  ],
+  misconceptions: [{ test: (p, { W }) => angleDiff(p, ang(W)) < 5 * DEG, hint: () => [note([4.4, -2.6], 'mind the offset', 14)] }],
+}));
+
+// ═════════════ kinematics.subproblem-4 ═════════════
+const S4V: View = [-7, -3.8, 7, 3.8];
+P.push(defineProbe<{ X: V2; q1: V2; q2: V2 }, V2>({
+  id: 'kinematics.subproblem-4/three-circles', concept: 'kinematics.subproblem-4', pattern: 'place-point', prompt: 'Place the point on all three circles.', difficulty: 2,
+  generate: (r) => until(r, (r) => ({ X: [r.int(-3, 3), r.int(-2, 2)] as V2, q1: [r.int(-5, -1), r.int(-2, 2)] as V2, q2: [r.int(1, 5), r.int(-2, 2)] as V2 }), ({ X, q1, q2 }) => {
+    const r0 = len(X), r1 = d2(X, q1), r2 = d2(X, q2);
+    if (r0 < 1.2 || r1 < 1.2 || r2 < 1.2 || r0 > 3.6 || r1 > 3.6 || r2 > 3.6) return false;
+    const pairs = [...circX([0, 0], r0, q1, r1), ...circX([0, 0], r0, q2, r2), ...circX(q1, r1, q2, r2)].filter((p) => d2(p, X) > 0.4);
+    return pairs.every((p) => [d2(p, [0, 0]) - r0, d2(p, q1) - r1, d2(p, q2) - r2].filter((e) => Math.abs(e) < 0.4).length < 3) && d2(ad(X, [1.5, -1.5]), X) > 0;
+  }),
+  scene: ({ X, q1, q2 }) => scene2(S4V, grid(1, 1), circ([0, 0], len(X)), circ(q1, d2(X, q1)), circ(q2, d2(X, q2)), dot([0, 0], 'accent', 6, 'axes cross'), dot(q1, 'given', 6, 'q₁'), dot(q2, 'given', 6, 'q₂')),
+  widget: () => ({ k: 'point', start: [6.2, 3.2], snap: 0.05 }),
+  truth: ({ X }) => X,
+  tolerance: 0.2,
+  reveal: ({ X }) => [truthPoint(X, 'all three')],
+  hints: ({ X, q1, q2 }) => [
+    [note([-5.4, 3.3], 'one shared point', 14)],
+    [ring(q1, 0.35), ring(q2, 0.35)],
+    [...circX(q1, d2(X, q1), q2, d2(X, q2)).map((p) => mark(p))],
+    [circ([0, 0], len(X), 'hint', false)],
+  ],
+  misconceptions: [{ test: (p, { X, q1, q2 }) => circX(q1, d2(X, q1), q2, d2(X, q2)).some((c) => d2(p, c) < 0.25 && d2(c, X) > 0.3), hint: () => [note([5.0, -3.3], 'check third circle', 14)] }],
+}));
+
+type S4c = { cs: V2[]; rs: number[]; N: number };
+const s4Count = (cs: V2[], rs: number[]) => {
+  const cand = circX(cs[0]!, rs[0]!, cs[1]!, rs[1]!);
+  return cand.filter((p) => Math.abs(d2(p, cs[2]!) - rs[2]!) < 1e-6).length;
+};
+P.push(defineProbe<S4c, number>({
+  id: 'kinematics.subproblem-4/count-pairs', concept: 'kinematics.subproblem-4', pattern: 'count', prompt: 'How many points lie on all three circles?', difficulty: 2,
+  generate: (r) => until(r, (r) => {
+    const N = r.int(0, 2), X1: V2 = [r.int(-2, 2), r.int(-1, 1)], X2: V2 = [X1[0] + r.pick([-2, 2]), X1[1] + r.pick([-2, 2])];
+    const cs: V2[] = [[r.int(-5, -3), r.int(-2, 2)], [r.int(3, 5), r.int(-2, 2)], [r.int(-1, 1), r.pick([-3, 3])]];
+    if (N === 2) { const m = mid(X1, X2), dd = df(X2, X1), nn: V2 = [-dd[1], dd[0]]; [-1.2, 1.0, 0.4].forEach((t, i) => { cs[i] = ad(m, sc(nn, t)); }); }
+    const rs = cs.map((c) => d2(c, X1));
+    if (N === 0) rs[2] = rs[2]! + 0.7;
+    return { cs: cs.map(c2), rs: rs.map(cl), N };
+  }, ({ cs, rs, N }) => s4Count(cs, rs) === N && rs.every((x) => x > 1 && x < 4.2) && cs.every((c) => inView(c, S4V, 1))),
+  scene: ({ cs, rs }) => scene2(S4V, grid(1, 1), ...cs.map((c, i) => circ(c, rs[i]!, 'given')), ...cs.map((c) => dot(c, 'fixed', 5))),
+  widget: () => ({ k: 'count', max: 4, start: 3 }),
+  truth: ({ N }) => N,
+  reveal: ({ cs, rs }) => circX(cs[0]!, rs[0]!, cs[1]!, rs[1]!).filter((p) => Math.abs(d2(p, cs[2]!) - rs[2]!) < 1e-6).map((p) => truthPoint(p)),
+  hints: ({ cs, rs }) => [
+    [note([-5.4, 3.3], 'on all three', 14)],
+    [...circX(cs[0]!, rs[0]!, cs[1]!, rs[1]!).map((p) => ring(p, 0.3))],
+    [note([5.0, 3.3], 'two circles: ≤ 2', 14)],
+    [circ(cs[2]!, rs[2]!, 'hint')],
+  ],
+  misconceptions: [{ test: (v, { N }) => v > N, hint: () => [note([5.0, -3.3], 'pairs don\'t count', 14)] }],
+}));
+
+const S4R: readonly { R1: number; a: number; rho: number; b: number; R2: number }[] = [
+  { R1: 5, a: 3, rho: 4, b: 3, R2: 5 }, { R1: 5, a: 4, rho: 3, b: 4, R2: 5 }, { R1: 2.5, a: 1.5, rho: 2, b: 1.5, R2: 2.5 },
+  { R1: 5, a: 3, rho: 4, b: 3, R2: 5 }, { R1: 2.5, a: 2, rho: 1.5, b: 2, R2: 2.5 }, { R1: 5, a: 4, rho: 3, b: 1.5, R2: 3.354102 },
+];
+P.push(defineProbe<{ k: number }, number>({
+  id: 'kinematics.subproblem-4/circle-radius', concept: 'kinematics.subproblem-4', pattern: 'set-value', prompt: 'Two spheres meet in a circle. Its radius?', difficulty: 3,
+  generate: (r) => ({ k: r.int(0, S4R.length - 1) }),
+  scene: ({ k }) => { const s = S4R[k]!, d = s.a + s.b, sc0 = 4.2 / Math.max(s.R1, s.R2 * 1.0); const q1: V2 = [-d * sc0 / 2, 0], q2: V2 = [d * sc0 / 2, 0];
+    return scene2([-9, -4.9, 9, 4.9], circ(q1, s.R1 * sc0, 'given'), circ(q2, s.R2 * sc0, 'given'), seg(q1, q2, 'fixed', 1.5, true), dot(q1, 'given', 6), dot(q2, 'given', 6),
+      txt([-7.4, 4.2], `R₁ = ${s.R1}`, 18), txt([-7.4, 3.4], `R₂ = ${n(s.R2, 2)}`, 18), txt([-7.4, 2.6], `d = ${d}`, 18), txt(ad(mid(q1, q2), [0, -0.4]), 'd', 15, 'fixed'), txt([6.6, 4.2], 'cut through centres', 14, 'fixed')); },
+  widget: () => ({ k: 'value', min: 0, max: 6, step: 0.1, start: 5.5 }),
+  truth: ({ k }) => S4R[k]!.rho,
+  tolerance: 0.12,
+  reveal: ({ k }) => { const s = S4R[k]!, d = s.a + s.b, sc0 = 4.2 / Math.max(s.R1, s.R2), x = -d * sc0 / 2 + s.a * sc0; return [seg([x, -s.rho * sc0], [x, s.rho * sc0], 'truth', 4), truthText([x + 1.1, 0.4], `ρ = ${s.rho}`, 18)]; },
+  hints: ({ k }) => { const s = S4R[k]!, d = s.a + s.b, sc0 = 4.2 / Math.max(s.R1, s.R2), q1: V2 = [-d * sc0 / 2, 0], x = q1[0] + s.a * sc0; return [
+    [note([6.6, 3.4], 'circle seen edge-on', 14)],
+    [seg([x, -4.6], [x, 4.6], 'hint', 1.5, true)],
+    [seg(q1, [x, 0], 'hint', 3), note([(q1[0] + x) / 2, -0.6], `a = ${s.a}`, 14)],
+    [seg(q1, [x, s.rho * sc0], 'hint', 2), note([6.6, 2.6], `R₁² = a² + ρ²`, 15)],
+  ]; },
+  misconceptions: [{ test: (v, { k }) => Math.abs(v - S4R[k]!.R1) < 0.15, hint: () => [note([6.6, -4.2], 'smaller than R₁', 14)] }],
+}));
+
+// ═════════════ kinematics.subproblem-5 ═════════════
+type S5 = { p: V2; q: V2; del: number; dir: 1 | -1 };
+const s5Roots = ({ p, q, del }: S5) => { const h = q[1] - p[1], w = Math.sqrt(del * del - h * h); return [q[0] - w - p[0], q[0] + w - p[0]]; };
+const S5V: View = [-7.5, -3.6, 7.5, 4.2];
+const S5T: readonly [number, number][] = [[5, 3], [5, 4], [2.5, 1.5], [2.5, 2], [5, 0], [3, 0]];
+const genS5 = (r: Rng): S5 => until(r, (r) => { const [del, h] = r.pick(S5T as [number, number][]); const p: V2 = [r.int(-6, -2), r.pick([-2, -1, 0])]; return { p, q: [r.int(-1, 2), p[1] + r.sign() * h] as V2, del, dir: 1 as const }; },
+  (s) => inView(s.q, S5V, 0.5) && s5Roots(s).every((t) => inView(ad(s.p, [t, 0]), S5V, 0.4)) && Math.abs(s5Roots(s)[0]! - s5Roots(s)[1]!) > 0.5);
+const s5Base = (s: S5): El2[] => [grid(1, 1), seg([S5V[0], s.p[1]], [S5V[2], s.p[1]], 'fixed', 2, true), dot(s.p, 'given', 8, 'p'), arrow(s.p, ad(s.p, [1.2, 0]), 'accent', 'slide', 3),
+  dot(s.q, 'given', 8, 'q'), circ(s.q, s.del, 'fixed', true), txt([-6, 3.6], `δ = ${s.del}`, 18)];
+P.push(defineProbe<S5, V2>({
+  id: 'kinematics.subproblem-5/place-stop', concept: 'kinematics.subproblem-5', pattern: 'place-point', prompt: 'p slides along the line. Place a stop.', difficulty: 2,
+  generate: genS5,
+  scene: (s) => scene2(S5V, ...s5Base(s)),
+  widget: () => ({ k: 'point', start: [6.6, 3.6], snap: 0.05 }),
+  truth: (s) => c2(ad(s.p, [s5Roots(s)[0]!, 0])),
+  judge: (pt, s) => nearestOk(pt, s5Roots(s).map((t) => ad(s.p, [t, 0])), 0.2),
+  reveal: (s) => s5Roots(s).map((t) => truthPoint(ad(s.p, [t, 0]), 'stop')),
+  hints: (s) => [
+    [ring(s.q, 0.4)],
+    [note([5, 3.6], 'stays on line', 14)],
+    [seg(s.q, [s.q[0], s.p[1]], 'hint', 2), note(ad([s.q[0], s.p[1]], [0.6, s.q[1] > s.p[1] ? -0.4 : 0.4]), 'foot', 14)],
+    [note([5, 3.0], `δ² = ${n(Math.abs(s.q[1] - s.p[1]))}² + w²`, 15)],
+  ],
+  misconceptions: [{ test: (pt, s) => Math.abs(pt[1] - s.p[1]) > 0.3, hint: () => [note([5, -3.2], 'stay on line', 14)] }],
+}));
+
+P.push(defineProbe<S5, number>({
+  id: 'kinematics.subproblem-5/slide-amount', concept: 'kinematics.subproblem-5', pattern: 'set-value', prompt: 'Set a slide amount θ that works.', difficulty: 3,
+  generate: genS5,
+  scene: (s) => scene2([-7.5, -3.6, 7.5, 4.2], ...s5Base(s)),
+  widget: () => ({ k: 'value', min: -6, max: 14, step: 0.1, start: -5.8, display: 'slider' }),
+  truth: (s) => cl(s5Roots(s)[1]!),
+  judge: (v, s) => { const e = Math.min(...s5Roots(s).map((t) => Math.abs(v - t))); return { ok: e <= 0.15, err: e }; },
+  reveal: (s) => s5Roots(s).map((t) => truthText(ad(s.p, [t, 0.6]), `θ = ${n(t, 2)}`, 16)),
+  hints: (s) => [
+    [ring(s.p, 0.4)],
+    [note([5, 3.6], 'θ counts from p', 14)],
+    [seg(s.q, [s.q[0], s.p[1]], 'hint', 2), mark([s.q[0], s.p[1]], 'foot')],
+    [note([5, 3.0], `foot at θ = ${n(s.q[0] - s.p[0])}`, 15)],
+  ],
+  misconceptions: [{ test: (v, s) => s5Roots(s).some((t) => Math.abs(v - (t + s.p[0])) < 0.15) && !s5Roots(s).some((t) => Math.abs(v - t) < 0.15), hint: () => [note([5, -2.0], 'measure from p', 14)] }],
+}));
+
+const s5Card = (k: 0 | 1 | 2, tilt: number): Scene2 => {
+  const c: V2 = [0, 0], R = 1.2, d = k === 0 ? 1.6 : k === 1 ? 1.2 : 0.5, u = pol(1, tilt), nn: V2 = [-u[1], u[0]], m = sc(nn, d);
+  return scene2([-2.6, -1.8, 2.6, 1.8], circ(c, R, 'given', true), dot(c, 'given', 5), seg(ad(m, sc(u, -2.3)), ad(m, sc(u, 2.3)), 'accent', 2.5), arrow(ad(m, sc(u, -2.0)), ad(m, sc(u, -1.2)), 'accent'));
+};
+const S5N = ['no', 'exactly one', 'two'];
+P.push(defineProbe<{ want: 0 | 1 | 2; ks: (0 | 1 | 2)[]; tilts: number[] }, number>({
+  id: 'kinematics.subproblem-5/one-solution', concept: 'kinematics.subproblem-5', pattern: 'pick-picture', prompt: 'Which layout gives this many slide solutions?', difficulty: 2,
+  generate: (r) => { const want = r.pick([0, 1, 1, 2] as (0 | 1 | 2)[]); const others = ([0, 1, 2] as (0 | 1 | 2)[]).filter((k) => k !== want); return { want, ks: r.shuffle([want, ...others, r.pick(others)]), tilts: Array.from({ length: 4 }, () => cl(r.pick([-20, 0, 15, 30]) * DEG)) }; },
+  scene: ({ want }) => scene2([-6, -2.6, 6, 3.4], txt([0, 1.6], `${S5N[want]} solution${want === 2 ? 's' : ''}`, 36), txt([0, 0], 'line meets sphere', 18, 'fixed')),
+  widget: ({ ks, tilts }) => ({ k: 'choice', options: ks.map((k, i) => s5Card(k, tilts[i]!)) }),
+  truth: ({ want, ks }) => ks.indexOf(want),
+  reveal: ({ want }) => [truthText([0, -1.4], want === 1 ? 'line just touches' : want === 2 ? 'line cuts through' : 'line misses', 20)],
+  hints: () => [
+    [note([0, -0.8], 'count the crossings', 15)],
+    [note([0, -1.3], 'quadratic: 0, 1, 2', 15)],
+    [note([0, -1.8], 'touching: one root', 15)],
+    [note([0, -2.3], 'distance vs radius', 15)],
+  ],
+  misconceptions: [{ test: (c, { ks, want }) => ks[c] !== want, hint: () => [note([4, 2.8], 'count crossings again', 14)] }],
+}));
+
+// ═════════════ kinematics.reversed-chain ═════════════
+const RC_TILES = ['gₛₜ(0)⁻¹', 'exp(−ξ̂₃θ₃)', 'exp(−ξ̂₂θ₂)', 'exp(−ξ̂₁θ₁)'];
+P.push(defineProbe<{ shown: number[] }, number[]>({
+  id: 'kinematics.reversed-chain/order-factors', concept: 'kinematics.reversed-chain', pattern: 'order-steps', prompt: 'Order the factors of the inverse map.', difficulty: 3,
+  generate: (r) => ({ shown: scramble(r, 4) }),
+  scene: () => scene2([-6, -2.6, 6, 3.4], txt([0, 2.2], 'gₛₜ = e₁ e₂ e₃ gₛₜ(0)', 28), txt([0, 1.0], 'eᵢ = exp(ξ̂ᵢθᵢ)', 18, 'fixed'), txt([0, -0.4], 'gₜₛ = gₛₜ⁻¹ = ?', 28)),
+  widget: ({ shown }) => ({ k: 'order', tiles: shown.map((k) => RC_TILES[k]!) }),
+  truth: ({ shown }) => [0, 1, 2, 3].map((k) => shown.indexOf(k)),
+  reveal: () => [truthText([0, -1.6], 'gₛₜ(0)⁻¹ e₃⁻¹ e₂⁻¹ e₁⁻¹', 22)],
+  hints: () => [
+    [box([0, -0.4], 6.4, 1.0)],
+    [note([0, -1.4], '(AB)⁻¹ = B⁻¹A⁻¹', 16)],
+    [note([0, -1.9], 'last factor first', 15)],
+    [note([0, -2.4], 'eᵢ⁻¹: negate θᵢ', 15)],
+  ],
+  misconceptions: [{ test: (p, { shown }) => shown[p[0]!] !== 0, hint: () => [note([4.4, 3.0], 'reverse the order', 14)] }],
+}));
+
+const RCA = { o: [-10, -2.5] as V2, L: [3, 2.4] };
+P.push(defineProbe<{ t1: number; t2: number }, V2>({
+  id: 'kinematics.reversed-chain/reversed-angles', concept: 'kinematics.reversed-chain', pattern: 'place-point', prompt: 'Seen from the tool: place its joint angles.', difficulty: 3,
+  generate: (r) => until(r, (r) => ({ t1: r.pick([30, 45, 60, 90]), t2: r.sign() * r.pick([30, 45, 60, 90]) }), ({ t1, t2 }) => Math.abs(t1 + t2) > 0.1 && t1 !== -t2 && !(t1 === t2)),
+  scene: ({ t1, t2 }) => {
+    const pts = chain(RCA.o, RCA.L, [t1 * DEG, t2 * DEG]);
+    return scene2([-13.4, -6.6, 13.4, 6.6], armEl(pts, 'given', 12), ...turnArrow(RCA.o, 1, 0, t1 * DEG, 'accent', `${t1}°`), ...turnArrow(pts[1]!, 0.9, t1 * DEG, (t1 + t2) * DEG, 'accent', `${n(t2)}°`),
+      seg(RCA.o, ad(RCA.o, [1.6, 0]), 'fixed', 1.5, true), seg(pts[1]!, ad(pts[1]!, pol(1.4, t1 * DEG)), 'fixed', 1.5, true),
+      seg([0.5, 0], [12.5, 0], 'fixed', 2), seg([6.5, -6], [6.5, 6], 'fixed', 2),
+      ...[-180, -90, 90, 180].map((d) => txt([6.5 + d / 30, -0.5], dg(d), 12, 'fixed')), ...[-180, -90, 90, 180].map((d) => txt([5.6, d / 30], dg(d), 12, 'fixed')),
+      txt([11.6, 0.6], '1st angle', 14), txt([8.3, 6.1], '2nd angle', 14), txt([-10, 5.6], 'tool → base', 16, 'fixed'));
+  },
+  widget: () => ({ k: 'point', start: [11.5, -5.5], snap: 0.25 }),
+  truth: ({ t1, t2 }) => [cl(6.5 - t2 / 30), cl(-t1 / 30)],
+  tolerance: 0.3,
+  reveal: ({ t1, t2 }) => [truthPoint([6.5 - t2 / 30, -t1 / 30], `(${dg(-t2)}, ${dg(-t1)})`)],
+  hints: ({ t1, t2 }) => { const pts = chain(RCA.o, RCA.L, [t1 * DEG, t2 * DEG]); return [
+    [ring(pts[2]!, 0.5)],
+    [note([-4.4, 5.6], 'tip joint first', 14)],
+    [note([-4.4, 5.0], 'turning back: negate', 14)],
+    [seg([6.5 - t2 / 30, -6], [6.5 - t2 / 30, 6], 'hint', 1.5, true)],
+  ]; },
+  misconceptions: [
+    { test: (p, { t1, t2 }) => d2(p, [6.5 + t2 / 30, t1 / 30]) < 0.3, hint: () => [note([10, -5.2], 'negate the angles', 14)] },
+    { test: (p, { t1, t2 }) => d2(p, [6.5 - t1 / 30, -t2 / 30]) < 0.3, hint: () => [note([10, -5.2], 'swap the order', 14)] },
+  ],
+}));
+
+const invElbow = (): El2[] => {
+  const pts: V2[] = [[0, 0], [0, 1.0], [2.6, 2.6], [5.0, 1.8], [5.8, 1.0]];
+  return [armEl(pts, 'given', 12), ...wristAxes([0, 1.0], 1, false), txt([0.2, -0.7], 'wrist at base', 14, 'accent'), dot([5.8, 1.0], 'accent', 8), txt([6.4, 0.4], 'tool', 14)];
+};
+P.push(defineProbe<{ opts: ArmT[] }, number>({
+  id: 'kinematics.reversed-chain/inverse-elbow', concept: 'kinematics.reversed-chain', pattern: 'pick-picture', prompt: 'Reverse this arm. Which arm do you get?', difficulty: 3,
+  generate: (r) => ({ opts: r.shuffle(['g6', 'elbow', 'scara', 'two'] as ArmT[]) }),
+  scene: () => scene2([-4.4, -1.6, 10.4, 6.2], ...invElbow(), txt([7.6, 5.2], 'read tool → base', 16, 'fixed')),
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((t) => scene2([-1.6, -0.8, 11.5, 6.6], ...armPic(t, [0, 0], 1), txt([8.6, 5.8], ARM_NAME[t], 22))) }),
+  truth: ({ opts }) => opts.indexOf('elbow'),
+  reveal: () => [truthText([7.6, 4.2], 'elbow arm, aim g_d⁻¹', 18)],
+  hints: () => [
+    [ring([0, 1.0], 0.8)],
+    [note([7.6, 3.6], 'swap base, tool', 15)],
+    [note([7.6, 3.0], 'wrist goes last', 15)],
+    [note([7.6, 2.4], 'six joints still', 15)],
+  ],
+  misconceptions: [{ test: (c, { opts }) => opts[c] === 'g6', hint: () => [note([7.6, 1.4], 'axes still meet', 14)] }],
 }));
 
 // @@END
