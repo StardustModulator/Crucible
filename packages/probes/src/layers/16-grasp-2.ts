@@ -6,7 +6,7 @@
 import {
   defineProbe, scene2, scene3, ring, nudge, note, box, mark, bracket, ring3, nudge3, note3,
   truthPoint, truthArrow, truthText, truthFrame, shuffled, scramble, n, DEG, PI,
-  type El2, type El3, type V2, type V3, type Scene2, type Role, type ProbeDef, type Rng,
+  type El, type El2, type El3, type V2, type V3, type Scene2, type Role, type ProbeDef, type Rng,
 } from '../kit.ts';
 import { homog, rotZ, rotX, rotY, planarFK, planarJacobian, twoLinkIK, type Mat } from '@crucible/math';
 
@@ -377,38 +377,85 @@ const twoArrowReach = defineProbe<{ a1: number; gap: number; ks: RegionK[] }, nu
   ],
 });
 
-const P_CASES = [
-  { p: 2, what: 'arrows in plane' },
-  { p: 3, what: 'planar wrenches' },
-  { p: 6, what: 'spatial wrenches' },
-] as const;
-const fewestArrows = defineProbe<{ c: number }, number>({
+// fewest-arrows: the dimension p varies (2 drawn in the plane, 3 drawn in space, 4–6 as a wrench space);
+// p arrows always leave a half (half-plane, half-space) that no positive mix reaches, so one more is needed.
+const FA_WHAT: Record<number, string> = { 2: 'arrows in plane', 3: 'planar wrenches', 4: 'space ℝ⁴', 5: 'space ℝ⁵', 6: 'spatial wrenches' };
+interface FA { p: number; a1: number; gap: number; vs: V3[] }
+/** n with n·v_i = 1 for three independent arrows (rows of the inverse summed): n·x < 0 is never reached. */
+const emptySide = (vs: V3[]): V3 => {
+  const [a, b, c] = vs as [V3, V3, V3], det = dot3v(a, cross3v(b, c));
+  return v3n(add3(add3(mul3(cross3v(b, c), 1 / det), mul3(cross3v(c, a), 1 / det)), mul3(cross3v(a, b), 1 / det)));
+};
+const FA_O: V2 = [-2.6, -0.6];
+const faNote = (i: FA, text: string): El => (i.p === 3 ? note3([0, 0, -2.0], text) : note([0, -2.3], text, 15));
+/** k arrows spread evenly round a circle at c, the largest gap shaded. */
+const evenFan = (k: number, c: V2, R: number, role: Role): El2[] => {
+  if (k < 1) return [];
+  const angs = Array.from({ length: k }, (_, j) => 90 + (360 * j) / k), g = 360 / k;
+  return [wedge(c, R * 0.8, 450 - g, 450, role), ...fan(angs, R, role, false, c), txt(addP(c, [0, -R - 0.35]), `gap ${n(g, 0)}°`, role, 14)];
+};
+const fewestArrows = defineProbe<FA, number>({
   id: 'grasp.min-contacts-bound/fewest-arrows', concept: 'grasp.min-contacts-bound', pattern: 'count', prompt: 'Fewest arrows that positively span this space?', difficulty: 2,
-  generate: (r) => ({ c: r.int(0, 2) }),
-  scene: ({ c }) => {
-    const { p, what } = P_CASES[c]!;
+  generate: (r) => {
+    const p = r.pick([2, 2, 3, 3, 4, 5, 6, 6]);
+    const vs = until(r, (rr) => Array.from({ length: 3 }, () => v3n([rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-0.2, 1)])),
+      (q) => q.every((x, k) => q.every((y, j) => j <= k || Math.acos(Math.max(-1, Math.min(1, dot3v(x, y)))) / D > 55)) && Math.abs(dot3v(q[0]!, cross3v(q[1]!, q[2]!))) > 0.45);
+    return { p, a1: r.int(0, 23) * 15, gap: r.pick([45, 60, 75, 90, 105, 120, 135]), vs };
+  },
+  scene: (i) => {
+    if (i.p === 3) {
+      const nn = emptySide(i.vs);
+      return scene3([
+        { k: 'axis3', point: [0, 0, 0], dir: [1, 0, 0], length: 3.2, role: 'fixed', label: 'f_x' },
+        { k: 'axis3', point: [0, 0, 0], dir: [0, 1, 0], length: 3.2, role: 'fixed', label: 'f_y' },
+        { k: 'axis3', point: [0, 0, 0], dir: [0, 0, 1], length: 3.2, role: 'fixed', label: 'τ' },
+        ...i.vs.map((v, k): El3 => ({ k: 'arrow3', from: [0, 0, 0], to: mul3(v, 1.4), role: 'accent', label: `v_${k + 1}` })),
+        { k: 'plane3', point: [0, 0, 0], normal: nn, size: 2.6, role: 'fixed', opacity: 0.25 },
+        { k: 'text3', at: [0, 0, 2.2], text: 'planar wrenches', size: 16 },
+        { k: 'text3', at: [0, 0, 1.85], text: 'p = 3', size: 18, role: 'accent' },
+      ], { distance: 6.5, target: [0, 0, 0.2], yaw: 0.6, pitch: 0.4 });
+    }
     return scene2([-5, -3, 5, 3],
-      txt([0, 2.4], what, 'given', 18), txt([0, 1.6], `p = ${p}`, 'accent', 30),
-      ...(p === 2 ? [arr([-1.6, -1.2], [1.6, -1.2], 'fixed', 'x', 1.5), arr([0, -2.6], [0, 0.4], 'fixed', 'y', 1.5)] : []),
-      ...(p === 3 ? [poly(rectPts(2.4, 1.4, [0, -1.2]), 'given'), txt([0, -1.2], '(f_x, f_y, τ)', 'given', 16)] : []),
-      ...(p === 6 ? [...boxOb(2, 1.4, 1.2, [-0.3, -1.4]), txt([2.6, -1.2], '(f, τ) in 3D', 'given', 16)] : []),
-      txt([-3.5, -2.7], 'frictionless', 'fixed', 14));
+      txt([0, 2.5], FA_WHAT[i.p]!, 'given', 18), txt([-3.6, 1.6], `p = ${i.p}`, 'accent', 28),
+      ...(i.p === 2 ? [circ(FA_O, 1.6, 'fixed'), ...fan([i.a1, i.a1 + i.gap], 1.6, 'accent', true, FA_O)] : []),
+      ...(i.p === 6 ? [...boxOb(2, 1.4, 1.2, [-2.8, -1.2]), txt([-2.6, -2.5], '(f, τ) in 3D', 'given', 15)] : []),
+      ...(i.p === 4 || i.p === 5 ? [txt([-2.6, -0.6], `${i.p} axes`, 'given', 18)] : []),
+      txt([2.6, 1.6], 'your arrows', 'fixed', 14), circ([2.6, -0.6], 1.6, 'fixed'));
   },
   widget: () => ({ k: 'count', max: 14, start: 0 }),
-  truth: ({ c }) => P_CASES[c]!.p + 1,
-  reveal: ({ c }) => [truthText([3.4, 1.6], `${P_CASES[c]!.p} + 1 = ${P_CASES[c]!.p + 1}`, 24)],
-  hints: ({ c }) => {
-    const p = P_CASES[c]!.p;
+  live: (i, k) => (i.p === 3 ? [] : evenFan(k, [2.6, -0.6], 1.6, 'pred')),
+  truth: ({ p }) => p + 1,
+  reveal: (i) => {
+    if (i.p === 3) { const nn = emptySide(i.vs); return [{ k: 'arrow3', from: [0, 0, 0], to: mul3(nn, -1.6), role: 'truth', label: 'v_4' }, { k: 'text3', at: [0, 0, -1.2], text: '3 + 1 = 4', size: 20, role: 'truth' }]; }
+    const out: El2[] = [truthText([0, -2.75], `${i.p} + 1 = ${i.p + 1}`, 22)];
+    if (i.p === 2) out.push(truthArrow(FA_O, addP(FA_O, mulP(u(i.a1 + i.gap / 2 + 180), 1.6)), 'v_3'));
+    return out;
+  },
+  hints: (i) => {
+    const p = i.p;
+    if (p === 3) {
+      const nn = emptySide(i.vs);
+      return [
+        [ring3([0, 0, 0], 0.3)],
+        [note3([0, 0, 2.6], '3 arrows: one side?')],
+        [{ k: 'arrow3', from: [0, 0, 0], to: mul3(nn, -1.5), role: 'hint', label: 'never reached' }],
+        [note3([0, 0, -1.6], 'add one there')],
+      ];
+    }
+    const lead: El2[] = p === 2 ? [ring(FA_O, 0.5)] : [box([-3.6, 1.6], 1.8, 0.8)];
+    // the 2D picture of the same fact: two arrows leave an empty half-plane
+    const a1 = p === 2 ? i.a1 : 30, g = p === 2 ? i.gap : 90, O = p === 2 ? FA_O : [-2.6, -0.6] as V2;
     return [
-      [box([0, 1.6], 1.8, 0.8)],
-      [note([3.4, 0.6], `more than ${p}`, 16)],
-      [note([3.4, 0.0], `at most ${2 * p}`, 16)],
-      [note([3.4, -0.6], `${p} leave a side`, 15), note([3.4, -1.1], 'nothing pushes', 15)],
+      lead,
+      [note([0, 2.0], `${p} arrows leave a side`, 15)],
+      [...(p === 2 ? [] : fan([a1, a1 + g], 1.3, 'hint', false, O)), wedge(O, 1.5, a1 + g, a1 + 180, 'hint'), wedge(O, 1.5, a1 + 180, a1 + g + 180, 'hint'), note(addP(O, mulP(u(a1 + g / 2 + 180), 1.9)), 'empty half', 14)],
+      [arr(O, addP(O, mulP(u(a1 + g / 2 + 180), 1.4)), 'hint', '+1', 2.5), note([0, -2.75], p === 2 ? 'one more fills' : `in ${p}-D too`, 15)],
     ];
   },
   misconceptions: [
-    { test: (v, { c }) => v === P_CASES[c]!.p, hint: () => [note([3.2, -2.6], 'p arrows leave a gap', 15)] },
-    { test: (v, { c }) => v === 2 * P_CASES[c]!.p, hint: () => [note([3.2, -2.6], 'that is the most needed', 15)] },
+    { test: (v, { p }) => v === p, hint: (i) => [faNote(i, 'p arrows leave a half')] },
+    { test: (v, { p }) => v === 2 * p, hint: (i) => [faNote(i, '2p is the ceiling')] },
+    { test: (v, { p }) => v < p, hint: (i) => [faNote(i, 'not even p directions')] },
   ],
 });
 
@@ -417,26 +464,43 @@ const genFan = (r: Rng, span: boolean): number[] => until(r, (rr) => {
   const k = rr.int(3, 5);
   return Array.from({ length: k }, () => rr.int(0, 23) * 15);
 }, (angs) => new Set(angs).size === angs.length && (span ? maxGap(angs.map((a) => u(a))) < 160 : maxGap(angs.map((a) => u(a))) > 200));
+/** The largest gap of a fan (integer degrees): it starts at `from` and spans `size`. */
+const gapOf = (angs: readonly number[]): { from: number; size: number } => {
+  const a = angs.map((x) => ((x % 360) + 360) % 360).sort((x, y) => x - y);
+  let best = { from: a[a.length - 1]!, size: 360 - a[a.length - 1]! + a[0]! };
+  for (let k = 1; k < a.length; k++) if (a[k]! - a[k - 1]! > best.size) best = { from: a[k - 1]!, size: a[k]! - a[k - 1]! };
+  return best;
+};
+const FS_O: V2 = [-2.6, -0.3], FS_SLOT: V2[] = [[1.3, 1.05], [3.7, 1.05], [1.3, -1.55], [3.7, -1.55]];
+/** A fan with its largest gap shaded: truth when the gap is under 180°, amber otherwise. */
+const gapFan = (angs: readonly number[], c: V2, R: number, label?: string): El2[] => {
+  const g = gapOf(angs), ok = g.size < 180, role: Role = ok ? 'truth' : 'hint';
+  return [wedge(c, R, g.from, g.from + g.size, role), ...fan(angs, R, 'accent', false, c),
+    txt(addP(c, [0, -R - 0.3]), `${label ? label + ': ' : ''}${g.size}°`, role, 13)];
+};
 const fiveSpan = defineProbe<{ fans: number[][] }, number[]>({
   id: 'grasp.min-contacts-bound/fans-span', concept: 'grasp.min-contacts-bound', pattern: 'pick-picture', prompt: 'Pick every fan that positively spans the plane.', difficulty: 2,
   generate: (r) => {
     const yes = r.int(1, 3), kinds = r.shuffle([...Array(yes).fill(true), ...Array(4 - yes).fill(false)] as boolean[]);
     return { fans: kinds.map((s) => genFan(r, s)) };
   },
-  scene: () => scene2([-5, -3, 5, 3], circ([0, 0], 1.8, 'fixed'), seg([-2.2, 0], [2.2, 0], 'fixed', 1), seg([0, -2.2], [0, 2.2], 'fixed', 1),
-    txt([0, 2.6], 'reach every direction?', 'given', 18), txt([-3.4, -2.6], 'a_i ≥ 0', 'accent', 18)),
+  scene: () => scene2([-5, -3, 5, 3], circ(FS_O, 1.8, 'fixed'), seg(addP(FS_O, [-2.1, 0]), addP(FS_O, [2.1, 0]), 'fixed', 1), seg(addP(FS_O, [0, -2.1]), addP(FS_O, [0, 2.1]), 'fixed', 1),
+    txt([-2.6, 2.6], 'reach every direction?', 'given', 17), txt([2.6, 2.6], 'a_i ≥ 0', 'accent', 18)),
   widget: ({ fans }) => ({ k: 'pick', options: fans.map((angs) => card([-1.8, -1.8, 1.8, 1.8], circ([0, 0], 1.5, 'fixed'), ...fan(angs, 1.45, 'accent'))) }),
   truth: ({ fans }) => fans.map((a, i) => (spans2(a.map((x) => u(x))) ? i : -1)).filter((i) => i >= 0),
-  reveal: () => [truthText([3.4, -2.6], 'no half empty', 18), { k: 'circle', c: [0, 0], r: 1.8, role: 'truth' }],
-  hints: () => [
-    [ring([0, 0], 1.9)],
-    [note([3.4, 1.6], 'look for gaps', 16)],
-    [wedge([0, 0], 1.8, 200, 380, 'hint'), note([3.4, 1.0], 'empty half?', 16)],
-    [note([3.4, 0.4], 'gap ≥ 180°: fails', 16)],
-  ],
+  reveal: ({ fans }) => [...fans.flatMap((a, k) => gapFan(a, FS_SLOT[k]!, 0.85, 'ABCD'[k])), truthText([2.5, 2.0], 'gap < 180°: spans', 15)],
+  hints: ({ fans }) => {
+    const bad = fans.findIndex((a) => !spans2(a.map((x) => u(x)))), fb = fans[bad]!, g = gapOf(fb);
+    return [
+      [ring(FS_O, 1.9)],
+      [note([2.6, 1.6], 'look for gaps', 16)],
+      [...fan(fb, 1.75, 'hint', false, FS_O), wedge(FS_O, 1.7, g.from, g.from + g.size, 'hint'), note(addP(FS_O, mulP(u(g.from + g.size / 2), 2.25)), `${'ABCD'[bad]}: gap ${g.size}°`, 14)],
+      [note([2.6, 0.9], 'gap ≥ 180°: fails', 16)],
+    ];
+  },
   misconceptions: [
-    { test: (p, { fans }) => p.some((i) => !spans2(fans[i]!.map((x) => u(x)))), hint: () => [note([3.2, -2.0], 'a half plane is empty', 15)] },
-    { test: (p, { fans }) => fans.some((a, i) => spans2(a.map((x) => u(x))) && !p.includes(i)), hint: () => [note([3.2, -2.0], 'every gap under 180°', 15)] },
+    { test: (p, { fans }) => p.some((i) => !spans2(fans[i]!.map((x) => u(x)))), hint: () => [note([2.6, -2.6], 'a half plane is empty', 15)] },
+    { test: (p, { fans }) => fans.some((a, i) => spans2(a.map((x) => u(x))) && !p.includes(i)), hint: () => [note([2.6, -2.6], 'every gap under 180°', 15)] },
   ],
 });
 P.push(twoArrowReach, fewestArrows, fiveSpan);
@@ -481,36 +545,67 @@ const spareArrow = defineProbe<{ angs: number[] }, number[]>({
   ],
 });
 
-const minSpanSize = (angs: readonly number[]) => {
-  for (const m of [3, 4, 5]) if (subsets(angs.length, m).some((s) => spans2(s.map((k) => u(angs[k]!))))) return m;
-  return 6;
+/** Spans the plane (integer degrees): every gap strictly under 180°; an exact 180° gap does not span. */
+const spansDeg = (angs: readonly number[]) => angs.length >= 3 && gapOf(angs).size < 180;
+/** Fewest of these arrows that still span (3 or 4 in the plane), and one such set (indices). */
+const keepSet = (angs: readonly number[]): number[] => {
+  for (const m of [3, 4]) { const s = subsets(angs.length, m).find((q) => spansDeg(q.map((k) => angs[k]!))); if (s) return s; }
+  return angs.map((_, k) => k);
 };
-const dropCount = defineProbe<{ angs: number[] }, number>({
+/** Gap labels of a kept set: each gap between neighbours, written at its middle. */
+const gapNotes = (angs: readonly number[], R: number, role: Role): El2[] => {
+  const a = angs.map((x) => ((x % 360) + 360) % 360).sort((x, y) => x - y);
+  return a.map((x, k) => { const y = k + 1 < a.length ? a[k + 1]! : a[0]! + 360; return txt(mulP(u((x + y) / 2), R), `${y - x}°`, role, 13); });
+};
+interface DC { angs: number[]; lens: number[]; cross: boolean }
+const DC_FALL: DC = { angs: [0, 120, 240, 60, 180], lens: [1, 1, 1, 1, 1], cross: false };
+const dcOK = (i: DC) => spansDeg(i.angs) && new Set(i.angs.map((a, k) => `${a}:${i.lens[k]}`)).size === i.angs.length
+  && (i.cross ? keepSet(i.angs).length === 4 : keepSet(i.angs).length === 3 && subsets(i.angs.length, 3).every((q) => { const g = gapOf(q.map((k) => i.angs[k]!)).size; return g < 160 || g > 200; }));
+const dropCount = defineProbe<DC, number>({
   id: 'grasp.max-contacts-bound/drop-count', concept: 'grasp.max-contacts-bound', pattern: 'count', prompt: 'How many arrows can go, span kept?', difficulty: 3,
-  generate: (r) => ({
-    angs: until(r, (rr) => Array.from({ length: 6 }, () => rr.int(0, 23) * 15), (a) => new Set(a).size === 6 && maxGap(a.map((x) => u(x))) < 150
-      && subsets(6, 3).every((s) => gapsOK(s.map((k) => a[k]!))) && subsets(6, 4).every((s) => gapsOK(s.map((k) => a[k]!))) && minSpanSize(a) <= 4, 4000),
-  }),
-  scene: ({ angs }) => scene2([-5, -3, 5, 3], circ([0, 0], 2.2, 'fixed'), ...fan(angs, 2.2, 'accent', true), txt([-3.4, 2.6], 'six arrows span', 'given', 16)),
-  widget: () => ({ k: 'count', max: 6, start: 0 }),
-  truth: ({ angs }) => 6 - minSpanSize(angs),
-  reveal: ({ angs }) => {
-    const m = minSpanSize(angs), keep = subsets(6, m).find((s) => spans2(s.map((k) => u(angs[k]!))))!;
-    return [...keep.map((k) => arr([0, 0], mulP(u(angs[k]!), 2.2), 'truth', undefined, 3.5)), truthText([3.6, -2.4], `keep ${m}, drop ${6 - m}`, 18)];
+  generate: (r) => {
+    const cross = r.uniform(0, 1) < 0.2, nTot = cross ? r.pick([4, 5, 5, 6, 6, 7]) : r.int(4, 7);
+    const gen = (rr: Rng): DC => {
+      if (cross) {
+        // two opposite pairs: every three of them leave an exact 180° gap; extras lie on the same axes, drawn shorter
+        const a0 = rr.int(0, 5) * 15, axes = [0, 90, 180, 270].map((x) => x + a0);
+        const extra = rr.shuffle([...axes]).slice(0, nTot - 4);
+        return { angs: [...axes, ...extra], lens: [...axes.map(() => 1), ...extra.map(() => 0.55)], cross };
+      }
+      // a spanning triple with every gap under 160°, then extra arrows at least 30° from the others
+      const a0 = rr.int(0, 23) * 15, g1 = rr.int(6, 10) * 15, g2 = rr.int(6, 10) * 15;
+      const angs = [a0, a0 + g1, a0 + g1 + g2];
+      for (let k = 0; k < 40 && angs.length < nTot; k++) {
+        const x = rr.int(0, 23) * 15;
+        if (angs.every((y) => Math.abs(wrapD(x - y)) >= 30)) angs.push(x);
+      }
+      return { angs: rr.shuffle(angs.map((x) => ((x % 360) + 360) % 360)), lens: angs.map(() => 1), cross };
+    };
+    const i = until(r, gen, (x) => x.angs.length === nTot && dcOK(x), 400);
+    return dcOK(i) ? i : DC_FALL;
   },
-  hints: ({ angs }) => {
-    const m = minSpanSize(angs), keep = subsets(6, m).find((s) => spans2(s.map((k) => u(angs[k]!))))!;
+  scene: ({ angs, lens }) => scene2([-5, -3, 5, 3], circ([0, 0], 2.2, 'fixed'), ...angs.map((a, k) => arr([0, 0], mulP(u(a), 2.2 * lens[k]!), 'accent', undefined, 2.5)),
+    txt([-3.4, 2.6], `${angs.length} arrows span`, 'given', 16)),
+  widget: () => ({ k: 'count', max: 7, start: 0 }),
+  truth: ({ angs }) => angs.length - keepSet(angs).length,
+  reveal: ({ angs, lens }) => {
+    const keep = keepSet(angs), m = keep.length;
+    return [...angs.map((a, k) => (keep.includes(k) ? arr([0, 0], mulP(u(a), 2.2 * lens[k]!), 'truth', undefined, 3.5) : seg([0, 0], mulP(u(a), 2.2 * lens[k]!), 'given', 1.5, true))),
+      ...gapNotes(keep.map((k) => angs[k]!), 2.65, 'truth'), truthText([3.6, -2.4], `keep ${m}, drop ${angs.length - m}`, 17)];
+  },
+  hints: ({ angs, cross }) => {
+    const keep = keepSet(angs);
     return [
       [ring([0, 0], 0.5)],
       [note([3.5, 2.0], 'keep as few', 15), note([3.5, 1.5], 'as still span', 15)],
-      [note([3.5, 0.7], 'keep 3 or 4', 16)],
-      [...keep.slice(0, 2).map((k) => seg([0, 0], mulP(u(angs[k]!), 2.6), 'hint', 3))],
+      [note([3.5, 0.7], 'every gap < 180°', 15), ...(cross ? [note([3.5, 0.2], '180° fails too', 15)] : [])],
+      [...keep.map((k) => seg([0, 0], mulP(u(angs[k]!), 2.6), 'hint', 3)), ...gapNotes(keep.map((k) => angs[k]!), 2.65, 'hint')],
     ];
   },
   misconceptions: [
-    { test: (v, { angs }) => minSpanSize(angs) === 3 && v === 2, hint: () => [note([3.4, -1.6], 'try keeping just three', 15)] },
-    { test: (v, { angs }) => minSpanSize(angs) === 4 && v === 3, hint: () => [note([3.4, -1.6], 'any three leave a gap', 15)] },
-    { test: (v) => v >= 4, hint: () => [note([3.4, -1.6], 'two arrows never span', 15)] },
+    { test: (v, { angs }) => keepSet(angs).length === 3 && v === angs.length - 4, hint: () => [note([3.4, -1.6], 'try keeping just three', 15)] },
+    { test: (v, { angs }) => keepSet(angs).length === 4 && v === angs.length - 3, hint: () => [note([3.4, -1.6], 'any three leave 180°', 15)] },
+    { test: (v, { angs }) => v >= angs.length - 2, hint: () => [note([3.4, -1.6], 'two arrows never span', 15)] },
   ],
 });
 
@@ -3039,15 +3134,15 @@ const SC_C: V3 = [0, 0, 0.6], SC_X = 0.78;
 const scFinger = (s: 1 | -1): V3[] => [[-2.4 * s, -1.2 * s, 0], [-2.4 * s, -1.2 * s, 1.6], [-1.5 * s, -0.95 * s, 1.6], [-SC_X * s, 0, 1.6], [-SC_X * s, 0, 0.6]];
 const scaraScene = (extra: El3[] = [], boxG: Mat = homog(rotZ(0), SC_C), view?: Parameters<typeof scene3>[1]) => scene3([
   { k: 'floor', size: 5, step: 0.5 },
-  { k: 'box3', g: boxG, half: [0.7, 0.55, 0.45], role: 'given', opacity: 0.55 },
+  { k: 'box3', g: boxG, half: [0.7, 0.55, 0.45], role: 'given', opacity: 0.3 },
   ...([1, -1] as const).flatMap((s): El3[] => {
     const f = scFinger(s);
     return [{ k: 'arm3', joints: f, role: 'fixed', width: 0.06 }, { k: 'sphere3', c: [-0.74 * s, 0, 0.6], r: 0.08, role: 'fixed' },
-      ...[0, 2, 3].map((j): El3 => ({ k: 'axis3', point: j === 0 ? [f[0]![0], f[0]![1], 0.8] : f[j]!, dir: [0, 0, 1], length: 1.1, role: 'fixed' }))];
+      ...[0, 2, 3].map((j): El3 => ({ k: 'axis3', point: j === 0 ? [f[0]![0], f[0]![1], 0.8] : f[j]!, dir: [0, 0, 1], length: 1.1, role: 'fixed', solid: true, width: 2 }))];
   }),
-  { k: 'text3', at: [-2.4, -1.2, 2.0], text: 'finger 1', size: 14 }, { k: 'text3', at: [2.4, 1.2, 2.0], text: 'finger 2', size: 14 },
+  { k: 'text3', at: [-2.4, -1.75, 1.7], text: 'finger 1', size: 14 }, { k: 'text3', at: [2.4, 1.75, 1.7], text: 'finger 2', size: 14 },
   ...extra,
-], view ?? { distance: 7.8, target: [0, 0, 0.7], yaw: 0.75, pitch: 0.45 });
+], view ?? { distance: 7, target: [0, 0, 0.7], yaw: 0.3, pitch: 0.35 });
 type ScM = 'rise' | 'shift' | 'spin' | 'tilt';
 const SC_NAME: Record<ScM, string> = { rise: 'rise', shift: 'shift along', spin: 'spin flat', tilt: 'tilt about pinch' };
 const scCard = (m: ScM): Scene2 => {
@@ -3063,15 +3158,15 @@ const scCard = (m: ScM): Scene2 => {
 const scaraCannot = defineProbe<{ ms: ScM[] }, number>({
   id: 'grasp.scara-fingers-box/cannot-produce', concept: 'grasp.scara-fingers-box', pattern: 'pick-picture', prompt: 'Which box motion can these fingers never make?', difficulty: 3,
   generate: (r) => ({ ms: r.shuffle(['rise', 'shift', 'spin', 'tilt'] as ScM[]) }),
-  scene: () => scaraScene([{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.2, role: 'accent' }, { k: 'text3', at: [0, 0, 1.45], text: 'pinch line', size: 14, role: 'accent' }, { k: 'text3', at: [0, -1.4, 0.05], text: 'soft tips', size: 14 }]),
+  scene: () => scaraScene([{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.2, role: 'accent' }, { k: 'text3', at: [0, 0, 1.45], text: 'pinch line', size: 14, role: 'accent' }, { k: 'text3', at: [0, -1.6, 0.2], text: 'soft tips', size: 14 }]),
   widget: ({ ms }) => ({ k: 'choice', options: ms.map(scCard) }),
   truth: ({ ms }) => ms.indexOf('tilt'),
   reveal: () => [{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.4, role: 'truth', solid: true }, { k: 'text3', at: [0, 0, 1.75], text: 'no tilt here', size: 17, role: 'truth' }],
   hints: () => [
     [ring3([-0.74, 0, 0.6], 0.2), ring3([0.74, 0, 0.6], 0.2)],
-    [note3([0, 0, 2.3], 'all hinges vertical')],
-    [{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.6, role: 'hint', solid: true }, note3([1.9, 0, 0.9], 'turn about this?')],
-    [note3([0, 0, 2.0], 'needs tip twist')],
+    [note3([0, 0, 2.6], 'all hinges vertical')],
+    [{ k: 'axis3', point: SC_C, dir: [1, 0, 0], length: 3.6, role: 'hint', solid: true }, note3([1.9, 0, 0.3], 'turn about this?')],
+    [note3([0, 0, 2.05], 'needs tip twist')],
   ],
   misconceptions: [
     { test: (p, { ms }) => ms[p] === 'rise', hint: () => [note3([0, 0, 2.6], 'rods slide vertically')] },

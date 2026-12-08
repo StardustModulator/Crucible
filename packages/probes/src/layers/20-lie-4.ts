@@ -1869,47 +1869,8 @@ P.push(defineProbe<IVI, number>({
 }));
 
 // ═════════════ lie.sigma-min-ill-posed ═════════════
-// A 2R arm (link 1 = 1.5 along x); the tool point sits d along link 2. σ_min of the point Jacobian peaks at θ*(d).
-const SM_L1 = 1.5, SM_L2 = 1.3, SM_B: V2 = [-2.6, -1.4], SM_E: V2 = [SM_B[0] + SM_L1, SM_B[1]];
-const smJ = (d: number, t: number): [[number, number], [number, number]] => [[-d * Math.sin(t), -d * Math.sin(t)], [SM_L1 + d * Math.cos(t), d * Math.cos(t)]];
-const smMin = (d: number, t: number) => { const J = smJ(d, t); const a = J[0][0] ** 2 + J[1][0] ** 2, b = J[0][0] * J[0][1] + J[1][0] * J[1][1], c = J[0][1] ** 2 + J[1][1] ** 2; const tr = a + c, de = a * c - b * b; return Math.sqrt(Math.max(0, (tr - Math.sqrt(Math.max(0, tr * tr - 4 * de))) / 2)); };
-const smPeak = (d: number) => { let best = -1, bt = 0; for (let k = 2; k < 360; k++) { const t = (k * PI) / 360; const s = smMin(d, t); if (s > best) { best = s; bt = t; } } return bt; };
-const smEll = (d: number, t: number, role: Role, sc = 0.8, dash = false): El2 => {
-  const J = smJ(d, t), tip = c2(add2(SM_E, mul2(u2(t), d)));
-  return poly(xs(0, 2 * PI, 41).slice(0, 40).map((s) => c2(add2(tip, mul2([J[0][0] * Math.cos(s) + J[0][1] * Math.sin(s), J[1][0] * Math.cos(s) + J[1][1] * Math.sin(s)], sc)))), role, 2, dash, true);
-};
-interface SM { dA: number; dB: number }
-P.push(defineProbe<SM, number>({
-  id: 'lie.sigma-min-ill-posed/peak-angle', concept: 'lie.sigma-min-ill-posed', pattern: 'set-angle', prompt: 'Tool moved to B: where does σ_min peak?', difficulty: 4,
-  generate: (r) => r.pick([{ dA: 1.0, dB: 0.4 }, { dA: 0.4, dB: 1.0 }, { dA: 1.1, dB: 0.3 }, { dA: 0.3, dB: 1.1 }, { dA: 1.0, dB: 0.3 }]),
-  scene: ({ dA, dB }) => {
-    const tA = smPeak(dA), tipA = c2(add2(SM_E, mul2(u2(tA), SM_L2)));
-    return scene2([-4.4, -3.2, 3.8, 3.0],
-      { k: 'arm', pts: [SM_B, SM_E], role: 'given', width: 12 },
-      seg(SM_E, tipA, 'fixed', 6, true), pt(c2(add2(SM_E, mul2(u2(tA), dA))), 'fixed', 'tool A', 6),
-      smEll(dA, tA, 'fixed', 0.8, true),
-      txt([-2.4, 2.6], 'dashed: A’s best pose', 15, 'fixed'),
-      txt([-2.4, 2.0], `tool B: ${n(dB)} along link 2`, 15, 'accent'),
-      txt([1.9, -2.6], 'ellipse: J · circle', 13, 'fixed'));
-  },
-  widget: () => ({ k: 'angle', center: SM_E, start: 0.35, radius: SM_L2, snap: 1 * DEG }),
-  truth: ({ dB }) => smPeak(dB),
-  judge: (p, { dB }) => { const t = smPeak(dB), e = Math.min(angleDiff(p, t), angleDiff(p, -t)); return { ok: e <= 10 * DEG, err: e }; },
-  live: ({ dB }, p) => [seg(SM_E, c2(add2(SM_E, mul2(u2(p), SM_L2))), 'pred', 7), pt(c2(add2(SM_E, mul2(u2(p), dB))), 'pred', 'B', 6), smEll(dB, p, 'pred', 0.8)],
-  reveal: ({ dB }) => { const t = smPeak(dB); return [seg(SM_E, c2(add2(SM_E, mul2(u2(t), SM_L2))), 'truth', 6), smEll(dB, t, 'truth', 0.8), truthText([1.9, 2.6], `θ ≈ ${Math.round(t / DEG)}°`, 18)]; },
-  hints: ({ dA, dB }) => {
-    const tA = smPeak(dA), tB = smPeak(dB);
-    return [
-      [ring(c2(add2(SM_E, mul2(u2(tA), dB))), 0.4)],
-      [note([1.9, 2.0], 'σ_min: short axis', 15)],
-      [arcR(SM_E, 0.55, tB - 15 * DEG, tB + 15 * DEG, 'hint')],
-      [smEll(dB, tA, 'hint', 0.8, true), note([1.9, 1.4], dB < dA ? 'peak sits lower' : 'peak sits higher', 15)],
-    ];
-  },
-  misconceptions: [{ test: (p, { dA }) => Math.min(angleDiff(p, smPeak(dA)), angleDiff(p, -smPeak(dA))) < 6 * DEG, hint: () => [note([1.9, 0.8], 'tool moved, peak moved', 15)] }],
-}));
-
-// Two tool frames on a planar 3R arm: only the product of singular values (|det J|) agrees.
+// A planar 3R arm (link 1 along x, joint 2 swept). Rows of J are (v_x, v_y, ω) of the tool frame; tool A sits at the
+// flange, tool B at an offset h. J_B = Ad_h J_A with det Ad_h = 1, so |det J| is the same, but σ_min peaks elsewhere.
 const SW_L = [1.3, 1.1, 0.7];
 const sw3R = (q: readonly number[], off: V2, L: readonly number[] = SW_L) => {
   const pts: V2[] = [[0, 0]]; let a = 0;
@@ -1918,14 +1879,120 @@ const sw3R = (q: readonly number[], off: V2, L: readonly number[] = SW_L) => {
   const J = [0, 1, 2].map((k) => [-(tool[1] - pts[k]![1]), tool[0] - pts[k]![0], 1]);
   return { pts, a, tool, S: svd([[J[0]![0]!, J[1]![0]!, J[2]![0]!], [J[0]![1]!, J[1]![1]!, J[2]![1]!], [1, 1, 1]]).S };
 };
-const SW_OPTS = ['σ_min', 'σ_max / σ_min', 'σ₁σ₂σ₃', 'σ_max'];
-interface SW { q: number[]; off: V2; ord: number[] }
+const SM_B: V2 = [-2.4, -1.5], SM_E: V2 = [SM_B[0] + SW_L[0]!, SM_B[1]];
+interface SM { q3: number; off: V2; tA: number; tB: number; mA: number; mB: number; sh: number }
+const smS = (q3: number, off: V2, t: number) => sw3R([0, t, q3], off).S;
+const smB = (i: SM, t: number) => smS(i.q3, i.off, t)[2]!;
+const smA = (i: SM, t: number) => smS(i.q3, [0, 0], t)[2]!;
+const smDet = (i: SM, t: number) => { const s = smS(i.q3, [0, 0], t); return s[0]! * s[1]! * s[2]!; };
+/** argmax over the full turn (1° grid, then refined to 0.1°) */
+const smPeak = (f: (t: number) => number): [number, number] => {
+  let bt = 0, best = -1;
+  for (let k = 0; k < 360; k++) { const s = f(k * DEG); if (s > best) { best = s; bt = k; } }
+  for (let k = -10; k <= 10; k++) { const t = bt + k / 10, s = f(t * DEG); if (s > best) { best = s; bt = t; } }
+  return [wrap(bt * DEG), best];
+};
+/** the 97% band of f around its peak, in degrees each side (and whether it is the only one) */
+const smBand = (f: (t: number) => number, t: number, m: number) => {
+  const T = Math.round(t / DEG); let lo = 0, hi = 0;
+  while (lo < 180 && f((T - lo - 1) * DEG) >= 0.97 * m) lo++;
+  while (hi < 180 && f((T + hi + 1) * DEG) >= 0.97 * m) hi++;
+  let cnt = 0; for (let k = 0; k < 360; k++) if (f(k * DEG) >= 0.97 * m) cnt++;
+  return { lo, hi, single: cnt <= lo + hi + 2 };
+};
+const smArm = (i: SM, t: number, off: V2) => { const s = sw3R([0, t, i.q3], off); return { pts: s.pts.map((p) => c2(add2(p, SM_B))), tool: c2(add2(s.tool, SM_B)), a: s.a }; };
+const smGen = (r: Rng): SM => tryGen(r, () => {
+  const q3 = r.sign() * r.int(4, 18) * 5 * DEG, off: V2 = [r.int(4, 14) / 10, r.int(-8, 8) / 10], sh = r.sign() * 6;
+  const fB = (t: number) => smS(q3, off, t)[2]!, fA = (t: number) => smS(q3, [0, 0], t)[2]!;
+  const [tB, mB] = smPeak(fB), [tA, mA] = smPeak(fA), b = smBand(fB, tB, mB);
+  const ok = b.single && b.lo + b.hi <= 20 && angleDiff(tA, tB) / DEG > Math.max(b.lo, b.hi) + 5 && (tA > 0) === (tB > 0)
+    && Math.abs(tB) >= 45 * DEG && Math.abs(tB) <= 150 * DEG && Math.abs(tA) >= 15 * DEG && Math.abs(tA) <= 165 * DEG;
+  // keep the peak in the upper half: mirror the arm (elbow up ⇔ elbow down) if it is below
+  const m = tB < 0 ? -1 : 1, i: SM = { q3: m * q3, off: [off[0], m * off[1] + 0], tA: m * tA, tB: m * tB, mA, mB, sh };
+  // both drawn poses stay above the base and inside the picture
+  const inView = [i.tA, i.tB].every((t) => { const C = smArm(i, t, i.off); return [C.pts[2]!, C.pts[3]!, C.tool].every((q) => q[1] >= SM_B[1] - 1.6 && q[0] >= -5.2 && q[0] <= 1.6 && q[1] <= 3.3); });
+  return { i, ok: ok && inView };
+}, (x) => x.ok, 120).i;
+// bars: σ_min for tool A, σ_min for tool B, |det J| (same for both)
+const SM_BX = [2.5, 3.5, 4.5], SM_BY = 0.2, SM_SS = 2.8, SM_SD = 1.5;
+const smBars = (i: SM, t: number, role: Role): El2[] => {
+  const v = [smA(i, t), smB(i, t), smDet(i, t)], h = [v[0]! * SM_SS, v[1]! * SM_SS, v[2]! * SM_SD];
+  return [0, 1, 2].flatMap((k) => [
+    { k: 'bar', x: SM_BX[k]!, y0: SM_BY, h: Math.max(0.03, h[k]!), w: 0.55, role: k === 1 ? role : 'fixed' } as El2,
+    txt([SM_BX[k]!, SM_BY + Math.max(0.03, h[k]!) + 0.25], n(v[k]!, 2), 13, k === 1 ? role : 'fixed'),
+  ]);
+};
+// reveal plot: θ from 0 to 180° across x ∈ [1.4, 5.0]; σ_min curves and the |det J| curve
+const SM_PX = (t: number) => 1.4 + (3.6 * t) / PI, SM_PY = -3.3;
+P.push(defineProbe<SM, number>({
+  id: 'lie.sigma-min-ill-posed/peak-angle', concept: 'lie.sigma-min-ill-posed', pattern: 'set-angle', prompt: 'Tool moved to B: where does σ_min peak?', difficulty: 4,
+  generate: smGen,
+  scene: (i) => {
+    const A = smArm(i, i.tA, [0, 0]), B = smArm(i, i.tA, i.off);
+    return scene2([-5.4, -3.6, 5.4, 3.6],
+      { k: 'arm', pts: [SM_B, SM_E], role: 'given', width: 12 },
+      poly(A.pts.slice(1), 'fixed', 5, true),
+      fr({ t: A.a, x: A.tool[0], y: A.tool[1] }, 'fixed', 'A', 0.45), seg(A.tool, B.tool, 'fixed', 1.5, true),
+      fr({ t: A.a, x: B.tool[0], y: B.tool[1] }, 'accent', 'B', 0.45),
+      txt([-3.6, 3.2], 'dashed: A’s best', 15, 'fixed'),
+      ...[0, 1, 2].map((k) => txt([SM_BX[k]!, SM_BY - 0.3], ['σ_min A', 'σ_min B', '|det J|'][k]!, 13, k === 1 ? 'accent' : 'fixed')),
+      seg([2.0, SM_BY], [5.0, SM_BY], 'fixed', 1.5));
+  },
+  widget: () => ({ k: 'angle', center: SM_E, start: 20 * DEG, radius: SW_L[1]!, snap: 1 * DEG }),
+  truth: (i) => i.tB,
+  judge: (p, i) => ({ ok: smB(i, p) >= 0.97 * i.mB, err: angleDiff(p, i.tB) }),
+  live: (i, p) => {
+    const C = smArm(i, p, i.off);
+    return [{ k: 'arm', pts: C.pts.slice(1), role: 'pred', width: 7, base: false }, seg(C.pts[3]!, C.tool, 'pred', 1.5, true),
+      fr({ t: C.a, x: C.tool[0], y: C.tool[1] }, 'pred', 'B', 0.45), ...smBars(i, p, 'pred')];
+  },
+  reveal: (i) => {
+    const C = smArm(i, i.tB, i.off), curve = (f: (t: number) => number, s: number, role: Role, dash = false): El2 =>
+      ({ k: 'param', f: (t) => [SM_PX(t), SM_PY + s * f(t)], from: 0.02, to: PI - 0.02, role, width: 2, ...(dash ? { dash } : {}) });
+    return [
+      { k: 'arm', pts: C.pts.slice(1), role: 'truth', width: 6, base: false }, fr({ t: C.a, x: C.tool[0], y: C.tool[1] }, 'truth', 'B', 0.45),
+      ...smBars(i, i.tB, 'truth'),
+      seg([1.4, SM_PY], [5.0, SM_PY], 'fixed', 1),
+      curve((t) => smDet(i, t), 0.6, 'given', true), curve((t) => smA(i, t), 2.2, 'fixed'), curve((t) => smB(i, t), 2.2, 'truth'),
+      pt([SM_PX(i.tA), SM_PY + 2.2 * i.mA], 'fixed', 'A', 5), pt([SM_PX(i.tB), SM_PY + 2.2 * i.mB], 'truth', 'B', 5),
+      txt([1.4, SM_PY - 0.25], '0°', 12, 'fixed'), txt([5.0, SM_PY - 0.25], '180°', 12, 'fixed'), txt([3.2, SM_PY - 0.25], 'joint 2', 12, 'fixed'),
+      txt([3.2, -0.85], 'dashed: |det J|', 12, 'given'),
+      truthText([-3.6, 2.6], `θ ≈ ${Math.round(i.tB / DEG)}°`, 18),
+    ];
+  },
+  hints: (i) => {
+    const up = i.tB > i.tA, a0 = Math.min(i.tA, i.tB), a1 = Math.max(i.tA, i.tB), end = c2(add2(SM_E, mul2(u2(i.tB), 0.9)));
+    return [
+      [box([SM_BX[1]!, 1.0], 0.9, 2.4)],
+      [{ k: 'arc', c: SM_E, r: 0.9, a0, a1, role: 'hint', width: 3 }, arr(c2(add2(SM_E, mul2(u2(i.tB + (up ? -0.12 : 0.12)), 0.9))), end, 'hint', undefined, 3),
+        note([-3.6, 2.6], up ? 'counter-clockwise from A' : 'clockwise from A', 14)],
+      [arcR(SM_E, 1.4, i.tB - 18 * DEG + i.sh * DEG, i.tB + 18 * DEG + i.sh * DEG, 'hint')],
+      [note([-3.6, 2.0], `peak σ_min ≈ ${n(i.mB, 2)}`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => smB(i, p) < 0.97 * i.mB && smA(i, p) >= 0.97 * i.mA, hint: () => [note([-3.6, 1.4], 'tool moved, peak moved', 15)] },
+    { test: (p, i) => { const [tD] = smPeak((t) => smDet(i, t)); return smB(i, p) < 0.97 * i.mB && angleDiff(p, tD) < 6 * DEG; }, hint: () => [note([-3.6, 1.4], 'that is |det J|’s peak', 15)] },
+  ],
+}));
+
+// Two tool frames on a planar 3R arm: only |det J| = σ₁σ₂σ₃ (and what is built from it) agrees.
+const SW_OK = ['σ₁σ₂σ₃', '|det J|', 'det JᵀJ'], SW_NO = ['σ_min', 'σ_max', 'σ_max / σ_min', 'σ₁ + σ₂ + σ₃'];
+const swVal = (S: readonly number[], card: string) => {
+  const [a, b, c] = S as [number, number, number];
+  return card === 'σ_min' ? c : card === 'σ_max' ? a : card === 'σ_max / σ_min' ? a / c : card === 'σ₁ + σ₂ + σ₃' ? a + b + c : card === 'det JᵀJ' ? (a * b * c) ** 2 : a * b * c;
+};
+interface SW { q: number[]; off: V2; cards: string[] }
 const swRel = (a: number, b: number) => Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b));
-P.push(defineProbe<SW, number>({
-  id: 'lie.sigma-min-ill-posed/which-survives', concept: 'lie.sigma-min-ill-posed', pattern: 'pick-picture', prompt: 'Which measure is the same for A and B?', difficulty: 3,
-  generate: (r) => tryGen(r, () => ({ q: [r.pick([20, 35, 50]) * DEG, r.pick([50, 70, 95]) * DEG, r.pick([-60, 40, 70]) * DEG], off: [r.pick([0.8, 1.2]), r.pick([-0.6, 0.6])] as V2, ord: r.shuffle([0, 1, 2, 3]) }), (i) => {
+P.push(defineProbe<SW, number[]>({
+  id: 'lie.sigma-min-ill-posed/which-survives', concept: 'lie.sigma-min-ill-posed', pattern: 'pick-picture', prompt: 'Pick every measure equal for A and B.', difficulty: 3,
+  generate: (r) => tryGen(r, () => {
+    const k = r() < 0.5 ? 1 : 2;
+    return { q: [r.int(2, 6) * 10 * DEG, r.int(5, 10) * 10 * DEG, r.pick([-60, -40, 40, 60, 70]) * DEG], off: [r.int(6, 13) / 10, r.sign() * r.int(4, 7) / 10] as V2,
+      cards: r.shuffle([...r.shuffle([...SW_OK]).slice(0, k), ...r.shuffle([...SW_NO]).slice(0, 4 - k)]) };
+  }, (i) => {
     const A = sw3R(i.q, [0, 0]).S, B = sw3R(i.q, i.off).S;
-    return swRel(A[2]!, B[2]!) > 0.1 && swRel(A[0]!, B[0]!) > 0.1 && swRel(A[0]! / A[2]!, B[0]! / B[2]!) > 0.1 && A[2]! > 0.15;
+    return SW_NO.every((c) => swRel(swVal(A, c), swVal(B, c)) > 0.1) && A[2]! > 0.15;
   }),
   scene: (i) => {
     const A = sw3R(i.q, [0, 0]), B = sw3R(i.q, i.off), sh: V2 = [-3.6, -2.3];
@@ -1934,21 +2001,27 @@ P.push(defineProbe<SW, number>({
       { k: 'arm', pts: A.pts.map(P2), role: 'given', width: 10 },
       seg(P2(A.pts[3]!), P2(B.tool), 'fixed', 2, true),
       fr({ t: A.a, x: P2(A.tool)[0], y: P2(A.tool)[1] }, 'given', 'A', 0.5), fr({ t: A.a, x: P2(B.tool)[0], y: P2(B.tool)[1] }, 'accent', 'B', 0.5),
-      txt([2.6, 2.4], 'singular values of J', 14, 'fixed'),
+      txt([2.6, 2.4], 'singular values σ₁, σ₂, σ₃', 14, 'fixed'),
       txt([2.6, 1.6], `A: ${A.S.map((s) => n(s)).join(', ')}`, 18),
       txt([2.6, 0.8], `B: ${B.S.map((s) => n(s)).join(', ')}`, 18, 'accent'),
       txt([2.6, -0.2], 'J_B = Ad_h J_A', 16, 'fixed'));
   },
-  widget: (i) => ({ k: 'choice', options: i.ord.map((k) => textCard(SW_OPTS[k]!, 22)) }),
-  truth: (i) => i.ord.indexOf(2),
-  reveal: (i) => { const A = sw3R(i.q, [0, 0]).S, B = sw3R(i.q, i.off).S; return [truthText([2.6, -1.2], `${n(A[0]! * A[1]! * A[2]!)} = ${n(B[0]! * B[1]! * B[2]!)}`, 18)]; },
+  widget: (i) => ({ k: 'pick', options: i.cards.map((c) => textCard(c, 22)) }),
+  truth: (i) => i.cards.map((c, j) => (SW_OK.includes(c) ? j : -1)).filter((j) => j >= 0),
+  reveal: (i) => {
+    const A = sw3R(i.q, [0, 0]).S, B = sw3R(i.q, i.off).S;
+    return [truthText([-1.6, 2.6], `σ₁σ₂σ₃: ${n(A[0]! * A[1]! * A[2]!)} = ${n(B[0]! * B[1]! * B[2]!)}`, 17), truthText([-1.6, 1.9], pickMarks(i.cards.map((c) => SW_OK.includes(c))), 18)];
+  },
   hints: () => [
     [box([2.6, 1.2], 4.4, 1.5)],
     [note([2.6, -1.0], 'det Ad_h = 1', 16)],
     [note([2.6, -1.7], '|det J| = σ₁σ₂σ₃', 15)],
-    [note([2.6, -2.4], 'multiply each row', 15)],
+    [note([2.6, -2.4], 'det JᵀJ = (det J)²', 15)],
   ],
-  misconceptions: [{ test: (p, i) => i.ord[p] === 0 || i.ord[p] === 1, hint: () => [note([-1.0, 2.5], 'compare the two rows', 15)] }],
+  misconceptions: [
+    { test: (p, i) => p.some((j) => SW_NO.includes(i.cards[j]!)), hint: () => [note([0.4, -2.7], 'compare the two rows', 15)] },
+    { test: (p, i) => i.cards.some((c, j) => SW_OK.includes(c) && !p.includes(j)), hint: () => [note([0.4, -2.7], 'products of all σ agree', 15)] },
+  ],
 }));
 
 // ═════════════ lie.volume-form ═════════════
@@ -1973,7 +2046,7 @@ P.push(defineProbe<VF, number>({
       [poly(paraPts([0, 0], i.a, i.b), 'hint', 2.5, false, true)],
       [arcR([0, 0], 0.7, Math.min(t1, t2), Math.max(t1, t2), 'hint'), note([-3.4, 2.9], d > 0 ? 'V₁ → V₂ counter-clockwise: +' : 'V₁ → V₂ clockwise: −', 15)],
       [note([-3.4, 2.3], `|Ω| between ${lo} and ${hi}`, 15)],
-      [note([-3.4, 1.7], `${n(i.a[0])}·${n(i.b[1])} − ${n(i.a[1])}·${n(i.b[0])}`, 16)],
+      [note([-3.4, 1.7], `${pn(i.a[0])}·${pn(i.b[1])} − ${pn(i.a[1])}·${pn(i.b[0])}`, 16)],
     ];
   },
   misconceptions: [
@@ -1987,13 +2060,21 @@ type OpK = 'swap' | 'neg1' | 'dbl2' | 'shear';
 interface SO { a: V2; b: V2; op: OpK }
 const soNew = ({ a, b, op }: SO): [V2, V2] => (op === 'swap' ? [b, a] : op === 'neg1' ? [mul2(a, -1), b] : op === 'dbl2' ? [a, mul2(b, 2)] : [a, add2(b, a)]);
 const soT = (i: SO) => { const [x, y] = soNew(i); return cr2(x, y); };
+/** a turning arrow from the direction of a to the direction of b (the short way), radius r */
+const soCurl = (a: V2, b: V2, r: number, role: Role = 'hint'): El2[] => {
+  const t1 = Math.atan2(a[1], a[0]); let t2 = Math.atan2(b[1], b[0]);
+  while (t2 - t1 > PI) t2 -= 2 * PI; while (t2 - t1 < -PI) t2 += 2 * PI;
+  const sg = Math.sign(t2 - t1) || 1;
+  return [{ k: 'arc', c: [0, 0], r, a0: Math.min(t1, t2), a1: Math.max(t1, t2), role, width: 2.5 }, arr(c2(mul2(u2(t2 - sg * 0.25), r)), c2(mul2(u2(t2), r)), role, undefined, 2.5)];
+};
 const SO_PROMPT: Record<OpK, string> = { swap: 'Swap the arrows: set the new Ω.', neg1: 'Flip V₁: set the new Ω.', dbl2: 'Double V₂: set the new Ω.', shear: 'Add V₁ to V₂: set Ω.' };
 P.push(defineProbe<SO, number>({
   id: 'lie.volume-form/swap-sign', concept: 'lie.volume-form', pattern: 'set-value', prompt: 'Set Ω for the new pair.', difficulty: 2,
   promptFor: (i) => SO_PROMPT[i.op],
   generate: (r) => tryGen(r, () => ({ a: [r.int(-2, 2), r.int(-2, 2)] as V2, b: [r.int(-2, 2), r.int(-2, 2)] as V2, op: r.pick(['swap', 'neg1', 'dbl2', 'shear'] as OpK[]) }), (i) => {
     const d = cr2(i.a, i.b), [x, y] = soNew(i);
-    return Math.abs(d) >= 2 && Math.abs(d) <= 6 && len2(i.a) >= 1 && len2(i.b) >= 1 && [x, y, add2(x, y)].every((v) => Math.abs(v[0]) <= 4 && Math.abs(v[1]) <= 3.2);
+    return Math.abs(d) >= 2 && Math.abs(d) <= 6 && len2(i.a) >= 1 && len2(i.b) >= 1 && [x, y, add2(x, y)].every((v) => Math.abs(v[0]) <= 4 && Math.abs(v[1]) <= 3.2)
+      && [x, y, add2(x, y), i.a, i.b, add2(i.a, i.b)].every((v) => !(v[0] < -1.2 && v[1] > 1.9));   // clear of the Ω label
   }),
   scene: (i) => {
     const [x, y] = soNew(i);
@@ -2007,12 +2088,23 @@ P.push(defineProbe<SO, number>({
   widget: () => ({ k: 'value', min: -12, max: 12, step: 1, start: 0, display: 'slider' }),
   truth: soT,
   reveal: (i) => [truthText([3.3, 2.88], `Ω′ = ${n(soT(i))}`, 20)],
-  hints: (i) => [
+  hints: (i) => {
+    const [x, y] = soNew(i), a = i.a, b = i.b, au = unit2(a), foot = (q: V2) => c2(mul2(au, dot2(q, au)));
+    const h2: El2[] = i.op === 'shear' ? [poly(paraPts([0, 0], a, b), 'hint', 2.5, false, true), note([3.3, -2.3], 'same base V₁', 15)]
+      : i.op === 'dbl2' ? [arr([0, 0], b, 'hint', undefined, 3), arr(b, y, 'hint', undefined, 3), note([3.3, -2.3], 'V₂ twice over', 15)]
+      : i.op === 'neg1' ? [arr([0, 0], a, 'hint', undefined, 3), note([3.3, -2.3], 'V₁ reversed', 15)]
+      : [...soCurl(a, b, 0.8), note([3.3, -2.3], 'old turn V₁ → V₂', 15)];
+    const ts = [0, len2(a), dot2(b, au), dot2(y, au)], baseLine = seg(c2(mul2(au, Math.min(...ts) - 0.4)), c2(mul2(au, Math.max(...ts) + 0.4)), 'hint', 1.2, true);
+    const h3: El2[] = i.op === 'shear' ? [baseLine, seg(b, foot(b), 'hint', 2.5, true), seg(y, foot(y), 'hint', 2.5, true), note([3.3, -2.9], 'same height', 15)]
+      : i.op === 'dbl2' ? [poly(paraPts(b, a, b), 'hint', 2.5, false, true), poly(paraPts([0, 0], a, b), 'hint', 2.5, false, true), note([3.3, -2.9], 'two old boxes', 15)]
+      : [...(i.op === 'neg1' ? soCurl(a, b, 0.8) : []), ...soCurl(x, y, 1.2), note([3.3, -2.9], 'new turn V₁′ → V₂′', 15)];
+    return [
     [box([-3.3, 2.88], 3.3, 0.8)],
-    [note([3.3, -2.3], 'linear in each', 15)],
-    [note([3.3, -2.9], 'swap flips sign', 15)],
+    h2,
+    h3,
     [note([3.3, 2.2], i.op === 'shear' ? 'Ω(V₁, V₁) = 0' : i.op === 'dbl2' ? 'one edge × 2' : i.op === 'neg1' ? 'one edge × (−1)' : 'Ω(V₂, V₁) = −Ω(V₁, V₂)', 16)],
-  ],
+    ];
+  },
   misconceptions: [
     { test: (p, i) => i.op === 'shear' && p !== soT(i), hint: () => [note([3.3, 1.5], 'a shear keeps the area', 15)] },
     { test: (p, i) => i.op === 'swap' && p === cr2(i.a, i.b), hint: () => [note([3.3, 1.5], 'a swap flips the sign', 15)] },
@@ -2047,7 +2139,7 @@ P.push(defineProbe<AF, number>({
     [box([AF_M[0] + 0.5, AF_M[1]], 1.6, 1.1)],
     [note([3.3, 2.9], 'area of F(square)', 15)],
     [note([3.3, 2.3], afDet(i) < 0 ? 'F e₁ → F e₂ clockwise: −' : 'orientation kept: +', 15)],
-    [note([3.3, 1.7], `${n(i.M[0][0])}·${n(i.M[1][1])} − ${n(i.M[0][1])}·${n(i.M[1][0])}`, 16)],
+    [note([3.3, 1.7], `${pn(i.M[0][0])}·${pn(i.M[1][1])} − ${pn(i.M[0][1])}·${pn(i.M[1][0])}`, 16)],
   ],
   misconceptions: [
     { test: (p, i) => afDet(i) < 0 && p === -afDet(i), hint: () => [note([3.3, -2.9], 'a flip makes it negative', 15)] },
@@ -2421,30 +2513,112 @@ type SC = 'swap12' | 'swap23' | 'cycle' | 'repeat' | 'double' | 'neg';
 const SC_ARGS: Record<SC, string> = { swap12: 'Ω(ω₂, ω₁, ω₃)', swap23: 'Ω(ω₁, ω₃, ω₂)', cycle: 'Ω(ω₂, ω₃, ω₁)', repeat: 'Ω(ω₁, ω₁, ω₃)', double: 'Ω(2ω₁, ω₂, ω₃)', neg: 'Ω(−ω₁, ω₂, ω₃)' };
 const SC_F: Record<SC, number> = { swap12: -1, swap23: -1, cycle: 1, repeat: 0, double: 2, neg: -1 };
 const SC_FS = [1, -1, 0, 2];
-interface SCI { op: SC; V: number; ord: number[] }
-const scO: V2 = [-3.0, -1.6];
+interface SCI { w: V3[]; op: SC; ord: number[] }
+const scV = (i: SCI) => tpDet({ w: i.w });
+const scNew = (i: SCI): [V3, V3, V3] => {
+  const [a, b, c] = i.w as [V3, V3, V3];
+  return i.op === 'swap12' ? [b, a, c] : i.op === 'swap23' ? [a, c, b] : i.op === 'cycle' ? [b, c, a] : i.op === 'repeat' ? [a, a, c] : i.op === 'double' ? [sc3(a, 2), b, c] : [sc3(a, -1), b, c];
+};
+/** the 12 edges of the box on u, v, w */
+const boxEdges = (u: V3, v: V3, w: V3, role: Role, width: number): El3[] => {
+  const o: V3 = [0, 0, 0], uv = add3(u, v), uw = add3(u, w), vw = add3(v, w), uvw = add3(uv, w);
+  return ([[o, u], [o, v], [o, w], [u, uv], [u, uw], [v, uv], [v, vw], [w, uw], [w, vw], [uv, uvw], [uw, uvw], [vw, uvw]] as [V3, V3][]).map(([p, q]) => S3(v3c(p), v3c(q), role, width));
+};
+/** a turning path through the directions of the slots, in slot order, ending in an arrowhead */
+const curl3 = (vs: readonly V3[], r: number, role: Role = 'hint'): El3[] => {
+  const pts: V3[] = [];
+  for (let k = 0; k + 1 < vs.length; k++) for (let s2 = 0; s2 <= 8; s2++) {
+    const t = s2 / 8, d = add3(sc3(vs[k]!, (1 - t) / norm(vs[k]!)), sc3(vs[k + 1]!, t / norm(vs[k + 1]!)));
+    pts.push(v3c(sc3(d, r / (norm(d) || 1))));
+  }
+  return [{ k: 'path3', pts: pts.slice(0, -1), role, width: 3 }, A3(pts[pts.length - 3]!, pts[pts.length - 1]!, role, undefined, 3)];
+};
+const SC_X = 3.3;
 P.push(defineProbe<SCI, number>({
   id: 'lie.so3-volume/swap-choice', concept: 'lie.so3-volume', pattern: 'pick-picture', prompt: 'Pick the value of the new Ω.', difficulty: 2,
-  generate: (r) => ({ op: r.pick(['swap12', 'swap23', 'cycle', 'repeat', 'double', 'neg'] as SC[]), V: r.pick([2, 3, 4, 5, 6]), ord: r.shuffle([0, 1, 2, 3]) }),
-  scene: (i) => scene2([-5, -3, 5, 3],
-    poly([scO, [-1.2, -2.1], [-0.4, -0.3], [-2.2, 0.2]], 'fixed', 1, true, true, true),
-    arr(scO, [-1.2, -2.1], 'accent', 'ω₁', 3), arr(scO, [-2.2, 0.2], 'given', 'ω₂', 3), arr(scO, [-3.6, 1.2], 'accent', 'ω₃', 3),
-    txt([2.4, 1.6], `Ω(ω₁, ω₂, ω₃) = ${n(i.V)}`, 22),
-    txt([2.4, 0.2], `${SC_ARGS[i.op]} = ?`, 22, 'accent')),
-  widget: (i) => ({ k: 'choice', options: i.ord.map((k) => textCard(n(SC_FS[k]! * i.V), 28)) }),
+  generate: (r) => tryGen(r, () => ({ w: [0, 1, 2].map(() => [r.int(-1, 2), r.int(-1, 2), r.int(0, 2)] as V3), op: r.pick(['swap12', 'swap23', 'cycle', 'repeat', 'double', 'neg'] as SC[]), ord: r.shuffle([0, 1, 2, 3]) }), (i) => {
+    const d = scV(i), [u, v, w] = scNew(i), s = add3(add3(i.w[0]!, i.w[1]!), i.w[2]!), s2 = add3(add3(u, v), w);
+    return d >= 2 && d <= 6 && i.w.every((x) => norm(x) >= 1) && [s, s2].every((q) => q.every((x) => Math.abs(x) <= 3) && q[2] <= 3);
+  }),
+  scene: (i) => {
+    const [a, b, c] = i.w as [V3, V3, V3];
+    return scene3([
+      ...boxEdges(a, b, c, 'fixed', 1.2),
+      A3([0, 0, 0], a, 'accent', 'ω₁', 4), A3([0, 0, 0], b, 'given', 'ω₂', 4), A3([0, 0, 0], c, 'accent', 'ω₃', 4),
+      T3(LEFT3(SC_X, 2.5), `Ω(ω₁, ω₂, ω₃) = ${n(scV(i))}`, 'given', 17),
+      T3(LEFT3(SC_X, 2.0), `${SC_ARGS[i.op]} = ?`, 'accent', 17),
+    ], { distance: 7, target: [0, 0, 0.9] });
+  },
+  widget: (i) => ({ k: 'choice', options: i.ord.map((k) => textCard(n(SC_FS[k]! * scV(i)), 28)) }),
   truth: (i) => i.ord.indexOf(SC_FS.indexOf(SC_F[i.op])),
-  reveal: (i) => [truthText([2.4, -1.2], `= ${n(SC_F[i.op] * i.V)}`, 22)],
+  reveal: (i) => { const [u, v, w] = scNew(i); return [...boxEdges(u, v, w, 'truth', 2.5), T3(LEFT3(SC_X, -0.9), `= ${n(SC_F[i.op] * scV(i))}`, 'truth', 22)]; },
+  hints: (i) => {
+    const [a, b, c] = i.w as [V3, V3, V3], [u, v, w] = scNew(i), turn = i.op === 'swap12' || i.op === 'swap23' || i.op === 'cycle';
+    const moved = i.op === 'swap12' ? [a, b] : i.op === 'swap23' ? [b, c] : i.op === 'cycle' ? [a, b, c] : i.op === 'repeat' ? [b] : [a];
+    return [
+      moved.map((x) => ring3(x, 0.3)),
+      turn ? [...curl3([a, b, c], 0.7, 'hint'), note3(LEFT3(SC_X, 1.5), 'old turn ω₁→ω₂→ω₃')]
+        : i.op === 'repeat' ? [A3([0, 0, 0], a, 'hint', 'slot 2', 3), note3(LEFT3(SC_X, 1.5), 'slot 2 gets ω₁')]
+        : [A3([0, 0, 0], u, 'hint', i.op === 'double' ? '2ω₁' : '−ω₁', 3), note3(LEFT3(SC_X, 1.5), i.op === 'double' ? 'ω₁ doubled' : 'ω₁ reversed')],
+      turn ? [...curl3([u, v, w], 1.1, 'hint'), note3(LEFT3(SC_X, 1.0), 'new turn order')]
+        : [...boxEdges(u, v, w, 'hint', 2), note3(LEFT3(SC_X, 1.0), 'the new box')],
+      [note3(LEFT3(SC_X, 0.5), i.op === 'cycle' ? 'two swaps: × (−1)²' : i.op === 'repeat' ? 'a flat box' : i.op === 'double' ? 'linear per slot' : i.op === 'neg' ? 'linear: × (−1)' : 'one swap: × (−1)')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => (i.op === 'swap12' || i.op === 'swap23') && i.ord[p] === 0, hint: () => [note3(LEFT3(SC_X, 0.0), 'a swap flips the sign')] },
+    { test: (p, i) => i.op === 'cycle' && i.ord[p] === 1, hint: () => [note3(LEFT3(SC_X, 0.0), 'a cycle is two swaps')] },
+    { test: (p, i) => i.op === 'repeat' && i.ord[p] !== 2, hint: () => [note3(LEFT3(SC_X, 0.0), 'equal edges: flat box')] },
+    { test: (p, i) => i.op === 'neg' && i.ord[p] === 0, hint: () => [note3(LEFT3(SC_X, 0.0), 'one edge reversed')] },
+  ],
+}));
+
+// The whole of SO(3) has finite volume. In Euler angles (turn α about z, β about y, γ about z) the bi-invariant
+// volume has density sin β (the triple-product normalisation): a block α ≤ a, β ≤ b, γ ≤ c has volume a·c·(1 − cos b),
+// and the whole group (a = c = 2π, b = π) has 2π · 2 · 2π = 8π².
+interface EB { a: number; c: number; b: number }  // a, c in units of π; b in degrees
+const EB_BS = [60, 90, 120, 180];
+const ebW = (b: number) => 1 - Math.cos(b * DEG);             // ∫₀^b sin β dβ
+const ebT = (i: EB) => cl(i.a * i.c * ebW(i.b));             // volume in units of π²
+const ebPi = (x: number) => (x === 1 ? 'π' : x === 0.5 ? 'π/2' : `${n(x)}π`);
+const ebDeg = (b: number) => (b === 180 ? 'π' : b === 90 ? 'π/2' : b === 60 ? 'π/3' : '2π/3');
+const EB_O: V2 = [-4.4, -2.0], EB_SX = 1.2, EB_SY = 1.6;     // β plot: x = β (rad), y = sin β
+const ebP = (beta: number, y: number): V2 => c2([EB_O[0] + EB_SX * beta, EB_O[1] + EB_SY * y]);
+P.push(defineProbe<EB, number>({
+  id: 'lie.so3-volume/euler-box', concept: 'lie.so3-volume', pattern: 'set-value', prompt: 'Set the volume of this block of rotations.', difficulty: 3,
+  generate: (r) => tryGen(r, () => (r() < 0.12 ? { a: 2, c: 2, b: 180 } : { a: r.pick([1, 2]), c: r.pick([1, 2]), b: r.pick(EB_BS) }), (i) => ebT(i) <= 8),
+  scene: (i) => {
+    const B = i.b * DEG, sh: V2[] = [ebP(0, 0), ...xs(0, B, 25).map((t) => ebP(t, Math.sin(t))), ebP(B, 0)];
+    return scene2([-5, -3, 5, 3],
+      seg(ebP(0, 0), ebP(PI + 0.15, 0), 'fixed', 1.5), seg(ebP(0, 0), ebP(0, 1.25), 'fixed', 1.5),
+      poly(sh, 'accent', 1.5, false, true, true),
+      { k: 'param', f: (t) => ebP(t, Math.sin(t)), from: 0, to: PI, role: 'given', width: 2.5 },
+      txt(ebP(PI / 2, 1.15), 'sin β', 15), txt(ebP(0, -0.2), '0', 13, 'fixed'), txt(ebP(PI, -0.2), 'π', 13, 'fixed'), txt(ebP(PI + 0.35, 0), 'β', 15, 'fixed'),
+      txt([-2.5, 2.3], 'density: sin β', 16),
+      txt([2.8, 2.3], `α: 0 → ${ebPi(i.a)}`, 18, 'accent'),
+      txt([2.8, 1.6], `β: 0 → ${ebDeg(i.b)}`, 18, 'accent'),
+      txt([2.8, 0.9], `γ: 0 → ${ebPi(i.c)}`, 18, 'accent'),
+      txt([2.8, -0.1], 'V = ? · π²', 20, 'accent'));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 8, step: 0.5, start: 0, display: 'slider' }),
+  truth: ebT,
+  // live: a rectangle on [0, b] whose area is the β-weight the slider implies (it matches the shaded area at the answer)
+  live: (i, p) => { const B = i.b * DEG, h = Math.min(1.4, p / (i.a * i.c) / B); return [rect(ebP(0, 0)[0], ebP(0, 0)[1], ebP(B, 0)[0], ebP(0, h)[1], 'pred', false, 2)]; },
+  reveal: (i) => [
+    truthText([2.8, -0.9], `V = ${n(ebT(i))}π²`, 22),
+    truthText(ebP(i.b * DEG / 2, 0.3), `${n(ebW(i.b))}`, 16),
+    ...(ebT(i) === 8 ? [txt([2.8, -1.6], 'all of SO(3)', 15, 'truth'), txt([2.8, -2.2], 'book misprints 8π³', 13, 'fixed')] : []),
+  ],
   hints: (i) => [
-    [box([2.4, 0.2], 4.2, 0.8)],
-    [note([2.4, -0.8], 'compare the slots', 15)],
-    [note([2.4, -1.5], i.op === 'cycle' ? 'two swaps' : i.op === 'repeat' ? 'two equal slots' : i.op === 'double' || i.op === 'neg' ? 'one slot scaled' : 'one swap', 16)],
-    [note([2.4, -2.2], i.op === 'repeat' ? 'a flat box' : i.op === 'double' || i.op === 'neg' ? 'linear per slot' : 'each swap: × (−1)', 16)],
+    [box([-2.5, 2.3], 3.0, 0.6)],
+    [note([2.8, -1.6], 'α, γ: plain lengths', 15)],
+    [note([2.8, -2.2], `shaded = 1 − cos(${ebDeg(i.b)})`, 15)],
+    [note([2.8, -2.8], `${ebPi(i.a)} · ${ebPi(i.c)} · ${n(ebW(i.b))}`, 16)],
   ],
   misconceptions: [
-    { test: (p, i) => (i.op === 'swap12' || i.op === 'swap23') && i.ord[p] === 0, hint: () => [note([2.4, 2.5], 'a swap flips the sign', 15)] },
-    { test: (p, i) => i.op === 'cycle' && i.ord[p] === 1, hint: () => [note([2.4, 2.5], 'a cycle is two swaps', 15)] },
-    { test: (p, i) => i.op === 'repeat' && i.ord[p] !== 2, hint: () => [note([2.4, 2.5], 'equal edges: flat box', 15)] },
-    { test: (p, i) => i.op === 'neg' && i.ord[p] === 0, hint: () => [note([2.4, 2.5], 'one edge reversed', 15)] },
+    { test: (p, i) => i.b < 180 && near(p, i.a * i.c * 2) && !near(p, ebT(i)), hint: (i) => [note([-2.5, 1.6], `β stops at ${ebDeg(i.b)}`, 15)] },
+    { test: (p, i) => (near(p, i.a * ebW(i.b)) || near(p, i.c * ebW(i.b))) && !near(p, ebT(i)), hint: () => [note([-2.5, 1.6], 'α and γ both count', 15)] },
+    { test: (p, i) => near(p, cl((i.a * i.c * i.b) / 180)) && !near(p, ebT(i)), hint: () => [note([-2.5, 1.6], 'weight each β by sin β', 15)] },
   ],
 }));
 
@@ -2710,33 +2884,56 @@ P.push(defineProbe<HP, number>({
 }));
 
 // ═════════════ lie.work-volume ═════════════
-// V_M ≤ (4/3)π L_M³ · vol SO(3): L_M enters cubed.
-P.push(defineProbe<{ k: number }, number>({
-  id: 'lie.work-volume/scale-factor', concept: 'lie.work-volume', pattern: 'set-value', prompt: 'Scale L_M: set the bound’s factor.', difficulty: 2,
-  promptFor: ({ k }) => (k === 2 ? 'Double L_M: set the bound’s factor.' : 'Triple L_M: set the bound’s factor.'),
-  generate: (r) => ({ k: r.pick([2, 3]) }),
+// V_M ≤ (4/3)π L_M³ · vol SO(3): L_M enters cubed (the SO(3) factor has no length in it).
+const SF_K = [2, 3, 4, 0.5, 1.5];
+const sfPow = (k: number) => [k, k ** 2, k ** 3, k ** 6];
+const sfTxt = (k: number, x: number) => (k === 0.5 ? `1/${Math.round(1 / x)}` : n(x, 3));
+/** a ball drawn as a disc with a dashed equator */
+const ball2 = (c: V2, r: number, role: Role, fill: boolean): El2[] => [circ(c, r, role, 2, !fill, fill), ell(c, r, 0.3 * r, 0, role, 1.2, true)];
+/** a cube in oblique view, each visible face cut into m × m squares */
+function cubeGrid(o: V2, side: number, m: number, role: Role): El2[] {
+  const d: V2 = [0.45 * side, 0.35 * side], out: El2[] = [];
+  const P0 = o, P1 = add2(o, [side, 0]), P3 = add2(o, [0, side]), P2 = add2(o, [side, side]);
+  out.push(poly([P0, P1, P2, P3], role, 2, false, true), poly([P3, P2, add2(P2, d), add2(P3, d)], role, 2, false, true), poly([P1, add2(P1, d), add2(P2, d), P2], role, 2, false, true));
+  for (let k = 1; k < m; k++) {
+    const t = (k * side) / m, f = k / m;
+    out.push(seg(add2(o, [t, 0]), add2(o, [t, side]), role, 1), seg(add2(o, [0, t]), add2(o, [side, t]), role, 1),
+      seg(add2(P3, [t, 0]), add2(add2(P3, [t, 0]), d), role, 1), seg(add2(P3, mul2(d, f)), add2(P2, mul2(d, f)), role, 1),
+      seg(add2(P1, [0, t]), add2(add2(P1, [0, t]), d), role, 1), seg(add2(P1, mul2(d, f)), add2(P2, mul2(d, f)), role, 1));
+  }
+  return out;
+}
+interface SF { k: number; ord: number[] }
+P.push(defineProbe<SF, number>({
+  id: 'lie.work-volume/scale-factor', concept: 'lie.work-volume', pattern: 'pick-picture', prompt: 'Scale L_M: pick the bound’s factor.', difficulty: 2,
+  promptFor: ({ k }) => (k === 0.5 ? 'Halve L_M: pick the bound’s factor.' : `L_M times ${n(k)}: pick the bound’s factor.`),
+  generate: (r) => ({ k: r.pick(SF_K), ord: r.shuffle([0, 1, 2, 3]) }),
   scene: ({ k }) => {
-    const R = k === 2 ? 1.2 : 0.85, C: V2 = [-2.2, -0.2];
+    const R = 2.3 / Math.max(1, k), C: V2 = [-2.6, -0.2];
     return scene2([-5, -3, 5, 3],
-      circ(C, R, 'given', 2, false, true), circ(C, k * R, 'accent', 2, true),
-      seg(C, c2(add2(C, [R, 0])), 'given', 2), txt(c2(add2(C, [R / 2, 0.3])), 'L_M', 14),
-      seg(C, c2(add2(C, mul2(u2(-60 * DEG), k * R))), 'accent', 2, true), txt(c2(add2(C, mul2(u2(-60 * DEG), k * R + 0.35))), `${k} L_M`, 14, 'accent'),
+      ...ball2(C, R, 'given', true), ...ball2(C, k * R, 'accent', false),
+      seg(C, c2(add2(C, [R, 0])), 'given', 2), txt(c2(add2(C, [0.78 * R, 0.3])), 'L_M', 14),
+      seg(C, c2(add2(C, mul2(u2(-60 * DEG), k * R))), 'accent', 2, true), txt(c2(add2(C, mul2(u2(-60 * DEG), k * R + 0.4))), `${n(k)} L_M`, 14, 'accent'),
       txt([2.7, 2.2], 'V_M ≤ (4/3)π L_{M}³ · vol SO(3)', 16),
-      txt([2.7, 1.0], `L_M → ${k} L_M`, 20, 'accent'),
+      txt([2.7, 1.0], `L_M → ${n(k)} L_M`, 20, 'accent'),
       txt([2.7, 0.0], 'bound × ?', 22, 'accent'));
   },
-  widget: () => ({ k: 'value', min: 0, max: 30, step: 1, start: 1, display: 'slider' }),
-  truth: ({ k }) => k ** 3,
-  reveal: ({ k }) => [truthText([2.7, -1.0], `× ${k ** 3}`, 24)],
-  hints: () => [
-    [box([2.7, 2.2], 4.8, 0.7)],
-    [note([2.7, -1.0], 'only L_M changes', 15)],
-    [note([2.7, -1.7], 'SO(3) part fixed', 15)],
-    [note([2.7, -2.4], 'L_M enters cubed', 15)],
-  ],
+  widget: ({ k, ord }) => ({ k: 'choice', options: ord.map((j) => textCard(`× ${sfTxt(k, sfPow(k)[j]!)}`, 26)) }),
+  truth: ({ ord }) => ord.indexOf(2),
+  reveal: ({ k }) => [truthText([3.5, -1.0], `(${n(k)})³ = ${sfTxt(k, k ** 3)}`, 22)],
+  hints: ({ k }) => {
+    const m = k === 0.5 ? 2 : k, sub = Number.isInteger(m) && m <= 4, side = 1.2, o: V2 = [3.1, -2.9];
+    return [
+      [box([2.7, 2.2], 4.8, 0.7)],
+      [note([1.2, -1.7], 'only L_M changes', 15)],
+      [note([1.2, -2.4], 'SO(3) part fixed', 15)],
+      [note([1.2, -1.0], `${n(k)} · ${n(k)} · ${n(k)}`, 16), ...(sub ? [...cubeGrid(o, side, m, 'hint'), ...(k === 0.5 ? [rect(o[0], o[1], o[0] + side / 2, o[1] + side / 2, 'hint', true, 1)] : [])] : [])],
+    ];
+  },
   misconceptions: [
-    { test: (p, { k }) => p === k, hint: () => [note([-2.2, 2.6], 'volume: length cubed', 15)] },
-    { test: (p, { k }) => p === k * k, hint: () => [note([-2.2, 2.6], 'cube, not square', 15)] },
+    { test: (p, { ord }) => ord[p] === 0, hint: () => [note([-2.6, 2.6], 'volume: length cubed', 15)] },
+    { test: (p, { ord }) => ord[p] === 1, hint: () => [note([-2.6, 2.6], 'cube, not square', 15)] },
+    { test: (p, { ord }) => ord[p] === 3, hint: () => [note([-2.6, 2.6], 'vol SO(3) does not scale', 15)] },
   ],
 }));
 
@@ -2766,6 +2963,99 @@ P.push(defineProbe<{ ks: number[] }, number[]>({
   misconceptions: [
     { test: (p, { ks }) => p.some((j) => ks[j] === 0 || ks[j] === 1), hint: () => [note([2.2, 2.5], 'bi-invariant: frames drop out', 15)] },
     { test: (p, { ks }) => p.some((j) => ks[j] === 2), hint: () => [note([2.2, 2.5], 'L_M ignores home pose', 15)] },
+  ],
+}));
+
+// A planar arm with links l₁, l₂ and a free wrist: the wrist reaches the annulus |l₁ − l₂| ≤ r ≤ l₁ + l₂ with every
+// heading, so its planar work volume is the annulus area times 2π: π((l₁+l₂)² − (l₁−l₂)²) · 2π = 8π² l₁l₂.
+interface PA { l1: number; l2: number }
+const paT = ({ l1, l2 }: PA) => 8 * l1 * l2;
+const PA_C: V2 = [-2.3, -0.1];
+const paS = ({ l1, l2 }: PA) => 2.7 / (l1 + l2);                 // drawing scale (world units per length unit)
+const ringPts = (c: V2, r: number, N = 64): V2[] => xs(0, 2 * PI, N + 1).slice(0, N).map((t) => c2(add2(c, mul2(u2(t), r))));
+P.push(defineProbe<PA, number>({
+  id: 'lie.work-volume/planar-area', concept: 'lie.work-volume', pattern: 'set-value', prompt: 'Set the work volume of this planar arm.', difficulty: 3,
+  generate: (r) => tryGen(r, () => ({ l1: r.int(1, 3), l2: r.int(1, 3) }), (i) => i.l1 !== i.l2 || r() < 0.25),
+  scene: (i) => {
+    const k = paS(i), e = c2(add2(PA_C, mul2(u2(50 * DEG), i.l1 * k))), w = c2(add2(e, mul2(u2(-25 * DEG), i.l2 * k)));
+    return scene2([-5, -3, 5, 3],
+      { k: 'arm', pts: [PA_C, e, w], role: 'given', width: 9 },
+      fr({ t: 20 * DEG, x: w[0], y: w[1] }, 'accent', undefined, 0.45), arcR(w, 0.45, 0, 2 * PI - 0.4, 'accent'),
+      txt(c2(add2(mul2(add2(PA_C, e), 0.5), [-0.35, 0.25])), `l₁ = ${i.l1}`, 15), txt(c2(add2(mul2(add2(e, w), 0.5), [-0.2, -0.45])), `l₂ = ${i.l2}`, 15),
+      txt(c2(add2(w, [0.3, -0.75])), 'any heading', 14, 'accent'),
+      txt([2.9, 2.2], 'V = area × headings', 16),
+      txt([2.9, 1.3], 'V = ? · π²', 20, 'accent'));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 80, step: 1, start: 0, display: 'slider' }),
+  truth: paT,
+  reveal: (i) => {
+    const k = paS(i), R = (i.l1 + i.l2) * k, r0 = Math.abs(i.l1 - i.l2) * k;
+    return [{ k: 'polyline', pts: ringPts(PA_C, R), closed: true, fill: true, role: 'truth', width: 2, ...(r0 > 0 ? { holes: [ringPts(PA_C, r0)] } : {}) },
+      truthText([2.9, 0.3], `V = ${paT(i)}π²`, 22)];
+  },
+  hints: (i) => {
+    const k = paS(i), R = i.l1 + i.l2, r0 = Math.abs(i.l1 - i.l2);
+    return [
+      [circ(PA_C, R * k, 'hint', 2.5, true), note([2.9, -0.5], `reach: ${R}`, 15)],
+      [r0 > 0 ? circ(PA_C, r0 * k, 'hint', 2.5, true) : mark(PA_C), note([2.9, -1.1], r0 > 0 ? `hole: ${r0}` : 'no hole', 15)],
+      [note([2.9, -1.7], `area = π(${R}² − ${r0}²)`, 15)],
+      [note([2.9, -2.4], `${R * R - r0 * r0}π × 2π`, 16)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, i) => i.l1 !== i.l2 && p === 2 * (i.l1 + i.l2) ** 2, hint: () => [note([-2.3, 2.7], 'the hole is never reached', 15)] },
+    { test: (p, i) => p === 4 * i.l1 * i.l2, hint: () => [note([-2.3, 2.7], 'times 2π of headings', 15)] },
+  ],
+}));
+
+// Why the bound is a ball of radius L_M about c₁: joint 1 never moves c₁, and each joint keeps every later link's
+// length, so the wrist point stays within l₁ + l₂ + l₃ = L_M of c₁ (equal when the chain is stretched straight).
+interface RB { a: number; l2: number; l3: number; h: number; q: [number, number, number] }
+const rbP = (i: RB, q: readonly number[]): V3[] => {
+  const x: V3 = [Math.cos(q[0]!), Math.sin(q[0]!), 0], z: V3 = [0, 0, 1], c1: V3 = [0, 0, i.h];
+  const c2p = add3(c1, sc3(x, i.a)), d2 = add3(sc3(x, Math.cos(q[1]!)), sc3(z, Math.sin(q[1]!))), c3 = add3(c2p, sc3(d2, i.l2));
+  const d3 = add3(sc3(x, Math.cos(q[1]! + q[2]!)), sc3(z, Math.sin(q[1]! + q[2]!))), c4 = add3(c3, sc3(d3, i.l3));
+  return [[0, 0, 0], c1, c2p, c3, c4].map((v) => v3c(v));
+};
+const rbL = (i: RB) => cl(i.a + i.l2 + i.l3);
+const RB_N = 48;
+/** sample wrist points: a low-discrepancy sweep of the three joints (k = 0 is the stretched chain) */
+const rbSamples = (i: RB): V3[] => Array.from({ length: RB_N }, (_, k) => rbP(i, [2 * PI * ((k * 0.618034) % 1), 2 * PI * ((k * 0.754878) % 1), 2 * PI * ((k * 0.569840) % 1)])[4]!);
+const rbD = (i: RB, v: V3) => Math.hypot(v[0], v[1], v[2] - i.h);
+P.push(defineProbe<RB, number>({
+  id: 'lie.work-volume/reach-ball', concept: 'lie.work-volume', pattern: 'set-value', prompt: 'Smallest sure ball about c₁: set radius.', difficulty: 3,
+  generate: (r) => ({ a: r.int(3, 8) / 10, l2: r.int(6, 12) / 10, l3: r.int(4, 10) / 10, h: 0.8, q: [r.int(1, 5) * 15 * DEG, r.int(2, 4) * 15 * DEG, -r.int(4, 7) * 15 * DEG] }),
+  scene: (i) => {
+    const [b, c1, c2p, c3, c4] = rbP(i, i.q) as [V3, V3, V3, V3, V3], y: V3 = [-Math.sin(i.q[0]), Math.cos(i.q[0]), 0];
+    return scene3([
+      floor3(4),
+      { k: 'axis3', point: b, dir: [0, 0, 1], length: 4, role: 'fixed', label: 'axis 1' },
+      { k: 'axis3', point: c2p, dir: y, length: 1.6, role: 'fixed' }, { k: 'axis3', point: c3, dir: y, length: 1.6, role: 'fixed' },
+      { k: 'arm3', joints: [b, c1, c2p, c3, c4], role: 'given', width: 6 },
+      { k: 'point3', at: c1, role: 'accent', size: 0.09, label: 'c₁' }, { k: 'point3', at: c4, role: 'accent', size: 0.09, label: 'wrist' },
+      T3(v3c(add3(sc3(add3(c1, c2p), 0.5), [0, 0, 0.25])), `l₁ = ${n(i.a)}`, 'given', 14),
+      T3(v3c(add3(sc3(add3(c2p, c3), 0.5), [0, 0, 0.25])), `l₂ = ${n(i.l2)}`, 'given', 14),
+      T3(v3c(add3(sc3(add3(c3, c4), 0.5), [0, 0, 0.25])), `l₃ = ${n(i.l3)}`, 'given', 14),
+    ], { distance: 10, target: [0, 0, 0.9] });
+  },
+  widget: () => ({ k: 'value', min: 0, max: 4, step: 0.1, start: 0, display: 'slider' }),
+  truth: rbL,
+  tolerance: 0.05,
+  live: (i, p) => [
+    { k: 'sphere3', c: [0, 0, i.h], r: Math.max(0.05, p), role: 'pred', opacity: 0.12 },
+    ...rbSamples(i).map((v): El3 => ({ k: 'point3', at: v, role: rbD(i, v) > p + 1e-6 ? 'pred' : 'fixed', size: 0.05 })),
+  ],
+  reveal: (i) => [{ k: 'sphere3', c: [0, 0, i.h], r: rbL(i), role: 'truth', opacity: 0.15 }, { k: 'arm3', joints: rbP(i, [i.q[0], 0, 0]).slice(1), role: 'truth', width: 4 },
+    T3([0, 0, i.h + rbL(i) + 0.4], `L_M = ${n(rbL(i))}`, 'truth', 20)],
+  hints: (i) => [
+    [ring3([0, 0, i.h], 0.25), note3([0, 0, -0.4], 'c₁ never moves')],
+    [note3([0, 0, -0.8], 'links keep length')],
+    [note3([0, 0, -1.2], 'stretch the chain')],
+    [{ k: 'arm3', joints: rbP(i, [i.q[0], 0, 0]).slice(1), role: 'hint', width: 4 }, note3([0, 0, -1.6], `${n(i.a)} + ${n(i.l2)} + ${n(i.l3)}`)],
+  ],
+  misconceptions: [
+    { test: (p, i) => Math.abs(p - cl(rbD(i, rbP(i, i.q)[4]!))) < 0.06 && Math.abs(p - rbL(i)) > 0.05, hint: () => [note3([0, 0, 3.9], 'this pose only')] },
+    { test: (p, i) => Math.abs(p - (i.l2 + i.l3)) < 0.05 && Math.abs(p - rbL(i)) > 0.05, hint: () => [note3([0, 0, 3.9], 'l₁ counts too')] },
   ],
 }));
 
