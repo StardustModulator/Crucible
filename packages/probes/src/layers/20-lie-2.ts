@@ -109,6 +109,9 @@ const F3 = (g: Mat, role: Role = 'given', label?: string, len = 1, opacity?: num
 const T3 = (at: V3, text: string, role: Role = 'given', size = 15): El3 => ({ k: 'text3', at, text, role, size });
 const A3 = (from: V3, to: V3, role: Role = 'accent', label?: string, width?: number): El3 => ({ k: 'arrow3', from, to, role, ...(label ? { label } : {}), ...(width ? { width } : {}) });
 const floor = (size = 4): El3 => ({ k: 'floor', size, step: 0.5 });
+/** Thin x, y, z reference lines through 0 with labels (for arrows that may point below the floor). */
+const axes3 = (L = 1.9): El3[] => (['x', 'y', 'z'] as Ax[]).flatMap((a): El3[] => [
+  { k: 'axis3', point: [0, 0, 0], dir: AXV[a], length: 2 * L, role: a, width: 1.5 }, T3(sc3(AXV[a], L + 0.15), a, a, 15)]);
 /** Points of a circular arc of the vector `p` turned about unit axis `w` from angle 0 to `th`. */
 const turnPath = (w: V3, p: V3, th: number, N = 24): V3[] => xs(0, th, N).map((a) => v3(mulV(expSO3(w, a), p)));
 const matErr = (A: Mat, B: Mat) => frob(subM(A, B));
@@ -338,6 +341,8 @@ P.push(defineProbe<LG2, number>({
 
 // ═════════════ lie.translations ═════════════
 const VIEW_SE2: Box4 = [-6.5, -4.6, 6.5, 4.6];
+/** Where an untouched frame widget waits: an empty corner, so it hides no given frame. */
+const PARK: Pose2 = { t: 0, x: -5.5, y: -3.5 };
 const inView = (p: Pose2, m = 0.6) => Math.abs(p.x) <= VIEW_SE2[2] - m - 0.4 && Math.abs(p.y) <= VIEW_SE2[3] - m;
 interface TR { g: Pose2; h: Pose2 }
 const genTR = (r: Rng): TR => tryGen(r, () => ({
@@ -354,7 +359,7 @@ P.push(defineProbe<TR, Pose2>({
   id: 'lie.translations/left-se2', concept: 'lie.translations', pattern: 'place-frame', prompt: 'Where does L_g send the pose h?', difficulty: 3,
   generate: genTR,
   scene: (i) => trScene(i, [txt([-4.5, 4.05], 'L_g(h) = g·h', 22)]),
-  widget: ({ h }) => ({ k: 'frame', start: h, snap: { pos: 0.5, ang: 15 * DEG } }),
+  widget: () => ({ k: 'frame', start: PARK, snap: { pos: 0.5, ang: 15 * DEG } }),
   truth: ({ g, h }) => cmp(g, h),
   reveal: ({ g, h }) => [truthFrame(cmp(g, h), 'gh')],
   hints: ({ g, h }) => { const gh = cmp(g, h); return [
@@ -372,7 +377,7 @@ P.push(defineProbe<TR, Pose2>({
   id: 'lie.translations/right-se2', concept: 'lie.translations', pattern: 'place-frame', prompt: 'Where does R_g send the pose h?', difficulty: 3,
   generate: genTR,
   scene: (i) => trScene(i, [fr(cmp(i.g, i.h), 'given', 'L_g(h)', 0.8, true), txt([-4.5, 4.05], 'R_g(h) = h·g', 22)]),
-  widget: ({ h }) => ({ k: 'frame', start: h, snap: { pos: 0.5, ang: 15 * DEG } }),
+  widget: () => ({ k: 'frame', start: PARK, snap: { pos: 0.5, ang: 15 * DEG } }),
   truth: ({ g, h }) => cmp(h, g),
   reveal: ({ g, h }) => [truthFrame(cmp(h, g), 'hg')],
   hints: ({ g, h }) => { const hg = cmp(h, g); return [
@@ -407,7 +412,7 @@ P.push(defineProbe<TC, Pose2>({
       arr(org(k), org(kh), 'accent', 'R_h', 2.5),
       txt([-4.3, 4.05], 'L_g ∘ R_h (k) = ?', 22));
   },
-  widget: () => ({ k: 'frame', start: { t: 0, x: 0, y: 0 }, snap: { pos: 0.5, ang: 15 * DEG } }),
+  widget: () => ({ k: 'frame', start: PARK, snap: { pos: 0.5, ang: 15 * DEG } }),
   truth: ({ g, k, h }) => cmp(g, cmp(k, h)),
   reveal: ({ g, k, h }) => [truthFrame(cmp(g, cmp(k, h)), 'g(kh)'), truthText([3.6, 4.1], 'g(kh) = (gk)h', 17)],
   hints: ({ g, k, h }) => { const gkh = cmp(cmp(g, k), h); return [
@@ -607,7 +612,7 @@ P.push(defineProbe<SEC, Mat>({
   scene: (i) => scene3([
     floor(5), F3(I4, 'fixed', 'A', 0.9), F3(gAB(i), 'given', 'B', 0.9),
     F3(gBC(i), 'accent', 'C if B = A', 0.7, 0.45), A3([0, 0, 0], v3(i.p2), 'accent', undefined),
-    T3([0, 0, 1.6], 'g_ac = g_ab g_bc', 'given', 16),
+    T3([-1.6, 1.6, 1.8], 'g_ac = g_ab g_bc', 'given', 16),
   ], { distance: 6.2, target: [0, 0, 0.4], yaw: 0.6, pitch: 0.55 }),
   widget: () => ({ k: 'frame3', start: I4 }),
   truth: (i) => mul(gAB(i), gBC(i)),
@@ -675,14 +680,14 @@ P.push(defineProbe<LI, V2>({
 }));
 type CF = 'const' | 'grow' | 'radial' | 'flip';
 function circleFieldCard(k: CF): Scene2 {
-  const R = 1.1, c: V2 = [0, -0.1], els: El2[] = [circ(c, R, 'given', 2)];
-  for (let j = 0; j < 8; j++) {
-    const t = (j * PI) / 4, p = add2(c, mul2(u2(t), R)), tg = u2(t + PI / 2);
-    let d: V2 = mul2(tg, 0.5);
-    if (k === 'grow') d = mul2(tg, 0.15 + 0.6 * (j / 7));
-    if (k === 'radial') d = mul2(u2(t), 0.5);
-    if (k === 'flip') d = mul2(tg, Math.sin(t) >= -1e-9 ? 0.5 : -0.5);
-    els.push(arr(c2(p), c2(add2(p, d)), 'accent', undefined, 2));
+  const R = 0.85, c: V2 = [0, -0.05], els: El2[] = [circ(c, R, 'given', 2)];
+  for (let j = 0; j < 6; j++) {
+    const t = (j * PI) / 3 + 0.3, p = add2(c, mul2(u2(t), R)), tg = u2(t + PI / 2);
+    let d: V2 = mul2(tg, 0.6);
+    if (k === 'grow') d = mul2(tg, 0.15 + 0.8 * (j / 5));
+    if (k === 'radial') d = mul2(u2(t), 0.6);
+    if (k === 'flip') d = mul2(tg, j < 3 ? 0.6 : -0.6);
+    els.push(arr(c2(p), c2(add2(p, d)), 'accent', undefined, 2.5));
   }
   return card([-2.2, -1.7, 2.2, 1.6], ...els);
 }
@@ -782,10 +787,12 @@ P.push(defineProbe<{ ord: string[]; a: number; b: number }, number>({
   generate: (r) => ({ ord: order(r, AB_OPTS), a: r.pick([40, 60]), b: r.pick([50, 70]) }),
   scene: ({ a, b }) => {
     const R = 2.2, at = (d: number): V2 => c2(mul2(u2(d * DEG), R));
-    return scene2([-5, -3.2, 5, 3.2], circ([0, 0], R, 'given', 2), pt(at(0), 'fixed', 'e', 6),
-      arcR([0, 0], 2.5, 0, a * DEG, 'accent'), arr(c2(mul2(u2((a - 4) * DEG), 2.5)), c2(mul2(u2(a * DEG), 2.5)), 'accent', 'ξ'),
-      arcR([0, 0], 2.8, a * DEG, (a + b) * DEG, 'accent'), arr(c2(mul2(u2((a + b - 4) * DEG), 2.8)), c2(mul2(u2((a + b) * DEG), 2.8)), 'accent', 'η'),
-      arcR([0, 0], 3.1, b * DEG, (a + b) * DEG, 'fixed', true), txt([-3.8, 2.6], 'SO(2)', 18, 'fixed'), txt([3.8, -2.6], 'ξ then η', 15, 'fixed'));
+    const leg = (r0: number, d0: number, d1: number, role: Role, label: string): El2[] => [arcR([0, 0], r0, d0 * DEG, (d1 - 5) * DEG, role, role === 'fixed'),
+      arr(c2(mul2(u2((d1 - 6) * DEG), r0)), c2(mul2(u2(d1 * DEG), r0)), role, undefined, 2.5), txt(c2(mul2(u2(((d0 + d1) / 2) * DEG), r0 + 0.35)), label, 15, role)];
+    return scene2([-5, -3.6, 5, 3.6], circ([0, 0], R, 'given', 2), pt(at(0), 'fixed', 'e', 6), pt(at(a + b), 'given', undefined, 6),
+      ...leg(1.6, 0, a, 'accent', 'ξ'), ...leg(1.6, a, a + b, 'accent', 'η'),
+      ...leg(2.7, 0, b, 'fixed', 'η'), ...leg(2.7, b, a + b, 'fixed', 'ξ'),
+      txt([-3.8, 3.0], 'SO(2)', 18, 'fixed'), txt([3.4, -2.4], 'ξ then η', 15, 'accent'), txt([3.4, -3.0], 'η then ξ', 15, 'fixed'));
   },
   widget: ({ ord }) => ({ k: 'choice', options: ord.map((s) => textCard(s, 26)) }),
   truth: ({ ord }) => ord.indexOf('0'),
@@ -884,7 +891,7 @@ P.push(defineProbe<LP, V2>({
     ({ s, X, Y }) => Math.abs(cr2(X, Y)) > 3 && Math.abs(s[0] + X[0] + Y[0]) < 5.5 && s[1] + X[1] + Y[1] < 3.6),
   scene: ({ s, X, Y }) => {
     const a = add2(s, X), b = add2(a, Y), c = add2(b, mul2(X, -1));
-    return scene2([-6, -4, 6, 4], { k: 'field', f: () => X, step: 2, role: 'fixed', scale: 0.25 }, { k: 'field', f: () => Y, step: 2, role: 'fixed', scale: 0.25 },
+    return scene2([-6, -4, 6, 4], grid(2), arr([-5.6, 3.4], add2([-5.6, 3.4], mul2(X, 0.35)), 'fixed', 'X', 2), arr([-5.6, 3.4], add2([-5.6, 3.4], mul2(Y, 0.3)), 'fixed', 'Y', 2),
       pt(s, 'given', 'start', 6), arr(s, a, 'accent', 'X', 3), arr(a, b, 'accent', 'Y', 3), arr(b, c, 'accent', '−X', 3), txt([3.6, 3.5], 'constant fields', 15, 'fixed'));
   },
   widget: ({ s, X, Y }) => ({ k: 'point', start: add2(add2(s, X), add2(Y, mul2(X, -1))), snap: 0.5 }),
@@ -909,9 +916,9 @@ P.push(defineProbe<CM, number>({
   id: 'lie.gl-algebra/commutator-entry', concept: 'lie.gl-algebra', pattern: 'set-value', prompt: 'Set the marked entry of [A, B].', difficulty: 2,
   generate: (r) => tryGen(r, () => ({ A: randM(r), B: randM(r), i: r.int(0, 1), j: r.int(0, 1) }), (c) => { const C = comm(c); return C[c.i]![c.j] !== 0 && Math.abs(C[c.i]![c.j]!) <= 8 && m2(c.A, c.B)[c.i]![c.j] !== C[c.i]![c.j]; }),
   scene: (c) => scene2([-6, -3, 6, 3],
-    txt([-4.9, 0.9], 'A =', 22), mat([-4.3, 1.6], c.A, 'accent', 34),
-    txt([-1.5, 0.9], 'B =', 22), mat([-0.9, 1.6], c.B, 'accent', 34),
-    txt([2.2, 0.9], '[A, B] =', 20), mat([3.3, 1.6], [0, 1].map((a) => [0, 1].map((b) => (a === c.i && b === c.j ? '?' : '·'))), 'given', 34),
+    txt([-4.9, 1.3], 'A =', 22), mat([-4.3, 1.6], c.A, 'accent', 34),
+    txt([-1.5, 1.3], 'B =', 22), mat([-0.9, 1.6], c.B, 'accent', 34),
+    txt([2.2, 1.3], '[A, B] =', 20), mat([3.3, 1.6], [0, 1].map((a) => [0, 1].map((b) => (a === c.i && b === c.j ? '?' : '·'))), 'given', 34),
     txt([0, -1.4], '[A, B] = AB − BA', 18, 'fixed')),
   widget: () => ({ k: 'value', min: -8, max: 8, step: 1, start: 0, display: 'slider' }),
   truth: (c) => comm(c)[c.i]![c.j]!,
@@ -940,7 +947,7 @@ P.push(defineProbe<GA, V2>({
       poly(rectP(O_I[0], O_I[1], O_I[0] + 1, O_I[1] + 1), 'given', 2.5, false, true, true), pt(add2(O_I, [1, 0]), 'given', 'e₁', 5),
       arr(add2(O_I, [1, 0]), add2(O_I, add2([1, 0], colOf(A, 0))), 'accent', 'A e₁', 3), txt([O_I[0] + 0.5, 2.6], 'at I', 16, 'fixed'),
       poly([O_G, ge1, add2(ge1, colOf(g, 1)), ge2], 'given', 2.5, false, true, true), pt(ge1, 'given', 'g e₁', 5),
-      txt([O_G[0] + 1, 2.6], 'at g', 16, 'fixed'), mat([4.2, 3.2], g, 'given', 26), txt([3.7, 2.6], 'g =', 16), mat([-6.8, 3.2], A, 'accent', 26), txt([-6.1, 1.7], 'A', 16, 'accent'));
+      txt([O_G[0] + 1, 2.6], 'at g', 16, 'fixed'), mat([4.4, 3.3], g, 'given', 26), txt([3.9, 3.0], 'g =', 16), mat([-6.2, 3.3], A, 'accent', 26), txt([-6.7, 3.0], 'A =', 16, 'accent'));
   },
   widget: ({ g }) => { const ge1 = add2(O_G, colOf(g, 0)); return { k: 'vector', from: ge1, start: c2(add2(ge1, [0.5, 0.5])), snap: 0.5 }; },
   truth: ({ A, g }) => add2(add2(O_G, colOf(g, 0)), colOf(m2(g, A), 0)),
@@ -966,11 +973,11 @@ P.push(defineProbe<SB, V3>({
   id: 'lie.so3-lie-algebra/bracket-axis', concept: 'lie.so3-lie-algebra', pattern: 'place-point', prompt: 'Place the tip of [ω₁, ω₂].', difficulty: 3,
   generate: (r) => tryGen(r, () => ({ w1: sc3(r.pick(AXES6), r.pick([1, 1.5])), w2: sc3(r.pick(AXES6), 1) }), ({ w1, w2 }) => norm(cross(w1, w2)) > 0.5),
   scene: ({ w1, w2 }) => scene3([
-    floor(4), F3(I4, 'fixed', undefined, 0.5),
-    A3([0, 0, 0], w1, 'accent', 'ω₁', 4), A3([0, 0, 0], w2, 'given', 'ω₂', 4),
-    T3([0, 0, 2.2], '[ω̂₁, ω̂₂] = (ω₁ × ω₂)^', 'given', 15),
-  ], { distance: 6.5, target: [0, 0, 0.3], yaw: 0.65, pitch: 0.5 }),
-  widget: () => ({ k: 'point3', start: [0.8, 0.8, 0.8] }),
+    ...axes3(),
+    A3([0, 0, 0], w1, 'accent', 'ω₁', 5), A3([0, 0, 0], w2, 'given', 'ω₂', 5),
+    T3([1.6, 1.6, -1.6], '[ω̂₁, ω̂₂] = (ω₁ × ω₂)^', 'given', 16),
+  ], { distance: 6, target: [0, 0, 0], yaw: 0.65, pitch: 0.45 }),
+  widget: () => ({ k: 'point3', start: [1.2, -1.2, 1.4] }),
   truth: ({ w1, w2 }) => crossV(w1, w2),
   tolerance: 0.3,
   live: (_i, p) => [A3([0, 0, 0], p, 'pred', undefined)],
@@ -1089,7 +1096,7 @@ P.push(defineProbe<OP, Pose2>({
   scene: (i) => scene2(VIEW_SE2, grid(2),
     fr({ t: 0, x: 0, y: 0 }, 'fixed', 'φ(0) = e', 0.9), fr(opPose(i, 1), 'accent', 'φ(1)', 0.9),
     pathE((t) => org(opPose(i, t)), 0, 1, 'accent', true, 30)),
-  widget: (i) => ({ k: 'frame', start: opPose(i, 1), snap: { pos: 0.5, ang: 15 * DEG } }),
+  widget: () => ({ k: 'frame', start: PARK, snap: { pos: 0.5, ang: 15 * DEG } }),
   truth: (i) => opPose(i, i.s),
   reveal: (i) => [truthFrame(opPose(i, i.s), i.s === 2 ? 'φ(2)' : 'φ(−1)'), pathE((t) => org(opPose(i, t)), Math.min(0, i.s), Math.max(1, i.s), 'truth', true, 40)],
   hints: (i) => [
@@ -1164,7 +1171,7 @@ P.push(defineProbe<EH, Pose2>({
     return scene2(VIEW_SE2, grid(2),
       fr({ t: 0, x: 0, y: 0 }, 'fixed', 'e', 0.9), arr([0, 0], c2(mul2(xi, 0.5)), 'accent', 'ξ', 3), ...spin([0, 0], i.th, 'accent', 0.4),
       fr(ehPose(i, 1), 'accent', 'exp(ξ)', 0.9), pathE((t) => org(ehPose(i, t)), 0, 1, 'accent', true, 30)); },
-  widget: (i) => ({ k: 'frame', start: ehPose(i, 1), snap: { pos: 0.25, ang: 15 * DEG } }),
+  widget: () => ({ k: 'frame', start: PARK, snap: { pos: 0.25, ang: 15 * DEG } }),
   truth: (i) => ehPose(i, 0.5),
   reveal: (i) => [truthFrame(ehPose(i, 0.5), 'exp(ξ/2)')],
   hints: (i) => [
@@ -1392,8 +1399,8 @@ P.push(defineProbe<ET, Mat>({
       floor(5), F3(I4, 'fixed', 'e', 0.9),
       A3([0, 0, 0], [0, 0, 1.2 * Math.sign(i.th)], 'accent', 'ω', 4),
       A3([0, 0, 0], v3([xi[0] / Math.abs(i.th * DEG), xi[1] / Math.abs(i.th * DEG), i.d]), 'accent', 'v', 4),
-      T3([-1.8, -1.8, 2.3], `ω = (0, 0, ${piText(k, 2)})`, 'accent', 15),
-      T3([-1.8, -1.8, 1.9], `v = (${piText(k * i.q[1], 2)}, ${piText(-k * i.q[0], 2)}, ${n(i.d)})`, 'accent', 15),
+      T3([-1.8, -1.8, 1.7], `ω = (0, 0, ${piText(k, 2)})`, 'accent', 15),
+      T3([-1.8, -1.8, 1.25], `v = (${piText(k * i.q[1], 2)}, ${piText(-k * i.q[0], 2)}, ${n(i.d)})`, 'accent', 15),
     ], { distance: 6.5, target: [0, 0, 0.4], yaw: 0.55, pitch: 0.55 });
   },
   widget: () => ({ k: 'frame3', start: I4 }),
@@ -1402,7 +1409,7 @@ P.push(defineProbe<ET, Mat>({
   hints: (i) => {
     const pts = xs(0, 1, 24).map((s) => v3(transOf(expTwist(etXi(i), s))));
     return [
-      [ring3([-1.8, -1.8, 2.1], 0.5)],
+      [ring3([-1.8, -1.8, 1.5], 0.5)],
       [{ k: 'axis3', point: [i.q[0], i.q[1], 0], dir: [0, 0, 1], length: 4, role: 'hint' }, note3([i.q[0], i.q[1], 2.1], 'axis: ω × v/|ω|²')],
       [note3([i.q[0], i.q[1], -0.4], `${i.th}° about it${i.d ? ', lift' : ''}`)],
       [{ k: 'path3', pts, role: 'hint', width: 2.5 }],
@@ -1592,10 +1599,10 @@ P.push(defineProbe<TA, V2>({
   id: 'lie.log-so3-se3/twist-axis', concept: 'lie.log-so3-se3', pattern: 'place-point', prompt: 'Drag the twist axis of this pose.', difficulty: 4,
   generate: (r) => tryGen(r, () => ({ q: [r.int(-3, 3), r.int(-2, 2)] as V2, th: r.pick([90, -90, 180, 120, -120]) }), (i) => len2(i.q) >= 1.4 && inView(taPose(i), 0.8) && dist2(org(taPose(i)), [0, 0]) > 1.5),
   scene: (i) => scene2(VIEW_SE2, grid(2), fr({ t: 0, x: 0, y: 0 }, 'fixed', 'A', 1), fr(taPose(i), 'accent', 'B', 1), txt([-4.2, 4.0], 'top view', 15, 'fixed'), txt([3.8, 4.0], 'axis ⟂ page', 15, 'fixed')),
-  widget: () => ({ k: 'point', start: [0.5, 0.5], snap: 0.5 }),
+  widget: () => ({ k: 'point', start: [-5.5, -3.5], snap: 0.5 }),
   truth: ({ q }) => q,
   tolerance: 0.3,
-  live: (_i, p) => [circ(p, 0.18, 'pred', 2), pt(p, 'pred', 'axis', 3)],
+  live: (_i, p) => [circ(p, 0.18, 'pred', 2)],
   reveal: (i) => [truthPoint(i.q, 'q'), arcR(i.q, len2(i.q), Math.min(Math.atan2(-i.q[1], -i.q[0]), Math.atan2(-i.q[1], -i.q[0]) + i.th * DEG), Math.max(Math.atan2(-i.q[1], -i.q[0]), Math.atan2(-i.q[1], -i.q[0]) + i.th * DEG), 'truth', true)],
   hints: (i) => {
     const B = taPose(i), a: V2 = [0, 0], b = org(B), xa: V2 = [1, 0], xb = act(B, [1, 0]);

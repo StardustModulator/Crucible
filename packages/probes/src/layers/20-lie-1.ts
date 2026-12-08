@@ -42,6 +42,12 @@ const poly = (pts: readonly V2[], role: Role = 'given', width = 2, ex: { closed?
 const circ = (c: V2, r: number, role: Role = 'given', ex: { fill?: boolean; width?: number; dash?: boolean; opacity?: number } = {}): El2 => ({ k: 'circle', c, r, role, ...ex });
 const grid = (labels?: number): El2 => ({ k: 'grid', step: 1, role: 'fixed', ...(labels ? { labels } : {}) });
 const mat = (at: V2, rows: readonly (readonly (number | string)[])[], role: Role = 'given', cell = 26): El2 => ({ k: 'matrix', at, rows, role, cell });
+/** A matrix centred on `c` (the stage draws matrices from their top-left corner, sized in px). */
+function matC(c: V2, rows: readonly (readonly number[])[], view: Box4, role: Role = 'given', cell = 34): El2 {
+  const k = Math.min(1380 / (view[2] - view[0]), 680 / (view[3] - view[1])), fs = Math.max(11, Math.min(22, (15 * cell) / 34));
+  const wpx = rows[0]!.map((_, j) => Math.max(cell * 1.4, ...rows.map((r) => n(r[j]!).length * fs * 0.62 + fs * 0.9))).reduce((a, b) => a + b, 0) + 16;
+  return { k: 'matrix', at: [c[0] - wpx / 2 / k, c[1] + (rows.length * cell) / 2 / k], rows, role, cell };
+}
 const rect = (x0: number, y0: number, x1: number, y1: number, role: Role = 'fixed', width = 1.5, ex: { fill?: boolean; dash?: boolean; opacity?: number } = {}): El2 =>
   poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], role, width, { closed: true, ...ex });
 const circlePts = (c: V2, r: number, N = 64, a0 = 0, a1 = 2 * PI): V2[] => Array.from({ length: N + 1 }, (_, k) => addP(c, mulP(u2(a0 + ((a1 - a0) * k) / N), r)));
@@ -1102,5 +1108,551 @@ P.push(defineProbe<TwoC, number>({
   misconceptions: [
     { test: (p, { opts, rel }) => opts[p] === 'same' && rel !== 'same', hint: () => [note([0, -2.6], 'compare the dot spacing', 14)] },
     { test: (p, { opts, rel }) => opts[p] !== 'same' && rel === 'same', hint: () => [note([0, -2.6], 'only the bend differs', 14)] },
+  ],
+}));
+
+// ═════════════════════════ lie.tangent-map ═════════════════════════
+// F squashes the sphere straight down onto the plane (drop z). Where does the tangent arrow go?
+type Sq = { la: number; lo: number; al: number; be: number };
+const SQ_CAM: Cam = { az: -90 * DEG, el: 30 * DEG, R: 2.3, c: [-4.3, -0.2] };
+const SQ_C: V2 = [3.6, -0.2], SQ_L = 0.6;
+const sqX = ({ la, lo, al, be }: Sq): V3 => mul3(add3(mul3(eNorth(la * DEG, lo * DEG), al), mul3(eEast(la * DEG, lo * DEG), be)), SQ_L);
+const sqF = (q: V3): V2 => [cl(SQ_C[0] + SQ_CAM.R * q[0]), cl(SQ_C[1] + SQ_CAM.R * q[1])];
+P.push(defineProbe<Sq, V2>({
+  id: 'lie.tangent-map/squash', concept: 'lie.tangent-map', pattern: 'place-vector', prompt: 'Draw where F_{*} sends the arrow.', difficulty: 3,
+  generate: (r) => {
+    let o: Sq = { la: 45, lo: -90, al: 1, be: 0 };
+    for (let t = 0; t < 40; t++) {
+      const [al, be] = r.pick([[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7]] as [number, number][]);
+      o = { la: r.pick([20, 30, 45, 60]), lo: r.pick([-120, -105, -90, -75, -60]), al, be };
+      if (facing(SQ_CAM, sph(o.la * DEG, o.lo * DEG)) > 0.35) break;
+    }
+    return o;
+  },
+  scene: (q) => {
+    const p3 = sph(q.la * DEG, q.lo * DEG), p = prj(SQ_CAM, p3), X = sqX(q);
+    return scene2([-7, -3.1, 6.4, 3.2], ...globe(SQ_CAM, 30), arr(p, addP(p, prjV(SQ_CAM, X)), 'accent', 'X', 3), pt(p, 'given', 7, 'p'),
+      circ(SQ_C, SQ_CAM.R, 'given', { width: 2 }), ...[30, 60].map((la) => circ(SQ_C, SQ_CAM.R * Math.cos(la * DEG), 'fixed', { width: 1 })),
+      ...range(0, 150, 30).map((lo) => seg(addP(SQ_C, mulP(u2(lo * DEG), -SQ_CAM.R)), addP(SQ_C, mulP(u2(lo * DEG), SQ_CAM.R)), 'fixed', 1)),
+      pt(sqF(p3), 'given', 7, 'F(p)'), arr([-1.4, 0.2], [0.6, 0.2], 'given', 'F', 2.5), txt([-4.3, 2.85], 'sphere', 16), txt([3.6, 2.85], 'plane, from above', 16), txt([-0.4, -0.5], 'drop z', 14, 'fixed'));
+  },
+  widget: (q) => { const f = sqF(sph(q.la * DEG, q.lo * DEG)); return { k: 'vector', from: f, start: addP(f, [-1, -1]), snap: 0.05 }; },
+  truth: (q) => { const X = sqX(q); return clP(addP(sqF(sph(q.la * DEG, q.lo * DEG)), [SQ_CAM.R * X[0], SQ_CAM.R * X[1]])); },
+  tolerance: 0.25,
+  reveal: (q) => { const f = sqF(sph(q.la * DEG, q.lo * DEG)), X = sqX(q); return [truthArrow(f, addP(f, [SQ_CAM.R * X[0], SQ_CAM.R * X[1]]), 'F_{*}X')]; },
+  hints: (q) => {
+    const f = sqF(sph(q.la * DEG, q.lo * DEG)), X = mul3(sqX(q), SQ_CAM.R), lo = q.lo * DEG;
+    return [
+      [ring(f, 0.4)],
+      [note([-0.4, -1.2], 'height vanishes', 14)],
+      [circ(SQ_C, SQ_CAM.R * Math.cos(q.la * DEG), 'hint', { width: 2 }), seg(SQ_C, addP(SQ_C, mulP(u2(lo), SQ_CAM.R)), 'hint', 2)],
+      [note([3.6, -2.85], `X = ${fv(X.map((x) => Math.round(x * 10) / 10))}`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (tip, q) => { const f = sqF(sph(q.la * DEG, q.lo * DEG)), s2 = addP(f, prjV(SQ_CAM, sqX(q))); const X = sqX(q); return dst(tip, s2) < 0.3 && dst(s2, addP(f, [SQ_CAM.R * X[0], SQ_CAM.R * X[1]])) > 0.4; }, hint: () => [note([0, -2.85], 'view it from above', 15)] },
+  ],
+}));
+
+// Given the Jacobian at p, push the tangent arrow forward.
+type JQ = { J: J2; v: V2 };
+const JL: V2 = [-4.5, 0], JR: V2 = [4.5, 0];
+const panelGrid = (c: V2, h: number, w = h): El2[] => [
+  ...range(-w, w).map((k) => seg([c[0] + k, c[1] - h], [c[0] + k, c[1] + h], 'fixed', k === 0 ? 1.4 : 0.7)),
+  ...range(-h, h).map((k) => seg([c[0] - w, c[1] + k], [c[0] + w, c[1] + k], 'fixed', k === 0 ? 1.4 : 0.7)),
+];
+P.push(defineProbe<JQ, V2>({
+  id: 'lie.tangent-map/jacobian', concept: 'lie.tangent-map', pattern: 'place-vector', prompt: 'Drag the image F_{*}v of the arrow.', difficulty: 2,
+  generate: (r) => {
+    let o: JQ = { J: [[1, 1], [0, 1]], v: [1, 1] };
+    for (let t = 0; t < 60; t++) {
+      const e = () => r.pick([-1, 0, 1, 1, 2]);
+      const J: J2 = [[e(), e()], [e(), e()]], v = r.pick([[1, 0], [0, 1], [1, 1], [-1, 1], [1, -1], [2, 1], [1, 2]] as V2[]), w = mv(J, v);
+      o = { J, v };
+      if (det2(J) !== 0 && Math.abs(w[0]) <= 3 && Math.abs(w[1]) <= 3.5 && dst(w, v) > 0.5 && dst(mv(mT(J), v), w) > 0.5 && dst(w, [-1, -1]) > 0.6) break;
+    }
+    return o;
+  },
+  scene: ({ J, v }) => scene2([-8.6, -4.3, 8.6, 4.6], ...panelGrid(JL, 3), ...panelGrid(JR, 3.5, 3.5), pt(JL, 'given', 7, 'p'), arr(JL, addP(JL, v), 'accent', 'v', 3),
+    pt(JR, 'given', 7, 'F(p)'), txt([0, 2.6], 'F_{*} = J =', 16), matC([0, 1.3], J, [-8.6, -4.3, 8.6, 4.6]), arr([-0.9, -1.6], [0.9, -1.6], 'given', 'F', 2.5),
+    txt([-4.5, 3.45], 'M', 18), txt([4.5, 4.25], 'N', 18)),
+  widget: () => ({ k: 'vector', from: JR, start: addP(JR, [-1, -1]), snap: 0.5 }),
+  truth: ({ J, v }) => addP(JR, mv(J, v)),
+  tolerance: 0.2,
+  reveal: ({ J, v }) => [truthArrow(JR, addP(JR, mv(J, v)), 'F_{*}v')],
+  hints: ({ J, v }) => {
+    const c1: V2 = [J[0][0], J[1][0]], c2: V2 = [J[0][1], J[1][1]];
+    return [
+      [box([0, 1.3], 2.2, 1.6)],
+      [arr(JR, addP(JR, c1), 'hint', 'F_{*}e₁', 2.5)],
+      [arr(JR, addP(JR, c2), 'hint', 'F_{*}e₂', 2.5)],
+      v[0] !== 0 ? [arr(JR, addP(JR, mulP(c1, v[0])), 'hint', `${n(v[0])}·F_{*}e₁`, 3)] : [arr(JR, addP(JR, mulP(c2, v[1])), 'hint', `${n(v[1])}·F_{*}e₂`, 3)],
+    ];
+  },
+  misconceptions: [
+    { test: (tip, { J, v }) => dst(tip, addP(JR, mv(mT(J), v))) < 0.2, hint: () => [note([0, -3.2], 'columns are F_{*}e₁, F_{*}e₂', 14)] },
+    { test: (tip, { v }) => dst(tip, addP(JR, v)) < 0.2, hint: () => [note([0, -3.2], 'F_{*} changes the arrow', 15)] },
+  ],
+}));
+
+// ═════════════════════════ lie.tangent-map-chain ═════════════════════════
+const MATS: { J: J2; name: string }[] = [
+  { J: [[0, -1], [1, 0]], name: 'turn 90°' }, { J: [[2, 0], [0, 1]], name: 'double x' }, { J: [[1, 1], [0, 1]], name: 'shear' },
+  { J: [[1, 0], [0, -1]], name: 'flip y' }, { J: [[0, 1], [1, 0]], name: 'swap' }, { J: [[1, 0], [0, 2]], name: 'double y' },
+];
+type Chain = { g: number; f: number; v: V2 };
+const CH = [-7, 0, 7].map((x): V2 => [x, -0.3]);
+P.push(defineProbe<Chain, V2>({
+  id: 'lie.tangent-map-chain/two-steps', concept: 'lie.tangent-map-chain', pattern: 'place-vector', prompt: 'Push v through G, then F.', difficulty: 3,
+  generate: (r) => {
+    let o: Chain = { g: 0, f: 1, v: [1, 0] };
+    for (let t = 0; t < 60; t++) {
+      const [g, f] = distinctPair(r, MATS.length), v = r.pick([[1, 0], [0, 1], [1, 1], [-1, 1], [1, -1]] as V2[]);
+      const w = mv(MATS[g]!.J, v), u = mv(MATS[f]!.J, w), bad = mv(MATS[g]!.J, mv(MATS[f]!.J, v));
+      o = { g, f, v };
+      if (lenP(w) <= 2.4 && Math.abs(u[0]) <= 2.4 && Math.abs(u[1]) <= 2.4 && dst(u, bad) > 0.6 && dst(u, [-1, -1]) > 0.6) break;
+    }
+    return o;
+  },
+  scene: ({ g, f, v }) => scene2([-10, -3.3, 10, 4.3], ...CH.flatMap((c) => panelGrid(c, 2.5)), ...CH.map((c, k) => pt(c, 'given', 6, ['p', 'G(p)', 'F(G(p))'][k])),
+    arr(CH[0]!, addP(CH[0]!, v), 'accent', 'v', 3), txt([-3.5, 3.9], 'G_{*}', 16), matC([-3.5, 2.7], MATS[g]!.J, [-10, -3.3, 10, 4.3]), arr([-4.2, 1.3], [-2.8, 1.3], 'given', undefined, 2),
+    txt([3.5, 3.9], 'F_{*}', 16), matC([3.5, 2.7], MATS[f]!.J, [-10, -3.3, 10, 4.3]), arr([2.8, 1.3], [4.2, 1.3], 'given', undefined, 2)),
+  widget: () => ({ k: 'vector', from: CH[2]!, start: addP(CH[2]!, [-1, -1]), snap: 0.5 }),
+  truth: ({ g, f, v }) => addP(CH[2]!, mv(MATS[f]!.J, mv(MATS[g]!.J, v))),
+  tolerance: 0.2,
+  reveal: ({ g, f, v }) => { const w = mv(MATS[g]!.J, v); return [arr(CH[1]!, addP(CH[1]!, w), 'truth', 'G_{*}v', 2.5), truthArrow(CH[2]!, addP(CH[2]!, mv(MATS[f]!.J, w)), '(F∘G)_{*}v')]; },
+  hints: ({ g, f, v }) => {
+    const u = mv(MATS[f]!.J, mv(MATS[g]!.J, v));
+    return [
+      [box([-3.5, 2.7], 2.0, 1.4), note([-3.5, 1.75], 'first', 14)],
+      [nudge([-5.4, -2.9], [-1.6, -2.9], 'G_{*} then F_{*}')],
+      [rect(CH[2]![0], CH[2]![1], CH[2]![0] + 2.5 * (Math.sign(u[0]) || 1), CH[2]![1] + 2.5 * (Math.sign(u[1]) || 1), 'hint', 2, { fill: true, opacity: 0.15 })],
+      [arr(CH[1]!, addP(CH[1]!, mv(MATS[g]!.J, v)), 'hint', 'G_{*}v', 3)],
+    ];
+  },
+  misconceptions: [
+    { test: (tip, { g, f, v }) => dst(tip, addP(CH[2]!, mv(MATS[g]!.J, mv(MATS[f]!.J, v)))) < 0.2, hint: () => [note([0, -3.0], 'G acts first', 15)] },
+  ],
+}));
+function distinctPair(r: Rng, m: number): [number, number] { const a = r.int(0, m - 1); let b = r.int(0, m - 2); if (b >= a) b++; return [a, b]; }
+
+// F_{*} is known; which arrow at p does it send onto the shown one?
+type InvQ = { k: number; v: V2 };
+const INV: { J: J2; name: string }[] = [
+  { J: [[2, 0], [0, 1]], name: 'F doubles x' }, { J: [[1, 0], [0, 2]], name: 'F doubles y' }, { J: [[0.5, 0], [0, 1]], name: 'F halves x' },
+  { J: [[0, -1], [1, 0]], name: 'F turns 90°' }, { J: [[1, 1], [0, 1]], name: 'F shears' },
+];
+P.push(defineProbe<InvQ, V2>({
+  id: 'lie.tangent-map-chain/inverse', concept: 'lie.tangent-map-chain', pattern: 'place-vector', prompt: 'Which arrow does F_{*} send onto w?', difficulty: 3,
+  generate: (r) => {
+    let o: InvQ = { k: 0, v: [1, 1] };
+    for (let t = 0; t < 60; t++) {
+      const k = r.int(0, INV.length - 1), v = r.pick([[1, 1], [1, -1], [-1, 1], [1, 0.5], [0.5, 1], [-1, -0.5], [1.5, 0.5], [-0.5, 1.5]] as V2[]), w = mv(INV[k]!.J, v);
+      o = { k, v };
+      if (Math.abs(w[0]) <= 3 && Math.abs(w[1]) <= 3 && dst(v, [1, -1]) > 0.6 && dst(mv(INV[k]!.J, w), v) > 0.6) break;
+    }
+    return o;
+  },
+  scene: ({ k, v }) => {
+    const J = INV[k]!.J, w = mv(J, v), sq: V2[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    return scene2([-8.6, -4.3, 8.6, 4.5], ...panelGrid(JL, 3), ...panelGrid(JR, 3.5, 3.5), pt(JL, 'given', 7, 'p'), pt(JR, 'given', 7, 'F(p)'),
+      poly(sq.map((q) => addP(JL, q)), 'fixed', 2, { closed: true, dash: true }), poly(sq.map((q) => addP(JR, mv(J, q))), 'fixed', 2, { closed: true, dash: true }),
+      arr(JR, addP(JR, w), 'accent', 'w', 3), txt([0, 2.2], INV[k]!.name, 18), arr([-0.9, 1.2], [0.9, 1.2], 'given', 'F_{*}', 2.5),
+      txt([-4.5, 3.45], 'M', 18), txt([4.5, 4.25], 'N', 18));
+  },
+  widget: () => ({ k: 'vector', from: JL, start: addP(JL, [1, -1]), snap: 0.5 }),
+  truth: ({ v }) => addP(JL, v),
+  tolerance: 0.2,
+  reveal: ({ v }) => [truthArrow(JL, addP(JL, v), '(F⁻¹)_{*}w')],
+  hints: ({ k, v }) => {
+    const Ji = inv2(INV[k]!.J), w = mv(INV[k]!.J, v);
+    return [
+      [ring(addP(JR, w), 0.4)],
+      [note([0, -1.0], 'undo F_{*}', 16)],
+      [rect(JL[0], JL[1], JL[0] + 3 * (Math.sign(v[0]) || 1), JL[1] + 3 * (Math.sign(v[1]) || 1), 'hint', 2, { fill: true, opacity: 0.15 })],
+      [arr(JL, addP(JL, [Ji[0][0] * w[0], Ji[1][0] * w[0]]), 'hint', 'x-part back', 3)],
+    ];
+  },
+  misconceptions: [
+    { test: (tip, { k, v }) => dst(tip, addP(JL, mv(INV[k]!.J, mv(INV[k]!.J, v)))) < 0.2, hint: () => [note([0, -3.3], 'undo F_{*}, do not repeat it', 14)] },
+    { test: (tip, { k, v }) => dst(tip, addP(JL, mv(INV[k]!.J, v))) < 0.2, hint: () => [note([0, -3.3], 'F_{*} changes arrows: go back', 14)] },
+  ],
+}));
+
+// ═════════════════════════ lie.tangent-bundle ═════════════════════════
+// The tangent arrows of a circle, stacked by speed, form a cylinder.
+type TB = { th: number; s: number };
+const CYL = { c: [2.8, -0.2] as V2, rx: 2.2, ry: 0.55, H: 1.35 };
+const cylP = (thDeg: number, s: number): V2 => [cl(CYL.c[0] + CYL.rx * Math.cos(thDeg * DEG)), cl(CYL.c[1] + CYL.ry * Math.sin(thDeg * DEG) + CYL.H * s)];
+const cylRing = (s: number, role: Role, width: number, frontOnly = false): El2[] => [
+  poly(range(-180, 0, 10).map((t) => cylP(t, s)), role, width),
+  ...(frontOnly ? [] : [poly(range(0, 180, 10).map((t) => cylP(t, s)), role, Math.max(1, width - 0.5), { dash: true })]),
+];
+const TB_C: V2 = [-4.8, -0.2];
+P.push(defineProbe<TB, V2>({
+  id: 'lie.tangent-bundle/cylinder', concept: 'lie.tangent-bundle', pattern: 'place-point', prompt: 'Place this arrow’s point on the cylinder.', difficulty: 3,
+  generate: (r) => ({ th: r.pick([-30, -60, -90, -120, -150]), s: r.pick([-1, -0.5, 0.5, 1]) }),
+  scene: ({ th, s }) => {
+    const q = addP(TB_C, mulP(u2(th * DEG), 1.5)), dir = mulP(u2(th * DEG + PI / 2), s * 1.2);
+    return scene2([-7.4, -3.5, 6.4, 3.6],
+      circ(TB_C, 1.5, 'given', { width: 2.5 }), ...[0, 90, 180, 270].map((a) => txt(addP(TB_C, mulP(u2(a * DEG), 1.95)), a === 270 ? '−90°' : `${a}°`, 11, 'fixed')),
+      pt(q, 'given', 6), arr(q, addP(q, dir), 'accent', undefined, 3), txt([-4.8, 2.6], `(θ, s) = (${deg(th)}, ${n(s)})`, 17, 'accent'),
+      txt([-4.8, -2.6], 's > 0: counter-clockwise', 12, 'fixed'),
+      ...[-1.5, -1, -0.5, 0.5, 1, 1.5].flatMap((h) => cylRing(h, 'fixed', 1)), ...cylRing(0, 'given', 2.5),
+      ...range(-180, 0, 30).map((t) => seg(cylP(t, -1.5), cylP(t, 1.5), 'fixed', t === -180 || t === 0 ? 1.5 : 0.8)),
+      ...range(-150, -30, 30).map((t) => txt(addP(cylP(t, -1.5), [0, -0.35]), `${n(t)}°`, 11, 'fixed')),
+      ...[-1, -0.5, 0.5, 1].map((h) => txt(addP(cylP(0, h), [0.45, 0]), n(h), 11, 'fixed')), txt(addP(cylP(0, 0), [0.55, 0]), 's = 0', 11),
+      txt([2.8, 3.3], 'TS¹', 18));
+  },
+  widget: () => ({ k: 'point', start: [5.6, -3.1], snap: 0.05 }),
+  truth: ({ th, s }) => cylP(th, s),
+  tolerance: 0.25,
+  reveal: ({ th, s }) => [truthPoint(cylP(th, s), `(${deg(th)}, ${n(s)})`), seg(cylP(th, 0), cylP(th, s), 'truth', 3)],
+  hints: ({ th, s }) => [
+    [ring(addP(TB_C, mulP(u2(th * DEG), 1.5)), 0.45)],
+    [note([2.8, 2.6], 'around: θ, up: s', 15)],
+    [seg(cylP(th, -1.5), cylP(th, 1.5), 'hint', 3)],
+    [...cylRing(s, 'hint', 2.5, true), note(addP(cylP(-170, s), [-0.5, 0]), `s = ${n(s)}`, 13)],
+  ],
+  misconceptions: [
+    { test: (p, { th, s }) => dst(p, cylP(th, -s)) < 0.25, hint: () => [note([0, -3.2], 'clockwise arrow: negative speed', 14)] },
+    { test: (p, { th, s }) => Math.abs(p[1] - cylP(th, s)[1]) < 0.3 && dst(p, cylP(th, s)) > 0.4, hint: () => [note([0, -3.2], 'the angle sets the ruling', 14)] },
+  ],
+}));
+
+// Dimension of the tangent bundle: a point plus an arrow.
+type BObj = TObj | 'plane';
+const BDIM: Record<BObj, { n: number; name: string }> = {
+  torus: { n: 2, name: 'torus' }, SO3: { n: 3, name: 'SO(3)' }, SE3: { n: 6, name: 'SE(3)' }, circle: { n: 1, name: 'circle' }, sphere: { n: 2, name: 'sphere' }, SE2: { n: 3, name: 'SE(2)' }, plane: { n: 2, name: 'plane' },
+};
+const bobjEls = (o: BObj): { els: El2[]; p: V2 } => (o === 'plane' ? { els: [poly([[-3, -1.4], [2, -1.4], [3, 1.4], [-2, 1.4]], 'given', 2, { closed: true, fill: true, opacity: 0.1 })], p: [0, 0] } : tobjEls(o));
+P.push(defineProbe<{ o: BObj; co: boolean }, number>({
+  id: 'lie.tangent-bundle/dim', concept: 'lie.tangent-bundle', pattern: 'count', prompt: 'How many dimensions does TM have?', difficulty: 2,
+  generate: (r) => ({ o: r.pick(['torus', 'SO3', 'SE3', 'circle', 'sphere', 'SE2', 'plane'] as const), co: false }),
+  scene: ({ o }) => { const { els, p } = bobjEls(o); return scene2([-4.2, -2.7, 4.2, 2.9], ...els, pt(p, 'accent', 7, 'p'), arr(p, addP(p, [1.1, 0.5]), 'accent', 'v', 3), txt([-2.9, 2.4], `M = ${BDIM[o].name}`, 20), txt([2.7, 2.4], 'TM = {(p, v)}', 16)); },
+  widget: () => ({ k: 'count', max: 14, start: 0 }),
+  truth: ({ o }) => 2 * BDIM[o].n,
+  reveal: ({ o }) => [truthText([2.7, -2.3], `${BDIM[o].n} + ${BDIM[o].n} = ${2 * BDIM[o].n}`, 22)],
+  hints: ({ o }) => {
+    const { p } = bobjEls(o), d = 2 * BDIM[o].n;
+    return [
+      [ring(p, 0.5), ring(addP(p, [1.1, 0.5]), 0.35)],
+      [note([2.7, 1.7], 'point + arrow', 15)],
+      [note([2.7, 1.1], d <= 4 ? 'at most 4' : d <= 6 ? 'between 5 and 7' : 'more than 10', 15)],
+      [note([2.7, 0.5], `p: ${BDIM[o].n} numbers`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, { o }) => v === BDIM[o].n, hint: () => [note([0, -2.3], 'count the arrow too', 15)] },
+    { test: (v, { o }) => v === BDIM[o].n ** 2 && v !== 2 * BDIM[o].n, hint: () => [note([0, -2.3], 'add the counts, not multiply', 14)] },
+  ],
+}));
+
+// ═════════════════════════ lie.cotangent-space ═════════════════════════
+type CoV = { a: number; b: number };
+const COV_BOX: Box4 = [-4.2, -3.6, 4.2, 3.6];
+/** The part of the line a·x + b·y = k inside a box. */
+function clipLine(a: number, b: number, k: number, bx: Box4): [V2, V2] | null {
+  const pts: V2[] = [];
+  if (Math.abs(b) > 1e-9) for (const x of [bx[0], bx[2]]) { const y = (k - a * x) / b; if (y >= bx[1] - 1e-9 && y <= bx[3] + 1e-9) pts.push([x, y]); }
+  if (Math.abs(a) > 1e-9) for (const y of [bx[1], bx[3]]) { const x = (k - b * y) / a; if (x >= bx[0] - 1e-9 && x <= bx[2] + 1e-9) pts.push([x, y]); }
+  if (pts.length < 2) return null;
+  let best: [V2, V2] = [pts[0]!, pts[1]!], bd = 0;
+  for (const p of pts) for (const q of pts) if (dst(p, q) > bd) { bd = dst(p, q); best = [p, q]; }
+  return bd > 1e-6 ? [clP(best[0]), clP(best[1])] : null;
+}
+const levelLines = (a: number, b: number, ks: number[], bx: Box4, role: Role, labelK = true, size = 13): El2[] => ks.flatMap((k): El2[] => {
+  const s = clipLine(a, b, k, bx); if (!s) return [];
+  const m2 = a * a + b * b, foot: V2 = [(k * a) / m2, (k * b) / m2], along = unitP(perpP([a, b]));
+  return [seg(s[0], s[1], role, k === 0 ? 2 : 1.3), ...(labelK ? [txt(addP(foot, mulP(along, 2.6)), n(k), size, role === 'fixed' ? 'given' : role)] : [])];
+});
+const covVal = ({ a, b }: CoV, t: V2) => a * t[0] + b * t[1];
+P.push(defineProbe<CoV, V2>({
+  id: 'lie.cotangent-space/level-one', concept: 'lie.cotangent-space', pattern: 'place-vector', prompt: 'Draw an arrow that α reads as 1.', difficulty: 2,
+  generate: (r) => {
+    const vals = [-1.5, -1, -0.5, 0.5, 1, 1.5];
+    let o: CoV = { a: 1, b: 0.5 };
+    for (let t = 0; t < 60; t++) { o = { a: r.pick(vals), b: r.pick(vals) }; if (Math.abs(o.a - o.b) >= 0.5 && Math.hypot(o.a, o.b) >= 0.7 && Math.abs(covVal(o, [-1.2, -1.6]) - 1) > 0.5) break; }
+    return o;
+  },
+  scene: (c) => scene2(COV_BOX, rect(COV_BOX[0], COV_BOX[1], COV_BOX[2], COV_BOX[3], 'fixed', 1), ...levelLines(c.a, c.b, range(-4, 4), COV_BOX, 'fixed'),
+    pt([0, 0], 'given', 7, 'p'), txt([-3.2, 3.25], 'T_pM', 16), txt([2.6, 3.25], `α = (${n(c.a)}, ${n(c.b)})`, 16, 'accent')),
+  widget: () => ({ k: 'vector', from: [0, 0], start: [-1.2, -1.6], snap: 0.1 }),
+  truth: (c) => { const m2 = c.a * c.a + c.b * c.b; return [c.a / m2, c.b / m2]; },
+  judge: (t, c) => { const e = Math.abs(covVal(c, t) - 1); return { ok: e <= 0.15 && lenP(t) >= 0.15, err: e }; },
+  live: (c, t) => [txt(addP(t, [0.35, 0.35]), `α = ${n(Math.round(covVal(c, t) * 10) / 10)}`, 14, 'pred')],
+  reveal: (c) => { const m2 = c.a * c.a + c.b * c.b, s = clipLine(c.a, c.b, 1, COV_BOX)!; return [seg(s[0], s[1], 'truth', 3), truthArrow([0, 0], [c.a / m2, c.b / m2], 'α = 1')]; },
+  hints: (c) => {
+    const m2 = c.a * c.a + c.b * c.b, foot: V2 = [c.a / m2, c.b / m2], s = clipLine(c.a, c.b, 1, COV_BOX)!;
+    return [
+      [ring(addP(foot, mulP(unitP(perpP([c.a, c.b])), 2.6)), 0.35)],
+      [nudge([0, 0], mulP(unitP([c.a, c.b]), 1.2), 'values grow')],
+      [seg(s[0], s[1], 'hint', 3)],
+      [arr([0, 0], mulP(foot, 0.5), 'hint', 'reads ½', 3)],
+    ];
+  },
+  misconceptions: [
+    { test: (t, c) => Math.abs(covVal(c, t) + 1) <= 0.15, hint: () => [note([0, -3.2], 'that reads −1: other side', 14)] },
+    { test: (t, c) => Math.abs(covVal(c, t) - 2) <= 0.15, hint: () => [note([0, -3.2], 'that reads 2: one line less', 14)] },
+  ],
+}));
+
+// ⟨dx_i, X⟩ reads the i-th chart coordinate of X.
+type DX = Skew & { i: 1 | 2 };
+P.push(defineProbe<DX, number>({
+  id: 'lie.cotangent-space/read-dx', concept: 'lie.cotangent-space', pattern: 'set-value', prompt: 'Set ⟨dx_i, X⟩ for the arrow X.', difficulty: 2,
+  promptFor: ({ i }) => `Set ⟨dx_${i}, X⟩ for the arrow X.`,
+  generate: (r) => {
+    const [e1, e2] = r.pick(SKEWS), vals = [-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2];
+    let a = 1, b = 1;
+    for (let t = 0; t < 40; t++) { a = r.pick(vals); b = r.pick(vals); const X = addP(mulP(e1, a), mulP(e2, b)); if (a !== b && Math.abs(X[1]) < 3.1 && Math.abs(X[0]) < 3.4 && Math.abs(X[1] - b) > 0.4) break; }
+    return { e1, e2, a, b, i: r() < 0.5 ? 1 : 2 };
+  },
+  scene: ({ e1, e2, a, b, i }) => {
+    const o: V2 = [0, 0], X = addP(mulP(e1, a), mulP(e2, b));
+    return scene2([-4.8, -3.6, 4.8, 3.8], ...chartGrid(o, e1, e2, 3), arr(o, e1, 'given', '∂_1', 3), arr(o, e2, 'given', '∂_2', 3), arr(o, X, 'accent', 'X', 3), pt(o, 'given', 6, 'p'),
+      txt([3.2, 3.35], `⟨dx_${i}, X⟩ = ?`, 18, 'accent'));
+  },
+  widget: () => ({ k: 'value', min: -3, max: 3, step: 0.5, start: 0, display: 'slider' }),
+  truth: ({ a, b, i }) => (i === 1 ? a : b),
+  reveal: ({ e1, e2, a, b, i }) => { const A = mulP(e1, a); return [seg([0, 0], A, 'truth', 3), seg(A, addP(A, mulP(e2, b)), 'truth', 3), truthText([3.2, 2.6], `= ${n(i === 1 ? a : b)}`, 20)]; },
+  hints: ({ e1, e2, a, b, i }) => {
+    const keep = i === 1 ? e2 : e1, step = i === 1 ? e1 : e2, X = addP(mulP(e1, a), mulP(e2, b));
+    return [
+      [box([3.2, 3.35], 2.6, 0.7)],
+      [...range(-3, 3).map((k) => seg(addP(mulP(step, k), mulP(keep, -3)), addP(mulP(step, k), mulP(keep, 3)), 'hint', 1.5)), note([-3.2, 3.35], `x_${i} lines`, 14)],
+      [note([-3.2, 2.7], `count ∂_${i} steps`, 14)],
+      [ring(X, 0.3), seg([0, 0], mulP(i === 1 ? e2 : e1, i === 1 ? b : a), 'hint', 2.5)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, { a, b, i }) => v === (i === 1 ? b : a) && a !== b, hint: ({ i }) => [note([0, -3.3], `dx_${i} skips the other steps`, 14)] },
+    { test: (v, { e1, e2, a, b, i }) => { const X = addP(mulP(e1, a), mulP(e2, b)); return Math.abs(v - (i === 1 ? X[0] : X[1])) < 0.26 && Math.abs(v - (i === 1 ? a : b)) > 0.3; }, hint: () => [note([0, -3.3], 'chart lines, not x, y', 14)] },
+  ],
+}));
+
+// ═════════════════════════ lie.differential ═════════════════════════
+type Fam = { key: string; label: string; f: (p: V2) => number; g: (p: V2) => V2; levels: number[]; lines: (c: number, role: Role, w: number) => El2[] };
+const FAMS: Fam[] = [
+  { key: 'bowl', label: 'f = x² + 2y²', f: ([x, y]) => x * x + 2 * y * y, g: ([x, y]) => [2 * x, 4 * y], levels: [0.5, 2, 4.5, 8, 12.5],
+    lines: (c, role, w) => [{ k: 'param', f: (s) => [Math.sqrt(c) * Math.cos(s), Math.sqrt(c / 2) * Math.sin(s)], from: 0, to: 2 * PI, role, width: w }] },
+  { key: 'saddle', label: 'f = xy', f: ([x, y]) => x * y, g: ([x, y]) => [y, x], levels: [-4, -2, -1, -0.5, 0.5, 1, 2, 4],
+    lines: (c, role, w) => [1, -1].map((sg): El2 => ({ k: 'param', f: (s) => { const x = sg * Math.exp(s); return [x, c / x]; }, from: Math.log(Math.abs(c) / 3.4), to: Math.log(3.6), role, width: w })) },
+  { key: 'valley', label: 'f = y − x²/2', f: ([x, y]) => y - (x * x) / 2, g: ([x]) => [-x, 1], levels: [-3, -2, -1, 0, 1, 2],
+    lines: (c, role, w) => [{ k: 'curve', f: (x) => c + (x * x) / 2, from: -Math.sqrt(Math.max(0.01, 2 * (3.4 - c))), to: Math.sqrt(Math.max(0.01, 2 * (3.4 - c))), role, width: w }] },
+  { key: 'wave', label: 'f = x + sin y', f: ([x, y]) => x + Math.sin(y), g: ([, y]) => [1, Math.cos(y)], levels: [-3, -2, -1, 0, 1, 2, 3],
+    lines: (c, role, w) => [{ k: 'param', f: (s) => [c - Math.sin(s), s], from: -3.4, to: 3.4, role, width: w }] },
+];
+const famMap = (F: Fam, role: Role = 'fixed'): El2[] => F.levels.flatMap((c) => F.lines(c, role, 1.3));
+const DF_BOX: Box4 = [-3.6, -3.4, 3.6, 3.4];
+type DFQ = { fi: number; p: V2 };
+const tanDir = ({ fi, p }: DFQ): V2 => unitP(perpP(FAMS[fi]!.g(p)));
+const lineErr = (a: number, b: number) => Math.min(angleDiff(a, b), angleDiff(a, b + PI));
+P.push(defineProbe<DFQ, V2>({
+  id: 'lie.differential/level-direction', concept: 'lie.differential', pattern: 'place-point', prompt: 'Aim the level line of df at p.', difficulty: 3,
+  generate: (r) => {
+    let o: DFQ = { fi: 0, p: [1, 1] };
+    for (let t = 0; t < 80; t++) {
+      const fi = r.int(0, FAMS.length - 1), F = FAMS[fi]!, p: V2 = [r.pick([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2]), r.pick([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2])];
+      o = { fi, p };
+      const gp = F.g(p), td = Math.atan2(perpP(gp)[1], perpP(gp)[0]), sd = Math.atan2(gp[1], gp[0]) + PI / 6;
+      if (lenP(gp) > 0.6 && F.levels.every((c) => Math.abs(F.f(p) - c) > 0.25) && lineErr(td, -PI / 4) > 20 * DEG && lineErr(td, sd) > 20 * DEG) break;
+    }
+    return o;
+  },
+  scene: (q) => { const F = FAMS[q.fi]!; return scene2(DF_BOX, grid(), ...famMap(F), pt(q.p, 'accent', 8, 'p'), txt([-1.9, 3.0], F.label, 18), txt([2.3, 3.0], 'level lines of f', 13, 'fixed')); },
+  widget: (q) => ({ k: 'point', start: clP(addP(q.p, mulP(rotP(unitP(FAMS[q.fi]!.g(q.p)), PI / 6), 1.4))), snap: 0.05, through: q.p }),
+  truth: (q) => clP(addP(q.p, mulP(tanDir(q), 1.4))),
+  judge: (P2, q) => { const d = subP(P2, q.p), t = tanDir(q), e = lineErr(Math.atan2(d[1], d[0]), Math.atan2(t[1], t[0])); return { ok: lenP(d) >= 0.3 && e <= 8 * DEG, err: e }; },
+  reveal: (q) => {
+    const g = FAMS[q.fi]!.g(q.p), m = lenP(g), t = tanDir(q), u = mulP(unitP(g), 1 / m);
+    return [-1, 0, 1].map((k): El2 => seg(addP(addP(q.p, mulP(u, k)), mulP(t, -2.2)), addP(addP(q.p, mulP(u, k)), mulP(t, 2.2)), 'truth', k === 0 ? 3 : 1.5, k !== 0)).concat([truthText(addP(addP(q.p, u), mulP(t, 2.4)), 'df = 1', 13)]);
+  },
+  hints: (q) => {
+    const F = FAMS[q.fi]!, g = F.g(q.p);
+    return [
+      [ring(q.p, 0.4)],
+      [note([0, -3.0], 'f stays flat', 14)],
+      [arr(q.p, addP(q.p, mulP(unitP(g), 1.2)), 'hint', '∇f', 3), note(addP(q.p, mulP(unitP(g), 1.6)), '⟂ to this', 13)],
+      [...F.lines(F.f(q.p), 'hint', 2.5)],
+    ];
+  },
+  misconceptions: [
+    { test: (P2, q) => { const d = subP(P2, q.p), g = FAMS[q.fi]!.g(q.p); return lineErr(Math.atan2(d[1], d[0]), Math.atan2(g[1], g[0])) < 15 * DEG; }, hint: () => [note([0, -2.4], 'that is steepest, not flat', 14)] },
+  ],
+}));
+
+// ⟨df, X⟩ = rate of f along X.
+type DFV = { fi: number; p: V2; X: V2 };
+const dfv = ({ fi, p, X }: DFV) => dotP(FAMS[fi]!.g(p), X);
+P.push(defineProbe<DFV, number>({
+  id: 'lie.differential/pair', concept: 'lie.differential', pattern: 'set-value', prompt: 'Set ⟨df, X⟩ for the arrow X.', difficulty: 2,
+  generate: (r) => {
+    let o: DFV = { fi: 0, p: [1, 0], X: [1, 0] };
+    for (let t = 0; t < 80; t++) {
+      o = { fi: r.int(0, 2), p: [r.int(-2, 2), r.int(-2, 2)], X: [r.pick([-1, -0.5, 0, 0.5, 1]), r.pick([-1, -0.5, 0.5, 1])] };
+      const v = dfv(o), g = FAMS[o.fi]!.g(o.p);
+      if (Math.abs(v) >= 0.5 && Math.abs(v) <= 8 && lenP(g) > 0.4 && Math.abs(lenP(g) * lenP(o.X) - Math.abs(v)) > 0.4 && Math.abs(dotP([g[1], g[0]], o.X) - v) > 0.4) break;
+    }
+    return o;
+  },
+  scene: (q) => { const F = FAMS[q.fi]!; return scene2(DF_BOX, grid(), ...famMap(F), pt(q.p, 'given', 7, 'p'), arr(q.p, addP(q.p, q.X), 'accent', 'X', 3),
+    txt([-1.9, 3.0], F.label, 18), txt([2.1, 3.0], `X = (${n(q.X[0])}, ${n(q.X[1])})`, 16, 'accent'), txt([2.4, -3.0], `p = (${q.p[0]}, ${q.p[1]})`, 15)); },
+  widget: () => ({ k: 'value', min: -8, max: 8, step: 0.5, start: 0, display: 'slider' }),
+  truth: (q) => dfv(q),
+  reveal: (q) => { const g = FAMS[q.fi]!.g(q.p); return [truthText([0, -2.4], `${n(g[0])}·${n(q.X[0])} + ${n(g[1])}·${n(q.X[1])} = ${n(dfv(q))}`, 18)]; },
+  hints: (q) => {
+    const g = FAMS[q.fi]!.g(q.p), v = dfv(q);
+    return [
+      [box([-1.9, 3.0], 3.4, 0.7)],
+      [arr(q.p, addP(q.p, mulP(unitP(g), Math.min(2, lenP(g)))), 'hint', '∇f', 3)],
+      [note([0, -2.4], v > 0 ? 'positive: f rises' : 'negative: f falls', 15)],
+      [note([0, -3.0], `∂f/∂x·X₁ = ${n(g[0] * q.X[0])}`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, q) => Math.abs(v - FAMS[q.fi]!.f(q.p)) < 0.26 && Math.abs(v - dfv(q)) > 0.3, hint: () => [note([0, -1.8], 'a rate, not the value', 15)] },
+    { test: (v, q) => { const g = FAMS[q.fi]!.g(q.p); return Math.abs(v - dotP([g[1], g[0]], q.X)) < 0.26; }, hint: () => [note([0, -1.8], 'pair ∂f/∂x with X₁', 15)] },
+  ],
+}));
+
+// ═════════════════════════ lie.cotangent-map ═════════════════════════
+type PB = { J: J2; al: V2 };
+const PB_PAN: V2 = [-5.2, 0], PB_M: V2 = [2.4, -0.9], PB_N: V2 = [7.6, -0.9], PB_R = 1.7;
+/** Level lines of a covector (a, b) at c, as chords of a disk of radius R. */
+const chords = (c: V2, a: number, b: number, R: number, role: Role, ks = [-2, -1, 0, 1, 2], width = 1.6): El2[] => {
+  const m = Math.hypot(a, b); if (m < 1e-9) return [];
+  const nh: V2 = [a / m, b / m], t = perpP(nh);
+  return ks.flatMap((k): El2[] => { const d = k / m; if (Math.abs(d) >= R - 0.05) return []; const h = Math.sqrt(R * R - d * d), mid = addP(c, mulP(nh, d)); return [seg(addP(mid, mulP(t, -h)), addP(mid, mulP(t, h)), role, k === 0 ? width + 0.8 : width)]; });
+};
+P.push(defineProbe<PB, V2>({
+  id: 'lie.cotangent-map/pullback', concept: 'lie.cotangent-map', pattern: 'place-point', prompt: 'Place the pulled-back covector F*α.', difficulty: 3,
+  generate: (r) => {
+    let o: PB = { J: [[1, 1], [0, 1]], al: [1, 0] };
+    for (let t = 0; t < 80; t++) {
+      const e = () => r.pick([-1, 0, 1, 1, 2]);
+      o = { J: [[e(), e()], [e(), e()]], al: [r.int(-2, 2), r.int(-2, 2)] };
+      const be = mv(mT(o.J), o.al);
+      if (det2(o.J) !== 0 && lenP(o.al) > 0 && Math.abs(be[0]) <= 4 && Math.abs(be[1]) <= 4 && lenP(be) > 0.5 && dst(be, mv(o.J, o.al)) > 0.6 && dst(be, o.al) > 0.6) break;
+    }
+    return o;
+  },
+  scene: ({ J, al }) => scene2([-10, -4.6, 10, 4.6], ...panelGrid(PB_PAN, 4), arr([PB_PAN[0] - 4.1, 0], [PB_PAN[0] + 4.3, 0], 'fixed', undefined, 1.5), arr([PB_PAN[0], -4.1], [PB_PAN[0], 4.3], 'fixed', undefined, 1.5),
+    txt([PB_PAN[0] + 4.4, -0.35], 'β₁', 15), txt([PB_PAN[0] + 0.4, 4.35], 'β₂', 15), ...[-4, -2, 2, 4].map((k) => txt([PB_PAN[0] + k, -0.3], String(k), 11, 'fixed')),
+    circ(PB_M, PB_R, 'given', { width: 2 }), circ(PB_N, PB_R, 'given', { width: 2 }), pt(PB_M, 'given', 6, 'p'), pt(PB_N, 'given', 6, 'F(p)'),
+    ...chords(PB_N, al[0], al[1], PB_R, 'accent'), arr([4.3, -0.9], [5.7, -0.9], 'given', 'F', 2.5), txt([2.4, -3.0], 'M', 16), txt([7.6, -3.0], 'N', 16),
+    txt([3.1, 3.4], 'J =', 16), matC([4.6, 3.4], J, [-10, -4.6, 10, 4.6]), txt([7.6, 2.9], `α = (${n(al[0])}, ${n(al[1])})`, 16, 'accent')),
+  widget: () => ({ k: 'point', start: PB_PAN, snap: 0.5 }),
+  truth: ({ J, al }) => addP(PB_PAN, mv(mT(J), al)),
+  tolerance: 0.3,
+  live: (_q, P2) => { const b = subP(P2, PB_PAN); return chords(PB_M, b[0], b[1], PB_R, 'pred'); },
+  reveal: ({ J, al }) => { const be = mv(mT(J), al); return [truthPoint(addP(PB_PAN, be), `(${n(be[0])}, ${n(be[1])})`), ...chords(PB_M, be[0], be[1], PB_R, 'truth')]; },
+  hints: ({ J, al }) => {
+    const be = mv(mT(J), al);
+    return [
+      [box([4.6, 3.4], 2.2, 1.5)],
+      [note([2.4, 2.2], 'β(e₁) = α(F_{*}e₁)', 14)],
+      [rect(PB_PAN[0], 0, PB_PAN[0] + 4 * (Math.sign(be[0]) || 1), 4 * (Math.sign(be[1]) || 1), 'hint', 2, { fill: true, opacity: 0.15 })],
+      [note([2.4, 1.5], `β₁ = α·(col 1) = ${n(be[0])}`, 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (P2, { J, al }) => dst(P2, addP(PB_PAN, mv(J, al))) < 0.3, hint: () => [note([0, -4.2], 'use Jᵀ: rows meet α', 15)] },
+    { test: (P2, { al }) => dst(P2, addP(PB_PAN, al)) < 0.3, hint: () => [note([0, -4.2], 'α must be pulled back', 15)] },
+  ],
+}));
+
+// Which way do vectors and covectors travel under F?
+type Way = 'vf-cb' | 'vf-cf' | 'vb-cb' | 'vb-cf';
+const wayCard = (w: Way): Scene2 => {
+  const vF = w[1] === 'f', cF = w[4] === 'f';
+  return scene2([-2.2, -1.5, 2.2, 1.5], circ([-1.5, 0], 0.5, 'given', { width: 2 }), circ([1.5, 0], 0.5, 'given', { width: 2 }), txt([-1.5, 0], 'M', 14), txt([1.5, 0], 'N', 14),
+    arr(vF ? [-0.8, 0.55] : [0.8, 0.55], vF ? [0.8, 0.55] : [-0.8, 0.55], 'given', undefined, 2.5), txt([0, 0.95], 'vectors', 13),
+    arr(cF ? [-0.8, -0.55] : [0.8, -0.55], cF ? [0.8, -0.55] : [-0.8, -0.55], 'accent', undefined, 2.5), txt([0, -1.05], 'covectors', 13, 'accent'));
+};
+P.push(defineProbe<{ opts: Way[]; flip: boolean }, number>({
+  id: 'lie.cotangent-map/direction', concept: 'lie.cotangent-map', pattern: 'pick-picture', prompt: 'Which way do vectors and covectors travel?', difficulty: 2,
+  generate: (r) => ({ opts: r.shuffle(['vf-cb', 'vf-cf', 'vb-cb', 'vb-cf'] as Way[]), flip: r() < 0.5 }),
+  scene: ({ flip }) => {
+    const X: V2 = flip ? [0.9, 0.6] : [0.6, -0.9];
+    return scene2([-6, -3, 6, 3], circ([-3.5, 0], 1.8, 'given', { width: 2.5 }), circ([3.5, 0], 1.8, 'given', { width: 2.5 }), txt([-3.5, 2.3], 'M', 18), txt([3.5, 2.3], 'N', 18),
+      pt([-3.5, 0], 'given', 6, 'p'), arr([-3.5, 0], addP([-3.5, 0], X), 'given', 'X', 2.5), pt([3.5, 0], 'given', 6, 'F(p)'),
+      ...chords([3.5, 0], 1.2, flip ? -0.5 : 0.7, 1.8, 'accent'), txt([4.8, -1.7], 'α', 18, 'accent'), arr([-1.3, 0.2], [1.3, 0.2], 'given', 'F', 3), txt([0, -2.6], 'F not invertible', 13, 'fixed'));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map(wayCard) }),
+  truth: ({ opts }) => opts.indexOf('vf-cb'),
+  reveal: ({ opts }) => [truthText([0, 2.6], `${LET(opts.indexOf('vf-cb'))}`, 26)],
+  hints: ({ flip }) => {
+    const X: V2 = flip ? [0.9, 0.6] : [0.6, -0.9];
+    return [
+      [ring([3.5, 0], 0.5), note([3.5, -2.4], 'α lives on N', 14)],
+      [note([0, 1.4], 'F*α(X) = α(F_{*}X)', 15)],
+      [arr([3.5, 0], addP([3.5, 0], [X[0] * 1.3 - 0.3, X[1] * 0.7 + 0.3]), 'hint', 'F_{*}X', 3)],
+      [nudge([2.0, -1.4], [-2.0, -1.4], 'read back at p')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { opts }) => opts[p] === 'vf-cf', hint: () => [note([0, 2.6], 'points only map forward', 15)] },
+    { test: (p, { opts }) => opts[p]!.startsWith('vb'), hint: () => [note([0, 2.6], 'F_{*} pushes vectors forward', 15)] },
+  ],
+}));
+
+// ═════════════════════════ lie.cotangent-bundle ═════════════════════════
+P.push(defineProbe<{ o: BObj }, number>({
+  id: 'lie.cotangent-bundle/dim', concept: 'lie.cotangent-bundle', pattern: 'count', prompt: 'How many dimensions does T*M have?', difficulty: 2,
+  generate: (r) => ({ o: r.pick(['SO3', 'SO3', 'SE3', 'circle', 'sphere', 'SE2', 'torus'] as const) }),
+  scene: ({ o }) => { const { els, p } = bobjEls(o); return scene2([-4.2, -2.7, 4.2, 2.9], ...els, ...chords(p, 1, 0.6, 0.8, 'accent', [-1, 0, 1], 2), pt(p, 'accent', 7, 'p'),
+    txt([-2.9, 2.4], `M = ${BDIM[o].name}`, 20), txt([2.7, 2.4], 'T*M = {(p, α)}', 16)); },
+  widget: () => ({ k: 'count', max: 14, start: 0 }),
+  truth: ({ o }) => 2 * BDIM[o].n,
+  reveal: ({ o }) => [truthText([2.7, -2.3], `${BDIM[o].n} + ${BDIM[o].n} = ${2 * BDIM[o].n}`, 22)],
+  hints: ({ o }) => {
+    const { p } = bobjEls(o), d = 2 * BDIM[o].n;
+    return [
+      [ring(p, 0.8)],
+      [note([2.7, 1.7], 'point + covector', 15)],
+      [note([2.7, 1.1], d <= 4 ? 'at most 4' : d <= 6 ? 'between 5 and 7' : 'more than 10', 15)],
+      [note([2.7, 0.5], `α: ${BDIM[o].n} numbers`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, { o }) => v === BDIM[o].n, hint: () => [note([0, -2.3], 'count the covector too', 15)] },
+    { test: (v, { o }) => v === BDIM[o].n ** 2 && v !== 2 * BDIM[o].n, hint: () => [note([0, -2.3], 'add the counts, not multiply', 14)] },
+  ],
+}));
+
+// A pendulum's state is (θ, p_θ) in T*S¹; a sudden kick changes the momentum only.
+type Pend = { th: number; p0: number; dp: number };
+const PH_O: V2 = [2.8, 0], PIV: V2 = [-6.2, 2.4], PL = 2.6;
+P.push(defineProbe<Pend, V2>({
+  id: 'lie.cotangent-bundle/pendulum', concept: 'lie.cotangent-bundle', pattern: 'place-point', prompt: 'Place the state just after the kick.', difficulty: 2,
+  generate: (r) => {
+    let o: Pend = { th: 0.5, p0: 0, dp: 1 };
+    for (let t = 0; t < 40; t++) { o = { th: r.pick([-1, -0.5, 0.5, 1]), p0: r.pick([-1, -0.5, 0, 0.5, 1]), dp: r.pick([-2, -1.5, -1, 1, 1.5, 2]) }; if (Math.abs(o.p0 + o.dp) <= 2.5) break; }
+    return o;
+  },
+  scene: ({ th, p0, dp }) => {
+    const bob = addP(PIV, mulP(u2(th - PI / 2), PL)), kd = mulP(u2(th), Math.sign(dp));
+    return scene2([-9.2, -3.7, 6.4, 3.8], seg([-7.2, 2.4], [-5.2, 2.4], 'fixed', 4), pt(PIV, 'given', 5), seg(PIV, bob, 'given', 2.5), circ(bob, 0.3, 'given', { fill: true }),
+      seg(PIV, addP(PIV, [0, -PL - 0.4]), 'fixed', 1, true), ...arcArrow(PIV, 0.9, -PI / 2, th - PI / 2, 'fixed', 1.5),
+      arr(addP(bob, mulP(kd, 0.35)), addP(bob, mulP(kd, 0.35 + 0.45 * Math.abs(dp))), 'accent', `kick ${sgnTxt(dp)}`, 3.5),
+      txt([-6.2, -1.4], `θ = ${n(th)}, p = ${n(p0)}`, 15),
+      ...panelGrid(PH_O, 3, 3).map((e) => ({ ...e, opacity: 0.6 } as El2)), arr([PH_O[0] - 3.2, 0], [PH_O[0] + 3.4, 0], 'fixed', undefined, 1.5), arr([PH_O[0], -3.2], [PH_O[0], 3.4], 'fixed', undefined, 1.5),
+      txt([PH_O[0] + 3.4, -0.35], 'θ', 15), txt([PH_O[0] + 0.45, 3.4], 'p_θ', 15), ...[-2, 2].flatMap((k) => [txt([PH_O[0] + k, -0.3], String(k), 11, 'fixed'), txt([PH_O[0] - 0.3, k], String(k), 11, 'fixed')]),
+      pt([PH_O[0] + th, p0], 'given', 8, 'now'), txt([-2.2, 3.4], 'T*S¹', 16));
+  },
+  widget: ({ th, p0 }) => ({ k: 'point', start: [PH_O[0] + th, p0], snap: 0.25 }),
+  truth: ({ th, p0, dp }) => [PH_O[0] + th, p0 + dp],
+  tolerance: 0.2,
+  reveal: ({ th, p0, dp }) => [truthPoint([PH_O[0] + th, p0 + dp], 'after'), arr([PH_O[0] + th, p0], [PH_O[0] + th, p0 + dp], 'truth', undefined, 2.5)],
+  hints: ({ th, p0, dp }) => [
+    [ring([PH_O[0] + th, p0], 0.4)],
+    [note([PH_O[0], -3.5], 'instant kick: θ stays', 13)],
+    [seg([PH_O[0] + th, -3], [PH_O[0] + th, 3], 'hint', 2.5, true)],
+    [nudge([PH_O[0] + th, p0], [PH_O[0] + th, p0 + dp / 2], 'half the kick')],
+  ],
+  misconceptions: [
+    { test: (q, { th, p0 }) => Math.abs(q[1] - p0) < 0.2 && Math.abs(q[0] - PH_O[0] - th) > 0.2, hint: () => [note([-2.2, -3.4], 'a kick changes momentum, not angle', 13)] },
+    { test: (q, { th, p0, dp }) => dst(q, [PH_O[0] + th, p0 - dp]) < 0.2, hint: () => [note([-2.2, -3.4], 'push direction sets the sign', 13)] },
   ],
 }));
