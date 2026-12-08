@@ -1667,7 +1667,7 @@ P.push(defineProbe<{ w: V3 }, V3>({
       [ring3([0, 0, 0], 0.22)],
       [a3([0, 0, 0], clP3(mul3(u, 1.3)), 'hint', 'ω as arrow', 2.5)],
       [note3([0, -1.9, 1.6], 'v ⟂ that arrow')],
-      [note3([0, -1.9, 1.2], Math.abs(a) + Math.abs(b) > 0 ? `try v₃ = 0: ${n(a)}v₁ + ${n(b)}v₂ = 0` : 'try v₃ = 0')],
+      [note3([0, -1.9, 1.2], Math.abs(a) + Math.abs(b) > 0 ? `v₃ = 0: ${lin([[a, 'v₁'], [b, 'v₂']])} = 0` : 'try v₃ = 0')],
     ];
   },
   misconceptions: [{ test: (p, { w }) => norm(p) >= 0.4 && Math.abs(dot(w, p)) >= 0.9 * norm(w) * norm(p), hint: () => [note3([0, -1.9, 2.8], 'along ω: largest')] }],
@@ -1762,5 +1762,281 @@ P.push(defineProbe<{ p: string; q: string; opts: number[]; ans: number }, number
     { test: (pr, { opts }) => opts[pr] === 1, hint: () => [note([0, 2.8], 'a sign is off')] },
     { test: (pr, { opts }) => opts[pr] === 2, hint: () => [note([0, 2.8], 'g₁ pairs with p')] },
     { test: (pr, { opts }) => opts[pr] === 3, hint: () => [note([0, 2.8], 'check ω(g₁) directly')] },
+  ],
+}));
+
+// ═════════════ Pfaffian integrability test ═════════════
+P.push(defineProbe<{ th: number; rho: number }, V2>({
+  id: 'nonholonomic.pfaffian-integrability-test/roll-turn-bracket', concept: 'nonholonomic.pfaffian-integrability-test', pattern: 'place-vector',
+  prompt: 'Draw [roll, turn] at the wheel.', difficulty: 3,
+  generate: (r) => { const th = r.pick([0, 90, 180, 270, 45, 135, 225, 315]); return { th, rho: th % 90 === 0 ? r.pick([1, 1.5, 2]) : Math.SQRT2 }; },
+  scene: ({ th, rho }) => {
+    const c: V2 = [-1, 0];
+    return scene2([-7, -3.5, 7, 3.5], grid(2), wheelTop(c, th, 'given', 0.7, 0.2), arr(c, clP(addP(c, mulP(u2(th), rho))), 'accent', 'roll', 3), ...curl(c, 1.1, th + 120, th + 200, 'accent', 'turn'),
+      { ...rect(2.2, 0.7, 6.4, 2.9, 'fixed', true), opacity: 0.9 },
+      txt([4.3, 2.45], `roll: ρ = ${n(cl(rho))}, θ = ${th}°`, 'accent', 15), txt([4.3, 1.85], 'ẋ = ρ cos θ, ẏ = ρ sin θ', 'given', 15), txt([4.3, 1.25], 'turn: θ̇ = 1', 'accent', 15));
+  },
+  widget: () => ({ k: 'vector', from: [-1, 0], snap: 0.5 }),
+  truth: ({ th, rho }) => clP(addP([-1, 0], mulP([Math.sin(th * D), -Math.cos(th * D)], rho))),
+  reveal: ({ th, rho }) => [truthArrow([-1, 0], clP(addP([-1, 0], mulP([Math.sin(th * D), -Math.cos(th * D)], rho))), '[roll, turn]'), truthText([4.65, -2.9], 'sideways: not in Δ', 17)],
+  hints: ({ th, rho }) => {
+    const c: V2 = [-1, 0], s = perpP(u2(th));
+    return [
+      [ring(c, 0.9)],
+      [note([4.3, 0.1], 'roll, turn, undo')],
+      [seg(clP(addP(c, mulP(s, -2.8))), clP(addP(c, mulP(s, 2.8))), 'hint', 1.6, true), note([4.3, -0.6], 'net slip: sideways')],
+      [note([4.3, -1.3], `∂roll/∂θ = ${vs(mulP([-Math.sin(th * D), Math.cos(th * D)], rho))}`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { th, rho }) => dst(p, addP([-1, 0], mulP([-Math.sin(th * D), Math.cos(th * D)], rho))) < 0.3, hint: () => [note([4.65, -2.2], 'reversed: [turn, roll]')] },
+    { test: (p, { th }) => { const v = subP(p, [-1, 0]), h = u2(th); return lenP(v) > 0.3 && Math.abs(v[0] * h[1] - v[1] * h[0]) < 0.25 * lenP(v); }, hint: () => [note([4.65, -2.2], 'rolling stays in Δ')] },
+  ],
+}));
+
+const PF: { lab: string; w: (q: Vn) => V3; g1: Fld; g2: Fld }[] = [
+  { lab: 'ż = 2x ẋ', w: (q) => [-2 * q[0]!, 0, 1], g1: (q) => [1, 0, 2 * q[0]!], g2: () => [0, 1, 0] },
+  { lab: 'ẋ + ẏ = 0', w: () => [1, 1, 0], g1: () => [1, -1, 0], g2: () => [0, 0, 1] },
+  { lab: 'ż = y ẋ + x ẏ', w: (q) => [-q[1]!, -q[0]!, 1], g1: (q) => [1, 0, q[1]!], g2: (q) => [0, 1, q[0]!] },
+  { lab: 'ż = y ẏ', w: (q) => [0, -q[1]!, 1], g1: () => [1, 0, 0], g2: (q) => [0, 1, q[1]!] },
+  { lab: 'ż = y ẋ', w: (q) => [-q[1]!, 0, 1], g1: (q) => [1, 0, q[1]!], g2: () => [0, 1, 0] },
+  { lab: 'ż = x ẏ', w: (q) => [0, -q[0]!, 1], g1: () => [1, 0, 0], g2: (q) => [0, 1, q[0]!] },
+  { lab: 'ż = x ẏ − y ẋ', w: (q) => [q[1]!, -q[0]!, 1], g1: (q) => [1, 0, -q[1]!], g2: (q) => [0, 1, q[0]!] },
+  { lab: 'ż = 2y ẋ', w: (q) => [-2 * q[1]!, 0, 1], g1: (q) => [1, 0, 2 * q[1]!], g2: () => [0, 1, 0] },
+];
+/** ω · curl ω vanishes everywhere ⇔ the Pfaffian constraint is integrable (n = 3). */
+const PF_HOL = PF.map(({ w }) => SAMPLE3.every((q) => {
+  const h = 1e-5, d = (i: number, j: number) => { const a = [...q], b = [...q]; a[j]! += h; b[j]! -= h; return (w(a)[i]! - w(b)[i]!) / (2 * h); };
+  const c: V3 = [d(2, 1) - d(1, 2), d(0, 2) - d(2, 0), d(1, 0) - d(0, 1)];
+  return Math.abs(dot(w([...q]), c)) < 1e-6;
+}));
+P.push(defineProbe<{ opts: number[]; ans: number }, number>({
+  id: 'nonholonomic.pfaffian-integrability-test/which-holonomic', concept: 'nonholonomic.pfaffian-integrability-test', pattern: 'pick-picture',
+  prompt: 'Which constraint is secretly holonomic?', difficulty: 3,
+  generate: (r) => {
+    const hol = PF.map((_, i) => i).filter((i) => PF_HOL[i]), non = PF.map((_, i) => i).filter((i) => !PF_HOL[i]);
+    const s = shuffled(r, r.pick(hol), r.shuffle(non).slice(0, 3));
+    return { opts: s.options, ans: s.answer };
+  },
+  scene: () => {
+    const c: Cam = { ...PCAM, o: [-3.4, -0.4], s: 1.1 };
+    const sheet = (z: number): El2 => ({ ...poly(([[-1.3, -1.3, z], [1.3, -1.3, z], [1.3, 1.3, z], [-1.3, 1.3, z]] as V3[]).map((p) => prj(p, c)), 'fixed', true, 1.5, true), opacity: 0.8 });
+    return scene2([-7, -3.3, 7, 3.3], sheet(-1), sheet(0), sheet(1), txt([-3.4, -2.8], 'holonomic: h(q) = c', 'fixed', 15),
+      txt([3.6, 1.4], 'constraint ω(q) q̇ = 0', 'given', 18), txt([3.6, 0.6], 'cards: ker ω patches', 'accent', 16));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((j) => { const E = PF[j]!; return card([-3.6, -2.1, 3.6, 1.9], ...planeField(E.g1, E.g2, PCAM, 'accent', 0.36, CARD_PTS), txt([0, -1.75], E.lab, 'given', 17)); }) }),
+  truth: ({ ans }) => ans,
+  reveal: ({ opts, ans }) => [truthText([3.6, -2.4], `${PF[opts[ans]!]!.lab}: sheets`, 20)],
+  hints: () => [
+    [box([3.6, 1.4], 5.2, 0.8)],
+    [note([3.6, -0.3], 'patches form sheets?')],
+    [note([3.6, -1.0], 'test ω · curl ω = 0')],
+    [note([3.6, -1.7], 'ż = y ẋ: gives −1')],
+  ],
+  misconceptions: [{ test: (p, { ans }) => p !== ans, hint: () => [note([-3.4, 2.8], 'its patches twist')] }],
+}));
+
+// ═════════════ controllability ═════════════
+const SYS: { lab: string; ctrl: boolean; stlc: boolean }[] = [
+  { lab: 'rail, both ways', ctrl: true, stlc: true },
+  { lab: 'rail, forward only', ctrl: false, stlc: false },
+  { lab: 'ring, forward only', ctrl: true, stlc: false },
+  { lab: 'plane: ±x, ±y', ctrl: true, stlc: true },
+  { lab: 'plane: ±x only', ctrl: false, stlc: false },
+  { lab: 'unicycle', ctrl: true, stlc: true },
+  { lab: 'car, with reverse', ctrl: true, stlc: true },
+  { lab: 'car, forward only', ctrl: true, stlc: false },
+];
+function sysEls(k: number, c: V2): El2[] {
+  const dbl = (a: V2, b: V2): El2[] => [arr(addP(a, mulP(subP(b, a), 0.5)), b, 'accent', undefined, 2.5), arr(addP(a, mulP(subP(b, a), 0.5)), a, 'accent', undefined, 2.5)];
+  const puck = circ(c, 0.35, 'given', true);
+  switch (k) {
+    case 0: return [seg(addP(c, [-1.9, 0]), addP(c, [1.9, 0]), 'fixed', 3), rect(c[0] - 0.3, c[1] - 0.2, c[0] + 0.3, c[1] + 0.2, 'given'), ...dbl(addP(c, [-1.4, 0.55]), addP(c, [1.4, 0.55]))];
+    case 1: return [seg(addP(c, [-1.9, 0]), addP(c, [1.9, 0]), 'fixed', 3), rect(c[0] - 0.3, c[1] - 0.2, c[0] + 0.3, c[1] + 0.2, 'given'), arr(addP(c, [0, 0.55]), addP(c, [1.4, 0.55]), 'accent', undefined, 2.5)];
+    case 2: { const p = addP(c, [0, -1.3]); return [circ(c, 1.3, 'fixed', false), circ(p, 0.22, 'given', true), ...curl(c, 1.65, -80, -30, 'accent')]; }
+    case 3: return [puck, ...dbl(addP(c, [-1.3, 0]), addP(c, [1.3, 0])), ...dbl(addP(c, [0, -1.3]), addP(c, [0, 1.3]))];
+    case 4: return [puck, ...dbl(addP(c, [-1.3, 0]), addP(c, [1.3, 0])), seg(addP(c, [0, 0.5]), addP(c, [0, 1.3]), 'fixed', 1.5, true), seg(addP(c, [0, -0.5]), addP(c, [0, -1.3]), 'fixed', 1.5, true)];
+    case 5: return [wheelTop(c, 0, 'given', 0.55, 0.16), ...dbl(addP(c, [-1.4, 0]), addP(c, [1.4, 0])), ...curl(c, 0.9, 50, 140, 'accent')];
+    case 6: return [...carTop(addP(c, [-0.6, -0.2]), 0, 20, 'given', 1.1), ...dbl(addP(c, [-1.6, 0.75]), addP(c, [1.6, 0.75]))];
+    default: return [...carTop(addP(c, [-0.6, -0.2]), 0, 20, 'given', 1.1), arr(addP(c, [-0.2, 0.75]), addP(c, [1.6, 0.75]), 'accent', undefined, 2.5)];
+  }
+}
+const sysCard = (k: number): Scene2 => card([-4.7, -2.2, 4.7, 2.2], ...sysEls(k, [-2.3, 0]), txt([2.4, 0], SYS[k]!.lab, 'given', 17));
+P.push(defineProbe<{ ks: number[] }, number[]>({
+  id: 'nonholonomic.controllable/pick-systems', concept: 'nonholonomic.controllable', pattern: 'pick-picture',
+  prompt: 'Pick every controllable system.', difficulty: 2,
+  generate: (r) => ({ ks: pick4(r, SYS.slice(0, 6).map((s) => s.ctrl)) }),
+  scene: () => scene2([-7, -3.3, 7, 3.3],
+    { ...poly(curvePts((t) => clP(addP([-2.6, 0], [2.9 * Math.cos(t * D) + 0.3 * Math.cos(3 * t * D), 2.2 * Math.sin(t * D)])), 0, 360, 48), 'fixed', true, 1.5, true), opacity: 0.6 },
+    pt([-4, -0.8], 'given', 'q₀', 8), pt([-1, 1], 'accent', 'q₁', 8),
+    poly(curvePts((s) => clP([-4 + 3 * s, -0.8 + 1.8 * s + 0.9 * Math.sin(Math.PI * s)]), 0, 1, 20), 'accent', false, 2.5, false, true),
+    txt([3.8, 1.2], 'controllable:', 'given', 20), txt([3.8, 0.4], 'any q₀ to any q₁', 'given', 18)),
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map(sysCard) }),
+  truth: ({ ks }) => ks.map((k, i) => (SYS[k]!.ctrl ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [truthText([3.8, -2.6], ks.map((k) => (SYS[k]!.ctrl ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [box([3.8, 0.8], 4.6, 1.6)],
+    [note([3.8, -0.6], 'way back?')],
+    [note([3.8, -1.3], 'every place reachable?')],
+    [note([-2.6, 2.8], 'loops return')],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => ks.some((k, i) => k === 1 && p.includes(i)), hint: () => [note([3.8, 2.6], 'no way back')] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 2 && !p.includes(i)), hint: () => [note([3.8, 2.6], 'ring loops around')] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 4 && p.includes(i)), hint: () => [note([3.8, 2.6], 'y never changes')] },
+  ],
+}));
+
+const BOATS: [number, number][] = [[1, 2], [2, 1], [0, 1], [1.5, 1], [1, 1.5], [2, 2.5], [2, 1.5], [0.5, 1], [1, 0.5]];
+const boatOk = (j: number) => BOATS[j]![1] > BOATS[j]![0];
+const boatCard = (j: number): Scene2 => {
+  const [c, e] = BOATS[j]!, b: V2 = [-2.4, 0], k = 0.75;
+  return card([-4.7, -2.3, 4.7, 2.3], seg([-4.5, 1.7], [-0.3, 1.7], 'fixed', 1.5), seg([-4.5, -1.7], [-0.3, -1.7], 'fixed', 1.5),
+    c > 0 ? arr([-3.9, 1.3], [-3.9 + c * k, 1.3], 'fixed', undefined, 2) : null, circ(b, e * k, 'accent', false, true), c > 0 ? arr(b, [b[0] + c * k, 0], 'given', undefined, 2.5) : null, pt(b, 'given', undefined, 7),
+    txt([2.4, 0.4], `current ${n(c)}`, 'given', 17), txt([2.4, -0.4], `engine ${n(e)}`, 'accent', 17));
+};
+P.push(defineProbe<{ ks: number[] }, number[]>({
+  id: 'nonholonomic.controllable/pick-boats', concept: 'nonholonomic.controllable', pattern: 'pick-picture',
+  prompt: 'Pick every boat that can reach anywhere.', difficulty: 3,
+  generate: (r) => ({ ks: pick4(r, BOATS.map((_, j) => boatOk(j))) }),
+  scene: () => scene2([-7, -3.3, 7, 3.3], seg([-6.8, 2.2], [0.6, 2.2], 'fixed', 2), seg([-6.8, -2.2], [0.6, -2.2], 'fixed', 2),
+    ...[-1.2, 0, 1.2].flatMap((y) => [-5.6, -3.2, -0.8].map((x) => arr([x, y], [x + 1, y], 'fixed', undefined, 1.5))),
+    pt([-2.2, -0.6], 'given', 'boat', 8), circ([-2.2, -0.6], 0.9, 'accent', false, true), txt([-2.2, -1.85], 'engine: any way', 'accent', 14), txt([-5.9, 2.6], 'current →', 'fixed', 14),
+    txt([4, 1.2], 'q̇ = current + u', 'given', 19), txt([4, 0.4], '|u| ≤ engine', 'accent', 19)),
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map(boatCard) }),
+  truth: ({ ks }) => ks.map((k, i) => (boatOk(k) ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [truthText([4, -2.6], ks.map((k) => (boatOk(k) ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [box([4, 0.8], 4.4, 1.6)],
+    [note([4, -0.6], 'go upstream?')],
+    [note([4, -1.3], 'net = current + u')],
+    [note([-2.2, 2.75], 'compare arrow, circle')],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => ks.some((k, i) => !boatOk(k) && p.includes(i)), hint: () => [note([4, 2.6], 'current wins here')] },
+    { test: (p, { ks }) => ks.some((k, i) => BOATS[k]![0] === 0 && !p.includes(i)), hint: () => [note([4, 2.6], 'no current: free')] },
+  ],
+}));
+
+// ═════════════ reachable set in time T inside V′ ═════════════
+const VB = [-2.5, -1.5, 2.5, 1.5] as const;
+const clampBox = (p: V2, b: readonly number[]): V2 => [Math.min(Math.max(p[0], b[0]!), b[2]!), Math.min(Math.max(p[1], b[1]!), b[3]!)];
+const diskIn = (q: V2, R: number, b: readonly number[] | null, off: V2 = [0, 0]): V2[] => curvePts((t) => { const p = addP(q, mulP(u2(t), R)); return clP(addP(b ? clampBox(p, b) : p, off)); }, 0, 360, 48);
+P.push(defineProbe<{ q: V2; R: number; order: number[] }, number>({
+  id: 'nonholonomic.reachable-set-time/disk-in-box', concept: 'nonholonomic.reachable-set-time', pattern: 'pick-picture',
+  prompt: 'Where can q₀ get by time T?', difficulty: 2,
+  generate: (r) => ({ q: [r.pick([-1.5, -1, 1, 1.5]), r.pick([-0.5, 0, 0.5])], R: r.pick([1.5, 2]), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ q, R }) => scene2([-7, -3.3, 7, 3.3], { ...rect(VB[0] - 2, VB[1], VB[2] - 2, VB[3], 'fixed', true), opacity: 0.5 }, rect(VB[0] - 2, VB[1], VB[2] - 2, VB[3], 'fixed', false, true),
+    txt([VB[0] - 1.6, VB[3] + 0.35], 'V′', 'fixed', 18), pt([q[0] - 2, q[1]], 'given', 'q₀', 8), arr([q[0] - 2, q[1]], [q[0] - 1, q[1]], 'accent', undefined, 2), arr([q[0] - 2, q[1]], [q[0] - 2.7, q[1] + 0.7], 'accent', undefined, 2),
+    txt([4.2, 1.6], 'speed ≤ 1, any way', 'accent', 18), txt([4.2, 0.8], `T = ${n(R)}`, 'given', 20), txt([4.2, 0], 'never leave V′', 'given', 18)),
+  widget: ({ q, R, order }) => {
+    const cards = [diskIn(q, R, VB), diskIn(q, R, null), rectPts(VB[0], VB[1], VB[2], VB[3]), diskIn(q, R / 2, null)];
+    return { k: 'choice', options: order.map((j) => card([-3.8, -2.2, 3.8, 2.2], rect(VB[0], VB[1], VB[2], VB[3], 'fixed', false, true), { ...poly(cards[j]!, 'accent', true, 2, true), opacity: 0.75 }, pt(q, 'given', undefined, 6))) };
+  },
+  truth: ({ order }) => order.indexOf(0),
+  reveal: ({ q, R }) => [{ ...poly(diskIn(q, R, VB, [-2, 0]), 'truth', false, 3, true) }, truthText([4.2, -2.4], 'disk ∩ V′', 20)],
+  hints: ({ q, R }) => [
+    [ring([q[0] - 2, q[1]], 0.5)],
+    [note([4.2, -0.8], `distance ≤ 1 · ${n(R)}`)],
+    [circ([q[0] - 2, q[1]], R, 'hint', false, true)],
+    [note([4.2, -1.6], 'cut off at V′')],
+  ],
+  misconceptions: [
+    { test: (p, { order }) => order[p] === 1, hint: () => [note([-2, 2.8], 'paths stay in V′')] },
+    { test: (p, { order }) => order[p] === 2, hint: () => [note([-2, 2.8], 'time T limits distance')] },
+    { test: (p, { order }) => order[p] === 3, hint: () => [note([-2, 2.8], 'radius is speed × T')] },
+  ],
+}));
+
+P.push(defineProbe<{ a: number; b: number; q0: number; s: number; T: number }, [number, number]>({
+  id: 'nonholonomic.reachable-set-time/line-interval', concept: 'nonholonomic.reachable-set-time', pattern: 'mark-interval',
+  prompt: 'Mark where the cart can be at T.', difficulty: 2,
+  generate: (r) => {
+    for (let t = 0; t < 200; t++) {
+      const a = r.pick([0.5, 1, 1.5, 2]), b = r.pick([7.5, 8, 8.5, 9]), q0 = r.pick([2.5, 3, 3.5, 6, 6.5, 7]), s = r.pick([1, 2]), T = r.pick([1, 1.5, 2]);
+      const lo = Math.max(a, q0 - s * T), hi = Math.min(b, q0 + s * T);
+      if (q0 > a && q0 < b && (lo === a || hi === b) && !(lo === 3 && hi === 6) && hi - lo >= 1.5) return { a, b, q0, s, T };
+    }
+    return { a: 1, b: 8, q0: 2, s: 1, T: 2 };
+  },
+  scene: ({ a, b, q0, s, T }) => scene2([-0.8, -2.4, 10.8, 3.2], { k: 'numberline', from: 0, to: 10, step: 1, role: 'fixed' },
+    { ...rect(a, -0.35, b, 0.35, 'fixed', true), opacity: 0.6 }, txt([(a + b) / 2, 0.75], 'V′', 'fixed', 16),
+    pt([q0, 0], 'given', 'q₀', 9), txt([2.2, 2.6], `speed ≤ ${s}`, 'accent', 18), txt([5, 2.6], `T = ${n(T)}`, 'given', 18), txt([7.8, 2.6], 'stay in V′', 'given', 18)),
+  widget: () => ({ k: 'interval', min: 0, max: 10, step: 0.5 }),
+  truth: ({ a, b, q0, s, T }) => [Math.max(a, q0 - s * T), Math.min(b, q0 + s * T)],
+  reveal: ({ a, b, q0, s, T }) => [{ k: 'interval', a: Math.max(a, q0 - s * T), b: Math.min(b, q0 + s * T), y: -0.9, role: 'truth' }, truthText([q0, -1.6], `±${n(s * T)}, cut at V′`, 16)],
+  hints: ({ a, b, q0, s, T }) => [
+    [ring([q0, 0], 0.45)],
+    [nudge([q0, 1.2], [q0 + 1.5, 1.2], 'both ways'), nudge([q0, 1.2], [q0 - 1.5, 1.2])],
+    [{ ...rect(a - 0.12, -0.5, a + 0.12, 0.5, 'hint', true) }, { ...rect(b - 0.12, -0.5, b + 0.12, 0.5, 'hint', true) }],
+    [note([5, 1.8], `reach ${n(s * T)} each way`)],
+  ],
+  misconceptions: [
+    { test: (p, { a, b, q0, s, T }) => (q0 - s * T < a || q0 + s * T > b) && Math.abs(p[0] - (q0 - s * T)) < 0.3 && Math.abs(p[1] - (q0 + s * T)) < 0.3, hint: () => [note([5, -1.9], 'stay inside V′')] },
+    { test: (p, { q0 }) => Math.abs(p[0] - q0) < 0.3 || Math.abs(p[1] - q0) < 0.3, hint: () => [note([5, -1.9], 'drives back too')] },
+  ],
+}));
+
+// ═════════════ small-time local controllability ═════════════
+P.push(defineProbe<{ order: number[]; th: number }, number>({
+  id: 'nonholonomic.stlc/tiny-box-move', concept: 'nonholonomic.stlc', pattern: 'pick-picture',
+  prompt: 'Shift sideways, never leaving the box. How?', difficulty: 3,
+  generate: (r) => ({ order: r.shuffle([0, 1, 2, 3]), th: r.pick([0, 0, 180]) }),
+  scene: ({ th }) => {
+    const c: V2 = th === 0 ? [-1.1, -0.3] : [1.1, -0.3];
+    return scene2([-7, -3.3, 7, 3.3], rect(-2.6, -2, 2.6, 2, 'fixed', false, true), txt([-2.2, 2.3], 'V', 'fixed', 18), ...carTop(c, th, 0, 'given', 1.1),
+      ...carTop([c[0], c[1] + 1.25], th, 0, 'fixed', 1.1).map((e) => ({ ...e, opacity: 0.45 })), txt([4.8, 1.4], 'goal: lane over', 'fixed', 15),
+      txt([4.8, 0.4], 'wheels cannot slide', 'given', 17), txt([4.8, -0.4], 'reverse allowed', 'accent', 17));
+  },
+  widget: ({ order }) => {
+    const box = rect(-2.6, -1.9, 2.6, 1.9, 'fixed', false, true), car = carTop([-1.1, -0.6], 0, 0, 'given', 1.1);
+    const zz: V2[] = [[-0.4, -0.6], [0.9, -0.15], [-0.6, 0.3], [0.9, 0.75]];
+    const cards: El2[][] = [
+      [box, ...car, arr(zz[0]!, zz[1]!, 'accent', undefined, 2.5), arr(zz[1]!, zz[2]!, 'accent', undefined, 2.5), arr(zz[2]!, zz[3]!, 'accent', undefined, 2.5), txt([1.4, 1.4], 'wiggle', 'accent', 16)],
+      [box, ...car, poly(curvePts((t) => clP(addP([1.8, -0.4], mulP(u2(t), 1.4))), 180, 520, 34), 'accent', false, 2.5), txt([-1.2, 1.1], 'big loop', 'accent', 16)],
+      [box, ...car, arr([-0.5, -0.6], [-0.5, 0.6], 'accent', undefined, 3), txt([1.2, 0.2], 'slide', 'accent', 16)],
+      [box, ...car, txt([0.9, 0.9], 'impossible', 'accent', 18)],
+    ];
+    return { k: 'choice', options: order.map((j) => card([-3.6, -2.1, 3.6, 2.1], ...cards[j]!)) };
+  },
+  truth: ({ order }) => order.indexOf(0),
+  reveal: () => [truthText([4.8, -2.4], 'small wiggles: STLC', 18)],
+  hints: ({ th }) => {
+    const c: V2 = th === 0 ? [-1.1, -0.3] : [1.1, -0.3];
+    return [
+      [box([0, 0], 5.6, 4.4)],
+      [note([4.8, -1.2], 'slide: not allowed')],
+      [note([4.8, -1.9], 'loop: leaves V')],
+      [...curl(c, 0.9, th + 20, th + 80, 'hint', 'forward-turn'), note([-4.6, -2.6], 'then back-turn')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { order }) => order[p] === 2, hint: () => [note([0, 2.8], 'wheels cannot slide')] },
+    { test: (p, { order }) => order[p] === 1, hint: () => [note([0, 2.8], 'that leaves V')] },
+    { test: (p, { order }) => order[p] === 3, hint: () => [note([0, 2.8], 'reverse helps')] },
+  ],
+}));
+
+const STLC_K = [0, 1, 2, 3, 4, 6, 7];
+P.push(defineProbe<{ ks: number[] }, number[]>({
+  id: 'nonholonomic.stlc/pick-stlc', concept: 'nonholonomic.stlc', pattern: 'pick-picture',
+  prompt: 'Pick every system that can nudge anywhere nearby.', difficulty: 3,
+  generate: (r) => ({ ks: pick4(r, STLC_K.map((k) => SYS[k]!.stlc)).map((i) => STLC_K[i]!) }),
+  scene: () => scene2([-7, -3.3, 7, 3.3], rect(-4.4, -1.4, -1.6, 1.4, 'fixed', false, true), pt([-3, 0], 'given', 'q', 8),
+    ...[0, 60, 120, 180, 240, 300].map((t) => arr([-3, 0], clP(addP([-3, 0], mulP(u2(t), 1.1))), 'accent', undefined, 2)), txt([-3, 1.8], 'tiny V, short time', 'fixed', 15),
+    txt([3.6, 1.2], 'reach all nearby', 'given', 20), txt([3.6, 0.4], 'quickly, staying close', 'given', 17)),
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map(sysCard) }),
+  truth: ({ ks }) => ks.map((k, i) => (SYS[k]!.stlc ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ ks }) => [truthText([3.6, -2.6], ks.map((k) => (SYS[k]!.stlc ? '✓' : '✗')).join('   '), 24)],
+  hints: () => [
+    [box([-3, 0], 3.2, 3.2)],
+    [note([3.6, -0.6], 'step back slightly?')],
+    [note([3.6, -1.3], 'no long detours')],
+    [note([-3, -2.0], 'reverse undoes forward')],
+  ],
+  misconceptions: [
+    { test: (p, { ks }) => ks.some((k, i) => k === 2 && p.includes(i)), hint: () => [note([3.6, 2.6], 'going around: slow')] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 7 && p.includes(i)), hint: () => [note([3.6, 2.6], 'no reverse: stuck')] },
+    { test: (p, { ks }) => ks.some((k, i) => k === 6 && !p.includes(i)), hint: () => [note([3.6, 2.6], 'reverse allows wiggles')] },
   ],
 }));
