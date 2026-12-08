@@ -86,7 +86,9 @@ spins — then use `set-value` for the number once the picture is understood.
 
 - 2D: `scene2(view, …els)`, `lineScene(from, to, …)`, `gridScene(r, …)`. World units, y up.
   `{ k: 'grid', labels: 2 }` numbers every 2nd grid line on the axes. `field` takes `scale` (arrow length
-  per unit speed, so speed shows) and `region` (draw arrows only inside [x0, y0, x1, y1]).
+  per unit speed, so speed shows), `region` (draw arrows only inside [x0, y0, x1, y1]) and `ticks: true`
+  (short headless slope marks, direction only). A closed `polyline` takes `holes` (cut-outs: an annulus,
+  the outside of a level set); `circle` takes `width`.
   Elements: grid, numberline, point, dots, segment, arrow, polyline (closed/fill), circle, arc, frame,
   body (shape in its own pose), arm (planar robot), curve `f(x)`, param `f(s)`, field, bar, interval,
   text, matrix. See `packages/engine/src/scene.ts`.

@@ -96,10 +96,14 @@ function Element({ e, v }: { e: El2; v: View }) {
     case 'segment': { const [a, b] = [v.S(e.a), v.S(e.b)]; return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={e.width ?? 2} className={cls(e, 'stroke')} /><Label at={[(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]} text={e.label} v={v} role={e.role} /></g>; }
     case 'arrow': { const [a, b] = [v.S(e.from), v.S(e.to)]; return <g opacity={op}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={e.width ?? 2.5} className={cls(e, 'stroke')} markerEnd={`url(#${(e.width ?? 2.5) > 4 ? 'ahs' : 'ah'}-${e.role ?? 'given'})`} /><Label at={e.to} text={e.label} v={v} role={e.role} /></g>; }
     case 'polyline': {
+      if (e.closed && e.holes?.length) {
+        const ring = (ps: readonly V2[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${v.S(p).join(',')}`).join('') + 'Z';
+        return <g opacity={op}><path d={[e.pts, ...e.holes].map(ring).join('')} fillRule="evenodd" className={cls(e, e.fill ? 'fillsoft stroke' : 'stroke')} fill={e.fill ? undefined : 'none'} strokeWidth={e.width ?? 2} /><Label at={e.pts[e.pts.length - 1] ?? [0, 0]} text={e.label} v={v} role={e.role} /></g>;
+      }
       const Tag = e.closed ? 'polygon' : 'polyline';
       return <g opacity={op}><Tag points={pts(v, e.pts)} className={cls(e, e.fill ? 'fillsoft stroke' : 'stroke')} fill={e.fill ? undefined : 'none'} strokeWidth={e.width ?? 2} /><Label at={e.pts[e.pts.length - 1] ?? [0, 0]} text={e.label} v={v} role={e.role} /></g>;
     }
-    case 'circle': { const [x, y] = v.S(e.c); return <g opacity={op}><circle cx={x} cy={y} r={e.r * v.k} className={cls(e, e.fill ? 'fillsoft stroke' : 'stroke')} fill={e.fill ? undefined : 'none'} strokeWidth={2} /><Label at={[e.c[0] + e.r * 0.7, e.c[1] + e.r * 0.7]} text={e.label} v={v} role={e.role} /></g>; }
+    case 'circle': { const [x, y] = v.S(e.c); return <g opacity={op}><circle cx={x} cy={y} r={e.r * v.k} className={cls(e, e.fill ? 'fillsoft stroke' : 'stroke')} fill={e.fill ? undefined : 'none'} strokeWidth={e.width ?? 2} /><Label at={[e.c[0] + e.r * 0.7, e.c[1] + e.r * 0.7]} text={e.label} v={v} role={e.role} /></g>; }
     case 'arc': {
       const n = 32, ps: V2[] = [];
       for (let i = 0; i <= n; i++) { const a = e.a0 + ((e.a1 - e.a0) * i) / n; ps.push([e.c[0] + e.r * Math.cos(a), e.c[1] + e.r * Math.sin(a)]); }
@@ -136,6 +140,7 @@ function Element({ e, v }: { e: El2; v: View }) {
       const [rx0, ry0, rx1, ry1] = e.region ?? [v.x0, v.y0, v.x1, v.y1];
       for (let x = Math.ceil(rx0 / st) * st; x <= rx1 + 1e-9; x += st) for (let y = Math.ceil(ry0 / st) * st; y <= ry1 + 1e-9; y += st) {
         const d = e.f([x, y]), n = Math.hypot(d[0], d[1]); if (n < 1e-9 || !Number.isFinite(n)) continue;
+        if (e.ticks) { const h = st * 0.3, a = v.S([x - (d[0] / n) * h, y - (d[1] / n) * h]), b = v.S([x + (d[0] / n) * h, y + (d[1] / n) * h]); out.push(<line key={`${x},${y}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={cls(e, 'stroke field')} strokeWidth={1.4} />); continue; }
         const len = e.scale ? Math.min(st * 0.9, n * e.scale) : Math.min(st * 0.4, n * st * 0.4), a = v.S([x, y]), b = v.S([x + (d[0] / n) * len, y + (d[1] / n) * len]);
         out.push(<line key={`${x},${y}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={cls(e, 'stroke field')} strokeWidth={1.4} markerEnd={`url(#ah-${e.role ?? 'fixed'})`} />);
       }
