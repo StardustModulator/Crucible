@@ -41,17 +41,17 @@ export function Stage3D({ scene, overlays = [], widget, value, onChange, locked,
         <OrbitControls target={target as unknown as [number, number, number]} makeDefault enablePan={false} enabled={!compact} />
         <Projector items={all} spans={spans} />
       </Canvas>
-      <div className="labels3" aria-hidden>{all.map((l, i) => <span key={`${i}:${l.text}`} ref={(el) => { spans.current[i] = el; }} className={l.cls}>{htmlRich(l.text)}</span>)}</div>
+      <div className="labels3" aria-hidden>{all.map((l, i) => <span key={`${i}:${l.text}`} ref={(el) => { spans.current[i] = el; }} className={l.cls} style={l.size ? { fontSize: l.size } : undefined}>{htmlRich(l.text)}</span>)}</div>
     </div>
   );
 }
 
-interface Label3 { at: V3; text: string; cls: string }
+interface Label3 { at: V3; text: string; cls: string; size?: number }
 function collectLabels(els: readonly El3[]): Label3[] {
   const out: Label3[] = [];
   for (const e of els) {
     const cls = `lbl3 r-${e.role ?? 'given'}`;
-    if (e.k === 'text3') out.push({ at: e.at, text: e.text, cls });
+    if (e.k === 'text3') out.push({ at: e.at, text: e.text, cls, ...(e.size ? { size: e.size } : {}) });
     else if (e.label) {
       const at: V3 | null = e.k === 'point3' ? e.at : e.k === 'frame3' ? [e.g[0]![3]!, e.g[1]![3]!, e.g[2]![3]!] : e.k === 'arrow3' ? e.to : e.k === 'segment3' ? e.b : e.k === 'sphere3' ? e.c : null;
       if (at) out.push({ at, text: e.label, cls });

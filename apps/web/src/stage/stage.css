@@ -60,7 +60,7 @@
 .stage2d .sketchpad { fill: transparent; cursor: crosshair; }
 
 /* 3D labels */
-.lbl3 { font: 600 13px var(--sans); color: var(--r-given); background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 3px; white-space: nowrap; margin: -24px 0 0 8px; display: inline-block; }
+.lbl3 { font: 600 13px var(--sans); color: var(--r-given); background: rgba(255,255,255,.85); padding: 1px 5px; border-radius: 3px; white-space: pre; margin: -24px 0 0 8px; display: inline-block; }
 .lbl3.r-truth { color: var(--r-truth); } .lbl3.r-hint { color: var(--r-hint); } .lbl3.r-pred, .lbl3.r-ghost { color: var(--cardinal); } .lbl3.r-accent { color: var(--r-accent); } .lbl3.r-fixed { color: var(--r-fixed); }
 .q3 { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--cardinal); color: #fff; font: 700 14px var(--display); margin: -32px 0 0 10px; }
 
