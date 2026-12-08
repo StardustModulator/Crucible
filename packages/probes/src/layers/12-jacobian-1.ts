@@ -1687,8 +1687,8 @@ const siPick = defineProbe<{ J: number[][]; ops: number[] }, number[]>({
       return { J: [[a, c], [b, d]], ops: r.shuffle([2, ...r.shuffle([0, 1, 3, 4]).slice(0, 3)]) };
     }
   },
-  scene: ({ J }) => scene2([-3, -2, 5, 2], txt([-1.6, 0], 'J =', 'given', 28), mat([-0.9, 0.75], J, 'given', 34), txt([3.4, 0.6], 'rank: how many', 'given', 15), txt([3.4, 0.05], 'independent columns', 'given', 15)),
-  widget: ({ J, ops }) => ({ k: 'pick', options: ops.map((o) => card([-2, -1.6, 2, 1.6], txt([0, 1.25], SI_OPS[o]!, 'accent', 18), mat([-0.75, 0.75], siApply(J, o), 'given', 26))) }),
+  scene: ({ J }) => scene2([-3, -2, 5, 2], txt([-1.5, 0.45], 'J =', 'given', 32), mat([-0.9, 0.95], J, 'given', 50), txt([3.4, 0.6], 'rank: how many', 'given', 15), txt([3.4, 0.05], 'independent columns', 'given', 15)),
+  widget: ({ J, ops }) => ({ k: 'pick', options: ops.map((o) => card([-2, -1.6, 2, 1.6], txt([0, 1.15], SI_OPS[o]!, 'accent', 18), mat([-0.8, 0.55], siApply(J, o), 'given', 34))) }),
   truth: ({ J, ops }) => ops.map((o, i) => (rank(siApply(J, o)) === rank(J) ? i : -1)).filter((i) => i >= 0),
   reveal: ({ J }) => [truthText([3.4, -1.0], `rank J = ${rank(J)}`, 20)],
   hints: ({ J }) => [
@@ -1786,7 +1786,7 @@ const coLost = defineProbe<{ phi: number; order: number[] }, number>({
   widget: ({ phi, order }) => ({
     k: 'choice', options: order.map((o) => {
       const a = o === 1 ? phi + 90 : phi, hl: El2[] = o === 0 ? [...curl([0, 0], 0.7, 20, 300, 'accent', 'spin')] : [seg(mulP(u(a), -1.6), mulP(u(a), 1.6), 'accent', 3), ...curl(mulP(u(a), 1.3), 0.3, a + 100, a + 400, 'accent')];
-      return card([-2.2, -1.9, 2.2, 1.9], dotAx([0, 0], 'fixed', 20), seg(mulP(u(phi + 90), -1.7), mulP(u(phi + 90), 1.7), 'fixed', 1.5, true), txt(mulP(u(phi + 90), 1.85), '2', 'fixed', 14), ...hl);
+      return card([-2.2, -1.9, 2.2, 1.9], dotAx([0, 0], 'fixed', 20), seg(mulP(u(phi + 90), -1.7), mulP(u(phi + 90), 1.7), 'fixed', 1.5, true), txt(mulP(u(phi + 90), -1.95), '2', 'fixed', 14), ...hl);
     }),
   }),
   truth: ({ order }) => order.indexOf(2),
@@ -1865,7 +1865,8 @@ const cpLost = defineProbe<{ phi: number; s: number }, V2>({
   reveal: ({ phi, s }) => { const { pts } = fk([1.6, 1.4, 0.9], [phi, 0, 0]), Pp = addP(pts[3]!, mulP(u(phi + 90 * s), 0.9)); return dbl(addP(Pp, mulP(u(phi), -1.3)), addP(Pp, mulP(u(phi), 1.3)), 'truth', 'along the line'); },
   hints: ({ phi, s }) => {
     const { pts } = fk([1.6, 1.4, 0.9], [phi, 0, 0]), Pp = addP(pts[3]!, mulP(u(phi + 90 * s), 0.9));
-    return [[...pts.slice(0, 3).map((q) => ring(q, 0.35))], [note(addP(Pp, [0, 1.2]), 'hinge: ⊥ only', 14)], [seg(addP(pts[0]!, mulP(u(phi), -1)), addP(pts[3]!, mulP(u(phi), 1)), 'hint', 1.5, true)], [note(addP(Pp, [0, -1.1]), 'slide along line?', 14)]];
+    const { at } = legV([...pts, Pp, ...around(Pp, 2)], 0.6, 5, 5, 4);
+    return [[...pts.slice(0, 3).map((q) => ring(q, 0.35))], [note(at(2), 'hinge: ⊥ only', 14)], [seg(addP(pts[0]!, mulP(u(phi), -1)), addP(pts[3]!, mulP(u(phi), 1)), 'hint', 1.5, true)], [note(at(2.8), 'slide along line?', 14)]];
   },
   misconceptions: [{ test: (p, { phi, s }) => { const { pts } = fk([1.6, 1.4, 0.9], [phi, 0, 0]), Pp = addP(pts[3]!, mulP(u(phi + 90 * s), 0.9)); return lineDiff(angOf(subP(p, Pp)), angOf(Pp)) < 8 && lineDiff(angOf(Pp), phi) > 12; }, hint: () => [note([0, -1.2], 'parallel to the line', 14)] }],
 });
@@ -1874,7 +1875,7 @@ P.push(cpAngle, cpPick, cpLost);
 // ═════════════ 21. four axes through one point ═════════════
 const FI_K = ['through', 'through', 'parallel', 'misses', 'misses'];
 function fiCard(k: number, a: number): Scene2 {
-  const els: El2[] = [dotAx([0, 0], 'given', 22), txt([0.4, -0.5], 'hinge', 'given', 13)];
+  const els: El2[] = [dotAx([0, 0], 'given', 22), txt([-0.9, 0.55], 'hinge', 'given', 13)];
   if (k === 0) els.push(...forceLine(mulP(u(a), -0.8), u(a), 1.0, 'accent', undefined, 4));
   else if (k === 1) els.push(...forceLine(mulP(u(a + 70), 0.9), u(a + 70 + 180), 1.0, 'accent', undefined, 4));
   else if (k === 2) els.push(dotAx(rotP([1.3, 0.6], a), 'accent', 26), txt(addP(rotP([1.3, 0.6], a), [0, 0.55]), 'F out', 'accent', 13));
@@ -1951,7 +1952,7 @@ function eaEls(q: readonly number[], labels = true): El3[] {
   return [{ k: 'floor', size: 3, step: 0.5 }, { k: 'arm3', joints, role: 'given', width: 0.06 },
     ...Ls.map((l, i) => axis3(at[i]!, l.w, 'accent', i === 0 ? 4.4 : i > 2 ? 1.5 + 0.25 * (i - 3) : 1.6, labels ? `${i + 1}` : undefined))];
 }
-const EAV = cam(7.2, [0, 0.9, 1.5], 0.35, 0.3);
+const EAV = cam(8.6, [0, 0.9, 1.7], 0.35, 0.28);
 // line geometry for the condition checks
 const sub3 = (a: readonly number[], b: readonly number[]): V3 => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
 const onLine = (x: readonly number[], l: Ln) => norm(cross(sub3(x, l.p), l.w)) < 1e-6;
@@ -2021,13 +2022,13 @@ const cbConds = defineProbe<{ q: number[] }, number[]>({
 
 const CB_LOST = ['up', 'along hinge', 'forward', 'spin'];
 function cbLostCard(k: number): Scene2 {
-  const W = ob([0, 0, 3.4]), axis = obLine([0, 0, 1], [1, 0, 0], 1.0, 'fixed', 1.5, true);
-  const els: El2[] = [seg(ob([0, -0.6, 0]), ob([0, 0.6, 0]), 'fixed', 1.5), arm([ob([0, 0, 0]), ob([0, 0, 1]), ob([0, 0, 2.2]), W], 'given', { width: 3 }), axis, pt(W, 'given', undefined, 5)];
+  const W = ob([0, 0, 3.4]), axis = obLine([0, 0, 2.2], [1, 0, 0], 1.0, 'fixed', 1.5, true);
+  const els: El2[] = [seg(ob([0, 0, 1.6]), ob([0, 0, 2.2]), 'given', 3, true), seg(ob([0, 0, 2.2]), W, 'given', 5), axis, pt(W, 'given', undefined, 6)];
   if (k === 0) els.push(arr(W, ob([0, 0, 4.4]), 'accent', undefined, 2.5));
   else if (k === 1) els.push(arr(W, ob([1.5, 0, 3.4]), 'accent', undefined, 2.5));
   else if (k === 2) els.push(arr(W, ob([0, 1.1, 3.4]), 'accent', undefined, 2.5));
   else els.push(...curl(addP(W, [0, 0.35]), 0.45, 200, 480, 'accent'));
-  return card([-1.6, -0.4, 1.6, 4.6], ...els, txt([0.9, 0.3], CB_LOST[k]!, 'accent', 15));
+  return card([-2.2, 1.7, 2.2, 4.8], ...els, txt([-1.4, 4.4], CB_LOST[k]!, 'accent', 15));
 }
 const cbLost = defineProbe<{ yaw: number }, number[]>({
   id: 'jacobian.combined-singularities/lost-directions', concept: 'jacobian.combined-singularities', pattern: 'pick-picture', prompt: 'Pick the wrist-centre motions it has lost.', difficulty: 4,
@@ -2069,12 +2070,12 @@ const FC_NO = [[0, 20, -60, 10, 70, 0], [0, 60, 60, 0, 90, 0], [0, 30, -60, 30, 
 const fcPick = defineProbe<{ yes: number[]; no: number[][]; order: number[] }, number>({
   id: 'jacobian.four-coplanar-singularity/pick-pose', concept: 'jacobian.four-coplanar-singularity', pattern: 'pick-picture', prompt: 'Which pose has four coplanar axes?', difficulty: 4,
   generate: (r) => ({ yes: [...r.pick(FC_YES)], no: r.shuffle(FC_NO.map((q) => [...q])).slice(0, 3), order: r.shuffle([0, 1, 2, 3]) }),
-  scene: () => scene2([-3, -2, 5, 2], txt([1, 1.1], 'dashed: hinge axes', 'given', 18), txt([1, 0.3], 'four in a plane?', 'accent', 18), txt([1, -0.6], 'parallel or not', 'given', 15)),
-  widget: ({ yes, no, order }) => ({ k: 'choice', options: order.map((o) => { const q = o === 0 ? yes : no[o - 1]!, els = eaIcon(q); return card(fitV(eaPts(q).joints.map((j) => ob(j)).concat([ob([0, -0.6, 0]), ob([0, 3, 0])]), 0.7, 3.4, 4), ...els); }) }),
+  scene: () => scene3([...fcEls(FC_GEN.slice(0, 4)), hudT(FCV, -0.7, 0.85, 'like these:', 'given'), hudT(FCV, -0.7, 0.68, 'four in a plane', 'accent'), hudT(FCV, -0.7, 0.51, 'parallel or not', 'given')], FCV),
+  widget: ({ yes, no, order }) => ({ k: 'choice', options: order.map((o) => { const q = o === 0 ? yes : no[o - 1]!, els = eaIcon(q, [0, 1, 2, 3, 4, 5]); return card(fitV(eaPts(q).joints.map((j) => ob(j)).concat([ob([0, -0.6, 0]), ob([0, 3, 0])]), 1.0, 3.4, 4), ...els); }) }),
   truth: ({ order }) => order.indexOf(0),
-  reveal: () => [truthText([1, -1.4], 'stretched: one plane', 16)],
-  hints: () => [[box([1, 0.3], 4.2, 0.8)], [note([1, -1.2], 'parallel hinges first', 14)], [note([-1.8, 1.6], 'a plane holds them?', 14)], [note([-1.8, -1.6], 'roll inside too?', 14)]],
-  misconceptions: [{ test: (k, { order, no }) => order[k]! > 0 && no[order[k]! - 1]![2] !== 0 && Math.abs(no[order[k]! - 1]![2]!) < 70, hint: () => [note([1, 1.8], 'bent elbow breaks it', 14)] }],
+  reveal: () => [hudT(FCV, 0.25, -0.75, 'stretched: one plane', 'truth')],
+  hints: () => [[ring3([0, 0, 0], 0.4)], [hudT(FCV, 0.3, 0.85, 'parallel hinges first', 'hint')], [hudT(FCV, 0.3, 0.68, 'a plane holds them?', 'hint')], [hudT(FCV, 0.3, 0.51, 'roll inside too?', 'hint')]],
+  misconceptions: [{ test: (k, { order, no }) => order[k]! > 0 && no[order[k]! - 1]![2] !== 0 && Math.abs(no[order[k]! - 1]![2]!) < 70, hint: () => [hudT(FCV, 0.3, -0.6, 'bent elbow breaks it', 'hint')] }],
 });
 const fcCheck = () => { for (const q of FC_YES) if (!eaConds(eaLines(q))[3]) throw new Error('fc yes'); for (const q of FC_NO) if (eaConds(eaLines(q))[3]) throw new Error('fc no'); };
 fcCheck();
@@ -2088,7 +2089,7 @@ const fcVel = defineProbe<{ ls: number[][]; P: V3 }, V3>({
   truth: ({ P }) => ad3(P, [-1.2, 1.2, 0]),
   judge: (p, { P }) => { const h = Math.hypot(p[0] - P[0], p[1] - P[1]); return { ok: h >= 0.3, err: Math.max(0, 0.3 - h) }; },
   reveal: ({ P }) => [{ k: 'arrow3', from: P, to: ad3(P, [-1.2, 1.2, 0]), role: 'truth', label: 'in the plane' }],
-  hints: ({ ls, P }) => [[ring3(P, 0.3)], [hudT(FCV, 0.3, 0.85, 'one hinge: v = ω × r', 'hint')], [hudT(FCV, 0.3, 0.68, 'ω, r in the plane', 'hint')], [{ k: 'arrow3', from: P, to: ad3(P, [0, 0, 1.0]), role: 'hint', label: `hinge ${ls.length}: ↑` }]],
+  hints: ({ P }) => [[ring3(P, 0.3)], [hudT(FCV, 0.3, 0.85, 'one hinge: v = ω × r', 'hint')], [hudT(FCV, 0.3, 0.68, 'ω, r in the plane', 'hint')], [{ k: 'arrow3', from: P, to: ad3(P, [0, 0, 1.0]), role: 'hint', label: "one hinge: ↑" }]],
   misconceptions: [{ test: (p, { P }) => Math.hypot(p[0] - P[0], p[1] - P[1]) < 0.3, hint: () => [hudT(FCV, 0.3, -0.6, 'vertical is reachable', 'hint')] }],
 });
 P.push(fcRank, fcPick, fcVel);
@@ -2165,8 +2166,8 @@ const ppSlide = defineProbe<{ a: number; b: number; s0: number }, number>({
   truth: ({ a }) => wrapD(a + 90) * D,
   judge: (p, { a }) => { const e = lineDiff(p / D, a + 90); return { ok: e <= 6, err: e }; },
   reveal: ({ a, b }) => { const { C } = ppGeo(a, b); return [...dbl(addP(C, mulP(u(a + 90), -1.2)), addP(C, mulP(u(a + 90), 1.2)), 'truth', '⊥ AB')]; },
-  hints: ({ a, b }) => { const { A, B, C } = ppGeo(a, b); return [[ring(A, 0.35), ring(B, 0.35)], [seg(addP(A, mulP(u(a), -1)), addP(B, mulP(u(a), 1)), 'hint', 1.5, true)], [note(addP(C, [0, 1.6]), 'B − A hinge pair', 14)], [note(addP(C, [0, -1.6]), 'gives slide ⊥ AB', 14)]]; },
-  misconceptions: [{ test: (p, { a, b }) => lineDiff(p / D, a + b + 90) < 6, hint: ({ a, b }) => [note(addP(ppGeo(a, b).C, [0, -1.6]), 'use A and B', 14)] }],
+  hints: ({ a, b }) => { const { A, B } = ppGeo(a, b); return [[ring(A, 0.35), ring(B, 0.35)], [seg(addP(A, mulP(u(a), -1)), addP(B, mulP(u(a), 1)), 'hint', 1.5, true)], [note(ppView(a, b).at(2.8), 'opposite A, B turns', 14)], [note(ppView(a, b).at(3.6), 'give slide ⊥ AB', 14)]]; },
+  misconceptions: [{ test: (p, { a, b }) => lineDiff(p / D, a + b + 90) < 6, hint: ({ a, b }) => [note(ppView(a, b).at(4.4), 'use A and B', 14)] }],
 });
 
 const PP_K = ['⊥ AB', '∥ AB', '45°', '⊙'];
@@ -2189,7 +2190,7 @@ const ppRank = defineProbe<{ a: number; b: number; k: number }, number>({
 const ppPick = defineProbe<{ a: number; b: number; order: number[] }, number>({
   id: 'jacobian.prismatic-plane-singularity/pick-arm', concept: 'jacobian.prismatic-plane-singularity', pattern: 'pick-picture', prompt: 'Which arm is singular now?', difficulty: 3,
   generate: (r) => ({ a: r.pick([0, 20, -20, 40]), b: r.sign() * r.pick([50, 70]), order: r.shuffle([0, 1, 2, 3]) }),
-  scene: () => scene2([-3, -2, 5, 2], txt([1, 1.0], 'top view', 'fixed', 16), txt([1, 0.2], 'hinges ⊙, then slide', 'given', 18), txt([1, -0.7], 'arrows: slide', 'accent', 16)),
+  scene: ({ a, b }) => { const { v, at } = ppView(a, b), { A, B } = ppGeo(a, b); return scene2(v, grid(1), ...ppArm(a, b, null), txt(addP(A, [-0.4, -0.5]), 'A', 'given', 14), txt(addP(B, [0.1, -0.55]), 'B', 'given', 14), txt(at(0.2), 'top view', 'fixed', 15), txt(at(1.0), 'hinges ⊙ ∥', 'given', 15), txt(at(1.8), 'cards: slide', 'accent', 15)); },
   widget: ({ a, b, order }) => ({
     k: 'choice', options: order.map((o) => {
       const s = o === 0 ? a + 90 : o === 1 ? a : o === 2 ? a + b + 90 : a + 45 * Math.sign(b), { A, B, C } = ppGeo(a, b);
@@ -2197,9 +2198,9 @@ const ppPick = defineProbe<{ a: number; b: number; order: number[] }, number>({
     }),
   }),
   truth: ({ order }) => order.indexOf(0),
-  reveal: () => [truthText([1, -1.5], 'slide ⊥ AB', 18)],
-  hints: () => [[box([1, 0.2], 4.6, 0.8)], [note([-1.8, 1.6], 'two ∥ hinges', 14)], [note([-1.8, -1.6], 'they slide ⊥ AB', 14)], [note([3.4, -1.6], 'slide repeats it?', 14)]],
-  misconceptions: [{ test: (k, { order }) => order[k] === 2, hint: () => [note([1, 1.7], 'B to slide: no', 14)] }],
+  reveal: ({ a, b }) => [truthText(ppView(a, b).at(3), 'slide ⊥ AB', 18)],
+  hints: ({ a, b }) => { const { A, B } = ppGeo(a, b), at = ppView(a, b).at; return [[ring(A, 0.35), ring(B, 0.35)], [note(at(2.8), 'two ∥ hinges', 14)], [note(at(3.6), 'they slide ⊥ AB', 14)], [note(at(4.4), 'slide repeats it?', 14)]]; },
+  misconceptions: [{ test: (k, { order }) => order[k] === 2, hint: ({ a, b }) => [note(ppView(a, b).at(5.2), 'B to slide: no', 14)] }],
 });
 P.push(ppSlide, ppRank, ppPick);
 
