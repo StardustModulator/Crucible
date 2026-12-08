@@ -162,7 +162,7 @@ function Element({ e, v }: { e: El2; v: View }) {
       const pad = 8, cx = cw.map((_, j) => pad + cw.slice(0, j).reduce((a, b) => a + b, 0) + cw[j]! / 2), w = cw.reduce((a, b) => a + b, 0) + 2 * pad;
       return <g opacity={op} className={`matrix r-${e.role ?? 'given'}`}>
         <path d={`M${x + 6},${y} h-6 v${h} h6 M${x + w - 6},${y} h6 v${h} h-6`} className="bracket" />
-        {rows.map((r, i) => r.map((val, j) => <text key={`${i}${j}`} x={x + cx[j]!} y={y + (i + 0.62) * c} textAnchor="middle" className="cellnum" style={{ fontSize: fs }}>{txt(val)}</text>))}
+        {rows.map((r, i) => r.map((val, j) => <text key={`${i}${j}`} x={x + cx[j]!} y={y + (i + 0.62) * c} textAnchor="middle" className="cellnum" style={{ fontSize: fs }}>{svgRich(String(txt(val)))}</text>))}
       </g>;
     }
   }

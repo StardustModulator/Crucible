@@ -51,6 +51,6 @@ export type El3 =
   | ({ k: 'text3'; at: V3; text: string; size?: number } & Base); // size in px (default 13)
 
 export interface Scene2 { dim: 2; view: readonly [number, number, number, number]; els: readonly El2[] }
-export interface Scene3 { dim: 3; view?: { distance?: number; target?: V3; yaw?: number; pitch?: number }; els: readonly El3[] }
+export interface Scene3 { dim: 3; view?: { distance?: number; target?: V3; yaw?: number; pitch?: number }; els: readonly El3[] } // yaw/pitch in radians
 export type Scene = Scene2 | Scene3;
 export type El = El2 | El3;
