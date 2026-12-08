@@ -1,0 +1,1670 @@
+// Chapter 3, the manipulator Jacobian. Every probe is an arm: which way the tip moves for given
+// joint rates, which frame a column lives in, which torques balance a push, and where the arm
+// loses a direction (singular poses). Planar arms: angles in degrees, counter-clockwise, home
+// along +x; velocity arrows are drawn at half scale (arrow length = ½ × speed) unless noted.
+import {
+  defineProbe, scene2, scene3, ring, nudge, note, box, mark, ring3, nudge3, note3,
+  truthPoint, truthArrow, truthText, shuffled, scramble, n, DEG,
+  type El2, type El3, type V2, type V3, type Pose2, type Scene2, type Role, type ProbeDef, type Rng,
+} from '../kit.ts';
+import {
+  revoluteTwist, prismaticTwist, spatialJacobian, screwOf, rank, homog, identity, rotX, rotY, rotZ, mulV, mul, cross, norm,
+  eulerZYZ, eulerZYZFromR, transpose, type Mat, type Twist,
+} from '@crucible/math';
+
+const P: ProbeDef<any, any>[] = [];
+export const probes = P;
+
+// ═════════════ shared helpers ═════════════
+const D = DEG;
+const u = (deg: number): V2 => [Math.cos(deg * D), Math.sin(deg * D)];
+const addP = (a: V2, b: V2): V2 => [a[0] + b[0], a[1] + b[1]];
+const subP = (a: V2, b: V2): V2 => [a[0] - b[0], a[1] - b[1]];
+const mulP = (a: V2, s: number): V2 => [a[0] * s, a[1] * s];
+const lenP = (a: V2) => Math.hypot(a[0], a[1]);
+const dst = (a: V2, b: V2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const perpP = (a: V2): V2 => [-a[1], a[0]];
+const unitP = (a: V2): V2 => { const l = lenP(a) || 1; return [a[0] / l, a[1] / l]; };
+const cr2 = (a: V2, b: V2) => a[0] * b[1] - a[1] * b[0];
+const dotP = (a: V2, b: V2) => a[0] * b[0] + a[1] * b[1];
+const rotP = (p: V2, deg: number, c: V2 = [0, 0]): V2 => {
+  const t = deg * D, x = p[0] - c[0], y = p[1] - c[1];
+  return [c[0] + x * Math.cos(t) - y * Math.sin(t), c[1] + x * Math.sin(t) + y * Math.cos(t)];
+};
+const angOf = (v: V2) => Math.atan2(v[1], v[0]) / D;
+const wrapD = (d: number) => { const x = ((((d + 180) % 360) + 360) % 360) - 180; return x === -180 ? 180 : x; };
+const adiff = (a: number, b: number) => Math.abs(wrapD(a - b));
+/** Angle between two lines (direction mod 180°), in degrees. */
+const lineDiff = (a: number, b: number) => { const d = Math.abs(wrapD(a - b)); return Math.min(d, 180 - d); };
+const cl = (x: number) => Number(x.toFixed(6)) + 0;
+const clP = (p: V2): V2 => [cl(p[0]), cl(p[1])];
+const inView = (p: V2, v: readonly number[], m = 0.3) => p[0] >= v[0]! + m && p[0] <= v[2]! - m && p[1] >= v[1]! + m && p[1] <= v[3]! - m;
+const sgn = (x: number) => (x > 0 ? `+${n(x)}` : n(x));
+const dg = (d: number) => `${n(d)}°`;
+const VS = 0.5; // arrow length per unit speed
+
+// ── 2D element builders ──
+const seg = (a: V2, b: V2, role: Role = 'given', width = 2, dash = false): El2 => ({ k: 'segment', a, b, role, width, ...(dash ? { dash } : {}) });
+const arr = (from: V2, to: V2, role: Role = 'given', label?: string, width = 2.5): El2 => ({ k: 'arrow', from, to, role, width, ...(label ? { label } : {}) });
+const txt = (at: V2, text: string, role: Role = 'given', size = 16): El2 => ({ k: 'text', at, text, role, size });
+const pt = (at: V2, role: Role = 'given', label?: string, size = 6): El2 => ({ k: 'point', at, role, size, ...(label ? { label } : {}) });
+const circ = (c: V2, r: number, role: Role = 'fixed', dash = false): El2 => ({ k: 'circle', c, r, role, ...(dash ? { dash } : {}) });
+const arcE = (c: V2, r: number, a0: number, a1: number, role: Role = 'given', label?: string): El2 => ({ k: 'arc', c, r, a0: a0 * D, a1: a1 * D, role, ...(label ? { label } : {}) });
+/** A curved arrow from angle a0 to a1 (degrees) on a circle about c (head at a1). */
+const curl = (c: V2, r: number, a0: number, a1: number, role: Role = 'given', label?: string): El2[] => {
+  const s = Math.sign(a1 - a0) || 1, back = a1 - s * Math.min(14, Math.abs(a1 - a0) * 0.3);
+  return [arcE(c, r, Math.min(a0, back), Math.max(a0, back), role), arr(addP(c, mulP(u(back), r)), addP(c, mulP(u(a1), r)), role, label)];
+};
+/** A joint-rate curl at c: counter-clockwise for w > 0, size grows with |w|. */
+const rateCurl = (c: V2, w: number, role: Role = 'accent', label?: string, r = 0.5): El2[] => {
+  if (Math.abs(w) < 1e-9) return label ? [txt(addP(c, [0.1, r + 0.35]), label, role, 14)] : [];
+  const span = 50 + 40 * Math.min(Math.abs(w), 3), a0 = 100 - span / 2, a1 = 100 + span / 2;
+  return [...curl(c, r, w > 0 ? a0 : a1, w > 0 ? a1 : a0, role), ...(label ? [txt(addP(c, [0.1, r + 0.4]), label, role, 14)] : [])];
+};
+const arm = (pts: readonly V2[], role: Role = 'given', extra: { opacity?: number; dash?: boolean; width?: number } = {}): El2 => ({ k: 'arm', pts, role, ...extra });
+const grid = (step = 1, labels?: number): El2 => ({ k: 'grid', step, role: 'fixed', ...(labels ? { labels } : {}) });
+const rect = (x0: number, y0: number, x1: number, y1: number, role: Role = 'given', fill = true, width = 2): El2 =>
+  ({ k: 'polyline', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, fill, role, width });
+const poly = (pts: readonly V2[], role: Role = 'accent', fill = true, width = 2): El2 => ({ k: 'polyline', pts, closed: true, fill, role, width });
+const fr = (p: Pose2, role: Role = 'given', label?: string, len = 0.8, dash = false): El2 => ({ k: 'frame', pose: p, role, len, ...(label ? { label } : {}), ...(dash ? { dash } : {}) });
+const pose = (p: V2, headDeg: number): Pose2 => ({ t: headDeg * D, x: p[0], y: p[1] });
+const card = (view: readonly [number, number, number, number], ...els: (El2 | false | null | undefined)[]): Scene2 => scene2(view, ...els);
+/** ⊙: an axis pointing out of the page. */
+const dotAx = (at: V2, role: Role = 'accent', size = 24): El2 => txt(at, '⊙', role, size);
+/** A matrix column (or block) with its top-left corner at `at`. */
+const mat = (at: V2, rows: readonly (readonly (number | string)[])[], role: Role = 'given', cell = 22): El2 => ({ k: 'matrix', at, rows, role, cell });
+const colM = (v: readonly number[]) => v.map((x) => [cl(x)]);
+/** A ground triangle under a base point. */
+const ground = (p: V2, role: Role = 'fixed'): El2 => poly([[p[0] - 0.32, p[1] - 0.3], [p[0] + 0.32, p[1] - 0.3], [p[0], p[1]]], role, true, 1.5);
+/** A double-headed arrow (a slide or a free direction). */
+const dbl = (a: V2, b: V2, role: Role = 'accent', label?: string): El2[] => { const m = mulP(addP(a, b), 0.5); return [arr(m, b, role, label), arr(m, a, role)]; };
+/** A force drawn along its full line of action (dashed) with the arrow at `at`. */
+const forceLine = (at: V2, dir: V2, len: number, role: Role = 'accent', label?: string, reach = 6): El2[] => {
+  const d = unitP(dir);
+  return [seg(addP(at, mulP(d, -reach)), addP(at, mulP(d, reach)), role === 'accent' ? 'fixed' : role, 1, true), arr(at, addP(at, mulP(d, len)), role, label, 3)];
+};
+
+/** Planar serial chain: q are relative joint angles (deg). */
+function fk(L: readonly number[], q: readonly number[], base: V2 = [0, 0]) {
+  const pts: V2[] = [base]; let a = 0, p = base;
+  L.forEach((l, i) => { a += q[i]!; p = addP(p, mulP(u(a), l)); pts.push(clP(p)); });
+  return { pts, tip: pts[pts.length - 1]!, head: a };
+}
+/** Tip-velocity columns of a planar chain (one per joint): joint-to-tip arrow turned 90°. */
+const cols = (pts: readonly V2[], tip: V2 = pts[pts.length - 1]!) => pts.slice(0, -1).map((p) => perpP(subP(tip, p)));
+const combo = (cs: readonly V2[], w: readonly number[]): V2 => cs.reduce<V2>((s, c, i) => addP(s, mulP(c, w[i]!)), [0, 0]);
+/** A two-link arm with readable bends. */
+function arm2(r: Rng, Ls: number[][] = [[2, 1.5], [1.8, 1.5], [2, 1.2], [1.6, 1.4]], q1s = [-30, -15, 0, 15, 30, 45, 60]) {
+  const L = r.pick(Ls), q = [r.pick(q1s), r.sign() * r.pick([60, 75, 90, 105, 120])];
+  return { L, q };
+}
+
+// ── 3D helpers ──
+const ad3 = (a: readonly number[], b: readonly number[]): V3 => [a[0]! + b[0]!, a[1]! + b[1]!, a[2]! + b[2]!];
+const sc3 = (v: readonly number[], s: number): V3 => [v[0]! * s, v[1]! * s, v[2]! * s];
+const cl3 = (v: readonly number[]): V3 => [cl(v[0]!), cl(v[1]!), cl(v[2]!)];
+const d3 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+const t3 = (at: V3, text: string, role: El3['role'] = 'given'): El3 => ({ k: 'text3', at, text, role });
+type View3 = { distance: number; target: V3; yaw: number; pitch: number };
+const cam = (distance: number, target: V3, yaw = -0.9, pitch = 0.45): View3 => ({ distance, target, yaw, pitch });
+/** A world point that lands at screen position (sx, sy) ∈ [−1, 1]² for this camera: keeps 3D labels inside the view. */
+function hud(v: View3, sx: number, sy: number): V3 {
+  const f = [-Math.cos(v.pitch) * Math.cos(v.yaw), -Math.cos(v.pitch) * Math.sin(v.yaw), -Math.sin(v.pitch)];
+  const rr = cross(f, [0, 0, 1]), rn = norm(rr), rgt = [rr[0] / rn, rr[1] / rn, rr[2] / rn], up = cross(rgt, f);
+  const h = Math.tan(20 * D) * v.distance;
+  return [0, 1, 2].map((i) => v.target[i]! + rgt[i]! * sx * h * 2.0 + up[i]! * sy * h * 0.9) as unknown as V3;
+}
+const hudT = (v: View3, sx: number, sy: number, text: string, role: El3['role'] = 'given'): El3 => ({ k: 'text3', at: hud(v, sx, sy), text, role });
+const axis3 = (point: V3, dir: V3, role: El3['role'] = 'accent', length = 3, label?: string): El3 => ({ k: 'axis3', point, dir, role, length, ...(label ? { label } : {}) });
+/** Points of a circle in 3D about unit axis w through c, radius vector v ⟂ w. */
+function circle3(c: V3, w: V3, v: V3, a0 = 0, a1 = 360, k = 24): V3[] {
+  return Array.from({ length: k + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / k) * D, R = rodrigues(w, a); return ad3(c, mulV(R, v)); });
+}
+function rodrigues(w: readonly number[], a: number): number[][] {
+  const [x, y, z] = [w[0]!, w[1]!, w[2]!], c = Math.cos(a), s = Math.sin(a), C = 1 - c;
+  return [[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s], [z * x * C - y * s, z * y * C + x * s, c + z * z * C]];
+}
+/** Oblique drawing of a 3D point on a 2D card: y to the right, z up, x toward the viewer (down-left). */
+const ob = (p: readonly number[]): V2 => [cl(p[1]! - 0.42 * p[0]!), cl(p[2]! - 0.3 * p[0]!)];
+/** Oblique-drawn line through p along d (length 2·h). */
+const obLine = (p: readonly number[], d: readonly number[], h: number, role: Role = 'accent', width = 2, dash = false): El2 => seg(ob(ad3(p, sc3(d, -h))), ob(ad3(p, sc3(d, h))), role, width, dash);
+
+type V4 = [number, number, number, number];
+/** The bounding box of pts, padded and grown to a minimum size. */
+function fitV(pts: readonly V2[], pad = 0.9, minW = 5, minH = 5): V4 {
+  let x0 = Math.min(...pts.map((p) => p[0])) - pad, x1 = Math.max(...pts.map((p) => p[0])) + pad;
+  let y0 = Math.min(...pts.map((p) => p[1])) - pad, y1 = Math.max(...pts.map((p) => p[1])) + pad;
+  if (x1 - x0 < minW) { const c = (x0 + x1) / 2; x0 = c - minW / 2; x1 = c + minW / 2; }
+  if (y1 - y0 < minH) { const c = (y0 + y1) / 2; y0 = c - minH / 2; y1 = c + minH / 2; }
+  return [cl(x0), cl(y0), cl(x1), cl(y1)];
+}
+/** A fitted view with a legend column of width `lw` on its left; at(k) is the centre of legend row k. */
+function legV(pts: readonly V2[], pad = 0.9, minW = 5, minH = 5.5, lw = 4) {
+  const f = fitV(pts, pad, minW, minH), v: V4 = [cl(f[0] - lw), f[1], f[2], f[3]];
+  return { v, at: (k: number): V2 => [cl(v[0] + lw / 2), cl(v[3] - 0.55 - 0.62 * k)] };
+}
+const around = (p: V2, r: number): V2[] => [addP(p, [r, 0]), addP(p, [-r, 0]), addP(p, [0, r]), addP(p, [0, -r])];
+
+/** Cards that say whether each of two things stays the same or changes. */
+const SAME_CHANGE: [boolean, boolean][] = [[false, true], [true, false], [true, true], [false, false]];
+function sameChangeCard(a: string, b: string, ca: boolean, cb: boolean): Scene2 {
+  const row = (y: number, name: string, ch: boolean): El2[] => [txt([-1.1, y], name, 'given', 26), txt([0.1, y], ch ? '≠' : '=', ch ? 'accent' : 'fixed', 26), txt([1.2, y], ch ? 'changes' : 'same', ch ? 'accent' : 'given', 18)];
+  return card([-2.2, -1.6, 2.4, 1.6], ...row(0.65, a, ca), ...row(-0.65, b, cb));
+}
+
+// ═════════════ 1. tool velocity is linear in θ̇ ═════════════
+const V1: [number, number, number, number] = [-4.5, -3.5, 5, 4.5];
+const eevSumV = ({ L, q, w }: { L: number[]; q: number[]; w: number[] }) => {
+  const { pts, tip } = fk(L, q), c = cols(pts);
+  return legV([...pts, ...c.map((ci) => addP(tip, mulP(ci, VS))), addP(tip, mulP(combo(c, w), VS)), ...around(tip, 1.8)]);
+};
+const eevSum = defineProbe<{ L: number[]; q: number[]; w: number[] }, V2>({
+  id: 'jacobian.end-effector-velocity/sum-columns', concept: 'jacobian.end-effector-velocity', pattern: 'place-vector', prompt: 'Draw the tip velocity for these rates.', difficulty: 2,
+  generate: (r) => {
+    for (let k = 0; ; k++) {
+      const a = arm2(r), w = [r.pick([1, 2, -1]), r.pick([1, -1, 2, -2])];
+      const { pts, tip } = fk(a.L, a.q), c = cols(pts), v = combo(c, w), end = addP(tip, mulP(v, VS));
+      const ends = c.map((ci) => addP(tip, mulP(ci, VS)));
+      if (k > 60 || (lenP(v) > 0.8 && inView(end, V1, 0.5) && ends.every((e) => inView(e, V1, 0.5)) && Math.abs(w[0]! - 1) + Math.abs(w[1]! - 1) > 0)) return { ...a, w };
+    }
+  },
+  scene: (i) => {
+    const { L, q, w } = i, { pts, tip } = fk(L, q), c = cols(pts), { v, at } = eevSumV(i);
+    return scene2(v, grid(1), arm(pts),
+      ...c.map((ci, k) => arr(tip, addP(tip, mulP(ci, VS)), 'given', `joint ${k + 1}`, 2)),
+      ...rateCurl(pts[0]!, w[0]!), ...rateCurl(pts[1]!, w[1]!),
+      txt(at(0), `θ̇₁ = ${n(w[0]!)}`, 'accent', 20), txt(at(1), `θ̇₂ = ${n(w[1]!)}`, 'accent', 20), txt(at(2), 'black: rate 1', 'given', 14));
+  },
+  widget: ({ L, q }) => { const { tip } = fk(L, q); return { k: 'vector', from: tip, start: addP(tip, [0.5, -0.8]), snap: 0.1 }; },
+  truth: ({ L, q, w }) => { const { pts, tip } = fk(L, q); return clP(addP(tip, mulP(combo(cols(pts), w), VS))); },
+  tolerance: 0.3,
+  reveal: ({ L, q, w }) => {
+    const { pts, tip } = fk(L, q), c = cols(pts), a = addP(tip, mulP(c[0]!, VS * w[0]!)), e = addP(a, mulP(c[1]!, VS * w[1]!));
+    return [arr(tip, a, 'truth', undefined, 1.5), arr(a, e, 'truth', undefined, 1.5), truthArrow(tip, e, 'v')];
+  },
+  hints: (i) => {
+    const { L, q, w } = i, { pts, tip } = fk(L, q), c = cols(pts), { at } = eevSumV(i);
+    return [
+      [ring(addP(tip, mulP(c[0]!, VS)), 0.35), ring(addP(tip, mulP(c[1]!, VS)), 0.35)],
+      [note(at(3.2), 'scale, then add', 15)],
+      [arr(tip, addP(tip, mulP(c[0]!, VS * w[0]!)), 'hint', `${n(w[0]!)} × joint 1`)],
+      [arr(tip, addP(tip, mulP(c[1]!, VS * w[1]!)), 'hint', `${n(w[1]!)} × joint 2`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { L, q, w }) => { const { pts, tip } = fk(L, q); return dst(p, addP(tip, mulP(combo(cols(pts), [w[0]!, -w[1]!]), VS))) < 0.3; }, hint: (i) => [note(eevSumV(i).at(4.2), 'check θ̇₂ sign', 15)] },
+    { test: (p, { L, q }) => { const { pts, tip } = fk(L, q); return dst(p, addP(tip, mulP(combo(cols(pts), [1, 1]), VS))) < 0.3; }, hint: (i) => [note(eevSumV(i).at(4.2), 'use the rates', 15)] },
+  ],
+});
+
+const eevDoubleV = ({ L, q, dir, S, k }: { L: number[]; q: number[]; dir: V2; S: number; k: number }) => {
+  const { pts, tip } = fk(L, q);
+  return legV([...pts, addP(tip, mulP(dir, S * VS * 2 * Math.max(1, k))), addP(tip, mulP(dir, -S * VS * 2)), ...around(tip, 1.2)], 0.9, 5.5, 4.2);
+};
+const eevDouble = defineProbe<{ L: number[]; q: number[]; dir: V2; S: number; k: number }, number>({
+  id: 'jacobian.end-effector-velocity/scale-rates', concept: 'jacobian.end-effector-velocity', pattern: 'set-value', prompt: 'All joint rates scale. New tip speed?', difficulty: 1,
+  generate: (r) => {
+    const a = arm2(r), { pts } = fk(a.L, a.q), w = [r.pick([1, -1, 0.5]), r.pick([1, -1, 1.5])];
+    const v = combo(cols(pts), w);
+    return { ...a, dir: clP(unitP(v)), S: r.pick([1, 1.5, 2, 2.5]), k: r.pick([2, 3, 0.5, -1, -2]) };
+  },
+  scene: (i) => {
+    const { L, q, dir, S, k } = i, { pts, tip } = fk(L, q), { v, at } = eevDoubleV(i);
+    return scene2(v, grid(1), arm(pts), arr(tip, addP(tip, mulP(dir, S * VS * 2)), 'accent', `speed ${n(S)}`, 3),
+      txt(at(0.2), `θ̇ → ${k === 0.5 ? '½' : n(k)} × θ̇`, 'accent', 24), txt(at(1.1), 'every joint', 'given', 14));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 10, step: 0.1, start: 0, display: 'slider' }),
+  truth: ({ S, k }) => cl(Math.abs(k) * S),
+  tolerance: 0.1,
+  reveal: (i) => {
+    const { L, q, dir, S, k } = i, { tip } = fk(L, q);
+    return [truthArrow(tip, addP(tip, mulP(dir, S * VS * 2 * k)), `speed ${n(Math.abs(k) * S)}`), truthText(eevDoubleV(i).at(4.5), `${n(Math.abs(k))} × ${n(S)} = ${n(Math.abs(k) * S)}`, 18)];
+  },
+  hints: (i) => {
+    const { L, q, dir, S, k } = i, { tip } = fk(L, q), e = addP(tip, mulP(dir, S * VS * 2)), { at } = eevDoubleV(i);
+    return [
+      [box(at(0.2), 3.2, 0.8)],
+      [note(at(2), k < 0 ? 'reverse, same size' : 'same direction', 15)],
+      [note(at(2.7), k === 0.5 ? 'slower than before' : 'speed × |factor|', 15)],
+      [k >= 2 ? arr(e, addP(e, mulP(dir, S * VS * 2)), 'hint', 'again') : k === 0.5 ? mark(addP(tip, mulP(dir, S * VS)), 'half way') : arr(tip, addP(tip, mulP(dir, -S * VS * 2)), 'hint', 'flipped')],
+    ];
+  },
+  misconceptions: [
+    { test: (v, { S, k }) => Math.abs(k) !== 1 && Math.abs(v - S) < 0.06, hint: (i) => [note(eevDoubleV(i).at(3.4), 'speed changes too', 15)] },
+    { test: (v, { S, k }) => k === 0.5 && Math.abs(v - 2 * S) < 0.06, hint: (i) => [note(eevDoubleV(i).at(3.4), '½ means slower', 15)] },
+    { test: (v, { S, k }) => k > 1 && Math.abs(v - (S + k)) < 0.06, hint: (i) => [note(eevDoubleV(i).at(3.4), 'multiply, not add', 15)] },
+  ],
+});
+
+const eevPickV = ({ L, q, opts }: { L: number[]; q: number[]; opts: V2[] }) => {
+  const { pts, tip } = fk(L, q);
+  return legV([...pts, ...opts.map((o) => addP(tip, mulP(o, VS)))], 0.9, 5, 4.5);
+};
+const eevPick = defineProbe<{ L: number[]; q: number[]; w: number[]; opts: V2[]; answer: number }, number>({
+  id: 'jacobian.end-effector-velocity/pick-arrow', concept: 'jacobian.end-effector-velocity', pattern: 'pick-picture', prompt: 'Pick the tip velocity for these rates.', difficulty: 2,
+  generate: (r) => {
+    for (let t = 0; ; t++) {
+      const a = arm2(r), w = r.pick([[1, -1], [-1, 1], [1, 1]]);
+      const { pts, tip } = fk(a.L, a.q), c = cols(pts);
+      const right = combo(c, w), wrong = [combo(c, [w[0]!, -w[1]!]), mulP(right, -1), mulP(c[0]!, w[0]!)];
+      const all = [right, ...wrong];
+      const ok = all.every((x, i) => lenP(x) > 0.7 && inView(addP(tip, mulP(x, VS)), V1, 0.4) && all.every((y, j) => j <= i || dst(x, y) > 1.0));
+      if (ok || t > 80) { const s = shuffled(r, right, wrong); return { ...a, w, opts: s.options.map(clP), answer: s.answer }; }
+    }
+  },
+  scene: (i) => {
+    const { L, q, w } = i, { pts } = fk(L, q), { v, at } = eevPickV(i);
+    return scene2(v, grid(1), arm(pts), ...rateCurl(pts[0]!, w[0]!), ...rateCurl(pts[1]!, w[1]!),
+      txt(at(0.2), `θ̇₁ = ${n(w[0]!)}`, 'accent', 22), txt(at(1.1), `θ̇₂ = ${n(w[1]!)}`, 'accent', 22));
+  },
+  widget: (i) => { const { L, q, opts } = i, { pts, tip } = fk(L, q), f = fitV([...pts, ...opts.map((o) => addP(tip, mulP(o, VS)))], 0.6, 4, 3.5); return { k: 'choice', options: opts.map((v) => card(f, arm(pts, 'fixed', { opacity: 0.7 }), arr(tip, addP(tip, mulP(v, VS)), 'accent', undefined, 3))) }; },
+  truth: ({ answer }) => answer,
+  reveal: ({ L, q, w }) => {
+    const { pts, tip } = fk(L, q), c = cols(pts), a = addP(tip, mulP(c[0]!, VS * w[0]!));
+    return [arr(tip, a, 'truth', 'joint 1', 1.5), arr(a, addP(a, mulP(c[1]!, VS * w[1]!)), 'truth', 'joint 2', 1.5), truthArrow(tip, addP(tip, mulP(combo(c, w), VS)), 'v')];
+  },
+  hints: (i) => {
+    const { L, q, w } = i, { pts, tip } = fk(L, q), c = cols(pts), { at } = eevPickV(i);
+    return [
+      [ring(tip, 0.4)],
+      [seg(pts[0]!, tip, 'hint', 1.5, true), seg(pts[1]!, tip, 'hint', 1.5, true), note(at(2.2), 'each ⊥ its line', 15)],
+      [arr(tip, addP(tip, mulP(c[0]!, VS * w[0]!)), 'hint', 'joint 1')],
+      [arr(tip, addP(tip, mulP(c[1]!, VS * w[1]!)), 'hint', 'joint 2')],
+    ];
+  },
+  misconceptions: [{ test: (p, { opts, L, q, w }) => dst(opts[p]!, combo(cols(fk(L, q).pts), [w[0]!, -w[1]!])) < 1e-6, hint: (i) => [note(eevPickV(i).at(3), 'θ̇₂ sign flipped?', 15)] }],
+});
+P.push(eevSum, eevDouble, eevPick);
+
+// ═════════════ 2. spatial Jacobian ═════════════
+const SJ_L = [2, 1.5, 1];
+const sjMoved = defineProbe<{ t1: number; t2: number }, V2>({
+  id: 'jacobian.spatial-jacobian/moved-axis', concept: 'jacobian.spatial-jacobian', pattern: 'place-point', prompt: 'Where is column 3’s axis now?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const t1 = r.pick([30, 45, 60, 90, -30]), t2 = r.pick([45, 90, -45, -90, 135]);
+      const j3 = fk(SJ_L, [t1, t2, 0]).pts[2]!;
+      if (inView(j3, [-4, -3.5, 5, 4.5], 0.4)) return { t1, t2 };
+    }
+  },
+  scene: ({ t1, t2 }) => {
+    const home = fk(SJ_L, [0, 0, 0]).pts;
+    return scene2([-4, -3.5, 5, 4.5], grid(1), arm(home, 'fixed', { opacity: 0.55 }),
+      ...home.slice(0, 3).map((p, i) => txt(addP(p, [0, -0.55]), `ξ${'₁₂₃'[i]}`, 'given', 16)),
+      dotAx(home[2]!, 'accent', 22),
+      ...curl(home[0]!, 0.7, 10, 10 + Math.abs(t1) * 0.9 * Math.sign(t1) || 10, 'accent', `θ₁ = ${dg(t1)}`),
+      ...curl(home[1]!, 0.55, 10 * Math.sign(t2), (10 + Math.abs(t2) * 0.9) * Math.sign(t2), 'accent', `θ₂ = ${dg(t2)}`),
+      txt([-2, 4.0], 'home pose', 'fixed', 16));
+  },
+  widget: () => ({ k: 'point', start: [3.5, 0], snap: 0.1 }),
+  truth: ({ t1, t2 }) => fk(SJ_L, [t1, t2, 0]).pts[2]!,
+  tolerance: 0.3,
+  reveal: ({ t1, t2 }) => { const pts = fk(SJ_L, [t1, t2, 0]).pts; return [arm(pts, 'truth', { opacity: 0.6 }), truthPoint(pts[2]!, 'ξ₃′')]; },
+  hints: ({ t1, t2 }) => {
+    const home = fk(SJ_L, [0, 0, 0]).pts, mid = fk(SJ_L, [0, t2, 0]).pts;
+    return [
+      [ring(home[2]!, 0.45)],
+      [note([-2, 3.4], 'joints 1, 2 carry it', 15)],
+      [arm(mid, 'hint', { opacity: 0.5 }), mark(mid[2]!, `θ₂ only`)],
+      [circ([0, 0], lenP(mid[2]!), 'hint', true), ...curl([0, 0], 1.1, angOf(mid[2]!), angOf(mid[2]!) + t1 * 0.9, 'hint', 'then θ₁')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { t1 }) => dst(p, rotP([3.5, 0], t1)) < 0.3, hint: () => [note([-2, 2.8], 'θ₂ moves it too', 15)] },
+    { test: (p, { t2 }) => dst(p, fk(SJ_L, [0, t2, 0]).pts[2]!) < 0.3, hint: () => [note([-2, 2.8], 'θ₁ carries all', 15)] },
+  ],
+});
+
+const sjHinge = defineProbe<{ a: number; b: number; opts: number[][]; answer: number }, number>({
+  id: 'jacobian.spatial-jacobian/hinge-column', concept: 'jacobian.spatial-jacobian', pattern: 'pick-picture', prompt: 'Pick this vertical hinge’s column.', difficulty: 2,
+  generate: (r) => {
+    let a = 0, b = 0;
+    do { a = r.int(-2, 2); b = r.int(-2, 2); } while (a === 0 || b === 0 || Math.abs(a) === Math.abs(b) && r() < 0.5);
+    const right = [b, -a, 0, 0, 0, 1], wrong = [[-b, a, 0, 0, 0, 1], [a, b, 0, 0, 0, 1], [0, 0, 1, b, -a, 0]];
+    const s = shuffled(r, right, wrong);
+    return { a, b, opts: s.options, answer: s.answer };
+  },
+  scene: ({ a, b }) => scene2([-3.4, -3, 6.2, 3], grid(1, 1), dotAx([a, b], 'accent', 30), txt([a + 0.55, b + 0.5], `(${a}, ${b})`, 'accent', 16),
+    txt([4.6, 2.2], 'top view', 'fixed', 16), txt([4.6, 1.2], 'ω = ẑ', 'accent', 22), txt([4.6, 0.2], 'ξ = (v, ω)', 'given', 20), txt([4.6, -0.8], 'v = −ω × q', 'given', 18)),
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((c) => card([-2, -2.1, 2, 2.1], mat([-0.4, 1.95], colM(c), 'given', 20), txt([-1.2, 0], 'ξ =', 'given', 18))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ a, b }) => [truthArrow([0, 0], [b * 0.5, -a * 0.5], 'v'), truthText([4.6, -1.9], `(${b}, ${-a}, 0, 0, 0, 1)`, 18)],
+  hints: ({ a, b }) => [
+    [ring([a, b], 0.5)],
+    [note([4.6, -1.8], 'linear part first', 15)],
+    [arr([0, 0], [a, b], 'hint', 'q'), note([4.6, -2.5], 'ω × q ⊥ both', 15)],
+    [circ([a, b], Math.hypot(a, b), 'hint', true), note([0.3, -0.5], 'origin spins here', 14)],
+  ],
+  misconceptions: [
+    { test: (p, { opts }) => opts[p]![2] === 1, hint: () => [note([4.6, -2.5], 'v comes first', 15)] },
+    { test: (p, { opts, a, b }) => opts[p]![0] === -b && opts[p]![1] === a, hint: () => [note([4.6, -2.5], 'minus ω × q', 15)] },
+  ],
+});
+
+const SJ3_L = [2, 1.8, 1.2];
+const sjAxis = defineProbe<{ q: number[]; i: number; j: number; wi: number; wj: number }, V2>({
+  id: 'jacobian.spatial-jacobian/twist-axis', concept: 'jacobian.spatial-jacobian', pattern: 'place-point', prompt: 'Where is the tool’s twist axis?', difficulty: 3,
+  generate: (r) => {
+    const q = [r.pick([0, 15, 30, 45]), r.pick([60, 75, 90, -60]), r.pick([60, 90, -45])];
+    const [i, j] = r.pick([[0, 1], [0, 2], [1, 2]] as const), [wi, wj] = r.pick([[1, 2], [2, 1], [1, 1], [1, 3], [3, 1]] as const);
+    return { q, i, j, wi, wj };
+  },
+  scene: ({ q, i, j, wi, wj }) => {
+    const { pts } = fk(SJ3_L, q), w = [0, 0, 0]; w[i] = wi; w[j] = wj;
+    return scene2([-3.5, -2.5, 5, 5], grid(1), arm(pts), ...pts.slice(0, 3).flatMap((p, k) => rateCurl(p, w[k]!, 'accent', `θ̇${'₁₂₃'[k]} = ${w[k]}`, 0.45)),
+      txt([-1.6, 4.5], 'V = J θ̇', 'given', 22));
+  },
+  widget: ({ q }) => ({ k: 'point', start: fk(SJ3_L, q).tip, snap: 0.1 }),
+  truth: ({ q, i, j, wi, wj }) => {
+    const { pts } = fk(SJ3_L, q), w = [0, 0, 0]; w[i] = wi; w[j] = wj;
+    const tw = [0, 1, 2].map((k) => revoluteTwist([0, 0, 1], [...fk(SJ3_L, [0, 0, 0]).pts[k]!, 0]));
+    const J = spatialJacobian(tw, q.map((x) => x * D)), V = J.map((row) => row.reduce((s, x, k) => s + x * w[k]!, 0));
+    const c = screwOf(V as unknown as Twist).q;
+    void pts;
+    return clP([c[0], c[1]]);
+  },
+  tolerance: 0.25,
+  reveal: ({ q, i, j, wi, wj }) => {
+    const { pts } = fk(SJ3_L, q), c = mulP(addP(mulP(pts[i]!, wi), mulP(pts[j]!, wj)), 1 / (wi + wj));
+    return [seg(pts[i]!, pts[j]!, 'truth', 1.5, true), dotAx(c, 'truth', 28), truthText(addP(c, [0.3, -0.6]), `ω = ${wi + wj}`, 16)];
+  },
+  hints: ({ q, i, j, wi, wj }) => {
+    const { pts } = fk(SJ3_L, q), a = pts[i]!, b = pts[j]!;
+    return [
+      [ring(a, 0.45), ring(b, 0.45)],
+      [note([-1.6, 3.8], 'nearer the faster', 15)],
+      [seg(a, b, 'hint', 3)],
+      Array.from({ length: wi + wj - 1 }, (_, k) => mark(addP(a, mulP(subP(b, a), (k + 1) / (wi + wj))))),
+    ];
+  },
+  misconceptions: [
+    { test: (p, { q, i, j, wi, wj }) => { const { pts } = fk(SJ3_L, q); return wi !== wj && dst(p, mulP(addP(mulP(pts[i]!, wj), mulP(pts[j]!, wi)), 1 / (wi + wj))) < 0.25; }, hint: () => [note([-1.6, 3.2], 'pulled to faster', 15)] },
+    { test: (p, { q }) => dst(p, fk(SJ3_L, q).tip) < 0.3, hint: () => [note([-1.6, 3.2], 'axis, not tool', 15)] },
+  ],
+});
+P.push(sjMoved, sjHinge, sjAxis);
+
+// ═════════════ 3. column i ignores later joints ═════════════
+const CS_L = [1.6, 1.4, 1.2, 0.8];
+const CSV: [number, number, number, number] = [-4.5, -3.5, 5, 5];
+function arm4(r: Rng) {
+  for (;;) {
+    const q = [r.pick([15, 30, 45]), r.sign() * r.pick([30, 45, 60]), r.sign() * r.pick([30, 45, 60]), r.sign() * r.pick([30, 45])];
+    const { pts } = fk(CS_L, q);
+    if (pts.every((p) => inView(p, CSV, 0.8))) return q;
+  }
+}
+const csChanged = defineProbe<{ q: number[]; k: number }, number[]>({
+  id: 'jacobian.column-structure/changed-columns', concept: 'jacobian.column-structure', pattern: 'pick-picture', prompt: 'Joint turns: pick every column that changes.', difficulty: 2,
+  generate: (r) => ({ q: arm4(r), k: r.int(1, 3) }),
+  scene: ({ q, k }) => {
+    const { pts } = fk(CS_L, q);
+    return scene2(CSV, grid(1), arm(pts), ...pts.slice(0, 4).map((p, i) => txt(addP(p, [0.05, -0.55]), `${i + 1}`, 'given', 15)),
+      ...curl(pts[k - 1]!, 0.6, 20, 160, 'accent', `joint ${k} turns`), txt([-2.5, 4.4], 'col i = axis i', 'given', 16));
+  },
+  widget: ({ q }) => {
+    const { pts } = fk(CS_L, q);
+    return { k: 'pick', options: [0, 1, 2, 3].map((i) => card(CSV, arm(pts, 'fixed', { opacity: 0.45 }), circ(pts[i]!, 0.45, 'accent'), dotAx(pts[i]!, 'accent', 22), txt([-2.5, 4.1], `col ${i + 1}`, 'accent', 30))) };
+  },
+  truth: ({ k }) => [0, 1, 2, 3].filter((i) => i + 1 > k),
+  reveal: ({ q, k }) => { const moved = fk(CS_L, q.map((x, i) => (i === k - 1 ? x + 25 : x))).pts; return [arm(moved, 'truth', { opacity: 0.5 }), ...moved.slice(k, 4).map((p) => dotAx(p, 'truth', 22))]; },
+  hints: ({ q, k }) => {
+    const { pts } = fk(CS_L, q), moved = fk(CS_L, q.map((x, i) => (i === k - 1 ? x + 25 : x))).pts;
+    return [
+      [ring(pts[k - 1]!, 0.55)],
+      [note([-2.5, 3.7], 'which axes move?', 15)],
+      [note([-2.5, 3.1], `joint ${k}’s own: stays`, 15)],
+      [arm(moved, 'hint', { opacity: 0.5 })],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k }) => p.includes(k - 1), hint: () => [note([-2.5, 2.5], 'own axis stays', 15)] },
+    { test: (p, { k }) => p.some((i) => i < k - 1), hint: () => [note([-2.5, 2.5], 'earlier axes stay', 15)] },
+  ],
+});
+
+const csCol3 = defineProbe<{ q: number[]; d: number }, V2>({
+  id: 'jacobian.column-structure/col3-after-joint1', concept: 'jacobian.column-structure', pattern: 'place-point', prompt: 'Joint 1 turns. Where is column 3’s axis?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const q = arm4(r), d = r.pick([90, -90, 45, -45]), j3 = fk(CS_L, q).pts[2]!;
+      if (inView(rotP(j3, d), CSV, 0.5)) return { q, d };
+    }
+  },
+  scene: ({ q, d }) => {
+    const { pts } = fk(CS_L, q);
+    return scene2(CSV, grid(1), arm(pts), dotAx(pts[2]!, 'given', 22), txt(addP(pts[2]!, [0.5, -0.45]), 'col 3', 'given', 14),
+      ...curl(pts[0]!, 0.7, d > 0 ? 10 : 170, d > 0 ? 10 + d : 170 + d, 'accent', `θ₁ ${sgn(d)}°`),
+      ...curl(pts[3]!, 0.45, 20, 140, 'accent', 'θ₄ +30°'));
+  },
+  widget: ({ q }) => ({ k: 'point', start: fk(CS_L, q).pts[2]!, snap: 0.1 }),
+  truth: ({ q, d }) => clP(rotP(fk(CS_L, q).pts[2]!, d)),
+  tolerance: 0.3,
+  reveal: ({ q, d }) => { const pts = fk(CS_L, q).pts.map((p) => rotP(p, d)); return [arm(pts, 'truth', { opacity: 0.5 }), truthPoint(pts[2]!, 'col 3')]; },
+  hints: ({ q, d }) => {
+    const j3 = fk(CS_L, q).pts[2]!;
+    return [
+      [ring(j3, 0.5), ring([0, 0], 0.5)],
+      [note([-2.5, 4.4], 'θ₄ is later: ignore', 15)],
+      [circ([0, 0], lenP(j3), 'hint', true)],
+      [...curl([0, 0], lenP(j3), angOf(j3), angOf(j3) + d * 0.5, 'hint', 'half way')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { q }) => dst(p, fk(CS_L, q).pts[2]!) < 0.3, hint: () => [note([-2.5, 3.8], 'joint 1 carries it', 15)] },
+    { test: (p, { q, d }) => dst(p, rotP(fk(CS_L, q).pts[2]!, -d)) < 0.3, hint: () => [note([-2.5, 3.8], '+ is counter-clockwise', 15)] },
+  ],
+});
+
+const csAngles = defineProbe<{ q: number[]; k: number }, number[]>({
+  id: 'jacobian.column-structure/angles-in-column', concept: 'jacobian.column-structure', pattern: 'pick-picture', prompt: 'Pick every angle this column depends on.', difficulty: 2,
+  generate: (r) => ({ q: arm4(r), k: r.int(2, 4) }),
+  scene: ({ q, k }) => {
+    const { pts } = fk(CS_L, q);
+    return scene2(CSV, grid(1), arm(pts), circ(pts[k - 1]!, 0.45, 'accent'), dotAx(pts[k - 1]!, 'accent', 22), txt([-2.5, 4.3], `column ${k}`, 'accent', 28));
+  },
+  widget: ({ q }) => {
+    const { pts } = fk(CS_L, q);
+    return { k: 'pick', options: [0, 1, 2, 3].map((i) => card(CSV, arm(pts, 'fixed', { opacity: 0.45 }), ...curl(pts[i]!, 0.6, 20, 160, 'accent'), txt([-2.5, 4.1], `θ${'₁₂₃₄'[i]}`, 'accent', 34))) };
+  },
+  truth: ({ k }) => Array.from({ length: k - 1 }, (_, i) => i),
+  reveal: ({ q, k }) => { const { pts } = fk(CS_L, q); return [...pts.slice(0, k).map((p, i) => (i < k - 1 ? seg(p, pts[i + 1]!, 'truth', 6) : truthPoint(p, `axis ${k}`)))]; },
+  hints: ({ q, k }) => {
+    const { pts } = fk(CS_L, q);
+    return [
+      [ring(pts[k - 1]!, 0.55)],
+      [note([-2.5, 3.6], 'what moves it?', 15)],
+      [...pts.slice(0, k - 1).map((p, i) => seg(p, pts[i + 1]!, 'hint', 5))],
+      [note([-2.5, 3.0], `θ${'₁₂₃₄'[k - 1]} spins it`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { k }) => p.includes(k - 1), hint: () => [note([-2.5, 2.4], 'own angle: stays', 15)] },
+    { test: (p, { k }) => p.some((i) => i > k - 1), hint: () => [note([-2.5, 2.4], 'later joints: no', 15)] },
+  ],
+});
+P.push(csChanged, csCol3, csAngles);
+
+// ═════════════ 4. body Jacobian ═════════════
+const PANEL: V2 = [7, 0];
+const TWO_V: [number, number, number, number] = [-3.4, -3.6, 10.6, 3.6];
+const panelEls = (title: string): El2[] => [rect(PANEL[0] - 3.3, -3.3, PANEL[0] + 3.3, 3.3, 'fixed', false, 2), fr(pose(PANEL, 0), 'given', 'T', 1), txt([PANEL[0], 3.0], title, 'given', 15)];
+const BJ_L = [1.5, 1.2];
+const bjTool = defineProbe<{ q: number[] }, V2>({
+  id: 'jacobian.body-jacobian/joint1-in-tool', concept: 'jacobian.body-jacobian', pattern: 'place-point', prompt: 'Where does joint 1 sit, seen from T?', difficulty: 3,
+  generate: (r) => ({ q: [r.pick([-30, 0, 30, 60, 90]), r.sign() * r.pick([45, 60, 90, 120, 135])] }),
+  scene: ({ q }) => {
+    const { pts, tip, head } = fk(BJ_L, q);
+    return scene2(TWO_V, grid(1), rect(-3.3, -3.3, 3.3, 3.3, 'fixed', false, 2), arm(pts), fr(pose(tip, head), 'accent', 'T', 0.9), dotAx([0, 0], 'accent', 24), txt([0.6, -0.6], 'joint 1', 'accent', 14),
+      txt([0, 3.0], 'world', 'given', 15), ...panelEls('tool’s view'));
+  },
+  widget: () => ({ k: 'point', start: PANEL, snap: 0.1 }),
+  truth: ({ q }) => { const { tip, head } = fk(BJ_L, q); return clP(addP(PANEL, rotP(mulP(tip, -1), -head))); },
+  tolerance: 0.3,
+  reveal: ({ q }) => { const { tip, head } = fk(BJ_L, q), c = addP(PANEL, rotP(mulP(tip, -1), -head)); return [arr(PANEL, c, 'truth', undefined, 1.5), dotAx(c, 'truth', 26), truthText(addP(c, [0.4, -0.6]), 'joint 1', 14)]; },
+  hints: ({ q }) => {
+    const { tip, head } = fk(BJ_L, q), a = wrapD(angOf(mulP(tip, -1)) - head);
+    return [
+      [ring([0, 0], 0.45), ring(PANEL, 0.45)],
+      [arr(tip, [0, 0], 'hint', 'T → joint 1')],
+      [circ(PANEL, lenP(tip), 'hint', true), note([PANEL[0], -2.9], `same distance ${n(lenP(tip), 1)}`, 14)],
+      [...curl(tip, 0.7, head, head + a, 'hint', `${n(Math.round(a))}° from x_T`)],
+    ];
+  },
+  misconceptions: [{ test: (p, { q }) => dst(p, addP(PANEL, mulP(fk(BJ_L, q).tip, -1))) < 0.3, hint: () => [note([PANEL[0], -2.3], 'turn with T', 15)] }],
+});
+
+const bjBaseV = ({ L, q, off }: { L: number[]; q: number[]; off: V2 }) => legV([[0, 0], off, ...fk(L, q).pts, ...around([0, 0], 1.2)], 1.1, 5, 5, 4.2);
+const bjBase = defineProbe<{ L: number[]; q: number[]; off: V2; turn: number; opts: number[]; answer: number }, number>({
+  id: 'jacobian.body-jacobian/base-moved', concept: 'jacobian.body-jacobian', pattern: 'pick-picture', prompt: 'The base frame moves. What changes?', difficulty: 2,
+  generate: (r) => {
+    const a = arm2(r, [[1.8, 1.4]], [15, 30, 45]), off = r.pick([[-2, 1], [-2, -1.5], [2.5, -2], [-1.5, 2.5]] as V2[]), turn = r.pick([0, 30, -45, 90]);
+    const order = r.shuffle([0, 1, 2, 3]);
+    return { ...a, off, turn, opts: order, answer: order.indexOf(1) };
+  },
+  scene: (i) => {
+    const { L, q, off, turn } = i, { pts, tip, head } = fk(L, q), { v, at } = bjBaseV(i);
+    return scene2(v, grid(1), arm(pts), fr(pose([0, 0], 0), 'fixed', 'S', 1), fr(pose(off, turn), 'accent', 'S′', 1, true), arr([0, 0], mulP(off, 0.85), 'accent', undefined, 2),
+      fr(pose(tip, head), 'given', 'T', 0.8), txt(at(0.2), 'base frame', 'accent', 20), txt(at(1), 'S moves to S′', 'accent', 15));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => sameChangeCard('Jˢ', 'Jᵇ', SAME_CHANGE[o]![0], SAME_CHANGE[o]![1])) }),
+  truth: ({ answer }) => answer,
+  reveal: (i) => { const { tip, head } = fk(i.L, i.q); return [fr(pose(tip, head), 'truth', 'T same', 1), truthText(bjBaseV(i).at(4.5), 'only Jˢ changes', 16)]; },
+  hints: (i) => {
+    const { tip } = fk(i.L, i.q), { at } = bjBaseV(i);
+    return [[ring(tip, 0.5)], [note(at(2), 'Jᵇ: seen from T', 15)], [note(at(2.6), 'Jˢ: seen from S', 15)], [note(addP(tip, [0, 1.0]), 'T did not move', 14)]];
+  },
+  misconceptions: [{ test: (p, { opts }) => opts[p] === 0, hint: (i) => [note(bjBaseV(i).at(3.4), 'which frame moved?', 15)] }],
+});
+
+const BJ_E: V2[] = [[2, 0], [1, 1], [2, 1], [1, 2], [0, 2], [2, -1]];
+const BJ_D: V2[] = [[1, 0], [0, 1], [1, 1], [-1, 1], [1, -1], [0, -1]];
+const bjTurned = defineProbe<{ e: V2; p: V2; h: number; s: number; opts: V2[]; answer: number }, number>({
+  id: 'jacobian.body-jacobian/tool-turned', concept: 'jacobian.body-jacobian', pattern: 'pick-picture', prompt: 'Tool frame turns. Pick the new column 1.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const e = r.pick(BJ_E), p = addP(e, r.pick(BJ_D)), h = r.pick([0, 90, 180, -90]), s = r.pick([90, -90]);
+      if (lenP(p) < 1 || dst(p, [0, 0]) < 1e-6 || !inView(p, [-3, -2.5, 4, 3.5], 0.3)) continue;
+      const c = clP(rotP(mulP(p, -1), -h)), v: V2 = [c[1], -c[0]];
+      const right = clP(rotP(v, -s)), wrong = [clP(rotP(v, s)), v, clP(mulP(v, -1))];
+      const sh = shuffled(r, right, wrong);
+      return { e, p, h, s, opts: sh.options, answer: sh.answer };
+    }
+  },
+  scene: ({ e, p, h, s }) => {
+    const c = clP(rotP(mulP(p, -1), -h)), v: V2 = [c[1], -c[0]];
+    return scene2([-4, -3, 5, 4.2], grid(1, 1), arm([[0, 0], e, p]), fr(pose(p, h), 'given', 'T', 0.9), fr(pose(p, h + s), 'accent', 'T′', 1.2, true),
+      txt([-2.6, 3.7], 'col 1 in T', 'given', 15), mat([-3.6, 3.3], [[v[0]], [v[1]], [1]], 'given', 20));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((v) => card([-2, -1.6, 2, 1.6], txt([-1.0, 0], 'in T′:', 'given', 15), mat([0.1, 1.1], [[v[0]], [v[1]], [1]], 'given', 22))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ p, h }) => { const c = rotP(mulP(p, -1), -h), vw = rotP([c[1], -c[0]], h); return [truthArrow(p, addP(p, mulP(vw, 0.5)), 'same v')]; },
+  hints: ({ p, h, s }) => {
+    const c = rotP(mulP(p, -1), -h), vw = rotP([c[1], -c[0]], h);
+    return [
+      [ring([0, 0], 0.45)],
+      [note([-2.6, -2.4], 'same motion', 15)],
+      [arr(p, addP(p, mulP(vw, 0.5)), 'hint', 'v (½ scale)')],
+      [seg(addP(p, mulP(u(h + s), -3)), addP(p, mulP(u(h + s), 3)), 'hint', 1.5, true), note(addP(p, mulP(u(h + s), 2.2)), 'x′', 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (k, { opts, p, h }) => { const c = rotP(mulP(p, -1), -h); return dst(opts[k]!, [c[1], -c[0]]) < 1e-6; }, hint: () => [note([-2.6, -1.8], 'frame turned', 15)] },
+    { test: (k, { opts, p, h, s }) => { const c = rotP(mulP(p, -1), -h); return dst(opts[k]!, rotP([c[1], -c[0]], s)) < 1e-6; }, hint: () => [note([-2.6, -1.8], 'axes turn, not v', 15)] },
+  ],
+});
+P.push(bjTool, bjBase, bjTurned);
+
+// ═════════════ 5. J^s = Ad_g J^b ═════════════
+const SB_C: V2[] = [[-1, 1], [1, 1], [-2, 0], [0, -1], [1, -2], [-1, -2], [2, 1], [0, 2]];
+const sbCarry = defineProbe<{ q: number[]; c: V2 }, V2>({
+  id: 'jacobian.spatial-body-relation/carry-to-base', concept: 'jacobian.spatial-body-relation', pattern: 'place-point', prompt: 'Place this tool-frame axis in the world.', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const q = [r.pick([-30, 0, 30, 60, 90]), r.sign() * r.pick([45, 60, 90, 120])], c = r.pick(SB_C);
+      const { tip, head } = fk(BJ_L, q), w = addP(tip, rotP(c, head));
+      if (inView(w, [-3.3, -3.3, 3.3, 3.3], 0.3) && dst(w, c) > 0.6 && dst(w, addP(tip, c)) > 0.6) return { q, c };
+    }
+  },
+  scene: ({ q, c }) => {
+    const { pts, tip, head } = fk(BJ_L, q);
+    return scene2(TWO_V, grid(1), rect(-3.3, -3.3, 3.3, 3.3, 'fixed', false, 2), arm(pts), fr(pose(tip, head), 'accent', 'T', 0.9), fr(pose([0, 0], 0), 'fixed', 'S', 0.8),
+      txt([0, 3.0], 'world', 'given', 15), ...panelEls('Jᵇ column'), dotAx(addP(PANEL, c), 'accent', 28), txt(addP(PANEL, [c[0] + 0.1, c[1] - 0.6]), `(${c[0]}, ${c[1]})`, 'accent', 14));
+  },
+  widget: ({ q }) => ({ k: 'point', start: fk(BJ_L, q).tip, snap: 0.1 }),
+  truth: ({ q, c }) => { const { tip, head } = fk(BJ_L, q); return clP(addP(tip, rotP(c, head))); },
+  tolerance: 0.3,
+  reveal: ({ q, c }) => { const { tip, head } = fk(BJ_L, q), a = addP(tip, mulP(u(head), c[0])), w = addP(tip, rotP(c, head)); return [arr(tip, a, 'truth', undefined, 1.5), arr(a, w, 'truth', undefined, 1.5), dotAx(w, 'truth', 28), truthText(addP(w, [0.3, -0.6]), 'Ad_g', 14)]; },
+  hints: ({ q, c }) => {
+    const { tip, head } = fk(BJ_L, q), a = addP(tip, mulP(u(head), c[0]));
+    return [
+      [ring(addP(PANEL, c), 0.5)],
+      [ring(tip, 0.45), note([0, -2.9], 'start at T', 15)],
+      [arr(tip, a, 'hint', `${c[0]} along x_T`)],
+      [arr(a, addP(a, mulP(u(head + 90), c[1])), 'hint', `${c[1]} along y_T`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { c }) => dst(p, c) < 0.3, hint: () => [note([0, -2.3], 'measured from T', 15)] },
+    { test: (p, { q, c }) => dst(p, addP(fk(BJ_L, q).tip, c)) < 0.3, hint: () => [note([0, -2.3], 'use T’s axes', 15)] },
+  ],
+});
+
+const SB_T = [['Jˢ', 'Ad_g', 'Jᵇ'], ['Jᵇ', 'Ad_g⁻¹', 'Jˢ']];
+const sbOrder = defineProbe<{ v: number; shown: number[] }, number[]>({
+  id: 'jacobian.spatial-body-relation/order-equation', concept: 'jacobian.spatial-body-relation', pattern: 'order-steps', prompt: 'Fill the slots: _ = _ _', difficulty: 2,
+  generate: (r) => ({ v: r.int(0, 1), shown: scramble(r, 3) }),
+  scene: ({ v }) => {
+    const { pts, tip, head } = fk([1.8, 1.4], [30, 75]);
+    return scene2([-3, -1.5, 6, 5], arm(pts), fr(pose([0, 0], 0), 'fixed', 'S', 0.9), fr(pose(tip, head), 'accent', 'T', 0.9),
+      { k: 'param', f: (s) => [0.4 + (tip[0] - 0.6) * s, 0.4 + (tip[1] - 0.4) * s + 1.2 * Math.sin(Math.PI * s)], from: 0, to: 0.93, role: 'accent', width: 2 },
+      txt([tip[0] / 2 - 0.6, tip[1] / 2 + 1.3], 'g', 'accent', 22), txt([3.6, 4.2], '□ = □ □', 'given', 34),
+      txt([4.6, 1.6], v === 0 ? 'Jˢ: seen from S' : 'Jᵇ: seen from T', 'given', 16));
+  },
+  widget: ({ v, shown }) => ({ k: 'order', tiles: shown.map((k) => SB_T[v]![k]!) }),
+  truth: ({ shown }) => [0, 1, 2].map((k) => shown.indexOf(k)),
+  reveal: ({ v }) => [truthText([3.6, 3.2], v === 0 ? 'Jˢ = Ad_g Jᵇ' : 'Jᵇ = Ad_g⁻¹ Jˢ', 26)],
+  hints: ({ v }) => [
+    [box([3.6, 4.2], 4.2, 1.0)],
+    [note([4.6, 0.9], 'Ad_g: T → S', 15)],
+    [note([4.6, 0.3], v === 0 ? 'S-version alone' : 'T-version alone', 15)],
+    [note([2.2, 3.2], v === 0 ? 'Jˢ = …' : 'Jᵇ = …', 20)],
+  ],
+  misconceptions: [{ test: (p, { v, shown }) => SB_T[v]![shown[p[0]!]!] !== SB_T[v]![0], hint: ({ v }) => [note([4.6, -0.4], v === 0 ? 'Jˢ stands alone' : 'Jᵇ stands alone', 15)] }],
+});
+
+const SB_F = ['Jˢ = Jᵇ', 'Jˢ = −Jᵇ', 'Jˢ = (Jᵇ)ᵀ', 'Jˢ ≠ Jᵇ'];
+const sbSame = defineProbe<{ b: number; A: V2; order: number[] }, number>({
+  id: 'jacobian.spatial-body-relation/tool-at-base', concept: 'jacobian.spatial-body-relation', pattern: 'pick-picture', prompt: 'T sits on S: how do they relate?', difficulty: 2,
+  generate: (r) => { const b = r.pick([2, 2.5, 3]); return { b, A: [-b / 2 + r.pick([-0.5, 0, 0.5]), r.pick([1.5, 2, -1.5, -2])], order: r.shuffle([0, 1, 2, 3]) }; },
+  scene: ({ b, A }) => scene2([-4.5, -3, 3, 3], grid(1), arm([[0, 0], A, [-b, 0], [0, 0]]), fr(pose([0, 0], 0), 'fixed', 'S', 1.3), fr(pose([0, 0], 0), 'accent', 'T', 0.9, true),
+    txt([1.6, 2.4], 'g = ?', 'given', 22)),
+  widget: ({ order }) => ({ k: 'choice', options: order.map((o) => card([-2, -1, 2, 1], txt([0, 0], SB_F[o]!, 'given', 26))) }),
+  truth: ({ order }) => order.indexOf(0),
+  reveal: () => [truthText([1.6, -1.6], 'Jˢ = Jᵇ', 26)],
+  hints: () => [[ring([0, 0], 0.6)], [note([1.6, 1.6], 'T on top of S', 15)], [note([1.6, 1.0], 'Jˢ = Ad_g Jᵇ', 15)], [note([1.6, 0.4], 'g = I here', 15)]],
+  misconceptions: [{ test: (p, { order }) => order[p] === 3, hint: () => [note([1.6, -0.4], 'same frame, same J', 15)] }],
+});
+P.push(sbCarry, sbOrder, sbSame);
+
+// ═════════════ 6. velocity of a point on the tool ═════════════
+const gripper = (tip: V2, head: number, P0: V2): El2[] => [seg(tip, P0, 'given', 6), seg(P0, addP(P0, mulP(u(head), 0.45)), 'given', 4), seg(tip, addP(tip, mulP(u(head - 90), 0.3)), 'given', 4)];
+const tpP = (L: number[], q: number[]) => { const { pts, tip, head } = fk(L, q); return { pts, tip, head, Pp: clP(addP(tip, rotP([0.5, 0.4], head))) }; };
+const tpTipV = ({ L, q, w }: { L: number[]; q: number[]; w: number[] }) => { const { pts, Pp } = tpP(L, q); return legV([...pts, Pp, addP(Pp, mulP(combo(cols(pts, Pp), w), VS)), ...around(Pp, 1.8)]); };
+const tpTip = defineProbe<{ L: number[]; q: number[]; w: number[] }, V2>({
+  id: 'jacobian.tool-point-velocity/gripper-point', concept: 'jacobian.tool-point-velocity', pattern: 'place-vector', prompt: 'Draw the velocity of point P.', difficulty: 3,
+  generate: (r) => {
+    for (let t = 0; ; t++) {
+      const a = arm2(r, [[1.8, 1.2], [1.6, 1.4]]), w = r.pick([[1, 1], [1, -1], [2, -1], [-1, 2], [1, 2]]);
+      const { pts, Pp } = tpP(a.L, a.q), v = combo(cols(pts, Pp), w), e = addP(Pp, mulP(v, VS));
+      if (t > 80 || (lenP(v) > 0.8 && inView(e, V1, 0.4) && inView(Pp, V1, 0.6))) return { ...a, w };
+    }
+  },
+  scene: (i) => {
+    const { L, q, w } = i, { pts, tip, head, Pp } = tpP(L, q), { v, at } = tpTipV(i);
+    return scene2(v, grid(1), arm(pts), ...gripper(tip, head, Pp), pt(Pp, 'accent', 'P', 7), ...rateCurl(pts[0]!, w[0]!), ...rateCurl(pts[1]!, w[1]!),
+      txt(at(0.2), `θ̇₁ = ${n(w[0]!)}`, 'accent', 20), txt(at(1.1), `θ̇₂ = ${n(w[1]!)}`, 'accent', 20), txt(at(2), 'arrow = ½ speed', 'given', 14));
+  },
+  widget: ({ L, q, w }) => { const { pts, Pp } = tpP(L, q); return { k: 'vector', from: Pp, start: clP(addP(Pp, mulP(unitP(combo(cols(pts, Pp), w)), -0.7))), snap: 0.1 }; },
+  truth: ({ L, q, w }) => { const { pts, Pp } = tpP(L, q); return clP(addP(Pp, mulP(combo(cols(pts, Pp), w), VS))); },
+  tolerance: 0.3,
+  reveal: ({ L, q, w }) => { const { pts, Pp } = tpP(L, q); return [truthArrow(Pp, addP(Pp, mulP(combo(cols(pts, Pp), w), VS)), 'v_P')]; },
+  hints: (i) => {
+    const { L, q, w } = i, { pts, Pp } = tpP(L, q), c = cols(pts, Pp), { at } = tpTipV(i);
+    return [
+      [ring(Pp, 0.4)],
+      [seg(pts[0]!, Pp, 'hint', 1.5, true), seg(pts[1]!, Pp, 'hint', 1.5, true), note(at(3), 'each ⊥ its line', 15)],
+      [arr(Pp, addP(Pp, mulP(c[0]!, VS * w[0]!)), 'hint', 'joint 1')],
+      [arr(Pp, addP(Pp, mulP(c[1]!, VS * w[1]!)), 'hint', 'joint 2')],
+    ];
+  },
+  misconceptions: [{ test: (p, { L, q, w }) => { const { pts, Pp } = tpP(L, q); return dst(p, addP(Pp, mulP(combo(cols(pts), w), VS))) < 0.3; }, hint: (i) => [note(tpTipV(i).at(3.7), 'lines to P', 15)] }],
+});
+
+type TP2 = { c: V2; w: number; A: V2; B: V2; opts: [V2, V2][]; answer: number };
+const TPV: [number, number, number, number] = [-4.5, -3.5, 4.5, 3.5];
+const tpTwo = defineProbe<TP2, number>({
+  id: 'jacobian.tool-point-velocity/two-points', concept: 'jacobian.tool-point-velocity', pattern: 'pick-picture', prompt: 'Pick both points’ velocity arrows.', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const c: V2 = [r.pick([-1.5, -1, 0, 1]), r.pick([-1, 0, 1])], w = r.sign(), d = u(r.pick([0, 30, 60, 150, 200, 240, 300, -30]));
+      const G = addP(c, mulP(d, 2.2)), A = clP(addP(G, mulP(perpP(d), 0.7))), B = clP(addP(G, mulP(d, 0.9)));
+      const v = (p: V2) => mulP(perpP(subP(p, c)), w * VS), m = mulP(addP(A, B), 0.5);
+      const right: [V2, V2] = [v(A), v(B)];
+      const wrong: [V2, V2][] = [[v(m), v(m)], [mulP(unitP(subP(A, c)), lenP(v(A))), mulP(unitP(subP(B, c)), lenP(v(B)))], [mulP(v(A), -1), mulP(v(B), -1)]];
+      if (![A, B, addP(A, v(A)), addP(B, v(B)), addP(A, mulP(v(A), -1)), addP(B, mulP(v(B), -1))].every((p) => inView(p, TPV, 0.3))) continue;
+      const s = shuffled(r, right, wrong);
+      return { c, w, A, B, opts: s.options.map((o) => [clP(o[0]), clP(o[1])] as [V2, V2]), answer: s.answer };
+    }
+  },
+  scene: ({ c, w, A, B }) => scene2(TPV, grid(1), dotAx(c, 'accent', 28), ...curl(c, 0.7, w > 0 ? 200 : 340, w > 0 ? 340 : 200, 'accent', `ω = ${w}`),
+    poly([A, B, addP(B, mulP(subP(A, B), -0.2)), mulP(addP(A, B), 0.5)], 'given', true, 2), seg(A, B, 'given', 6), pt(A, 'given', 'A', 7), pt(B, 'given', 'B', 7),
+    txt([-3, 3.0], 'tool twist', 'given', 15)),
+  widget: ({ c, A, B, opts }) => ({ k: 'choice', options: opts.map(([a, b]) => card(TPV, dotAx(c, 'fixed', 22), seg(A, B, 'fixed', 5), arr(A, addP(A, a), 'accent', undefined, 3.5), arr(B, addP(B, b), 'accent', undefined, 3.5))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ c, w, A, B }) => [seg(c, A, 'truth', 1, true), seg(c, B, 'truth', 1, true), truthArrow(A, addP(A, mulP(perpP(subP(A, c)), w * VS)), 'v_A'), truthArrow(B, addP(B, mulP(perpP(subP(B, c)), w * VS)), 'v_B')],
+  hints: ({ c, w, A, B }) => [
+    [ring(c, 0.5)],
+    [seg(c, A, 'hint', 1.5, true), seg(c, B, 'hint', 1.5, true), note([-3, 2.4], '⊥ to these lines', 15)],
+    [note([-3, 1.8], 'farther = faster', 15)],
+    [arr(A, addP(A, mulP(perpP(subP(A, c)), w * VS)), 'hint', 'A')],
+  ],
+  misconceptions: [
+    { test: (p, { opts }) => dst(opts[p]![0], opts[p]![1]) < 1e-6, hint: () => [note([-3, 1.2], 'it turns', 15)] },
+    { test: (p, { opts, c, A }) => Math.abs(cr2(opts[p]![0], subP(A, c))) < 1e-6, hint: () => [note([-3, 1.2], 'not away from ⊙', 15)] },
+  ],
+});
+
+const tpSpeedV = ({ L, q1, s2 }: { L: number[]; q1: number; s2: number }) => { const { pts, tip } = fk(L, [q1, s2]); return legV([...pts, ...around(tip, 1.5)], 0.9, 5, 5, 4.4); };
+const tpSpeed = defineProbe<{ L: number[]; q1: number; s2: number; a: number; b: number }, number>({
+  id: 'jacobian.tool-point-velocity/origin-speed', concept: 'jacobian.tool-point-velocity', pattern: 'set-value', prompt: 'How fast does the tool origin move?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const L = [r.pick([1, 1.5, 2]), r.pick([1, 1.5, 2])], a = r.pick([-2, -1, 1, 2]), b = r.int(-2, 2);
+      const sp = Math.hypot(a * L[0]!, (a + b) * L[1]!);
+      if (sp >= 0.8 && sp <= 7.5) return { L, q1: r.pick([0, 15, 30, 45]), s2: r.sign() * 90, a, b };
+    }
+  },
+  scene: (i) => {
+    const { L, q1, s2, a, b } = i, { pts, tip, head } = fk(L, [q1, s2]), { v, at } = tpSpeedV(i);
+    return scene2(v, grid(0.5), arm(pts), fr(pose(tip, head), 'given', 'T', 0.7), ...rateCurl(pts[0]!, a), ...rateCurl(pts[1]!, b),
+      txt(at(0.2), `θ̇₁ = ${a}, θ̇₂ = ${b}`, 'accent', 18), txt(at(1.1), `ℓ₁ = ${L[0]}, ℓ₂ = ${L[1]}`, 'given', 16), txt(at(1.8), 'elbow at 90°', 'given', 14));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 8, step: 0.1, start: 0, display: 'slider' }),
+  truth: ({ L, a, b }) => cl(Math.round(Math.hypot(a * L[0]!, (a + b) * L[1]!) * 10) / 10),
+  tolerance: 0.15,
+  reveal: (i) => { const { pts, tip } = fk(i.L, [i.q1, i.s2]), v = combo(cols(pts), [i.a, i.b]); return [truthArrow(tip, addP(tip, mulP(v, VS)), '½ v'), truthText(tpSpeedV(i).at(5), `speed ${n(lenP(v), 1)}`, 18)]; },
+  hints: (i) => {
+    const { pts, tip } = fk(i.L, [i.q1, i.s2]), c = cols(pts), { at } = tpSpeedV(i);
+    return [
+      [ring(tip, 0.4)],
+      [note(at(2.6), 'add both joints', 15)],
+      [arr(tip, addP(tip, mulP(c[0]!, i.a * VS)), 'hint', 'joint 1'), ...(i.b ? [arr(tip, addP(tip, mulP(c[1]!, i.b * VS)), 'hint', 'joint 2')] : []), note(at(3.2), 'arrows ½ scale', 14)],
+      [arr(tip, addP(tip, mulP(combo(c, [i.a, i.b]), VS)), 'hint', 'sum (½)')],
+    ];
+  },
+  misconceptions: [{ test: (v, { L, q1, s2, a, b }) => { const c = cols(fk(L, [q1, s2]).pts); return Math.abs(v - (Math.abs(a) * lenP(c[0]!) + Math.abs(b) * lenP(c[1]!))) < 0.15; }, hint: (i) => [note(tpSpeedV(i).at(3.9), 'add as arrows', 15)] }],
+});
+P.push(tpTip, tpTwo, tpSpeed);
+
+// ═════════════ 7. steering with J⁻¹ ═════════════
+const RR_B: V2 = [-4.6, 0.6], RR_L = 1.6;
+const elbowBend = (r: number) => Math.acos(Math.max(-1, Math.min(1, (r * r - 2 * RR_L * RR_L) / (2 * RR_L * RR_L)))) / D;
+/** Two-link pose (elbow left) reaching base + r·u(phi). */
+function reach(r: number, phi: number) {
+  const b = elbowBend(r), q1 = phi + b / 2;
+  return fk([RR_L, RR_L], [q1, -b], RR_B);
+}
+const RR_N = 25;
+const rrSketch = defineProbe<{ r0: number; r1: number; phi: number }, number[]>({
+  id: 'jacobian.resolved-rate/sketch-elbow', concept: 'jacobian.resolved-rate', pattern: 'sketch-curve', prompt: 'Sketch the elbow angle along the path.', difficulty: 3,
+  generate: (r) => { const a = r.pick([2.9, 2.7]), b = r.pick([1.0, 1.3]), inward = r() < 0.6; return { r0: inward ? a : b, r1: inward ? b : a, phi: r.pick([30, 45, 60]) }; },
+  scene: ({ r0, r1, phi }) => {
+    const A = addP(RR_B, mulP(u(phi), r0)), B = addP(RR_B, mulP(u(phi), r1));
+    return scene2([-6.9, -1.2, 6.6, 7],
+      arm(reach(r0, phi).pts), arm(reach(r1, phi).pts, 'fixed', { opacity: 0.3 }), arr(A, B, 'accent', undefined, 3), txt(addP(A, [0.5, 0.3]), 't = 0', 'accent', 14), txt(addP(B, [0.55, -0.1]), 't = 1', 'accent', 14),
+      seg([0, 0], [6.2, 0], 'fixed', 1.5), seg([0, 0], [0, 6.3], 'fixed', 1.5), seg([0, 3], [6, 3], 'fixed', 1, true), seg([0, 6], [6, 6], 'fixed', 1, true),
+      txt([-0.5, 0], '0°', 'given', 13), txt([-0.55, 3], '90°', 'given', 13), txt([-0.6, 6], '180°', 'given', 13), txt([6.3, -0.4], 't', 'given', 16), txt([3, 6.6], 'elbow bend θ₂', 'given', 15),
+      txt([6, -0.45], '1', 'given', 13));
+  },
+  widget: () => ({ k: 'sketch', from: 0, to: 6, samples: RR_N, yMin: 0, yMax: 6 }),
+  truth: ({ r0, r1 }) => Array.from({ length: RR_N }, (_, i) => cl(elbowBend(r0 + ((r1 - r0) * i) / (RR_N - 1)) / 30)),
+  reveal: ({ r0, r1 }) => [{ k: 'param', f: (s) => [6 * s, elbowBend(r0 + (r1 - r0) * s) / 30], from: 0, to: 1, role: 'truth', width: 3, label: 'θ₂(t)' }],
+  hints: ({ r0, r1, phi }) => [
+    [ring(reach(r0, phi).pts[1]!, 0.45)],
+    [note([3, 5.2], r1 < r0 ? 'tip in: bends' : 'tip out: straightens', 15)],
+    [mark([0, elbowBend(r0) / 30], dg(Math.round(elbowBend(r0)))), mark([6, elbowBend(r1) / 30], dg(Math.round(elbowBend(r1))))],
+    [mark([3, elbowBend((r0 + r1) / 2) / 30], 'half way')],
+  ],
+  misconceptions: [{ test: (p, { r0, r1 }) => Math.sign(p[RR_N - 1]! - p[0]!) === Math.sign(r1 - r0) && Math.abs(p[RR_N - 1]! - p[0]!) > 1, hint: ({ r1, r0 }) => [note([3, 4.5], r1 < r0 ? 'closer = more bent' : 'farther = straighter', 15)] }],
+});
+
+const RR_L2 = [2, 1.5];
+const rrEulerV = ({ q, al }: { q: number[]; al: number }) => { const { pts, tip } = fk(RR_L2, q); return legV([...pts, addP(tip, mulP(perpP(tip), al * D)), rotP(pts[1]!, al), rotP(pts[1]!, -al), rotP(tip, al), ...around(pts[1]!, 1.2)], 0.9, 5, 5, 4.4); };
+const rrEuler = defineProbe<{ q: number[]; al: number }, V2>({
+  id: 'jacobian.resolved-rate/euler-step', concept: 'jacobian.resolved-rate', pattern: 'place-point', prompt: 'Where is the elbow after one step?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const q = [r.pick([-15, 0, 15, 30, 45]), r.sign() * r.pick([60, 90, 120])], al = r.pick([30, 45, -30, -45]);
+      const { pts, tip } = fk(RR_L2, q), V = mulP(perpP(tip), al * D);
+      if (inView(addP(tip, V), V1, 0.4) && inView(rotP(pts[1]!, al), V1, 0.4)) return { q, al };
+    }
+  },
+  scene: (i) => {
+    const { pts, tip } = fk(RR_L2, i.q), V = mulP(perpP(tip), i.al * D), { v, at } = rrEulerV(i);
+    return scene2(v, grid(1), arm(pts), arr(tip, addP(tip, V), 'accent', 'V', 3), txt(at(0.2), 'θ̇ = J⁻¹V', 'given', 22), txt(at(1.1), 'Δt = 1', 'given', 18));
+  },
+  widget: ({ q }) => ({ k: 'point', start: fk(RR_L2, q).pts[1]!, snap: 0.1 }),
+  truth: ({ q, al }) => clP(rotP(fk(RR_L2, q).pts[1]!, al)),
+  tolerance: 0.3,
+  reveal: ({ q, al }) => { const pts = fk(RR_L2, q).pts.map((p) => rotP(p, al)); return [arm(pts, 'truth', { opacity: 0.55 }), truthPoint(pts[1]!, 'elbow')]; },
+  hints: (i) => {
+    const { tip } = fk(RR_L2, i.q), { at } = rrEulerV(i);
+    return [
+      [ring(addP(tip, mulP(perpP(tip), i.al * D * 0.5)), 0.5)],
+      [seg([0, 0], tip, 'hint', 1.5, true), note(at(2), 'V ⊥ base–tip line', 15)],
+      [note(at(2.6), 'θ̇₂ = 0: rigid turn', 15)],
+      [...curl([0, 0], lenP(tip), angOf(tip), angOf(tip) + i.al, 'hint', `${n(Math.abs(i.al))}°`)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { q, al }) => { const { pts, tip } = fk(RR_L2, q); return dst(p, addP(pts[1]!, mulP(perpP(tip), al * D))) < 0.3; }, hint: (i) => [note(rrEulerV(i).at(3.3), 'joints turn', 15)] },
+    { test: (p, { q, al }) => dst(p, rotP(fk(RR_L2, q).pts[1]!, -al)) < 0.3, hint: (i) => [note(rrEulerV(i).at(3.3), 'turn toward V', 15)] },
+  ],
+});
+
+const rrUpV = ({ L, q }: { L: number[]; q: number[] }) => { const { pts, tip } = fk(L, q); return legV([...pts, ...around(tip, 1.6)], 0.9, 5, 5, 4); };
+const rrUp = defineProbe<{ L: number[]; q: number[]; opts: [number, number][]; answer: number }, number>({
+  id: 'jacobian.resolved-rate/straight-up', concept: 'jacobian.resolved-rate', pattern: 'pick-picture', prompt: 'Which joint rates move the tip straight up?', difficulty: 3,
+  generate: (r) => {
+    for (;;) {
+      const a = arm2(r, [[2, 1.5], [1.8, 1.5]], [-15, 0, 15, 30]), c = cols(fk(a.L, a.q).pts), det = cr2(c[0]!, c[1]!);
+      if (Math.abs(det) < 0.8) continue;
+      let w: [number, number] = [cr2([0, 1], c[1]!) / det, cr2(c[0]!, [0, 1]) / det];
+      const m = Math.max(Math.abs(w[0]), Math.abs(w[1])); w = [Math.round((w[0] / m) * 10) / 10, Math.round((w[1] / m) * 10) / 10];
+      const wrong: [number, number][] = [[w[0], -w[1]], [-w[0], -w[1]], [w[1], w[0]]];
+      const all = [w, ...wrong];
+      if (Math.abs(w[0]) < 0.2 || Math.abs(w[1]) < 0.2 || !all.every((x, i) => all.every((y, j) => j <= i || Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) > 0.3))) continue;
+      const s = shuffled(r, w, wrong);
+      return { ...a, opts: s.options, answer: s.answer };
+    }
+  },
+  scene: (i) => { const { pts, tip } = fk(i.L, i.q), { v, at } = rrUpV(i); return scene2(v, grid(1), arm(pts), arr(tip, addP(tip, [0, 1.4]), 'accent', 'goal', 3), txt(at(0.2), 'tip straight up', 'accent', 18)); },
+  widget: ({ L, q, opts }) => {
+    const { pts } = fk(L, q), f = fitV(pts, 1.0, 4, 3.6), top: V2 = [(f[0] + f[2]) / 2, f[3] + 0.5];
+    return { k: 'choice', options: opts.map((w) => card([f[0], f[1], f[2], f[3] + 1.0], arm(pts, 'fixed', { opacity: 0.6 }), ...rateCurl(pts[0]!, w[0], 'accent', undefined, 0.55), ...rateCurl(pts[1]!, w[1], 'accent', undefined, 0.55), txt(top, `θ̇ = (${n(w[0], 1)}, ${n(w[1], 1)})`, 'accent', 24))) };
+  },
+  truth: ({ answer }) => answer,
+  reveal: ({ L, q, opts, answer }) => { const { pts, tip } = fk(L, q), v = combo(cols(pts), opts[answer]!); return [truthArrow(tip, addP(tip, mulP(v, VS)), 'J θ̇'), ...rateCurl(pts[0]!, opts[answer]![0], 'truth'), ...rateCurl(pts[1]!, opts[answer]![1], 'truth')]; },
+  hints: (i) => {
+    const { pts, tip } = fk(i.L, i.q), c = cols(pts), w = i.opts[i.answer]!, { at } = rrUpV(i);
+    return [
+      [ring(tip, 0.45)],
+      [arr(tip, addP(tip, mulP(c[0]!, VS)), 'hint', 'joint 1'), arr(tip, addP(tip, mulP(c[1]!, VS)), 'hint', 'joint 2')],
+      [note(at(1.2), 'mix to get ↑', 15)],
+      [arr(tip, addP(tip, mulP(c[0]!, VS * w[0])), 'hint', `${n(w[0], 1)} × joint 1`)],
+    ];
+  },
+  misconceptions: [{ test: (p, { opts, answer }) => opts[p]![0] === -opts[answer]![0] && opts[p]![1] === -opts[answer]![1], hint: (i) => [note(rrUpV(i).at(2), 'that goes down', 15)] }],
+});
+P.push(rrSketch, rrEuler, rrUp);
+
+// ═════════════ 8. SCARA Jacobian ═════════════
+const SC = { h: 1.2, l1: 1.3, l2: 1.0 };
+function scara(t1: number, t2: number, d = 0) {
+  const a2: V2 = mulP(u(t1), SC.l1), a3: V2 = addP(a2, mulP(u(t1 + t2), SC.l2));
+  const J: V3[] = [[0, 0, 0], [0, 0, SC.h], [a2[0], a2[1], SC.h], [a3[0], a3[1], SC.h], [a3[0], a3[1], 0.35 - d]];
+  return { a2: clP(a2), a3: clP(a3), joints: J.map(cl3) };
+}
+const SCV = cam(6.2, [0.4, 0, 0.6], -1.1, 0.6);
+const scAxes = defineProbe<{ t1: number; t2: number }, V3>({
+  id: 'jacobian.scara-jacobian/axis-foot', concept: 'jacobian.scara-jacobian', pattern: 'place-point', prompt: 'Where does hinge axis 3 now stand?', difficulty: 2,
+  generate: (r) => ({ t1: r.pick([45, 90, 135, -45, -90]), t2: r.pick([45, 90, -45, -90, 135]) }),
+  scene: ({ t1, t2 }) => {
+    const h = scara(0, 0);
+    return scene3([
+      { k: 'floor', size: 5, step: 0.5 },
+      { k: 'arm3', joints: h.joints, role: 'fixed', width: 0.06, opacity: 0.5 },
+      axis3([0, 0, 1], [0, 0, 1], 'fixed', 2.6), axis3([h.a2[0], h.a2[1], 1], [0, 0, 1], 'fixed', 2.6), axis3([h.a3[0], h.a3[1], 1], [0, 0, 1], 'accent', 2.6),
+      t3([h.a3[0], h.a3[1], 2.4], 'axis 3 (home)', 'accent'),
+      hudT(SCV, -0.75, 0.85, `θ₁ = ${dg(t1)}`, 'accent'), hudT(SCV, -0.75, 0.68, `θ₂ = ${dg(t2)}`, 'accent'),
+    ], SCV);
+  },
+  widget: () => ({ k: 'point3', start: [SC.l1 + SC.l2, 0, 0] }),
+  truth: ({ t1, t2 }) => { const a = scara(t1, t2).a3; return [a[0], a[1], 0]; },
+  tolerance: 0.25,
+  reveal: ({ t1, t2 }) => { const s = scara(t1, t2); return [{ k: 'arm3', joints: s.joints, role: 'truth', width: 0.05 }, axis3([s.a3[0], s.a3[1], 1], [0, 0, 1], 'truth', 2.6), { k: 'point3', at: [s.a3[0], s.a3[1], 0], role: 'truth', size: 0.08, label: 'axis 3' }]; },
+  hints: ({ t1, t2 }) => {
+    const h = scara(0, 0).a3, m = scara(t1, 0), s = scara(t1, t2);
+    return [
+      [ring3([h[0], h[1], 0], 0.25)],
+      [note3([0, 0, 2.3], 'stays vertical; moves')],
+      [{ k: 'point3', at: [m.a3[0], m.a3[1], 0], role: 'hint', size: 0.07, label: 'after θ₁' }, { k: 'path3', role: 'hint', pts: circle3([0, 0, 0], [0, 0, 1], [h[0], h[1], 0], 0, t1, 16) }],
+      [{ k: 'path3', role: 'hint', pts: circle3([s.a2[0], s.a2[1], 0], [0, 0, 1], [m.a3[0] - s.a2[0], m.a3[1] - s.a2[1], 0], 0, t2, 16) }],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { t1 }) => { const m = scara(t1, 0).a3; return d3(p, [m[0], m[1], 0]) < 0.25; }, hint: () => [note3([0, 0, 2.8], 'θ₂ turns it too')] },
+    { test: (p, { t2 }) => { const m = scara(0, t2).a3; return d3(p, [m[0], m[1], 0]) < 0.25; }, hint: () => [note3([0, 0, 2.8], 'θ₁ carries everything')] },
+  ],
+});
+
+const scCol2 = defineProbe<{ t1: number; l1: number; t2: number }, V2>({
+  id: 'jacobian.scara-jacobian/column2-linear', concept: 'jacobian.scara-jacobian', pattern: 'place-vector', prompt: 'Draw column 2’s linear part v₂.', difficulty: 3,
+  generate: (r) => ({ t1: r.pick([0, 30, 60, 90, 120, 180, -45, -90]), l1: r.pick([1, 1.5, 2]), t2: r.pick([45, -60, 90]) }),
+  scene: ({ t1, l1, t2 }) => {
+    const q2 = mulP(u(t1), l1), a3 = addP(q2, mulP(u(t1 + t2), 0.9));
+    return scene2([-3, -3, 3, 3], grid(0.5), seg([-3, 0], [3, 0], 'fixed', 1), seg([0, -3], [0, 3], 'fixed', 1), arm([[0, 0], q2, a3], 'given', { opacity: 0.8 }),
+      dotAx(q2, 'accent', 26), txt(addP(q2, [0.45, 0.4]), 'axis 2', 'accent', 14), txt([-2, 2.6], 'top view', 'fixed', 15), txt([1.6, -2.3], 'v₂ = −ω × q₂', 'given', 17), txt([1.6, -2.75], `ℓ₁ = ${l1}, θ₁ = ${t1}°`, 'given', 14));
+  },
+  widget: () => ({ k: 'vector', from: [0, 0], start: [0.3, 1.2], snap: 0.1 }),
+  truth: ({ t1, l1 }) => { const q = mulP(u(t1), l1); return clP([q[1], -q[0]]); },
+  tolerance: 0.2,
+  reveal: ({ t1, l1 }) => { const q = mulP(u(t1), l1); return [truthArrow([0, 0], [q[1], -q[0]], 'v₂'), circ(q, l1, 'truth', true)]; },
+  hints: ({ t1, l1 }) => {
+    const q = mulP(u(t1), l1);
+    return [
+      [ring(q, 0.4)],
+      [note([-1.8, -2.3], 'origin circles it', 15)],
+      [arr([0, 0], q, 'hint', 'q₂')],
+      [circ(q, l1, 'hint', true), ...curl(q, l1, angOf(mulP(q, -1)) - 15, angOf(mulP(q, -1)) + 15, 'hint')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { t1, l1 }) => { const q = mulP(u(t1), l1); return dst(p, [-q[1], q[0]]) < 0.2; }, hint: () => [note([-1.8, -2.8], 'minus ω × q', 15)] },
+    { test: (p, { t1, l1 }) => dst(p, mulP(u(t1), l1)) < 0.2, hint: () => [note([-1.8, -2.8], 'turn q by 90°', 15)] },
+  ],
+});
+
+const ROWS = ['vx', 'vy', 'vz', 'ωx', 'ωy', 'ωz'];
+const OBAX: V3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function rowIcon(k: number): Scene2 {
+  const ax = OBAX[k % 3]!, e1 = OBAX[(k + 1) % 3]!, e2 = OBAX[(k + 2) % 3]!;
+  const els: El2[] = OBAX.map((a, i) => arr([0, 0], ob(sc3(a, 1.3)), 'fixed', 'xyz'[i], 1.5));
+  if (k < 3) els.push(arr([0, 0], ob(sc3(ax, 1.3)), 'accent', undefined, 4));
+  else {
+    const pts = Array.from({ length: 14 }, (_, i) => { const a = (i / 13) * 1.6 * Math.PI; return ob(ad3(sc3(ax, 0.9), ad3(sc3(e1, 0.35 * Math.cos(a)), sc3(e2, 0.35 * Math.sin(a))))); });
+    els.push(seg([0, 0], ob(sc3(ax, 1.3)), 'accent', 3), { k: 'polyline', pts: pts.slice(0, -1), role: 'accent', width: 2.5 }, arr(pts[pts.length - 2]!, pts[pts.length - 1]!, 'accent', undefined, 2.5));
+  }
+  els.push(txt([-1.2, 1.5], `${ROWS[k]} row`, 'accent', 24));
+  return card([-2.2, -1.2, 2, 1.9], ...els);
+}
+const scRows = defineProbe<{ t1: number; t2: number; rows: number[] }, number[]>({
+  id: 'jacobian.scara-jacobian/zero-rows', concept: 'jacobian.scara-jacobian', pattern: 'pick-picture', prompt: 'Pick every always-zero row of Jˢ.', difficulty: 3,
+  generate: (r) => ({ t1: r.pick([30, 60, -30]), t2: r.pick([60, -60, 90]), rows: r.shuffle([3, 4, ...r.shuffle([0, 1, 2, 5]).slice(0, 2)]) }),
+  scene: ({ t1, t2 }) => {
+    const s = scara(t1, t2);
+    return scene3([
+      { k: 'floor', size: 5, step: 0.5 }, { k: 'arm3', joints: s.joints, role: 'given', width: 0.07 },
+      axis3([0, 0, 1], [0, 0, 1], 'accent', 2.6, '1'), axis3([s.a2[0], s.a2[1], 1], [0, 0, 1], 'accent', 2.6, '2'), axis3([s.a3[0], s.a3[1], 1], [0, 0, 1], 'accent', 2.6, '3'),
+      { k: 'arrow3', from: [s.a3[0] + 0.25, s.a3[1], 0.3], to: [s.a3[0] + 0.25, s.a3[1], 0.9], role: 'accent', label: 'slide 4' },
+      hudT(SCV, -0.7, 0.85, 'Jˢ: 6 rows', 'given'),
+    ], SCV);
+  },
+  widget: ({ rows }) => ({ k: 'pick', options: rows.map(rowIcon) }),
+  truth: ({ rows }) => rows.map((k, i) => (k === 3 || k === 4 ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [hudT(SCV, 0.2, -0.75, 'ω = ẑ or 0', 'truth')],
+  hints: ({ t1, t2 }) => {
+    const s = scara(t1, t2);
+    return [
+      [ring3([s.a2[0], s.a2[1], 2.1], 0.3), note3([s.a2[0], s.a2[1], 2.6], 'all hinges vertical')],
+      [note3([0, 0, 3.0], 'each ω: ẑ or 0')],
+      [hudT(SCV, 0.3, 0.85, 'slide: ω = 0', 'hint')],
+      [hudT(SCV, 0.3, 0.68, 'ω only along z', 'hint')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { rows }) => p.some((i) => rows[i] === 5), hint: () => [hudT(SCV, 0.3, -0.6, 'hinges spin about z', 'hint')] },
+    { test: (p, { rows }) => p.some((i) => rows[i]! < 3), hint: () => [hudT(SCV, 0.3, -0.6, 'hinges move points', 'hint')] },
+  ],
+});
+P.push(scAxes, scCol2, scRows);
+
+// ═════════════ 9. sliding-elbow arm ═════════════
+const RW_S: V3 = [0, 0, 1.0];
+const RWV = cam(6.5, [0, 0, 0.9], -0.6, 0.45);
+const rwDir = (t1: number, t2: number): V3 => [Math.cos(t2 * D) * Math.cos(t1 * D), Math.cos(t2 * D) * Math.sin(t1 * D), Math.sin(t2 * D)];
+const rwSlide = defineProbe<{ t1: number; t2: number }, V3>({
+  id: 'jacobian.rrp-wrist-jacobian/slide-direction', concept: 'jacobian.rrp-wrist-jacobian', pattern: 'place-point', prompt: 'Where does the slide arrow point now?', difficulty: 2,
+  generate: (r) => ({ t1: r.pick([45, 90, 135, -45, -90]), t2: r.pick([30, 45, 60, -30]) }),
+  scene: ({ t1, t2 }) => scene3([
+    { k: 'floor', size: 5, step: 0.5 },
+    { k: 'arm3', joints: [[0, 0, 0], RW_S, ad3(RW_S, [1.6, 0, 0])], role: 'fixed', width: 0.07, opacity: 0.5 },
+    { k: 'arrow3', from: RW_S, to: ad3(RW_S, [1.5, 0, 0]), role: 'accent', label: 'slide (home)' },
+    axis3([0, 0, 0.5], [0, 0, 1], 'fixed', 2.4), axis3(RW_S, [0, 1, 0], 'fixed', 1.6),
+    hudT(RWV, -0.75, 0.85, `yaw θ₁ = ${dg(t1)}`, 'accent'), hudT(RWV, -0.75, 0.68, `lift θ₂ = ${dg(t2)}`, 'accent'),
+  ], RWV),
+  widget: () => ({ k: 'point3', start: ad3(RW_S, [1.5, 0, 0]) }),
+  truth: ({ t1, t2 }) => cl3(ad3(RW_S, sc3(rwDir(t1, t2), 1.5))),
+  tolerance: 0.3,
+  reveal: ({ t1, t2 }) => [{ k: 'arrow3', from: RW_S, to: ad3(RW_S, sc3(rwDir(t1, t2), 1.5)), role: 'truth', label: 'slide now' }],
+  hints: ({ t1, t2 }) => [
+    [ring3(RW_S, 0.25)],
+    [note3([0, 0, 2.6], 'shoulders carry slide')],
+    [{ k: 'point3', at: ad3(RW_S, sc3(rwDir(t1, 0), 1.5)), role: 'hint', size: 0.07, label: 'after yaw' }],
+    [{ k: 'path3', role: 'hint', pts: Array.from({ length: 13 }, (_, i) => cl3(ad3(RW_S, sc3(rwDir(t1, (t2 * i) / 12), 1.5)))) }],
+  ],
+  misconceptions: [{ test: (p, { t1 }) => d3(p, ad3(RW_S, sc3(rwDir(t1, 0), 1.5))) < 0.3, hint: () => [note3([0, 0, 3.0], 'lift tilts it')] }],
+});
+
+const rwWrist = defineProbe<{ b: number; d: number; tau: number; dl: number }, V2>({
+  id: 'jacobian.rrp-wrist-jacobian/wrist-center', concept: 'jacobian.rrp-wrist-jacobian', pattern: 'place-point', prompt: 'Slide extends. Where is the wrist centre?', difficulty: 2,
+  generate: (r) => ({ b: r.pick([15, 30, 45, -10]), d: r.pick([2, 2.5]), tau: r.pick([-50, 50, -70]), dl: r.pick([0.5, 1, -0.5]) }),
+  scene: ({ b, d, tau, dl }) => {
+    const S: V2 = [0, 1.2], e = u(b), W = addP(S, mulP(e, d)), T = addP(W, mulP(u(b + tau), 0.9));
+    return scene2([-1.5, -0.6, 6.5, 5],
+      rect(-0.25, 0, 0.25, 1.2, 'fixed', true), seg([-1.5, 0], [6.5, 0], 'fixed', 2), dotAx(S, 'given', 18),
+      seg(S, addP(S, mulP(e, 1.3)), 'given', 12), seg(addP(S, mulP(e, 0.9)), W, 'given', 6), seg(W, T, 'given', 5), pt(T, 'given', 'tool tip', 5),
+      seg(addP(W, mulP(e, -0.7)), addP(W, mulP(e, 0.7)), 'accent', 1.5, true), seg(addP(W, mulP(u(b + 90), -0.7)), addP(W, mulP(u(b + 90), 0.7)), 'accent', 1.5, true), dotAx(W, 'accent', 18),
+      txt([2.5, 4.6], `slide ${dl > 0 ? '+' : ''}${n(dl)}`, 'accent', 24), txt([2.5, 4.0], 'wrist axes', 'accent', 14));
+  },
+  widget: ({ b, d, tau }) => { const W = addP([0, 1.2], mulP(u(b), d)); return { k: 'point', start: clP(addP(W, mulP(u(b + tau), 0.9))), snap: 0.1 }; },
+  truth: ({ b, d, dl }) => clP(addP([0, 1.2], mulP(u(b), d + dl))),
+  tolerance: 0.2,
+  reveal: ({ b, d, dl }) => { const W2 = addP([0, 1.2], mulP(u(b), d + dl)); return [seg([0, 1.2], W2, 'truth', 4), truthPoint(W2, 'wrist centre')]; },
+  hints: ({ b, d, dl }) => {
+    const W = addP([0, 1.2], mulP(u(b), d));
+    return [
+      [ring(W, 0.4), note(addP(W, [0, -0.7]), 'axes meet here', 14)],
+      [nudge(W, addP(W, mulP(u(b), dl > 0 ? 0.6 : -0.6)), dl > 0 ? 'out along arm' : 'back along arm')],
+      [seg(addP([0, 1.2], mulP(u(b), -0.5)), addP([0, 1.2], mulP(u(b), d + 1.6)), 'hint', 1.5, true)],
+      [1, 2].flatMap((k) => [mark(addP(W, mulP(u(b), 0.5 * k)), `+${n(0.5 * k)}`), mark(addP(W, mulP(u(b), -0.5 * k)))]),
+    ];
+  },
+  misconceptions: [
+    { test: (p, { b, d, tau, dl }) => { const W = addP([0, 1.2], mulP(u(b), d)); return dst(p, addP(addP(W, mulP(u(b + tau), 0.9)), mulP(u(b), dl))) < 0.25; }, hint: () => [note([4.5, 3.3], 'centre, not tip', 15)] },
+    { test: (p, { b, d, dl }) => dst(p, addP([0, 1.2], mulP(u(b), d - dl))) < 0.2, hint: () => [note([4.5, 3.3], 'check the sign', 15)] },
+  ],
+});
+
+/** Side view of the slide arm with one joint highlighted (0 yaw, 1 lift, 2 slide, 3 wrist roll). */
+function rwCard(j: number): Scene2 {
+  const S: V2 = [0, 1.2], e = u(25), W = addP(S, mulP(e, 2.6)), T = addP(W, mulP(u(-20), 0.8));
+  const base: El2[] = [rect(-0.2, 0, 0.2, 1.2, 'fixed', true), seg([-1.4, 0], [4.8, 0], 'fixed', 1.5), seg(S, addP(S, mulP(e, 1.4)), 'fixed', 10), seg(addP(S, mulP(e, 1.0)), W, 'fixed', 5), seg(W, T, 'fixed', 4)];
+  const hl: El2[] = j === 0 ? [seg([0, -0.2], [0, 3.2], 'accent', 2, true), ...curl([0, 2.6], 0.5, 200, 340, 'accent')]
+    : j === 1 ? [dotAx(S, 'accent', 26), ...curl(S, 0.6, 40, 150, 'accent')]
+      : j === 2 ? dbl(addP(S, mulP(e, 1.2)), addP(S, mulP(e, 2.4)), 'accent')
+        : [seg(addP(W, mulP(e, -0.8)), addP(W, mulP(e, 1.4)), 'accent', 2, true), ...curl(addP(W, mulP(e, 0.9)), 0.35, 120, 300, 'accent')];
+  return card([-1.5, -0.6, 4.9, 3.6], ...base, ...hl, txt([3.6, 3.2], `col ${j + 1}`, 'accent', 22));
+}
+const rwZero = defineProbe<{ order: number[] }, number>({
+  id: 'jacobian.rrp-wrist-jacobian/zero-angular', concept: 'jacobian.rrp-wrist-jacobian', pattern: 'pick-picture', prompt: 'Which column has zero angular part ω?', difficulty: 1,
+  generate: (r) => ({ order: r.shuffle([0, 1, 2, 3]) }),
+  scene: () => scene2([-1.5, -0.6, 6, 4.2], ...rwCard(2).els.filter((e) => e.role === 'fixed').map((e) => ({ ...e, role: 'given' as Role })), txt([4.6, 3.6], 'ξ = (v, ω)', 'given', 22),
+    txt([4.6, 2.8], 'ω = 0 ?', 'accent', 22)),
+  widget: ({ order }) => ({ k: 'choice', options: order.map(rwCard) }),
+  truth: ({ order }) => order.indexOf(2),
+  reveal: () => [...dbl(addP([0, 1.2], mulP(u(25), 1.2)), addP([0, 1.2], mulP(u(25), 2.4)), 'truth', 'no turning')],
+  hints: () => [[box([4.6, 2.8], 2.2, 0.7)], [note([4.6, 2.0], 'ω: how it turns', 15)], [note([4.6, 1.4], 'hinges all turn', 15)], [note([4.6, 0.8], 'which only moves?', 15)]],
+  misconceptions: [{ test: (p, { order }) => order[p] === 3, hint: () => [note([4.6, 0.2], 'roll still turns', 15)] }],
+});
+P.push(rwSlide, rwWrist, rwZero);
+
+// ═════════════ 10. coordinate vs twist Jacobian ═════════════
+const AJ_T = ['Jˢ', 'Jᵇ', 'Ad_g Jᵇ', 'Ad_g⁻¹ Jˢ'], AJ_C = ['∂(x,y,z,α,β,γ)/∂θ', '∂(p, ZYZ)/∂θ', '∂(p, rpy)/∂θ'];
+const ajPick = defineProbe<{ cards: [number, string][] }, number[]>({
+  id: 'jacobian.analytic-jacobian/screw-columns', concept: 'jacobian.analytic-jacobian', pattern: 'pick-picture', prompt: 'Pick every matrix whose columns are twists.', difficulty: 2,
+  generate: (r) => {
+    const nT = r.int(1, 3), t = r.shuffle([...AJ_T]).slice(0, nT).map((s): [number, string] => [1, s]), c = r.shuffle([...AJ_C]).slice(0, 4 - nT).map((s): [number, string] => [0, s]);
+    return { cards: r.shuffle([...t, ...c]) };
+  },
+  scene: () => {
+    const { pts } = fk([1.8, 1.5, 1], [20, 60, -40]);
+    return scene2([-1.5, -1.5, 7.5, 4], arm(pts), dotAx(pts[1]!, 'accent', 26), txt(addP(pts[1]!, [0.6, -0.4]), 'ξ₂′', 'accent', 16),
+      txt([5.4, 3.3], 'twist: (v, ω)', 'given', 18), txt([5.4, 2.5], 'a screw axis', 'given', 15), txt([5.4, 1.2], 'or: α̇, β̇, γ̇', 'given', 18), txt([5.4, 0.4], 'angle rates', 'given', 15));
+  },
+  widget: ({ cards }) => ({ k: 'pick', options: cards.map(([, s]) => card([-2, -1, 2, 1], txt([0, 0], s, 'given', s.length > 8 ? 18 : 28))) }),
+  truth: ({ cards }) => cards.map(([t], i) => (t ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([5.4, -0.6], 'Jˢ, Jᵇ: twists', 16)],
+  hints: () => [[ring([3.0, 0.4], 0.5)], [note([5.4, -0.4], 'V = J θ̇: twists', 15)], [note([5.4, -1.0], 'angle rates ≠ ω', 15)], [note([2.2, -1.0], 'Ad keeps twists', 15)]],
+  misconceptions: [
+    { test: (p, { cards }) => p.some((i) => cards[i]![0] === 0), hint: () => [note([2.2, 3.6], '∂ of angles: no', 15)] },
+    { test: (p, { cards }) => cards.some(([t, s], i) => t === 1 && s.startsWith('Ad') && !p.includes(i)), hint: () => [note([2.2, 3.6], 'Ad maps twists', 15)] },
+  ],
+});
+
+const WC: V3 = [0, 0, 1.2];
+const WV = cam(5, [0, 0, 1.0], -0.7, 0.35);
+const xyzWrist = (a: number, b: number, c: number) => {
+  const R1 = rotX(a * D), R2 = mul(R1, rotY(b * D)), R = mul(R2, rotZ(c * D));
+  return { R, w: [[1, 0, 0], mulV(R1, [0, 1, 0]), mulV(R2, [0, 0, 1])].map(cl3) as V3[] };
+};
+const wristEls = (a: number, b: number, c: number): El3[] => {
+  const { R, w } = xyzWrist(a, b, c);
+  return [
+    { k: 'floor', size: 3, step: 0.5 }, { k: 'segment3', a: [0, 0, 0], b: ad3(WC, [0, 0, -0.25]), role: 'fixed', width: 4 },
+    ...w.map((d, i) => axis3(WC, d, 'accent', 2.2, `${i + 1}`)),
+    { k: 'frame3', g: homog(R, WC), role: 'given', len: 0.7, label: 'tool' },
+  ];
+};
+const zyzBeta = (R: Mat) => Math.round(eulerZYZFromR(R)[1] / D);
+const ajLock = defineProbe<{ c: number; order: number[] }, number>({
+  id: 'jacobian.analytic-jacobian/gimbal-lock', concept: 'jacobian.analytic-jacobian', pattern: 'pick-picture', prompt: 'β = 0 in ZYZ. Which is true?', difficulty: 3,
+  generate: (r) => ({ c: r.pick([0, 30, 60, -45, 90]), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ c }) => scene3([...wristEls(0, 0, c), hudT(WV, -0.7, 0.85, 'joints: x, y, z', 'given'), hudT(WV, -0.7, 0.68, 'ZYZ: β = 0', 'accent'), hudT(WV, -0.7, 0.51, 'ω = B(α,β,γ) φ̇', 'given')], WV),
+  widget: ({ order }) => ({
+    k: 'choice', options: order.map((o) => {
+      const free = o < 2, sing = o % 2 === 0;
+      return card([-2.2, -1.4, 2.2, 1.4], txt([-0.6, 0.55], 'arm: any turn', 'given', 17), txt([1.5, 0.55], free ? '✓' : '✗', free ? 'accent' : 'fixed', 28),
+        txt([-0.6, -0.55], 'chart B: singular', 'given', 17), txt([1.5, -0.55], sing ? '✓' : '✗', sing ? 'accent' : 'fixed', 28));
+    }),
+  }),
+  truth: ({ order }) => order.indexOf(0),
+  reveal: () => [hudT(WV, 0.15, -0.75, 'chart stuck only', 'truth')],
+  hints: ({ c }) => {
+    const { w } = xyzWrist(0, 0, c);
+    return [
+      [ring3(WC, 0.3)],
+      [...w.map((d) => nudge3(WC, ad3(WC, sc3(d, 0.8)))), hudT(WV, 0.25, 0.85, 'three different axes', 'hint')],
+      [hudT(WV, 0.25, 0.68, 'B: z, y′, z″', 'hint')],
+      [hudT(WV, 0.25, 0.51, 'β = 0: z″ = z', 'hint')],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { order }) => order[p]! >= 2, hint: () => [hudT(WV, 0.25, -0.6, 'joints x, y, z free', 'hint')] },
+    { test: (p, { order }) => order[p] === 1, hint: () => [hudT(WV, 0.25, -0.6, 'z and z″ coincide', 'hint')] },
+  ],
+});
+
+const ajRank = defineProbe<{ a: number; b: number; c: number; which: number }, number>({
+  id: 'jacobian.analytic-jacobian/rank-each', concept: 'jacobian.analytic-jacobian', pattern: 'count', prompt: 'What is the rank of the named matrix?', difficulty: 3,
+  generate: (r) => {
+    const kind = r.pick([0, 0, 1, 2]);
+    const [a, b] = kind === 0 ? [0, 0] : kind === 1 ? [r.pick([30, 45]), r.pick([30, 45])] : [r.pick([0, 30]), 90];
+    return { a, b, c: r.pick([0, 30, 60]), which: r.int(0, 1) };
+  },
+  scene: ({ a, b, c, which }) => {
+    const { R } = xyzWrist(a, b, c);
+    return scene3([...wristEls(a, b, c), hudT(WV, -0.7, 0.85, `joints x, y, z`, 'given'), hudT(WV, -0.7, 0.68, `ZYZ: β = ${zyzBeta(R)}°`, 'given'),
+      hudT(WV, -0.7, 0.51, 'ω = B φ̇', 'given'), hudT(WV, 0.5, 0.85, which === 0 ? 'rank Jˢ ?' : 'rank B ?', 'accent')], WV);
+  },
+  widget: () => ({ k: 'count', max: 6, start: 0 }),
+  truth: ({ a, b, c, which }) => {
+    const { R, w } = xyzWrist(a, b, c);
+    if (which === 0) return rank(transpose(w as unknown as number[][]), 1e-6);
+    const [al, be] = eulerZYZFromR(R), Rz = rotZ(al), B = [[0, 0, 1], mulV(Rz, [0, 1, 0]), mulV(mul(Rz, rotY(be)), [0, 0, 1])];
+    return rank(transpose(B), 1e-6);
+  },
+  reveal: ({ a, b, c, which }) => [hudT(WV, 0.2, -0.75, which === 0 ? (b === 90 ? 'axes 1, 3 align' : 'three free axes') : (zyzBeta(xyzWrist(a, b, c).R) === 0 ? 'β = 0: chart locks' : 'chart is fine'), 'truth')],
+  hints: ({ a, b, c, which }) => {
+    const { w } = xyzWrist(a, b, c);
+    return [
+      [ring3(WC, 0.3)],
+      [hudT(WV, 0.3, 0.68, which === 0 ? 'columns: joint axes' : 'B: z, y′, z″ axes', 'hint')],
+      [hudT(WV, 0.3, 0.51, 'at most 3', 'hint')],
+      [which === 0 ? nudge3(WC, ad3(WC, sc3(w[2]!, 0.9)), 'axis 3') : hudT(WV, 0.3, 0.34, 'β = 0 ⇒ z″ = z', 'hint')],
+    ];
+  },
+  misconceptions: [{ test: (v) => v === 6, hint: () => [hudT(WV, 0.3, -0.6, 'only 3 columns', 'hint')] }],
+});
+P.push(ajPick, ajLock, ajRank);
+
+// ═════════════ 11. Jˢ ignores where T sits ═════════════
+const TI_L = [1.8, 1.4];
+const tiV = ({ q, s }: { q: number[]; s: number }) => { const { pts, tip, head } = fk(TI_L, q); return legV([...pts, addP(tip, mulP(u(head), s + 0.5)), ...around([0, 0], 1)], 0.9, 5, 5, 4.2); };
+const tiWhich = defineProbe<{ q: number[]; w: number[]; s: number; opts: number[]; answer: number }, number>({
+  id: 'jacobian.tool-independence/which-velocity', concept: 'jacobian.tool-independence', pattern: 'pick-picture', prompt: 'Tool frame shifts. Which velocity changes?', difficulty: 2,
+  generate: (r) => { const order = r.shuffle([0, 1, 2, 3]); return { q: [r.pick([15, 30, 45]), r.sign() * r.pick([60, 90])], w: [r.pick([1, -1]), r.pick([1, 2, -1])], s: r.pick([0.8, 1.1]), opts: order, answer: order.indexOf(0) }; },
+  scene: (i) => {
+    const { q, w, s } = i, { pts, tip, head } = fk(TI_L, q), T2 = addP(tip, mulP(u(head), s)), { v, at } = tiV(i);
+    return scene2(v, grid(1), arm(pts), seg(tip, addP(T2, mulP(u(head), 0.3)), 'given', 6), ...rateCurl(pts[0]!, w[0]!), ...rateCurl(pts[1]!, w[1]!),
+      fr(pose(tip, head), 'given', 'T', 0.7), fr(pose(T2, head), 'accent', 'T′', 0.7, true), fr(pose([0, 0], 0), 'fixed', 'S', 0.8),
+      txt(at(0.2), `θ̇ = (${w[0]}, ${w[1]})`, 'accent', 20), txt(at(1.1), 'T moves to T′', 'accent', 15));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((o) => sameChangeCard('Vˢ', 'Vᵇ', SAME_CHANGE[o]![0], SAME_CHANGE[o]![1])) }),
+  truth: ({ answer }) => answer,
+  reveal: (i) => [truthText(tiV(i).at(5), 'only Vᵇ changes', 16)],
+  hints: (i) => {
+    const { tip, head } = fk(TI_L, i.q), { at } = tiV(i);
+    return [[ring(addP(tip, mulP(u(head), i.s / 2)), 0.6)], [note(at(2), 'same body motion', 15)], [note(at(2.6), 'Vˢ: read at S', 15)], [note(at(3.2), 'Vᵇ: read at T', 15)]];
+  },
+  misconceptions: [{ test: (p, { opts }) => opts[p] === 1, hint: (i) => [note(tiV(i).at(3.9), 'S did not move', 15)] }],
+});
+
+const tiAxis = defineProbe<{ q: number[]; w: number[]; s: number }, V2>({
+  id: 'jacobian.tool-independence/twist-axis-shift', concept: 'jacobian.tool-independence', pattern: 'place-point', prompt: 'Tool moved to T₂. Where is the axis?', difficulty: 2,
+  generate: (r) => ({ q: [r.pick([0, 15, 30, 45]), r.sign() * r.pick([60, 90, 120])], w: r.pick([[1, 1], [1, 2], [2, 1], [1, 3]]), s: r.pick([0.9, 1.2]) }),
+  scene: (i) => {
+    const { q, w, s } = i, { pts, tip, head } = fk(TI_L, q), T2 = addP(tip, mulP(u(head), s)), c = mulP(pts[1]!, w[1]! / (w[0]! + w[1]!)), { v, at } = tiV(i);
+    return scene2(v, grid(1), arm(pts), seg(tip, addP(T2, mulP(u(head), 0.3)), 'given', 6), ...rateCurl(pts[0]!, w[0]!), ...rateCurl(pts[1]!, w[1]!),
+      fr(pose(tip, head), 'given', 'T₁', 0.7), fr(pose(T2, head), 'accent', 'T₂', 0.7), dotAx(c, 'given', 24), txt(addP(c, [0.4, -0.55]), 'axis for T₁', 'given', 14),
+      txt(at(0.2), `θ̇ = (${w[0]}, ${w[1]})`, 'accent', 20));
+  },
+  widget: ({ q, s }) => { const { tip, head } = fk(TI_L, q); return { k: 'point', start: clP(addP(tip, mulP(u(head), s))), snap: 0.1 }; },
+  truth: ({ q, w }) => clP(mulP(fk(TI_L, q).pts[1]!, w[1]! / (w[0]! + w[1]!))),
+  tolerance: 0.25,
+  reveal: (i) => [dotAx(mulP(fk(TI_L, i.q).pts[1]!, i.w[1]! / (i.w[0]! + i.w[1]!)), 'truth', 30), truthText(tiV(i).at(5), 'same axis', 18)],
+  hints: (i) => {
+    const { pts, tip, head } = fk(TI_L, i.q), c = mulP(pts[1]!, i.w[1]! / (i.w[0]! + i.w[1]!)), { at } = tiV(i);
+    return [[ring(c, 0.45)], [note(at(1.4), 'same θ̇, same motion', 15)], [note(at(2), 'axis of motion', 15)], [mark(addP(tip, mulP(u(head), i.s)), 'T₂: a label')]];
+  },
+  misconceptions: [{ test: (p, { q, w, s }) => { const { pts, head } = fk(TI_L, q); return dst(p, addP(mulP(pts[1]!, w[1]! / (w[0]! + w[1]!)), mulP(u(head), s))) < 0.25; }, hint: (i) => [note(tiV(i).at(2.8), 'motion unchanged', 15)] }],
+});
+
+const tiCol = defineProbe<{ b: V2; q: number[]; d: number; opts: V2[]; answer: number }, number>({
+  id: 'jacobian.tool-independence/column1-after-shift', concept: 'jacobian.tool-independence', pattern: 'pick-picture', prompt: 'Tool frame shifts. Pick column 1 of Jˢ.', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const b = r.pick([[1, 0], [0, 1], [-1, 1], [1, -1], [2, 1], [-1, 0]] as V2[]), q = [r.pick([0, 30, 45]), r.sign() * r.pick([60, 90])], d = r.pick([1, 1.5]);
+      const { head } = fk(TI_L, q, b), sh = mulP(u(head), d);
+      const right: V2 = [b[1], -b[0]], wrong: V2[] = [clP([b[1] + sh[1], -(b[0] + sh[0])]), [-b[1], b[0]], clP([sh[1], -sh[0]])];
+      const all = [right, ...wrong];
+      if (!all.every((x, i) => all.every((y, j) => j <= i || dst(x, y) > 0.4))) continue;
+      const s = shuffled(r, right, wrong);
+      return { b, q, d, opts: s.options, answer: s.answer };
+    }
+  },
+  scene: ({ b, q, d }) => {
+    const { pts, tip, head } = fk(TI_L, q, b), T2 = addP(tip, mulP(u(head), d));
+    return scene2([-3.5, -2.5, 6, 5], grid(1, 1), fr(pose([0, 0], 0), 'fixed', 'S', 0.8), arm(pts), seg(tip, addP(T2, mulP(u(head), 0.3)), 'given', 6),
+      fr(pose(tip, head), 'given', 'T', 0.6), fr(pose(T2, head), 'accent', 'T′', 0.6, true), arr(addP(tip, [0, 0.35]), addP(T2, [0, 0.35]), 'accent', undefined, 2),
+      txt([-2, 4.5], 'col 1 before', 'given', 15), mat([-2.8, 4.1], [[b[1]], [-b[0]], [1]], 'given', 20));
+  },
+  widget: ({ opts }) => ({ k: 'choice', options: opts.map((v) => card([-2, -1.6, 2, 1.6], txt([-1.0, 0], 'col 1:', 'given', 15), mat([0.1, 1.1], [[v[0]], [v[1]], [1]], 'given', 22))) }),
+  truth: ({ answer }) => answer,
+  reveal: ({ b }) => [dotAx(b, 'truth', 30), truthText([3, -1.8], 'joint 1 never moved', 16)],
+  hints: ({ b }) => [[ring(b, 0.45)], [note([3, -1.2], 'col 1 = joint 1 axis', 15)], [note([3, -1.8], 'does T enter it?', 15)], [note([3, -2.3], 'only S matters', 15)]],
+  misconceptions: [{ test: (p, { opts, b }) => dst(opts[p]!, [b[1], -b[0]]) > 1e-6, hint: () => [note([3, 0.6], 'axis 1 unmoved', 15)] }],
+});
+P.push(tiWhich, tiAxis, tiCol);
+
+// ═════════════ 12. joint torques from a tool wrench ═════════════
+const EF_E: V2[] = [[1.5, 1], [1, 1.5], [2, 0.5], [-0.5, 2], [1, -1], [1.5, 2]];
+const EF_D: V2[] = [[1.5, 0], [1, -1], [1.5, 1], [-1, 1], [0.5, -1.5], [2, 0.5], [1.5, -1]];
+const efWeight = defineProbe<{ e: V2; p: V2; W: number; k: number }, number>({
+  id: 'jacobian.end-effector-forces/hanging-weight', concept: 'jacobian.end-effector-forces', pattern: 'set-value', prompt: 'Set the joint torque that holds the weight.', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const e = r.pick(EF_E), p = addP(e, r.pick(EF_D)), W = r.pick([1, 2, 3]), k = r.int(1, 2);
+      const lever = k === 1 ? p[0] : p[0] - e[0];
+      if (Math.abs(lever) > 0.2 && Math.abs(W * lever) <= 9.5 && inView(p, [-3, -3, 4.5, 4], 0.5)) return { e, p, W, k };
+    }
+  },
+  scene: ({ e, p, W, k }) => {
+    const j = k === 1 ? [0, 0] as V2 : e;
+    return scene2([-3.5, -3.5, 5, 4.2], grid(0.5), arm([[0, 0], e, p]), seg(p, addP(p, [0, -0.9]), 'given', 1.5), rect(p[0] - 0.3, p[1] - 1.5, p[0] + 0.3, p[1] - 0.9, 'given', true),
+      arr(addP(p, [0.55, -0.9]), addP(p, [0.55, -0.9 - 0.4 * W]), 'accent', `W = ${W}`, 3),
+      circ(j, 0.4, 'accent'), txt([-1.8, 3.7], `τ${k === 1 ? '₁' : '₂'} = ?`, 'accent', 26), txt([-1.8, 3.0], 'ccw is +', 'given', 15));
+  },
+  widget: () => ({ k: 'value', min: -10, max: 10, step: 0.5, start: 0, display: 'slider' }),
+  truth: ({ e, p, W, k }) => cl(W * (k === 1 ? p[0] : p[0] - e[0])),
+  reveal: ({ e, p, W, k }) => {
+    const j = k === 1 ? [0, 0] as V2 : e, t = W * (p[0] - j[0]);
+    return [seg(j, [p[0], j[1]], 'truth', 3), ...curl(j, 0.7, t > 0 ? 200 : 340, t > 0 ? 340 : 200, 'truth', `τ = ${n(t)}`)];
+  },
+  hints: ({ e, p, W, k }) => {
+    const j = k === 1 ? [0, 0] as V2 : e;
+    return [
+      [ring(j, 0.55), ring(p, 0.4)],
+      [seg([p[0], p[1] + 2], [p[0], p[1] - 2.5], 'hint', 1.5, true), note([-1.8, 2.3], 'arm pushes up W', 15)],
+      [seg(j, [p[0], j[1]], 'hint', 3), note([(j[0] + p[0]) / 2, j[1] - 0.4], 'lever', 14)],
+      [note([-1.8, 1.7], `lever = ${n(Math.abs(p[0] - j[0]))}`, 15)],
+    ];
+  },
+  misconceptions: [
+    { test: (v, { e, p, W, k }) => Math.abs(v + W * (k === 1 ? p[0] : p[0] - e[0])) < 0.3, hint: () => [note([-1.8, 1.1], 'motor lifts it', 15)] },
+    { test: (v, { e, p, W, k }) => Math.abs(Math.abs(v) - W * dst(p, k === 1 ? [0, 0] : e)) < 0.3, hint: () => [note([-1.8, 1.1], 'horizontal lever only', 15)] },
+  ],
+});
+
+const efWhich = defineProbe<{ e: V2; p: V2; dir: number; ans: number }, number>({
+  id: 'jacobian.end-effector-forces/larger-torque', concept: 'jacobian.end-effector-forces', pattern: 'pick-picture', prompt: 'A sideways push: which joint feels more?', difficulty: 2,
+  generate: (r) => {
+    for (;;) {
+      const e = r.pick([[1.5, 1.5], [1.5, -1], [2, 0], [1, 2.5], [2, -1.5], [1.5, 0]] as V2[]), p = addP(e, r.pick([[1.5, 1], [1, -1], [1.5, -0.5], [1, 1.5], [2, 0.5]] as V2[]));
+      const t1 = Math.abs(p[1]), t2 = Math.abs(p[1] - e[1]);
+      if (Math.abs(t1 - t2) > 1e-9 && Math.abs(t1 - t2) < 0.5) continue;
+      if (Math.min(t1, t2) < 0.2 && Math.abs(t1 - t2) < 1e-9) continue;
+      return { e, p, dir: r.sign(), ans: Math.abs(t1 - t2) < 1e-9 ? 2 : t1 > t2 ? 0 : 1 };
+    }
+  },
+  scene: ({ e, p, dir }) => scene2([-3, -3.5, 5.5, 4.5], grid(0.5), arm([[0, 0], e, p]), arr(addP(p, [-dir * 1.4, 0]), p, 'accent', 'push', 3.5), txt([0, 1.2], '1', 'given', 15), txt(addP(e, [0.1, 0.5]), '2', 'given', 15)),
+  widget: ({ e, p, dir }) => ({
+    k: 'choice', options: [0, 1, 2].map((i) => card([-3, -3.5, 5.5, 4.5], arm([[0, 0], e, p], 'fixed', { opacity: 0.6 }), arr(addP(p, [-dir * 1.4, 0]), p, 'fixed', undefined, 2.5),
+      ...(i === 2 ? [circ([0, 0], 0.5, 'accent'), circ(e, 0.5, 'accent'), txt([1.2, 3.6], 'equal', 'accent', 30)] : [circ(i === 0 ? [0, 0] : e, 0.6, 'accent'), txt([1.2, 3.6], `joint ${i + 1}`, 'accent', 30)]))),
+  }),
+  truth: ({ ans }) => ans,
+  reveal: ({ e, p }) => [seg([0, 0], [0, p[1]], 'truth', 3), seg(e, [e[0], p[1]], 'truth', 3), truthText([-1.6, p[1] / 2], n(Math.abs(p[1])), 16), truthText([e[0] + 0.6, (e[1] + p[1]) / 2], n(Math.abs(p[1] - e[1])), 16)],
+  hints: ({ e, p }) => [
+    [ring(p, 0.45)],
+    [seg([-3, p[1]], [5.5, p[1]], 'hint', 1.5, true), note([3.5, p[1] + 0.4], 'line of push', 14)],
+    [note([3.5, -2.8], 'lever ⊥ push line', 15)],
+    [seg([0, 0], [0, p[1]], 'hint', 3), seg(e, [e[0], p[1]], 'hint', 3)],
+  ],
+  misconceptions: [{ test: (k, { ans }) => ans !== 2 && k !== ans && k !== 2, hint: () => [note([3.5, -3.2], 'vertical distance counts', 15)] }],
+});
+
+const efZero = defineProbe<{ e: V2; p: V2 }, V2>({
+  id: 'jacobian.end-effector-forces/zero-torque-push', concept: 'jacobian.end-effector-forces', pattern: 'place-vector', prompt: 'Aim the push so joint 1 feels nothing.', difficulty: 2,
+  generate: (r) => { const e = r.pick([[1.5, 1.5], [2, 0.5], [1, 2], [2, -1]] as V2[]); return { e, p: addP(e, r.pick([[1.5, 0], [1, -1.5], [1, 1], [0.5, -2]] as V2[])) }; },
+  scene: ({ e, p }) => scene2([-3, -3.5, 5.5, 4.5], grid(0.5), arm([[0, 0], e, p]), circ([0, 0], 0.45, 'accent'), txt([-1.6, 0.6], 'τ₁ = 0', 'accent', 20)),
+  widget: ({ p }) => ({ k: 'vector', from: p, start: addP(p, rotP(mulP(unitP(mulP(p, -1)), 1.4), 90)), snap: 0.1 }),
+  truth: ({ p }) => clP(addP(p, mulP(unitP(mulP(p, -1)), 1.5))),
+  judge: (v, { p }) => {
+    const d = subP(v, p), L = lenP(d);
+    if (L < 0.5) return { ok: false, err: 10 };
+    const e = lineDiff(angOf(d), angOf(p));
+    return { ok: e <= 8, err: e };
+  },
+  reveal: ({ p }) => [...forceLine(p, mulP(p, -1), 1.5, 'truth', 'through joint 1', 7)],
+  hints: ({ p }) => [
+    [ring([0, 0], 0.55)],
+    [note([3, -2.8], 'zero lever there', 15)],
+    [note([3, -3.3], 'line through joint 1', 15)],
+    [seg([0, 0], p, 'hint', 1.5, true)],
+  ],
+  misconceptions: [{ test: (v, { e, p }) => lineDiff(angOf(subP(v, p)), angOf(subP(p, e))) < 8, hint: () => [note([3, 3.8], 'that zeroes joint 2', 15)] }],
+});
+P.push(efWeight, efWhich, efZero);
+
+// ═════════════ 13. resisting vs producing wrenches ═════════════
+const RA_DIRS = ['tangent +', 'tangent −', 'out', 'in', 'slant'];
+function raForce(phi: number, k: number): V2 {
+  const t = u(phi + 90), rr = u(phi);
+  return k === 0 ? t : k === 1 ? mulP(t, -1) : k === 2 ? rr : k === 3 ? mulP(rr, -1) : unitP(addP(t, rr));
+}
+const raPick = defineProbe<{ phi: number; ks: number[] }, number[]>({
+  id: 'jacobian.resist-vs-apply/paint-applicable', concept: 'jacobian.resist-vs-apply', pattern: 'pick-picture', prompt: 'Pick every tip force this arm can apply.', difficulty: 2,
+  generate: (r) => {
+    for (;;) { const ks = r.shuffle([0, 1, 2, 3, 4]).slice(0, 4); if (ks.some((k) => k < 2) && ks.some((k) => k >= 2)) return { phi: r.pick([20, 35, 50, 70]), ks }; }
+  },
+  scene: ({ phi }) => { const T = mulP(u(phi), 2.5); return scene2([-2.5, -2, 4.5, 4], arm([[0, 0], T]), ...curl([0, 0], 0.6, phi + 20, phi + 140, 'accent', 'one motor'), txt([3, -1.4], 'one joint', 'given', 18)); },
+  widget: ({ phi, ks }) => {
+    const T = mulP(u(phi), 2.5);
+    return { k: 'pick', options: ks.map((k) => card([-2.5, -2, 4.5, 4], arm([[0, 0], T], 'fixed', { opacity: 0.6 }), arr(T, addP(T, mulP(raForce(phi, k), 1.3)), 'accent', undefined, 4))) };
+  },
+  truth: ({ ks }) => ks.map((k, i) => (k < 2 ? i : -1)).filter((i) => i >= 0),
+  reveal: ({ phi }) => { const T = mulP(u(phi), 2.5); return [...dbl(addP(T, mulP(u(phi + 90), -1.2)), addP(T, mulP(u(phi + 90), 1.2)), 'truth', 'can apply')]; },
+  hints: ({ phi }) => {
+    const T = mulP(u(phi), 2.5);
+    return [
+      [ring([0, 0], 0.5)],
+      [note([3, -1.4], 'motor only turns', 15)],
+      [{ k: 'arc', c: [0, 0], r: 2.5, a0: (phi - 30) * D, a1: (phi + 30) * D, role: 'hint' }, note(addP(T, [0.9, 0.5]), 'tip path', 14)],
+      [seg(addP(T, mulP(u(phi + 90), -1.3)), addP(T, mulP(u(phi + 90), 1.3)), 'hint', 2, true)],
+    ];
+  },
+  misconceptions: [{ test: (p, { ks }) => p.some((i) => ks[i] === 2 || ks[i] === 3), hint: () => [note([3, -1.9], 'bearing takes that', 15)] }],
+});
+void RA_DIRS;
+
+/** Distance from point c to the line through a with direction d. */
+const lineDist = (c: V2, a: V2, d: V2) => Math.abs(cr2(unitP(d), subP(c, a)));
+const raResist = defineProbe<{ e: V2; p: V2; order: number[] }, number>({
+  id: 'jacobian.resist-vs-apply/resist-only', concept: 'jacobian.resist-vs-apply', pattern: 'pick-picture', prompt: 'Pick the push the arm can only resist.', difficulty: 3,
+  generate: (r) => ({ e: r.pick([[1.6, 1.2], [1.8, 0.6], [1.2, 1.6]] as V2[]), p: [0, 0] as V2, order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ e }) => {
+    const p = addP(e, rotP(mulP(unitP(e), 1.6), -70));
+    return scene2([-2.5, -2.5, 5.5, 4], arm([[0, 0], e, p]), poly([addP(p, [-0.5, -0.4]), addP(p, [0.9, -0.4]), addP(p, [0.9, 0.5]), addP(p, [-0.5, 0.5])], 'fixed', true, 1.5),
+      txt([-1.2, 3.4], 'two joints', 'given', 16), txt([-1.2, 2.8], 'resist: τ = Jᵀ F', 'given', 15));
+  },
+  widget: ({ e, order }) => {
+    const p = addP(e, rotP(mulP(unitP(e), 1.6), -70));
+    const lines: [V2, V2][] = [[mulP(e, 1.0 + 1.2 / lenP(e)), e], [p, p], [p, subP(p, e)], [p, perpP(subP(p, e))]];
+    return {
+      k: 'choice', options: order.map((o) => {
+        const [at, d] = lines[o]!, dd = o === 1 ? mulP(p, -1) : d;
+        return card([-2.5, -2.5, 5.5, 4], arm([[0, 0], e, p], 'fixed', { opacity: 0.6 }), ...forceLine(at, dd, 1.1, 'accent', undefined, 8));
+      }),
+    };
+  },
+  truth: ({ order }) => order.indexOf(0),
+  reveal: ({ e }) => [...forceLine(mulP(e, 1.0 + 1.2 / lenP(e)), e, 1.1, 'truth', 'τ = 0, 0', 8)],
+  hints: ({ e }) => [
+    [ring([0, 0], 0.45), ring(e, 0.45)],
+    [note([2.8, -1.6], 'τ = push × lever', 15)],
+    [note([2.8, -2.1], 'both levers zero?', 15)],
+    [mark([0, 0]), mark(e)],
+  ],
+  misconceptions: [
+    { test: (k, { order }) => order[k] === 1, hint: () => [note([2.8, 3.4], 'joint 2 feels it', 15)] },
+    { test: (k, { order }) => order[k] === 2, hint: () => [note([2.8, 3.4], 'joint 1 feels it', 15)] },
+  ],
+});
+void lineDist;
+
+/** Oblique icon of a SCARA (arm along y). */
+function scaraIcon(role: Role = 'given'): { els: El2[]; tool: V3 } {
+  const J: V3[] = [[0, 0, 0], [0, 0, 1.3], [0, 1.3, 1.3], [0.6, 2.2, 1.3], [0.6, 2.2, 0.45]];
+  const els: El2[] = [seg(ob([0, -0.5, 0]), ob([0, 3, 0]), 'fixed', 1), ...J.slice(1).map((p, i) => seg(ob(J[i]!), ob(p), role, i === 0 ? 9 : 6)), ...J.slice(1, 4).map((p) => pt(ob(p), 'fixed', undefined, 5))];
+  return { els, tool: J[4]! };
+}
+const RA_ROBOTS = ['1R', '2R', '3R', 'SCARA'];
+const raCount = defineProbe<{ k: number; q: number[] }, number>({
+  id: 'jacobian.resist-vs-apply/count-applicable', concept: 'jacobian.resist-vs-apply', pattern: 'count', prompt: 'How many independent wrenches can it apply?', difficulty: 2,
+  generate: (r) => ({ k: r.int(0, 3), q: [r.pick([20, 40, 60]), r.sign() * r.pick([50, 80]), r.sign() * r.pick([40, 70])] }),
+  scene: ({ k, q }) => {
+    if (k === 3) { const s = scaraIcon(); return scene2([-1.5, -1, 4, 3.4], ...s.els, txt([2.8, 3.0], 'SCARA', 'accent', 20), txt([2.8, 2.4], '3 hinges + slide', 'given', 14), txt([-0.6, 3.0], 'space: 6', 'given', 15)); }
+    const L = [1.6, 1.3, 1.0].slice(0, k + 1), { pts } = fk(L, q.slice(0, k + 1));
+    return scene2([-2, -2.2, 4.2, 4], arm(pts), txt([2.8, 3.5], 'flat arm', 'accent', 18), txt([2.8, 2.9], 'plane: 3', 'given', 15));
+  },
+  widget: () => ({ k: 'count', max: 6, start: 0 }),
+  truth: ({ k }) => k + 1,
+  reveal: ({ k }) => [truthText(k === 3 ? [1.2, -0.6] : [1, -1.6], `rank J = ${k + 1}`, 20)],
+  hints: ({ k, q }) => {
+    if (k === 3) return [[ring(ob([0, 0, 1.3]), 0.35), ring(ob([0, 1.3, 1.3]), 0.35)], [note([2.8, 1.8], 'one per motor', 15)], [note([2.8, 1.2], 'rank J ≤ motors', 15)], [note([2.8, 0.6], 'count every joint', 15)]];
+    const { pts } = fk([1.6, 1.3, 1.0].slice(0, k + 1), q.slice(0, k + 1));
+    return [[...pts.slice(0, -1).map((p) => ring(p, 0.35))], [note([2.8, 2.3], 'one per motor', 15)], [note([2.8, 1.7], 'rank J ≤ motors', 15)], pts.slice(0, -1).map((p, i) => mark(p, `${i + 1}`))];
+  },
+  misconceptions: [{ test: (v, { k }) => v === (k === 3 ? 6 : 3) && k !== 2, hint: ({ k }) => [note(k === 3 ? [2.8, 0] : [2.8, 1.1], '≤ number of motors', 15)] }],
+});
+P.push(raPick, raResist, raCount);
+
+// ═════════════ 14. wrenches the structure carries ═════════════
+const SCtw = (): Twist[] => [revoluteTwist([0, 0, 1], [0, 0, 0]), revoluteTwist([0, 0, 1], [SC.l1, 0, 0]), revoluteTwist([0, 0, 1], [SC.l1 + SC.l2, 0, 0]), prismaticTwist([0, 0, 1])];
+const SW_NAMES = ['twist about x', 'twist about y', 'twist about z', 'push down'];
+/** Spatial wrench (f, m) for wrench kind k of size s at tool point p. */
+function swWrench(k: number, s: number, p: V3): number[] {
+  if (k < 3) { const m = [0, 0, 0]; m[k] = s; return [0, 0, 0, ...m]; }
+  const f: V3 = [0, 0, -s]; return [...f, ...cross(p, f)];
+}
+const wrenchEls3 = (k: number, p: V3, role: El3['role']): El3[] => {
+  if (k === 3) return [{ k: 'arrow3', from: ad3(p, [0, 0, 0.9]), to: p, role, label: 'push' }];
+  const a = OBAX[k]!, e1 = OBAX[(k + 1) % 3]!, e2 = OBAX[(k + 2) % 3]!;
+  return [{ k: 'arrow3', from: p, to: ad3(p, sc3(a, 0.9)), role }, { k: 'path3', role, pts: Array.from({ length: 16 }, (_, i) => { const t = (i / 15) * 1.6 * Math.PI; return cl3(ad3(ad3(p, sc3(a, 0.6)), ad3(sc3(e1, 0.3 * Math.cos(t)), sc3(e2, 0.3 * Math.sin(t))))); }) }];
+};
+const swTorque = defineProbe<{ t1: number; t2: number; kind: number; s: number; j: number }, number>({
+  id: 'jacobian.structural-wrenches/scara-torques', concept: 'jacobian.structural-wrenches', pattern: 'set-value', prompt: 'Set this joint’s torque for the wrench.', difficulty: 3,
+  generate: (r) => ({ t1: r.pick([30, 60, -30]), t2: r.pick([60, -60, 90]), kind: r.pick([0, 1, 0, 1, 2, 3]), s: r.pick([1, 2, 3]), j: r.int(1, 4) }),
+  scene: ({ t1, t2, kind, s, j }) => {
+    const g = scara(t1, t2), p = g.joints[4]!;
+    return scene3([
+      { k: 'floor', size: 5, step: 0.5 }, { k: 'arm3', joints: g.joints, role: 'given', width: 0.07 },
+      ...wrenchEls3(kind, p, 'accent'),
+      hudT(SCV, -0.75, 0.85, `${SW_NAMES[kind]} ${s}`, 'accent'), hudT(SCV, -0.75, 0.68, `τ${'₁₂₃₄'[j - 1]} = ?`, 'accent'), hudT(SCV, -0.75, 0.51, '1–3 hinges, 4 slide', 'given'),
+    ], SCV);
+  },
+  widget: () => ({ k: 'value', min: -4, max: 4, step: 0.5, start: -4, display: 'slider' }),
+  truth: ({ t1, t2, kind, s, j }) => {
+    const p = scara(t1, t2).joints[4]!, J = spatialJacobian(SCtw(), [t1 * D, t2 * D, 0, 0]), F = swWrench(kind, s, p);
+    return cl(Math.round(J.reduce((acc, row, i) => acc + row[j - 1]! * F[i]!, 0) * 2) / 2);
+  },
+  reveal: ({ kind }) => [hudT(SCV, 0.1, -0.75, kind < 2 ? 'bearings carry it' : kind === 2 ? 'hinges feel it' : 'slide feels it', 'truth')],
+  hints: ({ t1, t2, j }) => {
+    const g = scara(t1, t2), a = j <= 3 ? [[0, 0], g.a2, g.a3][j - 1]! : g.a3;
+    return [
+      [ring3(g.joints[4]!, 0.3)],
+      [hudT(SCV, 0.25, 0.85, 'hinges spin about z', 'hint')],
+      [hudT(SCV, 0.25, 0.68, 'τ = Jᵀ F', 'hint')],
+      [axis3([a[0], a[1], 1], [0, 0, 1], 'hint', 3, j <= 3 ? `axis ${j}` : 'slide')],
+    ];
+  },
+  misconceptions: [{ test: (v, { kind }) => kind < 2 && Math.abs(v) > 0.2, hint: () => [hudT(SCV, 0.25, -0.6, 'horizontal: no motor', 'hint')] }],
+});
+
+function swCard(k: number): Scene2 {
+  const s = scaraIcon('fixed'), p = s.tool;
+  const w: El2[] = k === 3 ? [arr(ob(ad3(p, [0, 0, 1])), ob(p), 'accent', undefined, 4)] : k === 4 ? [arr(ob(p), ob(ad3(p, [0, 1, 0])), 'accent', undefined, 4)]
+    : (() => {
+      const a = OBAX[k]!, e1 = OBAX[(k + 1) % 3]!, e2 = OBAX[(k + 2) % 3]!;
+      const pts = Array.from({ length: 14 }, (_, i) => { const t = (i / 13) * 1.6 * Math.PI; return ob(ad3(ad3(p, sc3(a, 0.6)), ad3(sc3(e1, 0.3 * Math.cos(t)), sc3(e2, 0.3 * Math.sin(t))))); });
+      return [seg(ob(p), ob(ad3(p, sc3(a, 0.9))), 'accent', 3), { k: 'polyline', pts: pts.slice(0, -1), role: 'accent', width: 2.5 } as El2, arr(pts[pts.length - 2]!, pts[pts.length - 1]!, 'accent', undefined, 2.5)];
+    })();
+  return card([-1.5, -0.8, 4, 3.2], ...s.els, ...w, txt([-0.6, 2.8], ['about x', 'about y', 'about z', 'push down', 'push sideways'][k]!, 'accent', 18));
+}
+const swPick = defineProbe<{ ks: number[] }, number[]>({
+  id: 'jacobian.structural-wrenches/no-motor-wrenches', concept: 'jacobian.structural-wrenches', pattern: 'pick-picture', prompt: 'Pick every tool wrench that loads no motor.', difficulty: 2,
+  generate: (r) => { for (;;) { const ks = r.shuffle([0, 1, 2, 3, 4]).slice(0, 4); if (ks.some((k) => k < 2) && ks.some((k) => k >= 2)) return { ks }; } },
+  scene: () => { const s = scaraIcon(); return scene2([-1.5, -0.8, 5.5, 3.4], ...s.els, ...OBAX.map((a, i) => arr(ob([0, 4, 0]), ob(ad3([0, 4, 0], sc3(a, 0.8))), 'fixed', 'xyz'[i], 1.5)), txt([4.2, 3.0], 'SCARA', 'accent', 20), txt([4.2, 2.4], 'hinges: z', 'given', 15)); },
+  widget: ({ ks }) => ({ k: 'pick', options: ks.map(swCard) }),
+  truth: ({ ks }) => ks.map((k, i) => (k < 2 ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([2.2, -0.4], 'about x, y: free', 18)],
+  hints: () => [[ring(ob([0, 0, 1.3]), 0.35), ring(ob([0, 1.3, 1.3]), 0.35)], [note([4.2, 1.8], 'motors: z turns', 15)], [note([4.2, 1.2], 'and up-down slide', 15)], [note([4.2, 0.6], 'tilting: bearings', 15)]],
+  misconceptions: [{ test: (p, { ks }) => p.some((i) => ks[i]! >= 2), hint: () => [note([4.2, 0], 'that loads motors', 15)] }],
+});
+
+const swAxis = defineProbe<{ l1: number; l2: number }, V2>({
+  id: 'jacobian.structural-wrenches/absorbed-axis', concept: 'jacobian.structural-wrenches', pattern: 'place-vector', prompt: 'Draw a torque axis the structure absorbs.', difficulty: 2,
+  generate: (r) => ({ l1: r.pick([1.5, 2]), l2: r.pick([1.2, 1.5]) }),
+  scene: ({ l1, l2 }) => {
+    const h = 2.2, x3 = l1 + l2;
+    return scene2([-1.5, -0.5, 6.5, 4.5], seg([-1.5, 0], [6.5, 0], 'fixed', 2), rect(-0.25, 0, 0.25, h, 'given', true), seg([0, h], [l1, h], 'given', 9), seg([l1, h + 0.1], [x3, h + 0.1], 'given', 7), seg([x3, h + 0.5], [x3, 1.0], 'given', 5),
+      ...[0, l1, x3].map((x) => seg([x, 0.2], [x, 4.2], 'accent', 1.5, true)), txt([0.4, 4.2], 'hinge axes', 'accent', 14), txt([4.8, 4.0], 'side view', 'fixed', 15), pt([x3, 1.0], 'given', 'tool', 6));
+  },
+  widget: ({ l1, l2 }) => ({ k: 'vector', from: [l1 + l2, 1.0], start: [l1 + l2, 2.2], snap: 0.1 }),
+  truth: ({ l1, l2 }) => [l1 + l2 + 1.5, 1.0],
+  judge: (v, { l1, l2 }) => {
+    const d = subP(v, [l1 + l2, 1.0]);
+    if (lenP(d) < 0.5) return { ok: false, err: 10 };
+    const e = lineDiff(angOf(d), 0);
+    return { ok: e <= 10, err: e };
+  },
+  reveal: ({ l1, l2 }) => [truthArrow([l1 + l2, 1.0], [l1 + l2 + 1.5, 1.0], 'any level axis')],
+  hints: ({ l1 }) => [[ring([0, 3.6], 0.35), ring([l1, 3.6], 0.35)], [note([4.8, 3.4], 'hinges spin about z', 15)], [note([4.8, 2.8], 'torque ⊥ all hinges', 15)], [arr([5.2, 0.6], [5.2, 2.0], 'hint', 'z: loads motors')]],
+  misconceptions: [{ test: (v, { l1, l2 }) => lineDiff(angOf(subP(v, [l1 + l2, 1.0])), 90) < 15, hint: () => [note([4.8, 2.2], 'vertical loads hinges', 15)] }],
+});
+P.push(swTorque, swPick, swAxis);
+
+// ═════════════ 15. singular configuration ═════════════
+const SG_L = [2, 1.5];
+const sgView = (q1: number, extra: V2[] = []) => { const e = mulP(u(q1), SG_L[0]!); return legV([[0, 0], e, ...around(e, SG_L[1]! + 0.3), ...extra], 0.8, 5, 5, 4.2); };
+const sgOut = defineProbe<{ q1: number; q2: number }, number>({
+  id: 'jacobian.singularity/no-outward-pose', concept: 'jacobian.singularity', pattern: 'set-angle', prompt: 'Pose link 2: tip can’t move outward.', difficulty: 2,
+  generate: (r) => ({ q1: r.pick([0, 15, 30, 45, 60]), q2: r.sign() * r.pick([60, 90, 120]) }),
+  scene: ({ q1, q2 }) => {
+    const e = mulP(u(q1), SG_L[0]!), { v, at } = sgView(q1);
+    return scene2(v, grid(1), arm([[0, 0], e]), seg(e, addP(e, mulP(u(q1 + q2), SG_L[1]!)), 'fixed', 8, true), txt(at(0.2), 'outward:', 'given', 16), arr(addP(at(1.1), [-0.8, 0]), addP(at(1.1), [0.8, 0]), 'accent', undefined, 2.5), txt(at(1.8), 'away from base', 'given', 14));
+  },
+  widget: ({ q1, q2 }) => ({ k: 'angle', center: mulP(u(q1), SG_L[0]!), radius: SG_L[1]!, start: (q1 + q2) * D, snap: 5 * D }),
+  truth: ({ q1 }) => q1 * D,
+  judge: (p, { q1 }) => { const e = lineDiff(p / D, q1); return { ok: e <= 8, err: e }; },
+  reveal: ({ q1 }) => [arm(fk(SG_L, [q1, 0]).pts, 'truth', { opacity: 0.6 }), truthText(sgView(q1).at(4.6), 'straight (or folded)', 15)],
+  hints: ({ q1, q2 }) => {
+    const e = mulP(u(q1), SG_L[0]!), t = addP(e, mulP(u(q1 + q2), SG_L[1]!)), { at } = sgView(q1);
+    return [
+      [ring(e, 0.45)],
+      [arr(t, addP(t, mulP(perpP(t), 0.25)), 'hint', 'joint 1'), arr(t, addP(t, mulP(perpP(subP(t, e)), 0.5)), 'hint', 'joint 2')],
+      [note(at(2.6), 'both ⊥ to outward?', 15)],
+      [seg(addP(e, mulP(u(q1), -1.5)), addP(e, mulP(u(q1), 2.5)), 'hint', 1.5, true), note(at(3.2), 'link 1’s line', 14)],
+    ];
+  },
+  misconceptions: [{ test: (p, { q1 }) => lineDiff(p / D, q1 + 90) < 15, hint: ({ q1 }) => [note(sgView(q1).at(3.9), 'that turns outward easily', 14)] }],
+});
+
+const sgPick = defineProbe<{ c: { q1: number; q2: number }[] }, number[]>({
+  id: 'jacobian.singularity/dependent-columns', concept: 'jacobian.singularity', pattern: 'pick-picture', prompt: 'Pick every pose where J’s columns are dependent.', difficulty: 2,
+  generate: (r) => {
+    const ns = r.int(1, 2), sing = r.shuffle([0, 180]).slice(0, ns), non = r.shuffle([45, -45, 90, -90, 135, -135]).slice(0, 4 - ns);
+    return { c: r.shuffle([...sing, ...non]).map((q2) => ({ q1: r.pick([0, 20, 40, 60, 80]), q2 })) };
+  },
+  scene: () => scene2([-1, -1.5, 9, 3.5], arm(fk(SG_L, [20, -70], [1.5, 0]).pts), txt([6.5, 2.8], 'J = [ J₁  J₂ ]', 'given', 22), txt([6.5, 1.8], 'Jᵢ: tip velocity', 'given', 15), txt([6.5, 1.2], 'from joint i', 'given', 15)),
+  widget: ({ c }) => ({ k: 'pick', options: c.map(({ q1, q2 }) => { const { pts } = fk(SG_L, [q1, q2]); return card(fitV(pts, 0.7, 3.5, 3), arm(pts)); }) }),
+  truth: ({ c }) => c.map((x, i) => (x.q2 % 180 === 0 ? i : -1)).filter((i) => i >= 0),
+  reveal: () => [truthText([6.5, -0.6], 'joints in line', 16)],
+  hints: () => [[ring([4.0, 1.0], 0.5)], [note([6.5, 0.4], 'Jᵢ ⊥ joint–tip line', 15)], [note([6.5, -0.2], 'dependent = parallel', 15)], [note([6.5, -0.8], 'lines coincide?', 15)]],
+  misconceptions: [{ test: (p, { c }) => p.some((i) => c[i]!.q2 % 180 !== 0), hint: () => [note([2.5, 3.0], 'bent: two directions', 14)] }],
+});
+
+const sgVel = defineProbe<{ q1: number; fold: boolean }, V2>({
+  id: 'jacobian.singularity/impossible-velocity', concept: 'jacobian.singularity', pattern: 'place-vector', prompt: 'Draw a tip velocity it cannot make.', difficulty: 2,
+  generate: (r) => ({ q1: r.pick([0, 15, 30, 45, 60, 90]), fold: r() < 0.3 }),
+  scene: ({ q1, fold }) => { const { pts, tip } = fk(SG_L, [q1, fold ? 180 : 0]), { v, at } = legV([...pts, ...around(tip, 2)], 0.6, 5, 5, 4); return scene2(v, grid(1), arm(pts), txt(at(0.2), fold ? 'folded' : 'stretched', 'accent', 18), txt(at(1.0), 'any rates θ̇', 'given', 15)); },
+  widget: ({ q1, fold }) => { const { tip } = fk(SG_L, [q1, fold ? 180 : 0]); return { k: 'vector', from: tip, start: clP(addP(tip, mulP(u(q1 + 90), 1.2))), snap: 0.1 }; },
+  truth: ({ q1, fold }) => { const { tip } = fk(SG_L, [q1, fold ? 180 : 0]); return clP(addP(tip, mulP(u(q1), 1.5))); },
+  judge: (p, { q1, fold }) => { const { tip } = fk(SG_L, [q1, fold ? 180 : 0]), d = subP(p, tip); if (lenP(d) < 0.5) return { ok: false, err: 10 }; const e = lineDiff(angOf(d), q1); return { ok: e <= 10, err: e }; },
+  reveal: ({ q1, fold }) => { const { tip } = fk(SG_L, [q1, fold ? 180 : 0]); return [...dbl(addP(tip, mulP(u(q1), -1.3)), addP(tip, mulP(u(q1), 1.3)), 'truth', 'lost')]; },
+  hints: ({ q1, fold }) => {
+    const { pts, tip } = fk(SG_L, [q1, fold ? 180 : 0]);
+    return [
+      [ring(tip, 0.4)],
+      [arr(tip, addP(tip, mulP(perpP(subP(tip, pts[0]!)), 0.3)), 'hint', 'joint 1'), arr(tip, addP(tip, mulP(perpP(subP(tip, pts[1]!)), 0.5)), 'hint', 'joint 2')],
+      [seg(addP(tip, mulP(u(q1 + 90), -1.5)), addP(tip, mulP(u(q1 + 90), 1.5)), 'hint', 2, true), note(addP(tip, mulP(u(q1 + 90), 1.9)), 'its only motion', 14)],
+      [note(addP(tip, mulP(u(q1), 1.2)), 'try ⊥ to that', 14)],
+    ];
+  },
+  misconceptions: [{ test: (p, { q1, fold }) => lineDiff(angOf(subP(p, fk(SG_L, [q1, fold ? 180 : 0]).tip)), q1 + 90) < 15, hint: ({ q1, fold }) => [note(addP(fk(SG_L, [q1, fold ? 180 : 0]).tip, [0, -1]), 'joints do that one', 14)] }],
+});
+P.push(sgOut, sgPick, sgVel);
+
+// ═════════════ 16. huge joint rates near singularity ═════════════
+const NS_N = 25, NS_L = 1.6;
+const halfSin = (r: number) => Math.sqrt(Math.max(1e-6, 1 - (r / (2 * NS_L)) ** 2));
+const nsSketch = defineProbe<{ r0: number; r1: number; phi: number }, number[]>({
+  id: 'jacobian.near-singular-speeds/sketch-elbow-rate', concept: 'jacobian.near-singular-speeds', pattern: 'sketch-curve', prompt: 'Sketch the elbow speed as tip moves out.', difficulty: 3,
+  generate: (r) => ({ r0: r.pick([1.6, 1.8]), r1: r.pick([3.15, 3.1]), phi: r.pick([20, 35, 50]) }),
+  scene: ({ r0, r1, phi }) => {
+    const base: V2 = [-4.8, 0.4], pose = (rr: number) => { const b = Math.acos((rr * rr - 2 * NS_L * NS_L) / (2 * NS_L * NS_L)) / D; return fk([NS_L, NS_L], [phi + b / 2, -b], base).pts; };
+    const A = addP(base, mulP(u(phi), r0)), B = addP(base, mulP(u(phi), r1));
+    return scene2([-6.9, -1.2, 6.6, 7], arm(pose(r0)), arm(pose(r1), 'fixed', { opacity: 0.3 }), arr(A, B, 'accent', 'steady speed', 3),
+      seg([0, 0], [6.2, 0], 'fixed', 1.5), seg([0, 0], [0, 6.3], 'fixed', 1.5), seg([0, 1], [6, 1], 'fixed', 1, true), seg([0, 5], [6, 5], 'fixed', 1, true),
+      txt([-0.5, 1], '×1', 'given', 13), txt([-0.5, 5], '×5', 'given', 13), txt([6.3, -0.4], 't', 'given', 16), txt([3, 6.6], 'elbow speed |θ̇₂|', 'given', 15), txt([6, -0.45], 'end', 'given', 13));
+  },
+  widget: () => ({ k: 'sketch', from: 0, to: 6, samples: NS_N, yMin: 0, yMax: 6 }),
+  truth: ({ r0, r1 }) => Array.from({ length: NS_N }, (_, i) => cl(halfSin(r0) / halfSin(r0 + ((r1 - r0) * i) / (NS_N - 1)))),
+  reveal: ({ r0, r1 }) => [{ k: 'param', f: (s) => [6 * s, halfSin(r0) / halfSin(r0 + (r1 - r0) * s)], from: 0, to: 1, role: 'truth', width: 3, label: '|θ̇₂|' }],
+  hints: ({ r0, r1 }) => [
+    [ring([1.5, 3.6], 0.6), note([1.5, 4.4], 'near straight', 14)],
+    [note([3, 5.6], 'outward needs elbow', 15)],
+    [mark([0, 1], '×1'), mark([6, halfSin(r0) / halfSin(r1)], `×${n(halfSin(r0) / halfSin(r1), 1)}`)],
+    [mark([3, halfSin(r0) / halfSin((r0 + r1) / 2)], 'half way')],
+  ],
+  misconceptions: [{ test: (p, { r0, r1 }) => { const e = halfSin(r0) / halfSin(r1); return p.reduce((s, y, i) => s + Math.abs(y - (1 + ((e - 1) * i) / (NS_N - 1))), 0) / NS_N < 0.5; }, hint: () => [note([3, 4.6], 'it shoots up late', 15)] }],
+});
+
+const NS_V: V4 = [-3.8, -1.2, 5.2, 3.2];
+const nsRate = defineProbe<{ d: number; q1: number }, number>({
+  id: 'jacobian.near-singular-speeds/elbow-rate', concept: 'jacobian.near-singular-speeds', pattern: 'set-value', prompt: 'Elbow rate for outward tip speed 1?', difficulty: 4,
+  generate: (r) => ({ d: r.pick([60, 30, 20, 10]), q1: r.pick([5, 10, 15]) }),
+  scene: ({ d, q1 }) => {
+    const pts = fk([2, 2], [q1 + d / 2, -d]).pts, t = pts[2]!;
+    return scene2(NS_V, arm(pts), arr(t, addP(t, mulP(unitP(t), 1.0)), 'accent', 'speed 1', 3), arcE(pts[1]!, 0.7, q1 - d / 2, q1 + d / 2, 'accent'),
+      txt(addP(pts[1]!, [0, 1.1]), `bend ${d}°`, 'accent', 16), txt([-2.2, 2.7], 'ℓ₁ = ℓ₂ = 1', 'given', 16), txt([-2.2, 2.1], 'drawn ×2', 'fixed', 13));
+  },
+  widget: () => ({ k: 'value', min: 0, max: 12, step: 0.1, start: 0, display: 'slider' }),
+  truth: ({ d }) => cl(Math.round((1 / Math.sin((d / 2) * D)) * 10) / 10),
+  judge: (p, { d }) => { const t = 1 / Math.sin((d / 2) * D), e = Math.abs(p - t); return { ok: e <= Math.max(0.15, 0.04 * t), err: e }; },
+  reveal: ({ d }) => [truthText([-2.2, -0.4], `1 / sin ${d / 2}° = ${n(1 / Math.sin((d / 2) * D), 1)}`, 16)],
+  hints: ({ d, q1 }) => {
+    const pts = fk([2, 2], [q1 + d / 2, -d]).pts, t = pts[2]!, c2 = mulP(unitP(perpP(subP(t, pts[1]!))), 1.0);
+    return [
+      [ring(pts[1]!, 0.5)],
+      [arr(t, addP(t, c2), 'hint', 'elbow alone')],
+      [note([-2.2, 1.4], 'part goes outward', 14)],
+      [note([-2.2, 0.8], `outward part: sin ${d / 2}°`, 14)],
+    ];
+  },
+  misconceptions: [
+    { test: (p, { d }) => Math.abs(p - 1 / Math.sin(d * D)) < 0.2 && d !== 60, hint: () => [note([-2.2, 0.2], 'use half the bend', 14)] },
+    { test: (p) => Math.abs(p - 1) < 0.15, hint: () => [note([-2.2, 0.2], 'elbow pushes mostly sideways', 14)] },
+  ],
+});
+
+const NS_K = ['across +', 'across −', 'out', 'in'];
+const nsPick = defineProbe<{ q1: number; d: number; s: number }, number[]>({
+  id: 'jacobian.near-singular-speeds/costly-directions', concept: 'jacobian.near-singular-speeds', pattern: 'pick-picture', prompt: 'Pick every direction needing very fast joints.', difficulty: 2,
+  generate: (r) => ({ q1: r.pick([10, 30, 50]), d: r.pick([10, 15, 20]), s: r.sign() }),
+  scene: ({ q1, d, s }) => { const pts = fk(SG_L, [q1 + (s * d) / 2, -s * d]).pts; return scene2(fitV([...pts, ...around(pts[2]!, 1.5)], 0.6, 6, 5), grid(1), arm(pts), txt(addP(pts[1]!, [0, -0.8]), `bend ${d}°`, 'accent', 15)); },
+  widget: ({ q1, d, s }) => {
+    const pts = fk(SG_L, [q1 + (s * d) / 2, -s * d]).pts, t = pts[2]!, rr = unitP(t), dirs: V2[] = [perpP(rr), mulP(perpP(rr), -1), rr, mulP(rr, -1)];
+    return { k: 'pick', options: dirs.map((dd) => card(fitV([...pts, ...around(t, 1.4)], 0.4, 4, 3), arm(pts, 'fixed', { opacity: 0.6 }), arr(t, addP(t, mulP(dd, 1.2)), 'accent', undefined, 3))) };
+  },
+  truth: () => [2, 3],
+  reveal: ({ q1, d, s }) => { const t = fk(SG_L, [q1 + (s * d) / 2, -s * d]).tip; return [...dbl(addP(t, mulP(unitP(t), -1.2)), addP(t, mulP(unitP(t), 1.2)), 'truth', 'costly')]; },
+  hints: ({ q1, d, s }) => {
+    const pts = fk(SG_L, [q1 + (s * d) / 2, -s * d]).pts, t = pts[2]!;
+    return [
+      [ring(pts[1]!, 0.5)],
+      [arr(t, addP(t, mulP(perpP(t), 0.3)), 'hint', 'joint 1'), arr(t, addP(t, mulP(perpP(subP(t, pts[1]!)), 0.6)), 'hint', 'joint 2')],
+      [note(addP(t, [0, 1.6]), 'cheap: along these', 14)],
+      [note(addP(t, [0, -1.2]), 'outward: tiny share', 14)],
+    ];
+  },
+  misconceptions: [{ test: (p) => p.includes(0) || p.includes(1), hint: () => [note([0, -1], 'joint 1 does across easily', 14)] }],
+});
+void NS_K;
+P.push(nsSketch, nsRate, nsPick);
+
+// ═════════════ 17. wrenches at a singularity ═════════════
+const sfForce = defineProbe<{ q1: number }, V2>({
+  id: 'jacobian.singular-forces/no-torque-force', concept: 'jacobian.singular-forces', pattern: 'place-vector', prompt: 'Draw a tip force needing no torque.', difficulty: 2,
+  generate: (r) => ({ q1: r.pick([0, 15, 30, 45, 60, 90]) }),
+  scene: ({ q1 }) => { const { pts, tip } = fk(SG_L, [q1, 0]), { v, at } = legV([...pts, ...around(tip, 2)], 0.6, 5, 5, 4); return scene2(v, grid(1), arm(pts), txt(at(0.2), 'stretched', 'accent', 18), txt(at(1.0), 'τ₁ = τ₂ = 0', 'given', 16)); },
+  widget: ({ q1 }) => { const { tip } = fk(SG_L, [q1, 0]); return { k: 'vector', from: tip, start: clP(addP(tip, mulP(u(q1 - 90), 1.2))), snap: 0.1 }; },
+  truth: ({ q1 }) => { const { tip } = fk(SG_L, [q1, 0]); return clP(addP(tip, mulP(u(q1), -1.5))); },
+  judge: (p, { q1 }) => { const d = subP(p, fk(SG_L, [q1, 0]).tip); if (lenP(d) < 0.5) return { ok: false, err: 10 }; const e = lineDiff(angOf(d), q1); return { ok: e <= 10, err: e }; },
+  reveal: ({ q1 }) => { const { tip } = fk(SG_L, [q1, 0]); return [...forceLine(tip, u(q1 + 180), 1.5, 'truth', 'through both joints', 6)]; },
+  hints: ({ q1 }) => {
+    const { pts, tip } = fk(SG_L, [q1, 0]);
+    return [[ring(pts[0]!, 0.4), ring(pts[1]!, 0.4)], [note(addP(tip, [0, 1.3]), 'τ = force × lever', 14)], [note(addP(tip, [0, -1.0]), 'zero levers', 14)], [seg(addP(pts[0]!, mulP(u(q1), -1)), addP(tip, mulP(u(q1), 1.5)), 'hint', 1.5, true)]];
+  },
+  misconceptions: [{ test: (p, { q1 }) => lineDiff(angOf(subP(p, fk(SG_L, [q1, 0]).tip)), q1 + 90) < 15, hint: ({ q1 }) => [note(addP(fk(SG_L, [q1, 0]).tip, [0, -1.6]), 'that one twists both joints', 14)] }],
+});
+
+const SF_L = [1.6, 1.4, 1.0];
+const sfRecip = defineProbe<{ q1: number; order: number[] }, number>({
+  id: 'jacobian.singular-forces/reciprocal-wrench', concept: 'jacobian.singular-forces', pattern: 'pick-picture', prompt: 'Pick the wrench reciprocal to every joint.', difficulty: 3,
+  generate: (r) => ({ q1: r.pick([10, 25, 40]), order: r.shuffle([0, 1, 2, 3]) }),
+  scene: ({ q1 }) => { const { pts } = fk(SF_L, [q1, 0, 0]); return scene2(fitV([...pts, [0, 3]], 1, 6, 4), arm(pts), ...pts.slice(0, 3).map((p) => dotAx(p, 'accent', 20)), txt([1.0, 3.0], 'three hinges ⊙', 'given', 16)); },
+  widget: ({ q1, order }) => {
+    const { pts, tip } = fk(SF_L, [q1, 0, 0]), f = fitV([...pts, ...around(tip, 1.4)], 0.4, 4, 3);
+    const w = (o: number): El2[] => o === 0 ? forceLine(tip, u(q1 + 180), 1.1, 'accent', undefined, 8) : o === 1 ? forceLine(tip, u(q1 + 90), 1.1, 'accent', undefined, 3)
+      : o === 2 ? forceLine(tip, u(q1 + 140), 1.1, 'accent', undefined, 3) : curl(tip, 0.6, 30, 300, 'accent');
+    return { k: 'choice', options: order.map((o) => card(f, arm(pts, 'fixed', { opacity: 0.6 }), ...w(o))) };
+  },
+  truth: ({ order }) => order.indexOf(0),
+  reveal: ({ q1 }) => { const { tip } = fk(SF_L, [q1, 0, 0]); return forceLine(tip, u(q1 + 180), 1.1, 'truth', 'no work', 8); },
+  hints: ({ q1 }) => { const { pts } = fk(SF_L, [q1, 0, 0]); return [[...pts.slice(0, 3).map((p) => ring(p, 0.35))], [note([1.0, 2.4], 'lever 0: no work', 14)], [note([1.0, 1.9], 'through every axis', 14)], [seg(pts[0]!, pts[3]!, 'hint', 3)]]; },
+  misconceptions: [{ test: (k, { order }) => order[k] === 3, hint: () => [note([1.0, -0.6], 'a twist loads all hinges', 14)] }],
+});
+
+const SF_KIND = ['push in', 'pull out', 'push across'];
+const sfTorque = defineProbe<{ q1: number; kind: number; P: number; k: number; s: number }, number>({
+  id: 'jacobian.singular-forces/stretched-torques', concept: 'jacobian.singular-forces', pattern: 'set-value', prompt: 'Set this motor’s torque at full stretch.', difficulty: 2,
+  generate: (r) => ({ q1: r.pick([0, 20, 40]), kind: r.pick([0, 0, 1, 2]), P: r.pick([1, 2]), k: r.int(1, 2), s: r.sign() }),
+  scene: ({ q1, kind, P, k, s }) => {
+    const { pts, tip } = fk(SG_L, [q1, 0]), dir = kind === 0 ? u(q1 + 180) : kind === 1 ? u(q1) : u(q1 + 90 * s), from = kind === 1 ? tip : subP(tip, mulP(dir, 1.3));
+    const { v, at } = legV([...pts, ...around(tip, 1.8)], 0.6, 5, 5, 4.2);
+    return scene2(v, grid(1), arm(pts), arr(from, addP(from, mulP(dir, 1.3)), 'accent', `${SF_KIND[kind]} ${P}`, 3.5), circ(pts[k - 1]!, 0.45, 'accent'),
+      txt(at(0.2), `τ${k === 1 ? '₁' : '₂'} = ?`, 'accent', 24), txt(at(1.1), 'ccw is +', 'given', 14), txt(at(1.7), 'motors hold it', 'given', 14));
+  },
+  widget: () => ({ k: 'value', min: -8, max: 8, step: 0.5, start: 7.5, display: 'slider' }),
+  truth: ({ q1, kind, P, k, s }) => {
+    if (kind < 2) return 0;
+    const { pts, tip } = fk(SG_L, [q1, 0]), F = mulP(u(q1 + 90 * s), -P);
+    return cl(Math.round(cr2(subP(tip, pts[k - 1]!), F) * 2) / 2);
+  },
+  reveal: ({ q1, kind, k }) => { const { pts, tip } = fk(SG_L, [q1, 0]); return [kind < 2 ? truthText(addP(tip, [0, -1.2]), 'line hits joint: 0', 15) : seg(pts[k - 1]!, tip, 'truth', 4)]; },
+  hints: ({ q1, k }) => { const { pts, tip } = fk(SG_L, [q1, 0]); return [[ring(pts[k - 1]!, 0.55)], [note(addP(tip, [0, 1.4]), 'motor balances push', 14)], [seg(addP(tip, mulP(u(q1), 2)), addP(pts[0]!, mulP(u(q1), -1)), 'hint', 1.5, true)], [note(addP(tip, [0, -1.6]), 'lever = ⊥ distance', 14)]]; },
+  misconceptions: [{ test: (v, { kind }) => kind < 2 && Math.abs(v) > 0.2, hint: ({ q1 }) => [note(addP(fk(SG_L, [q1, 0]).tip, [0, -2.1]), 'push line hits the joint', 14)] }],
+});
+P.push(sfForce, sfRecip, sfTorque);
