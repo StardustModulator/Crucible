@@ -357,7 +357,7 @@ const globe = (i: GcI): El3[] => {
 const gcShortest = defineProbe<GcI, number>({
   id: 'geometry.great-circle/shortest-path', concept: 'geometry.great-circle', pattern: 'pick-picture', prompt: 'Which path from A to B is shortest?', difficulty: 3,
   generate: (r) => {
-    const base = { phi: r.pick([30, 40, 50]), dl: r.pick([100, 120, 140]) };
+    const base = { phi: r.pick([40, 50]), dl: r.pick([120, 140]) };
     const { options, answer } = shuffled(r, 'great' as GcKind, ['lat', 'equ', 'pole'] as GcKind[]);
     return { ...base, opts: options, answer };
   },
@@ -370,7 +370,7 @@ const gcShortest = defineProbe<GcI, number>({
     return [
       [ring3([0, 0, 0], 0.12), note3([0, 0, -0.25], 'centre O')],
       [note3([0.2, 0, -0.55], 'cut through O')],
-      [{ k: 'plane3', point: [0, 0, 0], normal: [nrm[0]!, nrm[1]!, nrm[2]!], size: 2.6, role: 'hint', opacity: 0.25 }],
+      [{ k: 'plane3', point: [0, 0, 0], normal: [nrm[0]!, nrm[1]!, nrm[2]!], size: 2.2, role: 'hint', opacity: 0.25 }],
       [{ k: 'path3', pts: latCircle(i.phi * DEG), closed: true, role: 'hint', width: 2, dash: true }, note3(sph(i.phi * DEG, PI), 'small circle')],
     ];
   },
@@ -391,8 +391,8 @@ const gcPole = defineProbe<{ phi: number }, number>({
       { k: 'axis3', point: [0, 0, 0], dir: [0, 0, 1], length: 2.8, role: 'fixed' },
       { k: 'path3', pts: samples3((s) => sph(PI / 2 - (PI / 2 - phi * DEG) * s, 0)), role: 'accent', width: 4.5 },
       { k: 'point3', at: [0, 0, 1], role: 'given', size: 0.05, label: 'N' }, { k: 'point3', at: P, role: 'given', size: 0.05, label: 'P' },
-      { k: 'text3', at: [P[0] + 0.25, P[1], P[2] - 0.12], text: `lat ${phi}°`, size: 15 },
-      { k: 'text3', at: [-0.2, 0, 1.45], text: 'radius 1', size: 13, role: 'fixed' },
+      { k: 'text3', at: [P[0] + 0.25, P[1], P[2] - 0.12], text: `lat ${n(phi)}°`, size: 15 },
+      { k: 'text3', at: [-0.3, -0.6, 1.0], text: 'radius 1', size: 13, role: 'fixed' },
     ], { distance: 3.6, target: [0.1, 0, 0.1], yaw: -1.4, pitch: 0.25 });
   },
   widget: () => ({ k: 'value', min: 0, max: 3.2, step: 0.05, start: 0, display: 'slider' }),
@@ -428,16 +428,16 @@ const netChange = defineProbe<NetI, number>({
       ...tAxes(W, 1, -4.2, 4.2, 't', 'ẋ', [0.5, 1]), ...yTicks([-3, -2, -1, 1, 2, 3], (y) => y),
       fillP(under((x) => Math.max(0, f(x / W)), 0, W, 0, 120), 'accent', 0.5), fillP(under((x) => Math.min(0, f(x / W)), 0, W, 0, 120), 'fixed', 0.6),
       prm((s) => [W * s, f(s)], 0, 1, 'given', 2.6),
-      txt([W / 2, 4.75], `ẋ = ${n(i.c)} ${coefT(i.A, 'sin(2πt)')} ${coefT(i.B, `cos(${2 * i.k}πt)`)}`, 20));
+      txt([1.5, 4.75], 'ẋ =', 20), txt([2.4, 4.75], n(i.c), 22, 'accent'), txt([5.3, 4.75], `${coefT(i.A, 'sin(2πt)')} ${coefT(i.B, `cos(${2 * i.k}πt)`)}`, 20));
   },
   widget: () => ({ k: 'value', min: -2, max: 2, step: 0.1, start: 0, display: 'slider' }),
   truth: ({ c }) => c,
   live: (_i, p) => [poly([[0, 0], [0, p], [W, p], [W, 0]], 'pred', 2, true), txt([W + 0.9, p], `${n(p)} × 1`, 13, 'pred')],
   reveal: ({ c }) => [rect(0, Math.min(0, c), W, Math.max(0, c), 'truth', true, 2.5), truthText([W + 0.9, c + 0.4 * Math.sign(c)], `Δx = ${n(c)}`, 16)],
   hints: (i) => [
-    [box([W / 2 - 3.0, 4.75], 1.6, 0.8)],
+    [box([2.4, 4.75], 1.1, 0.8)],
     [note([W / 2, -3.9], 'wave areas cancel', 15)],
-    [seg([-1.1, i.c - 0.5], [-1.1, i.c + 0.5], 'hint', 6)],
+    [seg([-1.1, i.c - 0.5], [-1.1, i.c + 0.5], 'hint', 6), note([-1.1, i.c + (i.c > 0 ? 0.85 : -0.85)], 'about here', 13)],
     [prm((s) => [W * s, i.A * Math.sin(2 * PI * s)], 0, 1, 'hint', 2, true), prm((s) => [W * s, i.B * Math.cos(2 * PI * i.k * s)], 0, 1, 'hint', 2, true)],
   ],
   misconceptions: [
@@ -479,7 +479,7 @@ const nzPick = defineProbe<{ ids: number[] }, number[]>({
   hints: () => [
     [ring([2.5, 0.5], 0.9), ring([7.5, -0.5], 0.9)],
     [note([W / 2, -1.95], 'equal lobes cancel', 15)],
-    [note([W + 0.2, 1.35], 'one period', 14), bracket(0, W, 1.35)],
+    [note([2.5, -0.85], 'one period', 14), bracket(0, W, -1.4)],
     [note([W / 2, 1.45], 'offsets survive', 14)],
   ],
   misconceptions: [
@@ -524,7 +524,7 @@ const fourierSign = defineProbe<SgnI, number>({
       [rect(0, -2.0, W / 2, 2.0, 'hint', false, 2.5)],
       [prm((s) => [W * s, FY * Math.sin(2 * PI * s)], 0, 1, 'hint', 2, true), note([W * 0.25, FY + 0.35], 'sin(2πt)', 14)],
       [fillP(under((x) => FY * prod(x / W), 0, W, 0, 160), 'hint', 0.45), note([W / 2, -2.55], 'shade f·sin', 14)],
-      [note([W + 0.5, -1.55], 'b = 2·avg', 14), note([W * 0.25, -0.6], prod(0.25) > 0 ? '+' : prod(0.25) < 0 ? '−' : '0', 20), note([W * 0.75, -0.6], prod(0.75) > 0 ? '+' : prod(0.75) < 0 ? '−' : '0', 20)],
+      [note([W + 0.6, 2.0], 'b = 2·avg', 14), ...[0.25, 0.75].map((t) => note([W * t, prod(t) >= 0 ? -0.5 : 0.5], prod(t) > 0 ? '+' : prod(t) < 0 ? '−' : '0', 24))],
     ];
   },
   misconceptions: optMis<SgnI>(3, (i, k) => [note([W / 2, -2.55], i.opts[k] === 0 ? 'halves do not cancel' : i.opts[i.answer] === 0 ? 'the halves cancel' : 'compare with sin(2πt)')]),
@@ -601,7 +601,7 @@ const innerProd = defineProbe<IpI, number>({
       [box([W / 2, 0], W + 0.4, 6.8)],
       [note([W / 2, -3.65], '∫₀¹ = average height', 15)],
       [seg([0, IP_Y * hi], [W, IP_Y * hi], 'hint', 2, true), seg([0, IP_Y * lo], [W, IP_Y * lo], 'hint', 2, true)],
-      [note([W + 0.9, IP_Y * (hi + lo) / 2], 'midway', 13), note([W / 2, 3.65], '√2·√2 = 2', 14)],
+      [note([W + 1.4, IP_Y * (hi + lo) / 2 + 0.3], 'midway', 13), note([W / 2, 3.65], '√2·√2 = 2', 14)],
     ];
   },
   misconceptions: [
@@ -632,18 +632,18 @@ const lenSq = defineProbe<LenI, number>({
       ...tAxes(W, 1, -4, 4, 't', 'u', [0.5, 1]), ...yTicks([-4, -2, 2, 4], (y) => LY * y),
       prm((s) => [W * s, LY * u(s)], 0, 1, 'given', 2.8),
       seg([12.4, 0], [17.2, 0], 'fixed', 1.2),
-      ...i.c.map((c, k): El2 => ({ k: 'bar', x: BX[k]!, h: 1.4 * c, w: 0.8, role: 'accent', label: n(c) })),
+      ...i.c.map((c, k): El2 => ({ k: 'bar', x: BX[k]!, h: 1.2 * c, w: 0.8, role: 'accent', label: n(c) })),
       txt([BX[0]!, -3.3], '1', 14), txt([BX[1]!, -3.3], '√2 cos', 14), txt([BX[2]!, -3.3], '√2 sin', 14),
-      txt([14.8, 3.9], 'coefficients', 15, 'accent'), txt([W / 2, 4.35], '∫₀¹ u² dt = ?', 20));
+      txt([14.8, -3.95], 'coefficients', 15, 'accent'), txt([W / 2, 4.35], '∫₀¹ u² dt = ?', 20));
   },
   widget: () => ({ k: 'value', min: 0, max: 4, step: 0.25, start: 0, display: 'slider' }),
   truth: lenTruth,
-  reveal: (i) => [truthText([14.8, -3.95], `${i.c.map((c) => `${n(c * c)}`).join(' + ')} = ${n(lenTruth(i))}`, 16)],
+  reveal: (i) => [truthText([14.8, 4.45], `${i.c.map((c) => `${n(c * c)}`).join(' + ')} = ${n(lenTruth(i))}`, 16)],
   hints: (i) => [
-    [box([14.8, 0], 4.8, 6.2)],
+    [box([14.8, 0], 4.8, 5.0)],
     [note([14.8, 4.45], 'like a length²', 14)],
     [note([W / 2, -4.05], 'cross terms average 0', 14)],
-    i.c.flatMap((c, k): El2[] => c === 0 ? [] : [rect(BX[k]! - 0.7 * Math.abs(c), -0.15 - 1.4 * Math.abs(c), BX[k]! + 0.7 * Math.abs(c), -0.15, 'hint', false, 2), note([BX[k]!, -0.6 - 1.4 * Math.abs(c)], `${n(c * c)}`, 13)]),
+    i.c.flatMap((c, k): El2[] => c === 0 ? [] : [rect(BX[k]! - 0.45 * Math.abs(c), 2.6, BX[k]! + 0.45 * Math.abs(c), 2.6 + 0.9 * Math.abs(c), 'hint', true, 2), note([BX[k]!, 2.35], `${n(c * c)}`, 13)]),
   ],
   misconceptions: [
     { test: (p, { c }) => Math.abs(p - (Math.abs(c[0]) + Math.abs(c[1]) + Math.abs(c[2]))) < 0.01, hint: () => [note([W / 2, -4.05], 'square each coefficient')] },
@@ -758,16 +758,16 @@ const greenArea = defineProbe<GreenI, number>({
   },
   scene: (i) => scene2([-4.2, -3.5, 4.2, 4.6],
     { k: 'grid', step: 1, role: 'fixed', labels: 2 },
-    { k: 'field', f: ([x, y]) => [i.al * x + i.be * y, i.ga * x + i.de * y], step: 1, scale: 0.2, role: 'fixed', region: [-3.5, -3, 3.5, 2.6] },
+    { k: 'field', f: ([x, y]) => [i.al * x + i.be * y, i.ga * x + i.de * y], step: 1, scale: 0.2, role: 'fixed', region: [-3.5, -2.5, 3.5, 2.6] },
     fillP(i.pts, 'accent', 0.45), ...loopArrows(i.pts, 'accent', 3),
     txt([-2.3, 3.75], `P = ${linStr(i.al, 'x', i.be, 'y')}`, 18), txt([2.3, 3.75], `Q = ${linStr(i.ga, 'x', i.de, 'y')}`, 18),
     txt([0, 3.1], '∮ P dx + Q dy = ?', 17)),
   widget: () => ({ k: 'value', min: -12, max: 12, step: 1, start: 0, display: 'slider' }),
   truth: greenTruth,
-  reveal: (i) => [fillP(i.pts, 'truth'), truthText([0, -3.05], `(${n(i.ga)} − ${i.be < 0 ? `(${n(i.be)})` : n(i.be)})·${n(shoelace(i.pts))} = ${n(greenTruth(i))}`, 18)],
+  reveal: (i) => [fillP(i.pts, 'truth'), truthText([0, -3.1], `(${n(i.ga)} − ${i.be < 0 ? `(${n(i.be)})` : n(i.be)})·${n(shoelace(i.pts))} = ${n(greenTruth(i))}`, 18)],
   hints: (i) => [
     [box([0, 3.75], 8.0, 0.8)],
-    [note([0, -3.05], '∬ (∂Q/∂x − ∂P/∂y) dA', 16)],
+    [note([0, -3.1], '∬ (∂Q/∂x − ∂P/∂y) dA', 16)],
     [note([2.3, 4.35], `∂Q/∂x = ${n(i.ga)}`, 14), note([-2.3, 4.35], `∂P/∂y = ${n(i.be)}`, 14)],
     [fillP(i.pts, 'hint', 0.6), note([3.2, -2.4], `area ${n(shoelace(i.pts))}`, 14)],
   ],
@@ -788,7 +788,7 @@ const greenSketch = defineProbe<GsI, number[]>({
     { k: 'field', f: ([x, y]) => [-p * y, q * (x - GS_C[0])], step: 0.8, scale: 0.3, role: 'fixed', region: [-7.4, -2.6, -1.8, 2.6] },
     ...[0.7, 1.3, 1.9].map((rr): El2 => ({ k: 'circle', c: GS_C, r: rr, role: 'accent', dash: true, width: 1.6 })),
     txt([-6.0, 3.7], `P = ${linStr(0, 'x', -p, 'y')}`, 17), txt([-3.1, 3.7], `Q = ${linStr(q, 'x', 0, 'y')}`, 17),
-    ...tAxes(GS_X, 4, -4.4, 4.4, 'area', '∮', [1, 2, 3, 4]), ...yTicks([-8, -4, 4, 8], (y) => GS_Y * y)),
+    ...tAxes(GS_X, 4, -4.4, 4.0, 'area', '∮', [1, 2, 3, 4]), ...yTicks([-8, -4, 4, 8], (y) => GS_Y * y)),
   widget: () => ({ k: 'sketch', from: 0, to: 10, samples: 21, yMin: -4.4, yMax: 4.4 }),
   truth: gsTruth,
   judge: sketchJudge(gsTruth, 0.45),
@@ -829,7 +829,7 @@ const patchRatio = defineProbe<{ u: number }, number>({
     { k: 'text3', at: v3s(sph((u + 5) * DEG, 0), 1.25), text: '?', size: 18, role: 'accent' },
     { k: 'text3', at: v3s(sph((u + 5) * DEG, -DV / 2 - 0.25), 1.12), text: `lat ${u}°`, size: 13, role: 'fixed' },
     { k: 'text3', at: [0, 0, -1.3], text: '10° × 40° each', size: 13, role: 'fixed' },
-  ], { distance: 3.5, target: [0.3, 0, 0.35], yaw: -0.25, pitch: 0.3 }),
+  ], { distance: 3.9, target: [0.3, 0, 0.3], yaw: -0.25, pitch: ((u + 5) / 2) * DEG }),
   widget: () => ({ k: 'value', min: 0, max: 1.2, step: 0.05, start: 1.2, display: 'slider' }),
   truth: ({ u }) => ratioTruth(u),
   tolerance: 0.05,
@@ -837,10 +837,10 @@ const patchRatio = defineProbe<{ u: number }, number>({
   hints: ({ u }) => {
     const L = (u + 5) * DEG;
     return [
-      [ring3(sph(L, 0), 0.2)],
+      [ring3(v3s(sph(L, 0), 1.02), 0.12)],
       [note3(v3s(sph(L, DV / 2 + 0.35), 1.1), 'narrower up here')],
       [{ k: 'path3', pts: latCircle(L), closed: true, role: 'hint', width: 2 }, { k: 'segment3', a: [0, 0, Math.sin(L)], b: sph(L, 0), role: 'hint', width: 3 }, note3([Math.cos(L) / 2, 0, Math.sin(L) + 0.12], `r = cos ${u + 5}°`)],
-      [note3([0, 0, 1.5], 'width × cos(lat)')],
+      [note3([0, 0, 1.3], 'width × cos(lat)')],
     ];
   },
   misconceptions: [
@@ -862,9 +862,9 @@ const capArea = defineProbe<{ u0: number }, number>({
       { k: 'path3', pts: latCircle(U), closed: true, role: 'accent', width: 4 },
       ...[1, 2, 3].map((j): El3 => ({ k: 'path3', pts: latCircle(U + ((PI / 2 - U) * j) / 4, 48), closed: true, role: 'accent', width: 1.2 })),
       ...[0, 1, 2, 3, 4, 5, 6, 7].map((j): El3 => ({ k: 'path3', pts: xsOf(U, PI / 2, 10).map((u) => sph(u, (j * PI) / 4)), role: 'accent', width: 1.2 })),
-      { k: 'text3', at: v3s(sph(U, -0.5), 1.25), text: `lat ${u0}°`, size: 15, role: 'accent' },
+      { k: 'text3', at: v3s(sph(U, 1.0), 1.3), text: `lat ${n(u0)}°`, size: 15, role: 'accent' },
       { k: 'text3', at: [0, 0, -1.35], text: 'unit sphere', size: 13, role: 'fixed' },
-    ], { distance: 3.6, target: [0, 0, 0.1], yaw: -0.8, pitch: 0.35 });
+    ], { distance: 4.7, target: [0, 0, 0], yaw: -0.8, pitch: 0.35 });
   },
   widget: () => ({ k: 'value', min: 0, max: 13, step: 0.1, start: 0, display: 'slider' }),
   truth: ({ u0 }) => capTruth(u0),
@@ -873,16 +873,16 @@ const capArea = defineProbe<{ u0: number }, number>({
   hints: ({ u0 }) => {
     const s = Math.sin(u0 * DEG);
     return [
-      [ring3([0, 0, 1], 0.25)],
+      [ring3([0, 0, 1], 0.15)],
       [note3([0, 0, 1.45], 'whole sphere 4π')],
-      [note3([0, 0, -1.6], '∫ cos u du dv')],
-      [{ k: 'segment3', a: [0, 0, s], b: [0, 0, 1], role: 'hint', width: 4 }, note3([0.1, 0, (s + 1) / 2], `height ${n(1 - s)}`), note3([0, 0, -1.85], 'area ∝ height')],
+      [note3([0, 0, -1.55], '∫ cos u du dv')],
+      [{ k: 'segment3', a: [0, 0, s], b: [0, 0, 1], role: 'hint', width: 4 }, note3([0.1, 0, (s + 1) / 2], `height ${n(1 - s)}`), note3([0, 0, -1.75], 'area ∝ height')],
     ];
   },
   misconceptions: [
-    { test: (p, { u0 }) => Math.abs(p - PI * Math.cos(u0 * DEG) ** 2) < 0.12, hint: () => [note3([0, 0, -2.1], 'curved cap, not flat disc')] },
-    { test: (p, { u0 }) => Math.abs(p - 2 * capTruth(u0)) < 0.12, hint: () => [note3([0, 0, -2.1], 'whole sphere is 4π')] },
-    { test: (p, { u0 }) => u0 !== 45 && u0 !== 0 && Math.abs(p - 2 * PI * (1 - Math.cos(u0 * DEG))) < 0.12, hint: () => [note3([0, 0, -2.1], 'height uses sin(lat)')] },
+    { test: (p, { u0 }) => Math.abs(p - PI * Math.cos(u0 * DEG) ** 2) < 0.12, hint: () => [note3([0, 0, -1.95], 'curved cap, not flat disc')] },
+    { test: (p, { u0 }) => Math.abs(p - 2 * capTruth(u0)) < 0.12, hint: () => [note3([0, 0, -1.95], 'whole sphere is 4π')] },
+    { test: (p, { u0 }) => u0 !== 45 && u0 !== 0 && Math.abs(p - 2 * PI * (1 - Math.cos(u0 * DEG))) < 0.12, hint: () => [note3([0, 0, -1.95], 'height uses sin(lat)')] },
   ],
 });
 
