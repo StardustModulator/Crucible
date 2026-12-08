@@ -2084,8 +2084,8 @@ const legEls = (B: V2, s: number, L: number, role: Role = 'given'): El2[] => {
 type LegCase = { L: number; rel: number };
 const LEG_POOL: LegCase[] = [{ L: 2, rel: 90 }, { L: 2.2, rel: 40 }, { L: 1.6, rel: 0 }, { L: 2, rel: -60 }, { L: 0, rel: 0 }, { L: 0, rel: 90 }, { L: 0, rel: 50 }, { L: 0, rel: 180 }, { L: 0, rel: -90 }];
 const legOk = (c: LegCase) => c.L > 0 || Math.abs(Math.sin(c.rel * D)) < 1e-9;
-const LEG_CV: [number, number, number, number] = [-3.6, -0.7, 3.6, 3.1];
-const legCard = (c: LegCase, s: number): Scene2 => { const A = mulP(u(s), c.L); return card(LEG_CV, ...legEls([0, 0], s, c.L), arr(A, addP(A, mulP(u(s + c.rel), 1.1)), 'accent', undefined, 3.5), txt([-2.4, 2.6], `L = ${n(c.L)}`, 'given', 16)); };
+const LEG_CV: [number, number, number, number] = [-4.3, -1.3, 4.3, 3.4];
+const legCard = (c: LegCase, s: number): Scene2 => { const A = mulP(u(s), c.L); return card(LEG_CV, ...legEls([0, 0], s, c.L), arr(A, addP(A, mulP(u(s + c.rel), 1.1)), 'accent', undefined, 3.5), txt([-3.0, 2.8], `L = ${n(c.L)}`, 'given', 16)); };
 const SF_MAIN: [number, number, number, number] = [-6.2, -0.9, 6.2, 3.5];
 const sfMainEls = (): El2[] => {
   const Bs: V2[] = [[-3, 0], [0.4, 0], [3, 0]], As: V2[] = [[-1.2, 2.0], [0.9, 2.6], [1.4, 1.9]];
@@ -2222,7 +2222,7 @@ const clPick = defineProbe<{ t: Tri; ws: CW[] }, number[]>({
 const clTorque = defineProbe<{ t: Tri; f: number[]; conc: boolean; d: number; start: number }, number>({
   id: 'jacobian.concurrent-leg-singularity/net-torque', concept: 'jacobian.concurrent-leg-singularity', pattern: 'set-value', prompt: 'Net torque about X from the leg forces?', difficulty: 3,
   generate: (r) => {
-    const conc = r() < 0.5, X0 = r.pick([-0.5, 0, 0.5]), d = conc ? 0 : r.sign();
+    const conc = r() < 0.5, X0 = r.pick([-0.5, 0, 0.5]), d = conc ? 0 : X0 > 0 ? -1 : X0 < 0 ? 1 : r.sign();
     const base = tri(r, X0 + d), X: V2 = [X0, base.X[1]], t: Tri = { B: base.B, A: base.B.map((b, i) => clP(i === 2 ? [b[0], 0.62 * X[1]] : lerpP(b, X, 0.62))), X };
     return { t, f: [r.pick([1, 2, 3]), r.pick([1, 2, 3]), r.pick([1, 1.5, 2, 3])], conc, d, start: r.pick([-5, 5]) };
   },
@@ -2388,7 +2388,7 @@ const paDet = defineProbe<{ L: number[] }, number[]>({
   scene: ({ L }) => scene2([-1.4, -3.7, 12.2, 3.7], { k: 'arrow', from: [0, 0], to: [6.5, 0], role: 'fixed', width: 1.5 }, { k: 'arrow', from: [0, -3.4], to: [0, 3.5], role: 'fixed', width: 1.5 },
     txt([6.5, -0.35], 'θ₂', 'fixed', 15), txt([-0.45, 3.4], 'det J', 'fixed', 15),
     ...ticks([[1.5, '90°'], [3, '180°'], [4.5, '270°'], [6, '360°']]), ...yticks([[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']]),
-    txt([9.4, 3.0], `l₁ = ${n(L[0]!)}, l₂ = ${n(L[1]!)}`, 'given', 18), txt([7.4, 1.4], 'det', 'given', 18), mat([9.6, 1.4], [['∂x/∂θ₁', '∂x/∂θ₂'], ['∂y/∂θ₁', '∂y/∂θ₂']], 'given', 30)),
+    txt([9.4, 3.0], `l₁ = ${n(L[0]!)}, l₂ = ${n(L[1]!)}`, 'given', 18), txt([9.0, 1.4], 'det', 'given', 18), mat([9.6, 1.4], [['∂x/∂θ₁', '∂x/∂θ₂'], ['∂y/∂θ₁', '∂y/∂θ₂']], 'given', 30)),
   widget: () => ({ k: 'sketch', from: 0, to: 6, samples: 25, yMin: -3.4, yMax: 3.4 }),
   truth: ({ L }) => samples((x) => L[0]! * L[1]! * Math.sin(x * XU2 * D), 0, 6, 25),
   tolerance: 0.45,
