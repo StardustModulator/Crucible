@@ -1156,9 +1156,9 @@ P.push(defineProbe<WmI, number>({
   reveal: ({ ask }) => [truthText([-1.6, 2.3], ask === 'roll' ? 'equal arcs roll' : ask === 'slide' ? 'same finger point' : 'a gap opens', 18)],
   hints: ({ ask }) => [
     [ring([0, 0.6], 0.45)],
-    [note([3.9, -1.0], ask === 'lift' ? 'look for a gap' : 'contact kept', 15)],
-    [note([3.9, -1.6], ask === 'roll' ? 'new finger point' : ask === 'slide' ? 'old finger point' : 'no touching', 15)],
-    [note([3.9, -2.2], ask === 'roll' ? 'marks part equally' : ask === 'slide' ? 'finger mark stays' : 'disc moved away', 14)],
+    [note([3.9, -1.2], ask === 'lift' ? 'look for a gap' : 'contact kept', 15)],
+    [note([3.9, -1.75], ask === 'roll' ? 'new finger point' : ask === 'slide' ? 'old finger point' : 'no touching', 15)],
+    [note([3.9, -2.3], ask === 'roll' ? 'marks part equally' : ask === 'slide' ? 'finger mark stays' : 'disc moved away', 14)],
   ],
   misconceptions: optMis<WmI>(4, (i, k) => [note([-1.6, -2.3], i.opts[k] === 'spin' ? 'spinning in place slips' : i.opts[k] === 'slide' ? 'same finger point: slipping' : i.opts[k] === 'lift' ? 'contact is broken there' : 'that one rolls')]),
 }));
