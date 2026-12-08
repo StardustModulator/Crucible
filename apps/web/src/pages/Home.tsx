@@ -1,4 +1,5 @@
 // Home: one big Start, what is next, and how far through the book you are.
+import { useEffect, useState } from 'react';
 import { useLearner, plan, streak, dueNow, nextAt } from '../store/learner.ts';
 import { waitNote } from '../learn/recap.ts';
 import { concepts, pages, byId, LAYER_TITLES } from '../data.ts';
@@ -10,6 +11,9 @@ const SETS = chapterSets(pages, concepts);
 
 export function Home() {
   const L = useLearner();
+  // a clock like the session's: "Next review in …" counts down, and Continue comes back once a review has rested
+  const [, setTick] = useState(0);
+  useEffect(() => { const id = setInterval(() => setTick((k) => k + 1), 20_000); return () => clearInterval(id); }, []);
   if (!L.ready) return <div className="center-note eyebrow">Loading…</div>;
   const next = plan(L, 0);
   const due = dueNow(L).length;   // the same reviews a session serves first

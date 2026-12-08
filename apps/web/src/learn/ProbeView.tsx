@@ -14,7 +14,8 @@ export interface ProbeViewProps {
   task: Task; seed: number;
   onFinish: (a: Attempt) => void;      // correct or revealed: the attempt is complete
   onNext: () => void;
-  onDetour?: (concept: string, a: Attempt) => void;
+  /** Take a warm-up on `concept`; false when there is none to take (the attempt then stays open here). */
+  onDetour?: (concept: string, a: Attempt) => boolean | void;
   /** Left unfinished after wrong tries (the view goes away, or the tab closes): the attempt so far, not solved. */
   onLeave?: (a: Attempt) => void;
   /** Set to a function that hands over the unfinished attempt now (before the session plans past this task). */
@@ -106,7 +107,8 @@ export function ProbeView({ task, seed, onFinish, onNext, onDetour, onLeave, lea
     if (widget.k === 'order') { valueRef.current = probe.truth(inst); setValue(valueRef.current); } // tiles slide into the right order
     onFinish(runner.toAttempt(Date.now(), task.kind === 'review'));
   };
-  const takeDetour = () => { if (detour && onDetour) { handedOver.current = true; onDetour(detour, runner.toAttempt(Date.now(), task.kind === 'review')); } };
+  // the session records the attempt when it takes the warm-up; if it cannot, leaving later still records it
+  const takeDetour = () => { if (detour && onDetour && onDetour(detour, runner.toAttempt(Date.now(), task.kind === 'review')) !== false) handedOver.current = true; };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

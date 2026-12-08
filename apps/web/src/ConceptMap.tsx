@@ -4,6 +4,7 @@ import { concepts, ancestors, descendants, byId, LAYER_TITLES } from './data.ts'
 import type { Layer } from '@crucible/content/schema';
 import type { ConceptState } from '@crucible/engine';
 import { centreView, fitView, type View } from './mapView.ts';
+import { svgRich } from './stage/rich.tsx';
 
 /**
  * The concept graph. `home` is the concept to open on (the learner's next one): undefined while
@@ -100,7 +101,7 @@ export function ConceptMap({ selected, onSelect, states, home }: { selected: str
                 onClick={() => onSelect(c.id)}>
                 <rect width={NODE_W} height={NODE_H} rx={3} />
                 {c.book.length > 0 && <rect className="book-tick" width={4} height={NODE_H} rx={1} />}
-                <text x={c.book.length ? 12 : 10} y={NODE_H / 2 + 4}>{c.title.length > 24 ? c.title.slice(0, 23) + '…' : c.title}</text>
+                <text x={c.book.length ? 12 : 10} y={NODE_H / 2 + 4}>{svgRich(c.title.length > 24 ? c.title.slice(0, 23) + '…' : c.title)}</text>
               </g>
             );
           })}

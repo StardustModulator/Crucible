@@ -271,8 +271,8 @@ export function nextTask(inp: PlanInput): Task | null {
 /**
  * When `nextTask` has nothing now: the earliest time it will have something, with the log as it is.
  * That is a due review that has rested long enough after the last try at it, a card coming due, or
- * the next day (when a not-yet-mastered probe is checked again). Null when nothing ever comes back
- * (no card in review), or when there is a task now (the answer is `now` then).
+ * the next day (when a not-yet-mastered probe is checked again). It is `now` itself when there is a
+ * task now, and null when nothing ever comes back (no card in review).
  * The candidates are tried in time order, at most `tries` of them, so this stays cheap.
  */
 export function nextTaskAt(inp: PlanInput, tries = 64): number | null {

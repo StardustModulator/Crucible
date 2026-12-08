@@ -85,15 +85,17 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
     advance();
   };
   const onNext = () => proceed();
-  const onDetour = (concept: string, a: Attempt) => {
+  /** A warm-up on (or below) `concept`; false when nothing beneath it has probes (the task stays open). */
+  const onDetour = (concept: string, a: Attempt): boolean => {
     const target = detourTarget(concept);
-    if (!target || !cur) return;
+    if (!target || !cur) return false;
     void record(a);
     const solved = solvedProbes(getLearner().attempts);
     const probes = probesOf(target);
     const probe = probes.find((p) => !solved.has(p)) ?? probes[Math.floor(Math.random() * probes.length)]!;
     setStack([...stack, cur.task]);
     setCur({ task: { probe, concept: target, kind: 'detour' }, seed: newSeed() });
+    return true;
   };
   const exitFocus = () => { leave.current?.(); leaveFocus(); setStack([]); advance(); };   // the task left partway is on record before the planner picks
   const endSession = () => { if (done === 0) location.hash = '#/'; else setRecap(true); };
