@@ -120,7 +120,7 @@ function Element({ e, v }: { e: El2; v: View }) {
     case 'arm': {
       const w = e.width ?? 14, ps = e.pts.map(v.S);
       return <g opacity={op} className={cls(e, 'arm')}>
-        <polygon points={`${ps[0]![0] - 18},${ps[0]![1] + 14} ${ps[0]![0] + 18},${ps[0]![1] + 14} ${ps[0]![0] + 8},${ps[0]![1]} ${ps[0]![0] - 8},${ps[0]![1]}`} className="armbase" />
+        {e.base !== false && <polygon points={`${ps[0]![0] - 18},${ps[0]![1] + 14} ${ps[0]![0] + 18},${ps[0]![1] + 14} ${ps[0]![0] + 8},${ps[0]![1]} ${ps[0]![0] - 8},${ps[0]![1]}`} className="armbase" />}
         {ps.slice(1).map((p, i) => <line key={i} x1={ps[i]![0]} y1={ps[i]![1]} x2={p[0]} y2={p[1]} strokeWidth={w} className="link" strokeLinecap="round" />)}
         {ps.slice(0, -1).map((p, i) => <circle key={`j${i}`} cx={p[0]} cy={p[1]} r={w * 0.42} className="joint" />)}
         <circle cx={ps[ps.length - 1]![0]} cy={ps[ps.length - 1]![1]} r={w * 0.32} className="tip" />

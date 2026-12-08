@@ -13,7 +13,7 @@ and 3 when its concept entry sketches 3.
 | Rule | Why |
 |---|---|
 | A probe may add `live(i, p)`: elements that follow the learner's current answer while predicting (the arm turns as the angle is dragged; the 3D picture updates with a slider). Never role 'truth'. |  |
-| Prompt ≤ 8 words, math free (a probe may add `promptFor(i)` to vary it per instance, e.g. fewest/most; `prompt` stays the listing text). Each `text`/`label` (scene, hints, reveal, cards, tiles) ≤ 3 words; a wrong-answer note ≤ 5. Math (`7 + 2 = 9`, `θ`, `Rᵀ`, `R_ab`, `e^(ξ̂θ)`) is free. `_`/`^` render as sub/superscripts (`_{a b}` for groups). | No paragraphs. The picture teaches. |
+| Prompt ≤ 8 words, math free (a probe may add `promptFor(i)` to vary it per instance, e.g. fewest/most; `prompt` stays the listing text). Each `text`/`label` (scene, hints, reveal, cards, tiles) ≤ 3 words; a wrong-answer note ≤ 5. Math (`7 + 2 = 9`, `θ`, `Rᵀ`, `R_ab`, `e^(ξ̂θ)`) is free. `_`/`^` render as sub/superscripts (`_{a b}` for groups; an unbraced `_` stops at modifier letters, so `J_hᵀ` works). | No paragraphs. The picture teaches. |
 | `truth` is reachable with the widget and judged right. A clearly wrong answer is judged wrong. | No ambiguity, no unfair tolerance. |
 | The untouched widget is almost never already right (≤ 3 of 30 seeds). | Pressing Check without thinking must fail. |
 | 4 hint levels, each non-empty with at least one `role: 'hint'` element. | The hint ladder never runs dry. |
@@ -91,7 +91,7 @@ spins — then use `set-value` for the number once the picture is understood.
   (short headless slope marks, direction only). A closed `polyline` takes `holes` (cut-outs: an annulus,
   the outside of a level set); `circle` takes `width`.
   Elements: grid, numberline, point, dots, segment, arrow, polyline (closed/fill), circle, arc, frame,
-  body (shape in its own pose), arm (planar robot), curve `f(x)`, param `f(s)`, field, bar, interval,
+  body (shape in its own pose), arm (planar robot; `base: false` for part of a chain), curve `f(x)`, param `f(s)`, field, bar, interval,
   text, matrix. See `packages/engine/src/scene.ts`.
 - 3D: `scene3([...els], { distance, target, yaw, pitch })`, z up; yaw/pitch in radians; `point3.size` is in world units. floor, point3, segment3, arrow3,
   path3, frame3 (4×4), box3, axis3, plane3, sphere3, arm3, text3 (`size` px, default 13; spaces are kept, so you can lay out a row of matrix entries). `arm3` honours `opacity` (ghost arms); `path3`/`axis3` take `width` (px); `axis3` is dashed unless `solid: true`; `sphere3` defaults to opacity 0.2, so pass `opacity: 1` for a solid ball.

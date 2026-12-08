@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 
 type Part = { t: string; k: 'n' | 'sub' | 'sup' };
 // _ takes a whole run of letters/digits (g_ab → g with ab below); ^ takes one symbol (x^2y → x², then y).
-const RE = /_(\{[^}]*\}|\([^)]*\)|[\p{L}\p{N}\p{M}′]+)|\^(\{[^}]*\}|\([^)]*\)|[^\s_^{}()]\p{M}*)/gu;
+const RE = /_(\{[^}]*\}|\([^)]*\)|[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}\p{M}′]+)|\^(\{[^}]*\}|\([^)]*\)|[^\s_^{}()]\p{M}*)/gu;
 function parts(s: string): Part[] {
   const out: Part[] = []; let last = 0;
   for (const m of s.matchAll(RE)) {

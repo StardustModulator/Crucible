@@ -27,7 +27,7 @@ export type El2 =
   | ({ k: 'arc'; c: V2; r: number; a0: number; a1: number; wedge?: boolean } & Base)
   | ({ k: 'frame'; pose: Pose2; len?: number } & Base)
   | ({ k: 'body'; pose: Pose2; shape: readonly V2[] } & Base)          // a rigid shape drawn in its own frame
-  | ({ k: 'arm'; pts: readonly V2[]; width?: number } & Base)          // planar robot arm: base … tip
+  | ({ k: 'arm'; pts: readonly V2[]; width?: number; base?: boolean } & Base)          // planar robot arm: base … tip; base: false hides the ground mark (part of a chain)
   | ({ k: 'curve'; f: (x: number) => number; from: number; to: number; width?: number } & Base)
   | ({ k: 'param'; f: (s: number) => V2; from: number; to: number; width?: number } & Base)
   | ({ k: 'field'; f: (p: V2) => V2; step?: number; scale?: number; region?: readonly [number, number, number, number]; ticks?: boolean } & Base) // arrows; scale: world length per unit speed (shows speed); region: [x0, y0, x1, y1]; ticks: short headless slope marks (direction only)

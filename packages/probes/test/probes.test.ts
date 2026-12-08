@@ -15,8 +15,8 @@ const SEEDS = Array.from({ length: 30 }, (_, k) => 1 + k * 7919);
 
 /** Words in a label: only tokens with 2+ letters count — math (7 + 2 = 9, θ, x²) is free. */
 // sub/superscript groups (R_ab, Ad_(g), e^(ξθ)) are notation, not words
-const MARK = /_(\{[^}]*\}|\([^)]*\)|[\p{L}\p{N}\p{M}′]+)|\^(\{[^}]*\}|\([^)]*\)|[^\s_^{}()]\p{M}*)/gu;
-const wordsIn = (s: string) => s.replace(MARK, '').trim().split(/\s+/).filter((t) => /\p{L}{2,}/u.test(t) && !/^(sin|cos|tan|exp|log|ln|det|tr|max|min|rank|span|ker|im|Ad|ad)\b/.test(t)).length;
+const MARK = /_(\{[^}]*\}|\([^)]*\)|[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}\p{M}′]+)|\^(\{[^}]*\}|\([^)]*\)|[^\s_^{}()]\p{M}*)/gu;
+const wordsIn = (s: string) => s.replace(MARK, '').trim().split(/\s+/).filter((t) => /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]{2,}/u.test(t) && !/^(sin|cos|tan|exp|log|ln|det|tr|max|min|rank|span|ker|im|Ad|ad)\b/.test(t)).length;
 
 /** Every text/label in a tree of elements. */
 function texts(x: unknown, out: string[] = []): string[] {
