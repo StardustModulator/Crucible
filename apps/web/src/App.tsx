@@ -9,6 +9,9 @@ import { Home } from './pages/Home.tsx';
 import { Progress } from './pages/Progress.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { Shelf } from './pages/Shelf.tsx';
+import { ChapterRoute } from './pages/ChapterRoute.tsx';
+import { You } from './pages/You.tsx';
+import { isChapterKey } from './chapters.ts';
 import { Locked } from './learn/Locked.tsx';
 import { homeConcept } from './mapView.ts';
 import { parseRoute, ROUTE_REPLACED } from './route.ts';
@@ -84,6 +87,10 @@ export function App() {
       body = <div className="body"><ConceptMap selected={sel} states={L.states} home={L.ready ? homeConcept(L.states, L.attempts, orderOf, (id) => probesOf(id).length > 0) : undefined} onSelect={(id) => { location.hash = id ? `#/map/${id}` : '#/map'; }} /><ConceptPanel id={sel} onSelect={(id) => { location.hash = `#/map/${id}`; }} /></div>;
       break;
     }
+    case 'book': // #/book/<chapter>[/<concept> | st:<station> | p<page>]: a chapter as a route
+      body = isChapterKey(arg) ? <ChapterRoute chapter={arg} sel={route[2] ?? null} /> : <Home />;
+      break;
+    case 'you': body = <You />; break;
     case 'progress': body = <Progress />; break;
     case 'shelf': body = <Shelf />; break;
     case 'settings': body = <Settings />; break;
@@ -95,11 +102,9 @@ export function App() {
       <header className="topbar">
         <a className="brand" href="#/"><span className="mark" aria-hidden /><b>Crucible</b></a>
         <nav>
+          {nav('#/', 'Book', page === '' || page === 'book')}
           {nav('#/learn', 'Learn', page === 'learn' || page === 'practice')}
-          {nav('#/map', 'Map', page === 'map' || page === 'c')}
-          {nav('#/shelf', 'Shelf', page === 'shelf')}
-          {nav('#/progress', 'Progress', page === 'progress')}
-          {nav('#/settings', 'Settings', page === 'settings')}
+          {nav('#/you', 'You', ['you', 'shelf', 'progress', 'settings', 'map', 'c'].includes(page))}
         </nav>
         <div className="spacer" />
         {(page === 'map' || page === 'c') && <input className="search" placeholder="Find a concept" value={query} onChange={(e) => setQuery(e.target.value)}
@@ -114,7 +119,7 @@ export function App() {
           <span><b>{L.ready ? learned : '—'}</b>/ {concepts.length} learned</span>
         </div>
       </header>
-      <main className={`main page-${page || 'home'}`}>{body}</main>
+      <main className={`main page-${page === 'book' && !isChapterKey(arg) ? 'home' : page || 'home'}`}>{body}</main>
     </div>
   );
 }

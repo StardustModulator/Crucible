@@ -191,3 +191,92 @@ a.chip { text-decoration: none; color: var(--ink); }
 .map-tools .ghost-btn { background: #fff; padding: 6px 12px; font-size: 12.5px; }
 /* the map opens zoomed in, so boxes often pass under the legend: keep it legible */
 .map-hint { background: var(--bg-2); border: 1px solid var(--line); border-radius: 4px; padding: 3px 10px 3px 0; }
+
+/* ───────────── the Book: chapters as cards ───────────── */
+.book-home { display: grid; grid-template-columns: minmax(400px, 0.9fr) 1.1fr; gap: 56px; padding: 48px 64px; max-width: 1400px; margin: 0 auto; }
+.book-home .today h1 { font: 700 52px/1.0 var(--display); letter-spacing: -0.045em; margin: 14px 0 18px; }
+.book-chapters { border-left: 1px solid var(--line); padding-left: 48px; }
+.ch-cards { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ch-card { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; background: #fff; height: 100%; }
+.ch-card:hover { border-color: var(--ink); }
+.ch-card.here { border-color: var(--cardinal); box-shadow: inset 3px 0 0 var(--cardinal); }
+.ch-card.overview { background: var(--bg-2); }
+.ch-card.overview .ch-name { font-size: 16px; }
+.ch-name { font: 700 19px/1.15 var(--display); letter-spacing: -0.025em; }
+.ch-goal { color: var(--ink-2); font-size: 13.5px; line-height: 1.35; }
+.ch-meta { font: 500 11px var(--mono); color: var(--muted); letter-spacing: .04em; }
+.bar .a { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--silver-2) 0 3px, transparent 3px 6px); }
+.page-jump { display: grid; gap: 8px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); }
+.page-row { display: flex; gap: 10px; }
+.page-row .search { width: 140px; }
+.page-row .secondary { padding: 6px 16px; }
+.how.small li { font-size: 14px; align-items: flex-start; }
+.how.small .n { width: 22px; height: 22px; font-size: 11px; }
+
+/* ───────────── a chapter as a route of stations ───────────── */
+.route-body { height: 100%; }
+.route-main { overflow: auto; padding: 32px 48px 80px; min-height: 0; }
+.route-head h1 { font: 700 40px/1.05 var(--display); letter-spacing: -0.035em; margin: 6px 0 6px; }
+.route-head .eyebrow a { color: inherit; }
+.route-head .btn-row { align-items: center; }
+.route-head .search { margin-left: auto; }
+.route-progress { display: grid; grid-template-columns: minmax(160px, 320px) auto; gap: 12px; align-items: center; margin-top: 10px; }
+.ch-n { font: 500 11.5px var(--mono); color: var(--muted); }
+.route { list-style: none; margin: 28px 0 0; padding: 0; position: relative; max-width: 980px; }
+.route::before { content: ""; position: absolute; left: 11px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+.route-end { display: flex; gap: 14px; align-items: center; padding: 6px 0; position: relative; }
+.route-end .st-dot { background: var(--ink); border-color: var(--ink); }
+.station { position: relative; margin: 6px 0; }
+.st-head { width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr) 64px 140px 20px; gap: 12px; align-items: center; border: 1px solid transparent; background: none; border-radius: 6px; padding: 8px 10px 8px 0; cursor: pointer; text-align: left; }
+.st-head:hover { background: var(--bg-2); }
+.station.sel > .st-head { border-color: var(--ink); background: #fff; }
+.st-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--silver-2); background: #fff; margin-left: 5px; position: relative; z-index: 1; display: inline-block; }
+.station.k-earlier .st-dot { border-color: var(--silver); }
+.station.k-section .st-dot { border-color: var(--ink); }
+.station.trail .st-dot { border-color: var(--cardinal); }
+.station.here .st-dot { background: var(--cardinal); border-color: var(--cardinal); box-shadow: 0 0 0 4px rgba(163, 31, 52, .15); }
+.station.on-page .st-dot { background: var(--r-hint, #d98a00); border-color: var(--r-hint, #d98a00); }
+.st-text { display: grid; min-width: 0; }
+.st-text b { font: 600 16px/1.2 var(--display); letter-spacing: -0.02em; }
+.station.k-section .st-text b { font-size: 18px; }
+.station.here .st-text .eyebrow { color: var(--cardinal); }
+.st-n { font: 500 11.5px var(--mono); color: var(--muted); text-align: right; }
+.st-chev { font: 500 16px var(--mono); color: var(--muted); }
+.st-needs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 4px 36px; }
+.st-needs .eyebrow { margin-right: 4px; }
+.st-needs .chip { font-size: 11.5px; padding: 1px 8px; }
+.st-concepts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px 36px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-2); }
+.cpill { border: 1px solid var(--faint); background: #fff; border-radius: 4px; padding: 3px 9px; font-size: 12.5px; cursor: pointer; color: var(--ink-2); }
+.cpill:hover { border-color: var(--ink); }
+.cpill.st-locked { color: var(--muted); background: #fafaf8; }
+.cpill.st-frontier { border-color: var(--cardinal); border-width: 1.5px; }
+.cpill.st-learned { background: #ececea; }
+.cpill.st-mastered { background: var(--cardinal); border-color: var(--cardinal); color: #fff; }
+.cpill.st-assumed { background: repeating-linear-gradient(135deg, #f1f1ee 0 4px, #fff 4px 8px); color: var(--ink-2); }
+.cpill.trail { box-shadow: 0 0 0 1.5px var(--cardinal); }
+.cpill.on-page { box-shadow: 0 0 0 2px var(--r-hint, #d98a00); }
+.cpill.here { outline: 2px solid var(--cardinal); outline-offset: 2px; }
+.cpill.sel { background: var(--ink); border-color: var(--ink); color: #fff; }
+.route-sheet h2 { margin: 6px 0 8px; }
+.start-here { display: grid; gap: 6px; justify-items: start; margin: 16px 0 6px; }
+.start-here .primary { min-width: 200px; }
+.st-assumed .status-pill { border-style: dashed; color: var(--ink-2); }
+.undo { display: flex; gap: 10px; align-items: baseline; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.node.st-assumed rect:first-child { fill: #f1f1ee; stroke-dasharray: 3 2; }
+
+/* session: where this task sits on the chapter route */
+.route-tag { color: var(--ink-2); text-decoration: none; border-bottom: 1px dotted var(--silver); }
+.route-tag:hover { color: var(--cardinal); border-color: var(--cardinal); }
+.step-back { position: relative; }
+.step-back summary { list-style: none; cursor: pointer; }
+.step-back summary::-webkit-details-marker { display: none; }
+.step-menu { position: absolute; top: 22px; left: 0; z-index: 20; display: grid; gap: 6px; justify-items: start; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .08); min-width: 240px; text-transform: none; letter-spacing: 0; }
+
+/* You: the hub */
+.you-page { padding: 48px 64px; max-width: 1100px; margin: 0 auto; }
+.you-page h1 { font: 700 48px/1 var(--display); letter-spacing: -0.04em; margin: 8px 0 24px; }
+.you-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.today .btn-row, .route-head .btn-row { align-items: center; }
+.today .btn-row .primary.huge { margin-top: 0; }
+.btn-row .secondary.as-link { display: inline-flex; align-items: center; text-decoration: none; }
+.route-sheet .route-progress { grid-template-columns: 1fr; gap: 6px; }

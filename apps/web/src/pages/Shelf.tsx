@@ -5,17 +5,10 @@ import { useLearner, orderOf } from '../store/learner.ts';
 import { concepts, LAYER_TITLES } from '../data.ts';
 import { htmlRich, Title } from '../stage/rich.tsx';
 import type { Concept } from '@crucible/content/schema';
+import { homeChapter, chapterLabel, chapterByKey, type ChapterKey } from '../chapters.ts';
 
-const CHAPTER: Record<string, string> = {
-  1: 'Chapter 1 · Introduction', 2: 'Chapter 2 · Rigid body motion', 3: 'Chapter 3 · Manipulator kinematics', 4: 'Chapter 4 · Robot dynamics and control',
-  5: 'Chapter 5 · Multifingered hand kinematics', 6: 'Chapter 6 · Hand dynamics and control', 7: 'Chapter 7 · Nonholonomic behavior',
-  8: 'Chapter 8 · Nonholonomic motion planning', 9: 'Chapter 9 · Future prospects', A: 'Appendix A · Lie groups and robot kinematics', B: 'Appendix B · Screw calculus software',
-};
-const chapterOf = (c: Concept): string => {
-  const ch = c.book[0]?.ch;
-  return ch === undefined ? `F·${c.layer}` : String(ch);
-};
-const groupTitle = (g: string) => (g.startsWith('F·') ? `Foundations · ${LAYER_TITLES[g.slice(2) as Concept['layer']]}` : CHAPTER[g] ?? `Chapter ${g}`);
+const chapterOf = (c: Concept): string => homeChapter(c) ?? `F·${c.layer}`;
+const groupTitle = (g: string) => (g.startsWith('F·') ? `Foundations · ${LAYER_TITLES[g.slice(2) as Concept['layer']]}` : `${chapterLabel(g)} · ${chapterByKey.get(g as ChapterKey)?.title ?? ''}`);
 
 export function Shelf() {
   const L = useLearner();
@@ -51,7 +44,7 @@ export function Shelf() {
                   {L.states.get(c.id)?.status === 'mastered' && <span className="pill">mastered</span>}
                   {L.states.get(c.id)?.slipping && <span className="pill warn">slipping</span>}
                   <span className="spacer" />
-                  <a href={`#/map/${c.id}`}>Map</a>
+                  {homeChapter(c) && <a href={`#/book/${homeChapter(c)}/${c.id}`}>Route</a>}
                   <a href={`#/practice/${c.id}`}>Practice</a>
                 </footer>
               </article>

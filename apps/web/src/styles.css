@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; }
 /* shell */
 .shell { height: 100%; display: grid; grid-template-rows: 60px 1fr; }
 .main { min-height: 0; overflow: auto; }
-.main.page-map, .main.page-c, .main.page-learn, .main.page-practice, .main.page-probe { overflow: hidden; }
+.main.page-map, .main.page-c, .main.page-learn, .main.page-practice, .main.page-probe, .main.page-book { overflow: hidden; }
 .topbar { display: flex; align-items: center; gap: 16px; padding: 0 20px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); font: 700 19px var(--display); letter-spacing: -0.03em; }
 .spacer { flex: 1; }

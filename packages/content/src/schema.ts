@@ -57,3 +57,20 @@ export const Page = z.object({
 export type Page = z.infer<typeof Page>;
 /** One file per chapter; `range` is the PDF page span it must cover completely. */
 export const PageFile = z.object({ range: z.tuple([z.number().int(), z.number().int()]), pages: z.array(Page) });
+
+/**
+ * The book's chapters as the learner meets them (`meta/chapters.json`): our own short title, the
+ * printed page span, one line on what the chapter lets you do, and short names for its sections
+ * (keyed by the section number that concepts cite, e.g. "2.3"; "2" is the chapter's opening pages).
+ * Original wording only: never the book's text.
+ */
+export const ChapterMeta = z.object({
+  key: z.enum(['1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B']),
+  title: z.string().min(2).max(32),
+  pages: z.tuple([z.number().int().min(1), z.number().int().max(456)]),
+  goal: z.string().min(10).max(80),
+  overview: z.boolean().optional(),
+  sections: z.record(z.string(), z.string().min(2).max(28)),
+});
+export type ChapterMeta = z.infer<typeof ChapterMeta>;
+export const ChaptersFile = z.object({ chapters: z.array(ChapterMeta).length(11) });

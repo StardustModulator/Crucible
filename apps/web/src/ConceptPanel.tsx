@@ -4,8 +4,8 @@ import { blockers, firstOpen } from './learn/practice.ts';
 import { Title } from './stage/rich.tsx';
 import { byId as probeById } from '@crucible/probes';
 import { promptOf, solvedProbes } from '@crucible/engine';
-
-const STATUS: Record<string, string> = { locked: 'Locked', frontier: 'Ready to learn', learned: 'Learned', mastered: 'Mastered', soon: 'Coming soon' };
+import { STATUS_LABEL as STATUS } from './book/ui.tsx';
+import { StartHere } from './learn/Locked.tsx';
 
 function Chip({ id, onSelect }: { id: string; onSelect: (id: string) => void }) {
   const c = byId.get(id);
@@ -21,7 +21,7 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
       <ol>
         <li>Each box is one idea.</li>
         <li>Addition is at the bottom. The book is at the top.</li>
-        <li>Red edge: straight from the book.</li>
+        <li>Hover a box: red edges lead down to what it needs.</li>
         <li>Click a box to see it.</li>
       </ol>
     </aside>
@@ -49,6 +49,7 @@ export function ConceptPanel({ id, onSelect }: { id: string | null; onSelect: (i
       {learner.ready && !open && needs.length > 0 && <div className="unlock-row">
         <span className="eyebrow">Opens after</span>
         <div className="chips">{needs.map((p) => <Chip key={p} id={p} onSelect={onSelect} />)}</div>
+        <StartHere id={id} />
       </div>}
       <div className="eyebrow">{LAYER_TITLES[c.layer]} · depth {depth.get(id)} · {below} concepts beneath</div>
       <h2><Title text={c.title} /></h2>

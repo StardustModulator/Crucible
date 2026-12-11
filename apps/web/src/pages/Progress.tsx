@@ -3,6 +3,8 @@ import { dayOf } from '@crucible/engine';
 import { useLearner, revealsBeforeSolve, revealsToday } from '../store/learner.ts';
 import { concepts, byId, usedLayers, LAYER_TITLES } from '../data.ts';
 import { Title } from '../stage/rich.tsx';
+import { CHAPTERS, OWN, chapterLabel } from '../chapters.ts';
+import { Bar, tally } from '../book/ui.tsx';
 
 export function Progress() {
   const L = useLearner();
@@ -26,7 +28,14 @@ export function Progress() {
       </section>
       <div className="cols">
         <section>
-          <div className="eyebrow">By layer</div>
+          <div className="eyebrow">By chapter · learned of its own ideas</div>
+          <ul className="layers">
+            {CHAPTERS.map((ch) => {
+              const t = tally(L.states, OWN.get(ch.key) ?? []);
+              return <li key={ch.key}><a href={`#/book/${ch.key}`}>{chapterLabel(ch.key)} · {ch.title}</a><Bar t={t} /><span className="ch-n">{t.learned}/{t.n}</span></li>;
+            })}
+          </ul>
+          <div className="eyebrow" style={{ marginTop: 28 }}>By subject</div>
           <ul className="layers">
             {usedLayers.map((l) => {
               const ids = concepts.filter((c) => c.layer === l).map((c) => c.id);

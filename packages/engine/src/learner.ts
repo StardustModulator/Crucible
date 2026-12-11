@@ -14,7 +14,11 @@ export interface Attempt {
   left?: boolean;             // left unfinished after wrong tries (not solved; its tries and hints still count)
 }
 export const unaided = (a: Attempt) => a.correct && a.tries === 1 && a.hintsSeen === 0 && !a.revealed;
-export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** The learner's local calendar day (YYYY-MM-DD): "a second day" means after the learner's own midnight. */
+export const dayOf = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 // ───────────── what counts as a solve ─────────────
 /** Tasks that must come between an aided try at a probe (hinted, wrong or shown) and an unaided solve of it that counts … */
@@ -89,9 +93,13 @@ export function coolingDown(attempts: readonly Attempt[], now: number): Set<stri
 /** A lapse: a probe once solved (and credited) is now failed or shown. */
 export const lapse = (a: Attempt, knewIt: boolean) => knewIt && rate(a) === Rating.Again;
 
-/** 'soon' = no probes built yet: passable for unlocking, never served. */
-export type Status = 'locked' | 'frontier' | 'learned' | 'mastered' | 'soon';
-export const passable = (s: Status | undefined) => s === 'learned' || s === 'mastered' || s === 'soon';
+/**
+ * 'soon' = no probes built yet: passable for unlocking, never served.
+ * 'assumed' = the learner said they already know it (they started further up): passable for
+ * unlocking, never served as new material, never counted as learned. Solving it for real wins.
+ */
+export type Status = 'locked' | 'frontier' | 'learned' | 'mastered' | 'soon' | 'assumed';
+export const passable = (s: Status | undefined) => s === 'learned' || s === 'mastered' || s === 'soon' || s === 'assumed';
 export interface ConceptInfo { id: string; prereqs: readonly string[]; order: number }
 export interface ConceptState {
   status: Status; reveals: number; probesSolved: number; probesNeeded: number; flagged: boolean;
@@ -102,7 +110,8 @@ export interface ConceptState {
 /** How many distinct probes must be solved unaided to learn a concept. */
 export const probesNeeded = (nProbes: number) => Math.min(3, nProbes);
 
-export function conceptStates(concepts: readonly ConceptInfo[], probesOf: (c: string) => readonly string[], attempts: readonly Attempt[]): Map<string, ConceptState> {
+/** `assumed`: concepts the learner declared known; real learned/mastered status always wins over it. */
+export function conceptStates(concepts: readonly ConceptInfo[], probesOf: (c: string) => readonly string[], attempts: readonly Attempt[], assumed?: ReadonlySet<string>): Map<string, ConceptState> {
   const { days, reveals, slipped } = ledger(attempts);
   const out = new Map<string, ConceptState>();
   const byId = new Map(concepts.map((c) => [c.id, c]));
@@ -116,8 +125,9 @@ export function conceptStates(concepts: readonly ConceptInfo[], probesOf: (c: st
     const slipping = probes.some((p) => slipped.has(p));
     const prereqsLearned = c.prereqs.every((p) => !byId.has(p) || passable(level(p)));
     let status: Status = 'locked';
-    if (need === 0) status = prereqsLearned ? 'soon' : 'locked';
-    else if (solved >= need) status = twice >= need && !slipping ? 'mastered' : 'learned';
+    if (need > 0 && solved >= need) status = twice >= need && !slipping ? 'mastered' : 'learned';
+    else if (assumed?.has(id)) status = 'assumed';
+    else if (need === 0) status = prereqsLearned ? 'soon' : 'locked';
     else if (prereqsLearned) status = 'frontier';
     out.set(id, { status, reveals: reveals.get(id) ?? 0, probesSolved: solved, probesNeeded: need, flagged: (reveals.get(id) ?? 0) >= 3, slipping: slipping && status === 'learned' });
     return status;
@@ -206,6 +216,12 @@ export interface PlanInput {
   now: number;
   recentNew?: number;                   // new tasks done since the last review (for interleaving)
   sessionNew?: number;                  // new tasks done in this session; while 0, due reviews come first
+  assumed?: ReadonlySet<string>;        // concepts the learner declared known (see `conceptStates`)
+  /**
+   * Where new material may come from, in the order to serve it (e.g. one chapter, starting where the
+   * learner jumped in). Absent: every concept, in book order. Reviews are never scoped.
+   */
+  scope?: readonly string[];
 }
 
 /** Due reviews at which new material pauses until the backlog is worked down. */
@@ -222,15 +238,16 @@ export const newPerReview = (due: number) => (due >= REVIEW_HOLD ? 0 : due >= 10
  */
 export function nextTask(inp: PlanInput): Task | null {
   const { attempts, now, probesOf } = inp;
-  const states = conceptStates(inp.concepts, probesOf, attempts);
+  const states = conceptStates(inp.concepts, probesOf, attempts, inp.assumed);
   const { days: solved, conceptOf: tried, failedLast } = ledger(attempts);
   // the probe just tried, in this sitting (yesterday's last task may open today's reviews)
   const prev = attempts.at(-1), last = prev && now - prev.at < COOLDOWN_MS ? prev.probe : undefined;
   const hot = coolingDown(attempts, now);
   const fresh = (p: string) => p !== last && !hot.has(p);
   const due = dueReviews(inp.cards, attempts, states, now);
-  const frontier = inp.concepts.filter((c) => states.get(c.id)?.status === 'frontier' && probesOf(c.id).length > 0)
-    .sort((a, b) => a.order - b.order);
+  const ready = (id: string) => states.get(id)?.status === 'frontier' && probesOf(id).length > 0;
+  const frontier: { id: string }[] = inp.scope ? inp.scope.filter(ready).map((id) => ({ id }))
+    : inp.concepts.filter((c) => ready(c.id)).sort((a, b) => a.order - b.order);
 
   const reviewTask = (usable: (p: string) => boolean): Task | null => {
     for (const d of due) {
@@ -279,12 +296,12 @@ export function nextTaskAt(inp: PlanInput, tries = 64): number | null {
   const { attempts, now } = inp;
   if (nextTask(inp)) return now;
   const { conceptOf } = ledger(attempts);
-  const states = conceptStates(inp.concepts, inp.probesOf, attempts);
+  const states = conceptStates(inp.concepts, inp.probesOf, attempts, inp.assumed);
   const times = new Set<number>();
   // the cooldowns after help, and after the very last try, run out an hour after those tries
   const n = attempts.length;
   for (let i = Math.max(0, n - COOLDOWN_TASKS); i < n; i++) times.add(attempts[i]!.at + COOLDOWN_MS);
-  const midnight = new Date(now); midnight.setUTCHours(24, 0, 0, 0);
+  const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
   times.add(midnight.getTime());
   for (const [probe, c] of inp.cards) {
     const st = states.get(conceptOf.get(probe) ?? '')?.status;

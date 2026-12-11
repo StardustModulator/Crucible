@@ -8,8 +8,9 @@ import { solvedProbes, warmupOrder } from '@crucible/engine';
 import { ProbeView } from './ProbeView.tsx';
 import { focusLength, focusTask } from './practice.ts';
 import { SESSION_GOAL, sessionRecap, sessionScreen, waitNote } from './recap.ts';
-import { useLearner, getLearner, record, recordLeaving, plan, probesOf, orderOf, dueNow, nextAt } from '../store/learner.ts';
+import { useLearner, getLearner, record, recordLeaving, plan, probesOf, orderOf, dueNow, nextAt, routeLeft, type LearnerState } from '../store/learner.ts';
 import { byId } from '../data.ts';
+import { CHAPTERS, chapterByKey, chapterLabel } from '../chapters.ts';
 import { htmlRich, Title } from '../stage/rich.tsx';
 import { preload3D } from '../stage/Stage.tsx';
 import { replaceRoute } from '../route.ts';
@@ -134,6 +135,8 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
     recap={sessionRecap(started.current?.states ?? new Map(), started.current?.n ?? learner.attempts.length, learner, Date.now(), orderOf)}
     caughtUp={screen === 'recap'} wait={wait} onKeep={keepGoing} />;
   if (screen === 'recap') return recapCard;
+  const left = learner.route ? routeLeft(learner).length : null;
+  if ((screen === 'caught-up' || !cur) && learner.route && left === 0) return <ChapterDone L={learner} wait={wait} onResume={resume} />;
   if (screen === 'caught-up' || !cur) return (
     <div className="caught-up">
       <div className="big-check">✓</div>
@@ -150,6 +153,7 @@ export function Session({ focus: practise }: { focus?: { concept: string; probe?
         <span className="goal" title="Session goal"><span className="goal-bar"><i style={{ width: `${Math.min(100, (100 * done) / goal)}%` }} /></span>{done} / {goal}</span>
         {focus && stack.length === 0 && <span className="focus-tag">Practising: <Title text={focusTitle} /> · {focus.served.length}/{focus.n}</span>}
         {focus && <button className="link-btn" onClick={exitFocus}>Exit practice</button>}
+        {!focus && stack.length === 0 && <RouteTag L={learner} concept={cur.task.concept} left={left} />}
         {stack.length > 0 && <span className="detour-tag">↓ warm-up · returns to <Title text={byId.get(stack[stack.length - 1]!.concept)?.title} /></span>}
         <button className="end link-btn" onClick={endSession}>End session</button>
       </div>
@@ -186,6 +190,41 @@ function RecapCard({ recap: r, caughtUp, wait, onKeep }: { recap: ReturnType<typ
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Where this task sits: the chapter being worked through, how much is left, a way back to its route. */
+function RouteTag({ L, concept, left }: { L: LearnerState; concept: string; left: number | null }) {
+  const ch = L.route && chapterByKey.get(L.route.chapter);
+  const prereqs = (byId.get(concept)?.prereqs ?? []).filter((p) => probesOf(p).length > 0);
+  return (<>
+    {ch ? <a className="route-tag" href={`#/book/${ch.key}/${concept}`} title="See it on the chapter route">{chapterLabel(ch.key)} · {ch.title}{left !== null ? ` · ${left} left` : ''}</a>
+      : <a className="route-tag" href="#/" title="Pick a chapter">Whole book · from 1 + 1</a>}
+    {prereqs.length > 0 && <details className="step-back">
+      <summary className="link-btn">Step back</summary>
+      <div className="step-menu">
+        <span className="eyebrow">Practise what this needs</span>
+        {prereqs.map((p) => <a key={p} className="chip" href={`#/practice/${p}`}><Title text={byId.get(p)?.title} /></a>)}
+      </div>
+    </details>}
+  </>);
+}
+
+/** The chapter's route has nothing left to learn: say so, and point at the next chapter. */
+function ChapterDone({ L, wait, onResume }: { L: LearnerState; wait: ReturnType<typeof waitNote> | null; onResume: () => void }) {
+  const k = L.route!.chapter, i = CHAPTERS.findIndex((c) => c.key === k), next = CHAPTERS[i + 1];
+  return (
+    <div className="caught-up">
+      <div className="big-check">✓</div>
+      <div className="eyebrow">{chapterLabel(k)} · {chapterByKey.get(k)?.title}</div>
+      <h1>Chapter done.</h1>
+      <p className="eyebrow">{wait?.ready ? 'Reviews are waiting.' : wait?.note ?? 'Every idea of this chapter is learned or known.'}</p>
+      <div className="btn-row">
+        {wait?.ready && <button className="primary" onClick={onResume}>Reviews →</button>}
+        {next && <a className={`${wait?.ready ? 'secondary' : 'primary'} as-link`} href={`#/book/${next.key}`}>{chapterLabel(next.key)} · {next.title} →</a>}
+        <a className="secondary as-link" href={`#/book/${k}`}>The route</a>
+      </div>
     </div>
   );
 }

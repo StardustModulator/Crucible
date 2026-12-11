@@ -4,7 +4,8 @@
 Introduction to Robotic Manipulation* (Murray, Li, Sastry, 1994; "MLS"). They do it by
 **predicting**, not reading. A high-school student should be able to walk the whole path.
 
-**Status.** Design v1. Scope is the whole book; we build Chapters 2–4 first.
+**Status.** Design v2: book-first. The whole book is mapped and probed; the app opens on the book's
+chapters, and a learner can start anywhere in a chapter (§6.1, §7).
 
 ---
 
@@ -25,7 +26,8 @@ Introduction to Robotic Manipulation* (Murray, Li, Sastry, 1994; "MLS"). They do
 | prompt (the one question on screen) | ≤ 8 words | "Where does the dot land?" |
 | labels (axes, frames, buttons) | ≤ 3 words | "Base frame", "Commit", "Hint" |
 | math symbols and numbers | as needed | θ, ω, g_st, 0.5, R ∈ SO(3) |
-| the idea (concept gist, 1–2 sentences in our own words) | only after the answer (correct or shown), and on the Shelf | "Undoing the adjoint is the adjoint of the inverse pose …" |
+| the idea (concept gist, 1–2 sentences in our own words) | only after the answer (correct or shown), on the Shelf, and in the concept's side panel | "Undoing the adjoint is the adjoint of the inverse pose …" |
+| a chapter's goal, a section's name | one line (≤ 80 chars), names ≤ 28 chars, our own words (`content/meta/chapters.json`) | "Find where an arm's tool is, and how fast it moves." |
 | paragraphs, explanations, definitions | **never** | — |
 
 Every prompt comes from a small, fixed vocabulary of question patterns (§4.3). Learners
@@ -107,7 +109,7 @@ Concept {
 1. The graph is acyclic.
 2. Every node reaches a root (`arith.add` or `arith.subtract`) by following prerequisites. Nothing floats.
 3. Every content page of the book is covered: each page lists the concepts it uses or introduces (§4.4), and every listed concept exists.
-4. Every concept has at least 3 probes, and every probe has a full hint ladder (H1–H4) and a tolerance.
+4. Every concept has at least 2 probes (3 where its entry sketches 3), and every probe has a full hint ladder (H1–H4) and a tolerance.
 5. Ids are unique and titles are unique.
 
 ### 4.2 Probes
@@ -185,7 +187,7 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
   - **Slipping:** a probe once solved is failed or shown again. The concept drops back to learned until that probe is solved again.
   - Until a concept is mastered, a probe short of its second day (or slipping) is due again the day after its last try, whatever its card says.
   - **Soon:** a concept whose probes are not written yet. It never blocks the path and is never served.
-- **Unlocking:** a concept opens (becomes *frontier*) when all its prerequisites are learned. Everyone starts at addition.
+- **Unlocking:** a concept opens (becomes *frontier*) when all its prerequisites are learned (or known, §6.1). A learner who starts from 1 + 1 starts at addition.
 - **Order of new material:** book order. A concept comes up at the earliest book page that needs it,
   deepest prerequisites first, so the path walks the book from page 1 while always standing on addition.
 - **Retention:**
@@ -199,27 +201,58 @@ The widgets are: PointDrag, VectorDrag, FrameDrag2D, FrameOrbit3D (arcball rotat
   After the opening reviews, reviews are interleaved with new learning in book order: one every 3 new tasks while fewer than 5 are due, every 2 up to 9, every task up to 19, and from 20 due new material pauses until the backlog is down.
   The probe just tried never comes straight back.
 - **Warm-up (H5):** the detour goes to the weakest prerequisite (slipping, then learned, then mastered), the first listed on a tie.
+- **Days** are the learner's local calendar days (`dayOf`), so "a second day" means after their own midnight.
+
+### 6.1 Starting anywhere
+
+Most readers of MLS already know much of what lies beneath a chapter, so a learner can start anywhere.
+
+- **Chapters.** A chapter *owns* the concepts that cite it (their book references); its *closure* is those plus
+  everything beneath them, down to addition (`apps/web/src/chapters.ts`).
+- **Start here.** Starting at a concept (or at a station, or at a page of the book) takes everything beneath it
+  as **known** (`assumed`), and nothing else. The start itself is still to learn.
+- **Known** is its own status: passable for unlocking like learned, but never served as new material, never
+  counted as learned or mastered, never on the Shelf, and without review cards. Solving it for real makes it
+  learned. Known is self-declared: there is no placement test. The H5 warm-up still detours into a known
+  prerequisite when the learner is stuck, and "Not yet" on any concept makes it to-learn again.
+- **The route scopes the planner.** New material then comes only from that chapter, in this order: the start,
+  then what is built on it in the chapter (with whatever else that needs), then the rest of the chapter, each
+  in book order computed over just those concepts (`book/scope.ts`). Without a scope, a jump would unlock side
+  branches that the global book order serves first. Reviews are never scoped.
+- **Undo.** Every jump is logged with exactly what it took as known, so the last one can be undone.
+- Known concepts, the active route and the jump log live in `meta` (part of every backup).
 
 ## 7. Screens
 
 1. **Desktop gate.**
    - Viewports narrower than 1100 px, or touch-only devices, get one screen: "Crucible needs a desktop or laptop."
    - There is no mobile layout.
-2. **Map.** The concept graph as the home screen.
-   - **Layout:** layered top-down, from Arithmetic up to Nonholonomic.
-   - **Node states:** locked (faint), frontier (cardinal outline), learned, mastered (solid black), soon (dashed), revealed ≥ 3 times (flag).
-   - **Navigation:** opens readable (labels about 10 px), centred on the learner's next concept; *Next up* returns there and *Fit all* shows the whole map. Scroll zooms. Clicking a node opens its probes, and hovering it highlights its full prerequisite chain.
-   - **Today:** one primary button, "Today's session".
-3. **Probe stage**, the main screen.
+2. **The Book** (home). Every chapter (1–9, App. A–B) as a card: pages, a one-line goal, progress
+   (known / learned / mastered of its own ideas) and how many ideas it rests on. *Continue* where you left off,
+   and **"I'm on page N"**, which opens that page's chapter with the page's ideas picked out.
+   Nav: **Book · Learn · You** (You = Shelf, Progress, Settings, Atlas).
+3. **Chapter route** (`#/book/<ch>[/<concept> | st:<station> | p<page>]`). The chapter's closure as ~20
+   **stations** on one vertical line, from 1 + 1 down to the chapter: foundation subjects (arithmetic … groups),
+   then the earlier chapters it builds on, then its own sections. Stations are a grouping for the eye: the few
+   prerequisite links that point to a later station show as "also needs". Open a station to see its ideas
+   (status-coloured); pick one to see its side panel with **Start here** (and how many ideas that skips),
+   *Practise*, *I know this* / *Not yet*, its book pages, what it needs and what it leads to. Picking an idea
+   rings its prerequisites; *you are here* marks the next idea of the active route.
+4. **Atlas** (was the Map): all 1,126 concepts as one layered graph, kept for overview.
+   - **Layout:** layered bottom-up by subject (computed in the browser), from Arithmetic up to Lie groups.
+   - **Node states:** locked (faint), frontier (cardinal outline), learned (grey), mastered (cardinal fill), known (dashed), revealed ≥ 3 times (flag).
+5. **Probe stage**, the main screen.
+   - **Above:** the chapter being worked through and how much is left (a link back to its route), and *Step back*
+     to practise what the current idea needs.
    - **Top:** the prompt (≤ 8 words) and a progress strip.
    - **Center:** the stage (2D SVG or 3D WebGL).
    - **Bottom bar:** ⟲ Replay · Commit · Show answer, with a reveal count beside the button.
    - **Hints** appear on the stage itself, never as text.
-4. **Progress.**
-   - Mastery per layer and per book chapter.
+6. **Progress.**
+   - Mastery per book chapter and per subject.
    - The reviews forecast.
    - The reveal log, flagged concepts, and the self-limits settings.
-5. **Shelf.** Every learned concept's idea, grouped by book chapter (foundations first) and searchable, with links to the map and to practice. This is the reward and the learner's own reference: nothing outside Crucible is needed.
+7. **Shelf.** Every learned concept's idea, grouped by book chapter (foundations first) and searchable, with links to the map and to practice. This is the reward and the learner's own reference: nothing outside Crucible is needed.
 
 ## 8. Visual design
 
@@ -292,7 +325,7 @@ crucible/                      pnpm workspace, TypeScript strict everywhere
 - **Export and import:** one JSON file, so progress is never trapped.
 
 **Performance:**
-- The graph layout is precomputed at build time.
+- The Atlas layout is computed in the browser on first open; chapter routes are built once per chapter.
 - The 3D stage (three.js) loads only when a 3D probe is on screen.
 - 3D is used only where the concept is 3D.
 - Target: 60 fps on the stage, under 2 s to first map paint.
@@ -301,10 +334,12 @@ crucible/                      pnpm workspace, TypeScript strict everywhere
 
 | milestone | delivers | state |
 |---|---|---|
-| **M0 · Graph** | every book page mapped to concepts; every concept reaches addition | ✅ Ch 1–7, 9, App. A–B; Ch 8 in progress |
+| **M0 · Graph** | every book page mapped to concepts; every concept reaches addition | ✅ all 474 pages |
 | **M1 · Platform** | math core, engine loop, store, all widgets (2D + 3D), desktop gate, theme, home, session, map, progress, settings | ✅ |
-| **M2 · Probes** | ≥ 2 probes per concept (3 where sketched), each passing the quality gate | in progress, layer by layer from arithmetic up |
-| **M3 · Whole book** | page-coverage test over all pages; automated play-through of every probe right and wrong in the browser | planned |
+| **M2 · Probes** | ≥ 2 probes per concept (3 where sketched), each passing the quality gate | ✅ 3,131 probes |
+| **M3 · Whole book** | page-coverage test over all pages; automated play-through of every probe right and wrong in the browser | ✅ |
+| **M4 · Book-first** | chapters as routes, start anywhere, "I'm on page N", chapter-scoped planner | ✅ |
+| **M5 · Reach** | fast first load (probes loaded per subject), shareable deep links, pilot with real readers | next |
 
 ## 11. Open questions
 

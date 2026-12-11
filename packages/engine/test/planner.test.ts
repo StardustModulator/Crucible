@@ -296,3 +296,34 @@ describe('60 days × 30 tasks (#1)', () => {
     expect(repeats).toBe(0);
   }, 120_000);
 });
+
+describe('starting further up: assumed concepts and a scoped planner', () => {
+  it('an assumed concept unlocks what is built on it, is never served, and is not learned', () => {
+    const st = conceptStates(concepts, probesOf, [], new Set(['a']));
+    expect(st.get('a')!.status).toBe('assumed');
+    expect(st.get('b')!.status).toBe('frontier');
+    expect(st.get('d')!.status).toBe('frontier');
+    expect(plan([], new Map(), 0, { assumed: new Set(['a']) })!.concept).toBe('b');
+  });
+  it('solving an assumed concept for real makes it learned', () => {
+    expect(conceptStates(concepts, probesOf, learn('a', 0), new Set(['a'])).get('a')!.status).toBe('learned');
+  });
+  it('without assumed and scope nothing changes', () => {
+    expect(conceptStates(concepts, probesOf, [])).toEqual(conceptStates(concepts, probesOf, [], new Set()));
+    expect(plan([], new Map(), 0)!.concept).toBe('a');
+  });
+  it('new material comes only from the scope, in scope order (the start point first)', () => {
+    const assumed = new Set(['a']);
+    // d is ready and earlier in scope than b: served first, although b is earlier in book order
+    expect(plan([], new Map(), 0, { assumed, scope: ['d', 'b', 'c'] })!.concept).toBe('d');
+    // a concept outside the scope is never served as new, even when it is the only one ready
+    expect(plan([], new Map(), 0, { assumed, scope: ['c'] })).toBeNull();
+    // the scope skips what is not ready yet: c waits for b
+    expect(plan([], new Map(), 0, { assumed, scope: ['c', 'b'] })!.concept).toBe('b');
+  });
+  it('reviews are never scoped', () => {
+    const attempts = learn('a', 0), cards = foldAll(attempts);
+    const t = plan(attempts, cards, 3 * DAY, { scope: ['d'] })!;
+    expect(t).toMatchObject({ kind: 'review', concept: 'a' });
+  });
+});
